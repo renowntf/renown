@@ -123,6 +123,9 @@ import { registerTokenGrantRoutes } from "./routes/token-grants";
 import { registerTraceRoutes } from "./routes/trace";
 import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
+import { registerTradeRoutes } from "./routes/trades";
+import { registerTradeAdminRoutes } from "./routes/trades-admin";
+import { registerLiveTradeRoutes } from "./routes/trades-live";
 import { registerTunableRoutes } from "./routes/tunables";
 import { registerWeaponRoutes } from "./routes/weapons";
 import { registerXpromoRoutes } from "./routes/xpromo";
@@ -141,6 +144,8 @@ import {
 	traceDrain,
 } from "./trace/trace-drain";
 import { flushTraceQueue } from "./trace/trace-store";
+import { tradeRounds } from "./trading/sweep";
+import { setTradingOpen } from "./trading/trading-open";
 
 // The Renown API. Hono routes the requests and runs the middleware. Each
 // handler is an Effect: its database, session and game server access are
@@ -290,6 +295,9 @@ registerReviewRoutes(app);
 registerTicketRoutes(app);
 registerTicketAdminRoutes(app);
 registerTicketBotRoutes(app);
+registerTradeRoutes(app);
+registerLiveTradeRoutes(app);
+registerTradeAdminRoutes(app);
 
 // A fault no route answered: its stack goes into the request's wide event
 // (and so the trace store), and the answer names the request id.
@@ -382,6 +390,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
 	runtime.runFork(memberNumberRounds);
+	// Swaps a restart cut short go on, and offers whose time is up close
+	// (trading/sweep.ts), also while trading is switched off.
+	setTradingOpen(env.RENOWN_TRADING === "on");
+	runtime.runFork(tradeRounds);
 	runtime.runFork(announcementPushRounds);
 	runtime.runFork(monthlyMailRounds);
 	// Staff sync: owners and admins hear when a game server stops fetching

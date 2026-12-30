@@ -113,6 +113,9 @@ export const env = createEnv({
 		// Steam bot and the Discord presence container pull the staff answers
 		// to send (routes/tickets-bot.ts). Without it those routes answer 503.
 		RENOWN_BOT_API_TOKEN: z.string().min(32).optional(),
+		// Trading between mercs. Off, every trade route answers 404. Turn it
+		// on together with TRADING_LIVE on the site (use-trades.ts).
+		RENOWN_TRADING: z.enum(["on", "off"]).default("off"),
 		// Buying spell imprints on the website with Australium bars. Off, the
 		// Store lists them and they are bought in the game. On, the wallet
 		// pays and the game server picks the imprint up on its next sync.

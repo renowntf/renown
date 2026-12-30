@@ -293,6 +293,26 @@ const EARNED_ITEMS: readonly { item: CosmeticItem; rule: CosmeticEarnRule }[] =
 	});
 
 /**
+ * Which of these items the merc has earned in play by now. The next read
+ * would grant them again, so they are never traded (trading/holdings.ts).
+ */
+export async function earnedAmong(
+	db: Db,
+	steamId: string,
+	itemIds: ReadonlySet<string>,
+	now: Date
+): Promise<Set<string>> {
+	const facts = new EarnFacts(db, steamId, now);
+	const earned = new Set<string>();
+	for (const { item, rule } of EARNED_ITEMS) {
+		if (itemIds.has(item.id) && (await ruleMet(rule, facts))) {
+			earned.add(item.id);
+		}
+	}
+	return earned;
+}
+
+/**
  * Grants every earned item the merc now meets the rule of and does not own
  * yet. Returns the ids granted by this call. Items are only added, never
  * taken away.

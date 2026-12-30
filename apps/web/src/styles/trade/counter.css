@@ -55,6 +55,34 @@
 	gap: 7px;
 }
 
+/* Bars are typed: the bar, its name with what you have, the number. */
+.td-bars {
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr) 104px;
+	gap: 12px;
+	align-items: center;
+}
+
+.td-bars label {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.2;
+	color: var(--rn-cream);
+}
+
+.td-bars small {
+	display: block;
+	font-size: 13px;
+	color: var(--rn-muted);
+}
+
+.td-bars .rn-input {
+	width: 100%;
+	min-height: 44px;
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	font-size: 16px;
+}
+
 .td-shelf__hint {
 	margin: 0;
 	font-size: 12px;

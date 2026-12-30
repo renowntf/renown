@@ -15,7 +15,6 @@ import type {
 	PortalSnapshot,
 	TradeOffer,
 	TradePlayer,
-	TradeTokens,
 } from "@renown/game-data";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -57,14 +56,14 @@ export const TRADE_HASH = "#trade";
 
 export function TradingPost({
 	authenticated,
-	onTokens,
+	onTraded,
 	snapshot,
 	trades,
 	you,
 }: {
 	authenticated: boolean;
-	/** Your tokens after a swap, so the backpack is right at once. */
-	onTokens: (tokens: TradeTokens) => void;
+	/** A swap is made: the backpack and the purse are read again. */
+	onTraded: () => void;
 	snapshot: PortalSnapshot;
 	trades: TradeBoardState;
 	you: DeskYou;
@@ -122,8 +121,8 @@ export function TradingPost({
 				onOfferInstead={(partner, start) =>
 					setDesk({ counter: null, kind: "offer", partner, start })
 				}
-				onTokens={(tokens) => {
-					onTokens(tokens);
+				onTraded={() => {
+					onTraded();
 					refresh();
 				}}
 				snapshot={snapshot}
@@ -138,14 +137,14 @@ export function TradingPost({
 	async function answer(offer: TradeOffer, action: OfferAnswer) {
 		setBusy(offer.id);
 		try {
-			const result = await answerTradeOffer(offer.id, action);
+			await answerTradeOffer(offer, action);
 			if (action === "accept") {
-				if (result.tokens) {
-					onTokens(result.tokens);
-				}
+				onTraded();
 				playSound("bought");
 				toast.success(
-					`Trade complete. ${countLine(offer.theirItems)} from ${offer.partner.displayName} went into your backpack.`
+					offer.theirItems.length > 0
+						? `Trade complete. You got ${countLine(offer.theirItems)} from ${offer.partner.displayName}.`
+						: `Trade complete. ${offer.partner.displayName} got your gift.`
 				);
 				setBox("history");
 			} else {

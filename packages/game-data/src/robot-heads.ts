@@ -292,8 +292,9 @@ export function bankHeads(
 			continue;
 		}
 		const rule = HEAD_SIZE_RULES[kind.size];
-		const have = Math.min(rule.cap, Math.max(0, next[headId] ?? 0));
-		const kept = Math.min(count, rule.cap - have);
+		// A trade can leave more than the cap; those heads stay.
+		const have = Math.max(0, next[headId] ?? 0);
+		const kept = Math.min(count, Math.max(0, rule.cap - have));
 		const melted = count - kept;
 		next[headId] = have + kept;
 		bars += melted * rule.meltBars;

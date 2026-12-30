@@ -32,6 +32,11 @@
 	width: 82%;
 }
 
+/* A Mann Co. item's drawing is 64px; the narrow cells of a row shrink it. */
+.tr-cells .tr-cell .lk-art {
+	zoom: 0.84;
+}
+
 .tr-cell.is-empty {
 	border-color: #17120f;
 }
@@ -59,7 +64,7 @@ button.tr-cell.is-spent {
 	border-color: #17120f;
 }
 
-.tr-cell.is-spent img {
+.tr-cell.is-spent :is(img, .lk-art) {
 	opacity: 0.28;
 	filter: grayscale(1);
 }

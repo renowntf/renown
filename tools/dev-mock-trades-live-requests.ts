@@ -81,7 +81,7 @@ export async function liveRequest(
 	if (!(mine && other && theirs)) {
 		return refuse("That trade does not exist.", 404);
 	}
-	const view = () => ok({ tokens: user.tokens, trade: liveFor(live, user.id) });
+	const view = () => ok({ trade: liveFor(live, user.id) });
 	if (request.method === "GET") {
 		expireLives();
 		return Number(searchParams.get("rev")) === live.rev
@@ -130,7 +130,7 @@ export async function liveRequest(
 	}
 	if (action === "items") {
 		const items = parseTradeStacks(body.items);
-		const problem = checkTradeSide(items, user.tokens);
+		const problem = checkTradeSide(items, user.goods);
 		if (problem) {
 			return refuse(SIDE_PROBLEMS[problem], 409);
 		}

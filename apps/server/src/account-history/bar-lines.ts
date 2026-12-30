@@ -31,6 +31,7 @@ const KEY_SOURCES: Readonly<Record<string, string>> = {
 	"season-level": "Season",
 	"season-levelup": "Season",
 	"season-pass": "Season pass",
+	trade: "Trades",
 };
 
 /** "10 bars (daily-duty)": how a reward grant's reason ends. */
@@ -39,6 +40,8 @@ const GRANT_SOURCE = / \(([a-z-]+)\)$/;
 const WAVE_MISSION = /^(Wave \d+ cleared on )(\S+)$/;
 const STAR_MISSION = /^(\S+)( cleared at 5 stars)$/;
 const BOUGHT_SPELL = /^(?:imprint|spell):/;
+/** An item bought again after it was traded away (bar-spend.ts). */
+const BOUGHT_AGAIN = /:again:\d+$/;
 
 export function barLineWords(
 	key: string,
@@ -74,7 +77,7 @@ function missionReason(reason: string): string {
 
 /** The name of what a `buy:` entry bought. */
 export function boughtName(key: string): string {
-	const id = key.slice("buy:".length);
+	const id = key.slice("buy:".length).replace(BOUGHT_AGAIN, "");
 	const itemId = id.replace(BOUGHT_SPELL, "");
 	return (
 		cosmeticItem(id)?.name ??

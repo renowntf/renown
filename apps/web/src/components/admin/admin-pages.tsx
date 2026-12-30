@@ -8,6 +8,7 @@ import type { AdminArea, StaffMe } from "@renown/game-data";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
+import { TRADING_LIVE } from "../trading-live";
 import { AdminGlyph } from "./admin-glyphs";
 
 export type AdminPageId =
@@ -31,7 +32,8 @@ export type AdminPageId =
 	| "servers"
 	| "team"
 	| "tickets"
-	| "trace";
+	| "trace"
+	| "trades";
 
 export interface AdminPage {
 	area: AdminArea;
@@ -89,7 +91,13 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 		icon: <AdminGlyph name="players" />,
 		label: "Players",
 		line: "Find a merc by name or Steam ID.",
-		pages: pagesOf("players", [["players", "Players", "/admin/players"]]),
+		pages: pagesOf("players", [
+			["players", "Players", "/admin/players"],
+			// The API has no trades to show while trading is switched off.
+			...(TRADING_LIVE
+				? ([["trades", "Trades", "/admin/players/trades"]] as const)
+				: []),
+		]),
 	},
 	{
 		adminsOnly: false,

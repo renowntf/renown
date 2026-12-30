@@ -5,11 +5,14 @@
 // box of the cell the pointer is on.
 
 import type { PortalSnapshot, TradeStack } from "@renown/game-data";
+import { TRADE_BARS_ID } from "@renown/game-data";
 import type { ReactNode } from "react";
 
 import { SkelLines } from "../skeleton-bars";
 import type { SlotTips } from "./slot-tip";
+import { BarsField } from "./trade-bars";
 import {
+	heldOf,
 	MANY,
 	SHELF_CELLS,
 	TRAY_CELLS,
@@ -72,16 +75,22 @@ export function DeskHead({
 export function Shelf({
 	held,
 	label,
+	onBars,
 	onPick,
 	placed,
 	snapshot,
+	theirs = false,
 	tips,
 }: {
 	held: readonly TradeStack[] | null;
 	label: string;
+	/** So many bars on the side; without it bars cannot be put down now. */
+	onBars?: (bars: number) => void;
 	onPick: (itemId: string, many: boolean) => void;
 	placed: readonly TradeStack[];
 	snapshot: PortalSnapshot;
+	/** The other merc's backpack: how many bars they have is not told. */
+	theirs?: boolean;
 	tips: SlotTips;
 }) {
 	if (held === null) {
@@ -101,9 +110,20 @@ export function Shelf({
 			</div>
 		);
 	}
-	return (
+	const bars = heldOf(held, TRADE_BARS_ID);
+	const items = held.filter((stack) => stack.itemId !== TRADE_BARS_ID);
+	const field =
+		onBars && bars > 0 ? (
+			<BarsField
+				bars={heldOf(placed, TRADE_BARS_ID)}
+				held={theirs ? undefined : bars}
+				max={bars}
+				onBars={onBars}
+			/>
+		) : null;
+	const cells = (
 		<div className="td-shelf__grid">
-			{held.map((stack) => {
+			{items.map((stack) => {
 				const left =
 					stack.count -
 					(placed.find((entry) => entry.itemId === stack.itemId)?.count ?? 0);
@@ -120,8 +140,14 @@ export function Shelf({
 					/>
 				);
 			})}
-			{blanks(held.length, SHELF_CELLS, "shelf")}
+			{blanks(items.length, SHELF_CELLS, "shelf")}
 		</div>
+	);
+	return (
+		<>
+			{field}
+			{cells}
+		</>
 	);
 }
 

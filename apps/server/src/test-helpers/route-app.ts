@@ -67,6 +67,8 @@ export function createTestEnv<Extra extends Record<string, unknown>>(
 		RENOWN_SYNC_SERVER_ID: "teufort-01",
 		RENOWN_SYNC_SERVER_IDS: "expeditions-01",
 		RENOWN_SYNC_TOKEN: TEST_SYNC_TOKEN,
+		// Off, as in production. The trade tests switch it on.
+		RENOWN_TRADING: "off",
 		RENOWN_WEB_SPELL_PURCHASES: "off",
 		RENOWN_WEB_URL: TEST_ORIGIN,
 		...extra,

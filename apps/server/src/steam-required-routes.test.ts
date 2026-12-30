@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import {
 	STEAM_FEATURES,
 	STEAM_REQUIRED,
@@ -10,6 +10,7 @@ import {
 	request,
 	resetRouteInvariants,
 	setSession,
+	testEnv,
 	useRenownRoutes,
 } from "./renown-routes-harness";
 import { TEST_ORIGIN } from "./test-helpers/route-app";
@@ -18,6 +19,8 @@ import { TEST_ORIGIN } from "./test-helpers/route-app";
 // Steam (an email account) with one shape, 409
 // `{ code: "STEAM_REQUIRED", feature, error }`, from steam-required.ts.
 // Example data only: the account is made up.
+
+const { setTradingOpen } = await import("./trading/trading-open");
 
 useRenownRoutes();
 
@@ -111,6 +114,7 @@ const CALLS: Call[] = [
 		method: "POST",
 		path: "/api/renown/season-pass/claim",
 	},
+	{ feature: "trades", method: "GET", path: "/api/renown/trades" },
 	{ feature: "surges", method: "GET", path: "/api/renown/surges/remind" },
 	{ feature: "picks", method: "GET", path: "/api/renown/pick" },
 	{
@@ -157,6 +161,12 @@ describe("Steam-required answer", () => {
 	beforeEach(() => {
 		resetRouteInvariants();
 		setSession(EMAIL_ONLY);
+		// Switched off, the trade routes answer 404 to everybody.
+		testEnv.RENOWN_TRADING = "on";
+	});
+	afterAll(() => {
+		testEnv.RENOWN_TRADING = "off";
+		setTradingOpen(false);
 	});
 
 	for (const entry of CALLS) {

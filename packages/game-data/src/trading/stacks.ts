@@ -1,7 +1,9 @@
-// What trades: token item ids and stacks of them, merged and in order.
+// Stacks of what trades, merged and in order, and the item ids of tokens.
+// Bars, Mann Co. items and robot heads are in goods.ts.
 
 import { oneOf } from "../lib/parse";
 import { TF_CLASS_IDS } from "../live-match";
+import { parseTradeGoods, tradeGoodsOrder } from "./goods";
 
 const TOKEN_KINDS = ["class", "weapon"] as const;
 const TOKEN_TIER_IDS = ["freelance", "mercenary", "commando", "elite"] as const;
@@ -10,14 +12,16 @@ const WEAPON_SLOTS = ["primary", "secondary", "melee"] as const;
 export type TradeTokenKind = (typeof TOKEN_KINDS)[number];
 export type TradeTokenTier = (typeof TOKEN_TIER_IDS)[number];
 
-/** Some number of one item. Tokens stack, so a side lists stacks. */
+/** Some number of one item. Bars, heads and tokens stack; an item is one. */
 export interface TradeStack {
 	count: number;
-	/** `token:<kind>:<tier>:<class or slot>`, e.g. `token:class:elite:medic`. */
+	/** `bars`, `item:<catalog id>`, `head:<head id>` or
+	 * `token:<kind>:<tier>:<class or slot>`, e.g. `token:class:elite:medic`. */
 	itemId: string;
 }
 
-/** A token inventory as the profile holds it: `class:freelance:soldier`. */
+/** What a merc holds, by tradeKey: `bars`, `item:...`, `head:...`, and tokens
+ * as the profile holds them: `class:freelance:soldier`. */
 export type TradeTokens = Readonly<Record<string, number>>;
 
 export interface TradeTokenItem {
@@ -29,7 +33,7 @@ export interface TradeTokenItem {
 	tokenKey: string;
 }
 
-/** Reads a trade item id. Null for anything that is not a tradable item. */
+/** Reads a token's item id. Null for anything else. */
 export function parseTradeItemId(itemId: string): TradeTokenItem | null {
 	const [prefix, kind = "", tier = "", identity = "", extra] =
 		itemId.split(":");
@@ -50,18 +54,29 @@ export function parseTradeItemId(itemId: string): TradeTokenItem | null {
 		: null;
 }
 
+/** The key of an item in an inventory (TradeTokens), or null when it cannot
+ * trade: a token's key in the profile, the item id itself for all else. */
+export function tradeKey(itemId: string): string | null {
+	const token = parseTradeItemId(itemId);
+	if (token) {
+		return token.tokenKey;
+	}
+	return parseTradeGoods(itemId) ? itemId : null;
+}
+
 /**
- * Tokens are the only items that trade today. Medals, grades, badges, titles,
- * spell tokens and weapon imprints are earned by one merc and stay with them.
+ * Medals, grades, badges, titles, spell tokens and weapon imprints are earned
+ * by one merc and stay with them.
  */
 export function isTradableItem(itemId: string): boolean {
-	return parseTradeItemId(itemId) !== null;
+	return tradeKey(itemId) !== null;
 }
 
 function stackOrder(itemId: string): number {
 	const item = parseTradeItemId(itemId);
 	if (!item) {
-		return 0;
+		const goods = parseTradeGoods(itemId);
+		return goods ? tradeGoodsOrder(goods) : 0;
 	}
 	const identities: readonly string[] =
 		item.kind === "class" ? TF_CLASS_IDS : WEAPON_SLOTS;
@@ -89,12 +104,12 @@ export function normalizeStacks(
 		.sort((a, b) => stackOrder(a.itemId) - stackOrder(b.itemId));
 }
 
-/** Everything in a token inventory that can be traded. */
+/** Everything in an inventory that can be traded, by tradeKey. */
 export function tradableStacks(tokens: TradeTokens): readonly TradeStack[] {
 	return normalizeStacks(
 		Object.entries(tokens).map(([key, count]) => ({
 			count,
-			itemId: `token:${key}`,
+			itemId: parseTradeGoods(key) ? key : `token:${key}`,
 		}))
 	);
 }

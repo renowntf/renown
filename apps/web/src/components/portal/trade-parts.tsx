@@ -9,25 +9,79 @@ import type {
 	TradePlayer,
 	TradeStack,
 } from "@renown/game-data";
-import { parseTradeItemId } from "@renown/game-data";
+import {
+	cosmeticItem,
+	parseTradeGoods,
+	parseTradeItemId,
+	robotHeadArt,
+	robotHeadKind,
+	TRADE_BARS_ID,
+	type TradeGoods,
+	tradeStackWords,
+} from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 
+import { parseItem } from "../cosmetics/parse-cosmetics";
+import { type CosmeticItem, QUALITY_INK } from "../cosmetics/types";
 import { InfoTip, InfoTipButton } from "../info-tip";
 import type { SoundId } from "../sound";
+import { BAR_ART } from "../tf-backpack-art";
+import { ItemArt } from "./locker-view-art";
+import { qualityKind } from "./locker-view-items";
 import { tokenArt } from "./shared";
 import { type SlotTips, useSlotTip } from "./slot-tip";
 
 export interface TradeItemInfo {
 	detail: string;
 	image: string;
+	/** A Mann Co. item, which has a drawing of its own. */
+	item?: CosmeticItem;
 	/** The grey line under the name: "Class token". */
 	kind: string;
 	label: string;
 	sound: SoundId;
-	/** The colour of the name and of the cell's rim: the token's tier. */
+	/** The colour of the name and of the cell's rim: the item's quality. */
 	tone: string;
+}
+
+/** What bars, a Mann Co. item or a robot head is. */
+function describeGoods(goods: TradeGoods): TradeItemInfo {
+	switch (goods.kind) {
+		case "bars":
+			return {
+				detail: "Mann Co. takes them for items and spells.",
+				image: BAR_ART,
+				kind: "Bars",
+				label: "Australium bars",
+				sound: "item-pick",
+				tone: QUALITY_INK.unique,
+			};
+		case "head": {
+			const kind = robotHeadKind(goods.headId);
+			return {
+				detail: "",
+				image: kind ? robotHeadArt(kind) : tokenArt(""),
+				kind: "Robot head",
+				label: `${kind?.label ?? "Robot"} head`,
+				sound: "item-pick",
+				tone: "var(--q-normal)",
+			};
+		}
+		default: {
+			const item = parseItem(cosmeticItem(goods.item.id)) ?? undefined;
+			return {
+				detail: goods.item.blurb,
+				image: goods.item.image ?? tokenArt(""),
+				item,
+				kind: item ? qualityKind(item) : "Item",
+				label: goods.item.name,
+				sound: "item-pick",
+				tone: item ? QUALITY_INK[item.quality] : "var(--q-normal)",
+			};
+		}
+	}
 }
 
 /** What a trade item is, in the same words as the Collector's Book. */
@@ -35,6 +89,10 @@ export function describeTradeItem(
 	itemId: string,
 	snapshot: PortalSnapshot
 ): TradeItemInfo {
+	const goods = parseTradeGoods(itemId);
+	if (goods) {
+		return describeGoods(goods);
+	}
 	const item = parseTradeItemId(itemId);
 	if (!item) {
 		return {
@@ -62,13 +120,35 @@ export function describeTradeItem(
 	};
 }
 
-/** "3 tokens", "1 token", "nothing". */
+/** "nothing", "Team Captain", "40 Australium bars", "3 items", and bars with
+ * items: "40 Australium bars and 3 items". */
 export function countLine(stacks: readonly TradeStack[]): string {
-	const total = stacks.reduce((sum, stack) => sum + stack.count, 0);
-	if (total === 0) {
+	const [first] = stacks;
+	if (!first) {
 		return "nothing";
 	}
-	return `${total} token${total === 1 ? "" : "s"}`;
+	if (stacks.length === 1 && parseTradeGoods(first.itemId)) {
+		return tradeStackWords(first);
+	}
+	const bars = stacks.find((stack) => stack.itemId === TRADE_BARS_ID);
+	const total = stacks.reduce(
+		(sum, stack) => sum + (stack === bars ? 0 : stack.count),
+		0
+	);
+	const items = `${total} item${total === 1 ? "" : "s"}`;
+	return bars ? `${tradeStackWords(bars)} and ${items}` : items;
+}
+
+/** So many of an item on a side: the number a merc typed. */
+export function setOnSide(
+	side: readonly TradeStack[],
+	itemId: string,
+	count: number
+): readonly TradeStack[] {
+	const now = side.find((stack) => stack.itemId === itemId)?.count ?? 0;
+	return count > now
+		? addToSide(side, itemId, count - now, count)
+		: takeFromSide(side, itemId, now - count);
 }
 
 /** One more of an item on a side, up to what its owner holds. */
@@ -137,7 +217,11 @@ export function TradeCell({
 	const shown = count ?? stack.count;
 	const body: ReactNode = (
 		<>
-			<Image alt="" height={96} src={info.image} unoptimized width={96} />
+			{info.item ? (
+				<ItemArt item={info.item} />
+			) : (
+				<Image alt="" height={96} src={info.image} unoptimized width={96} />
+			)}
 			{shown > 1 || count !== undefined ? (
 				<i className="tr-cell__count">x{shown}</i>
 			) : null}

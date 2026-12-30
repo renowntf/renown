@@ -13,7 +13,8 @@ export function TopLine({ children }: { children?: ReactNode }) {
 		<div className="tp-top">
 			<div>
 				<p className="rn-eyebrow">Mann Co. Trading Post</p>
-				<h2>Swap tokens with other mercs</h2>
+				<h2>Swap bars, items and robot heads</h2>
+				<p className="tp-top__note">Tokens do not trade yet.</p>
 			</div>
 			{children}
 		</div>

@@ -31,6 +31,7 @@ export const STEAM_FEATURES = {
 	"season-pass": "pass rewards",
 	surges: "surge reminders",
 	track: "tracked contracts",
+	trades: "trades",
 	vote: "community votes",
 } as const;
 

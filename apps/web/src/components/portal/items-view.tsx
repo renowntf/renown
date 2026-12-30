@@ -24,6 +24,7 @@ import {
 	useMarks,
 } from "../shell/new-marks";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
+import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
 import { type TradeBoardState, tradingOpen } from "../use-trades";
@@ -360,7 +361,10 @@ export function ItemsView({
 			{page === "trade" ? (
 				<TradingPost
 					authenticated={authenticated}
-					onTokens={onTradeTokens}
+					onTraded={() => {
+						reloadMyCosmetics();
+						heads.retry();
+					}}
 					snapshot={snapshot}
 					trades={trades}
 					you={you}

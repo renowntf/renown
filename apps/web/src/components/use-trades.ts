@@ -12,7 +12,6 @@ import type {
 	TradePartner,
 	TradePlayer,
 	TradeStack,
-	TradeTokens,
 } from "@renown/game-data";
 import {
 	parseLiveTrade,
@@ -21,28 +20,22 @@ import {
 	parseTradePartners,
 	parseTradePlayer,
 	parseTradeStacks,
-	parseTradeTokens,
 } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isRecord } from "@/lib/api-read";
 
+import { TRADING_LIVE } from "./trading-live";
+
 /** How often the board is asked for: with the trading post open, and from
  * any other screen (so an invite still reaches you). */
 const BOARD_OPEN_MS = 5000;
 const BOARD_IDLE_MS = 30_000;
-/** An API from before trading answers 404. Ask again only much later. */
+/** An API with trading switched off answers 404. Ask again only much later. */
 const BOARD_CLOSED_MS = 5 * 60_000;
 const LIVE_POLL_MS = 1000;
 
-/**
- * Trading is switched off until the API has a reviewed trades service. While
- * it is false the site never asks /api/renown/trades (the live API has no
- * such route, so every ask was a 404) and every way to trading stays hidden.
- * Turn it on in the same change that adds the server route; the route guard
- * in app/api-routes.test.ts fails if the two disagree.
- */
-export const TRADING_LIVE: boolean = false;
+export { TRADING_LIVE };
 
 /**
  * Whether trading is open: trading is switched on and the API answered the
@@ -53,7 +46,7 @@ export function tradingOpen(state: Pick<TradeBoardState, "status">): boolean {
 }
 
 export type TradeBoardStatus =
-	/** The API has no trading yet. */
+	/** Trading is switched off. */
 	"closed" | "error" | "loading" | "ready";
 
 export interface TradeBoardState {
@@ -184,10 +177,15 @@ export async function findTradePartners(
 /** What another merc holds that can be traded. */
 export async function loadTradeInventory(
 	playerId: string,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	/** Their offer you are answering: what lies in it is shown too. */
+	counterOf?: string
 ): Promise<{ items: readonly TradeStack[]; player: TradePlayer | null }> {
+	const answering = counterOf
+		? `?counter=${encodeURIComponent(counterOf)}`
+		: "";
 	const answer = await call(
-		`/inventory/${encodeURIComponent(playerId)}`,
+		`/inventory/${encodeURIComponent(playerId)}${answering}`,
 		undefined,
 		signal
 	);
@@ -201,6 +199,8 @@ export interface OfferDraft {
 	counterOf: string | null;
 	get: readonly TradeStack[];
 	give: readonly TradeStack[];
+	/** One for each offer: a second try with the same key sends no second. */
+	key: string;
 	message: string;
 	to: string;
 }
@@ -211,20 +211,17 @@ export async function sendTradeOffer(
 	return parseTradeOffer((await call("/offers", draft)).offer);
 }
 
-/** Accept, decline or cancel. Accepting sends your tokens back as they are
- * after the swap. */
+/** Accept, decline or cancel. Accepting names the contents on screen, so an
+ * offer that is not what the merc saw is refused. */
 export async function answerTradeOffer(
-	offerId: string,
+	offer: Pick<TradeOffer, "hash" | "id">,
 	action: "accept" | "cancel" | "decline"
-): Promise<{ offer: TradeOffer | null; tokens: TradeTokens | null }> {
+): Promise<TradeOffer | null> {
 	const answer = await call(
-		`/offers/${encodeURIComponent(offerId)}/${action}`,
-		{}
+		`/offers/${encodeURIComponent(offer.id)}/${action}`,
+		action === "accept" ? { hash: offer.hash } : {}
 	);
-	return {
-		offer: parseTradeOffer(answer.offer),
-		tokens: action === "accept" ? parseTradeTokens(answer.tokens) : null,
-	};
+	return parseTradeOffer(answer.offer);
 }
 
 export async function startLiveTrade(
@@ -250,8 +247,6 @@ export interface LiveTradeState {
 	act: (action: LiveTradeAction) => Promise<boolean>;
 	/** The last thing the counter refused, in words for the player. */
 	problem: string | null;
-	/** Your tokens after the swap, once the trade is complete. */
-	tokens: TradeTokens | null;
 	trade: LiveTrade | null;
 }
 
@@ -262,7 +257,6 @@ export interface LiveTradeState {
  */
 export function useLiveTrade(tradeId: string | null): LiveTradeState {
 	const [trade, setTrade] = useState<LiveTrade | null>(null);
-	const [tokens, setTokens] = useState<TradeTokens | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 	const rev = useRef(0);
 
@@ -274,15 +268,11 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 		}
 		rev.current = next.rev;
 		setTrade(next);
-		if (next.status === "complete") {
-			setTokens(parseTradeTokens(answer.tokens));
-		}
 	}, []);
 
 	useEffect(() => {
 		rev.current = 0;
 		setTrade(null);
-		setTokens(null);
 		setProblem(null);
 		if (!tradeId) {
 			return;
@@ -350,5 +340,5 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 		[tradeId, take]
 	);
 
-	return { act, problem, tokens, trade };
+	return { act, problem, trade };
 }

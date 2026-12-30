@@ -118,6 +118,7 @@ export function parseTradeOffer(value: unknown): TradeOffer | null {
 		counterOf: text(value.counterOf),
 		createdAt,
 		expiresAt,
+		hash: text(value.hash) ?? "",
 		id,
 		incoming: value.incoming === true,
 		message: (text(value.message) ?? "").slice(0, TRADE_MESSAGE_MAX),

@@ -40,6 +40,7 @@ import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTicketIndexes } from "./tickets/ticket-store";
 import { ensureTimerIndexes } from "./timer-indexes";
 import { ensureTraceIndexes } from "./trace/trace-store";
+import { ensureTradeIndexes } from "./trading/sweep";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 
 /**
@@ -91,4 +92,5 @@ export const STARTUP_INDEXES = [
 	ensureReviewIndexes,
 	ensureTicketIndexes,
 	ensureSecondStepIndexes,
+	ensureTradeIndexes,
 ] as const;

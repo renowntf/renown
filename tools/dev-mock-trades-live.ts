@@ -113,7 +113,7 @@ export function liveFor(live: Live, viewer: string): LiveTrade | null {
 }
 
 export function itemsLine(count: number): string {
-	return `${count} token${count === 1 ? "" : "s"}`;
+	return `${count} item${count === 1 ? "" : "s"}`;
 }
 
 /** Swaps what both sides put down, or fails when a side no longer holds it. */
@@ -124,8 +124,8 @@ export function settleLive(live: Live) {
 	const done =
 		first && second
 			? settleTrade(
-					first.tokens,
-					second.tokens,
+					first.goods,
+					second.goods,
 					live.sides[firstId]?.items ?? [],
 					live.sides[secondId]?.items ?? []
 				)
@@ -134,12 +134,12 @@ export function settleLive(live: Live) {
 		closeLive(
 			live,
 			"failed",
-			"One of you no longer holds those tokens. Nothing was traded."
+			"One of you no longer has that. Nothing was traded."
 		);
 		return;
 	}
-	first.tokens = { ...done.first };
-	second.tokens = { ...done.second };
+	first.goods = { ...done.first };
+	second.goods = { ...done.second };
 	say(live, null, "Trade complete.");
 	closeLive(live, "complete", null);
 }

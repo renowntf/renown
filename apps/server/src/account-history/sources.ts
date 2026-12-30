@@ -6,9 +6,12 @@ import {
 	type HistoryLine,
 	masteryStrike,
 	normalizeAdminContract,
+	parseTradeGoods,
+	parseTradeStacks,
 	type RenownAdminConfig,
 	SMISSMAS_CONTRACTS,
 	serviceBadgeName,
+	tradeStackWords,
 	withGameServerContracts,
 } from "@renown/game-data";
 
@@ -27,6 +30,7 @@ import { RECRUIT_PAYOUTS } from "../recruit-drive-model";
 import { ROTATION_CLEARS } from "../rotation-clear-store";
 import { SERVICE_BADGES } from "../service-store";
 import { SMISSMAS_REWARD_LEDGER } from "../smissmas-store";
+import { TRADE_HISTORY } from "../trading/trade-model";
 import { barLineWords, boughtName } from "./bar-lines";
 import { ACCOUNT_LEDGER } from "./ledger";
 import { grantSource } from "./source-words";
@@ -35,9 +39,9 @@ import { grantSource } from "./source-words";
 // kept in one place only, so each has one line: most have a record already,
 // and the account ledger keeps the rest (ledger.ts).
 //
-// Trades (#202) join as one more source: the items and bars a trade moved,
-// with the other merc as the reason. Add it at the end: the page cursor
-// counts the sources from the start.
+// A trade (#202) is two of them: its bars are in the bar ledger, its items
+// and heads in the trade history, with the other merc as the reason. A new
+// source goes at the end: the page cursor counts them from the start.
 
 /** A document of any source, read defensively. */
 export type SourceDoc = Record<string, unknown> & { _id: string };
@@ -51,8 +55,13 @@ export interface HistorySource {
 	/** Only ever adds to the account. */
 	gains: boolean;
 	kinds: readonly HistoryKind[];
-	/** A document is mostly one line; a contract can give two items. */
-	lines(doc: SourceDoc, titles: ReadonlyMap<string, string>): LineWords[];
+	/** A document is mostly one line; a contract can give two items. A source
+	 * whose documents go both ways answers only the way that is asked for. */
+	lines(
+		doc: SourceDoc,
+		titles: ReadonlyMap<string, string>,
+		way: HistoryFilter["way"]
+	): LineWords[];
 	/** Which of the merc's documents count, for what the address picks. */
 	where(filter: HistoryFilter): Record<string, unknown>;
 }
@@ -97,6 +106,31 @@ function itemLine(
 	amount = 1
 ): LineWords {
 	return { amount, kind: "items", name, reason, source };
+}
+
+/** What one trade gave and took, a line for each thing but the bars. */
+function tradeLines(
+	doc: SourceDoc,
+	_titles: ReadonlyMap<string, string>,
+	way: HistoryFilter["way"]
+): LineWords[] {
+	const reason = `Trade with ${words(doc.partnerName)}${doc.reversal === true ? " taken back" : ""}`;
+	const side = (stacks: unknown, sign: -1 | 1) =>
+		parseTradeStacks(stacks)
+			.filter((stack) => parseTradeGoods(stack.itemId)?.kind !== "bars")
+			.map((stack) =>
+				itemLine(
+					// The amount says how many heads.
+					tradeStackWords({ count: 1, itemId: stack.itemId }),
+					reason,
+					"Trades",
+					sign * stack.count
+				)
+			);
+	return [
+		...(way === "spent" ? [] : side(doc.got, 1)),
+		...(way === "gained" ? [] : side(doc.gave, -1)),
+	];
 }
 
 export const HISTORY_SOURCES: readonly HistorySource[] = [
@@ -230,6 +264,15 @@ export const HISTORY_SOURCES: readonly HistorySource[] = [
 				)
 			);
 		},
+		where: () => ({}),
+	},
+	{
+		// What a trade moved. Its bars are in the bar ledger.
+		collection: TRADE_HISTORY,
+		date: "at",
+		gains: false,
+		kinds: ["items"],
+		lines: tradeLines,
 		where: () => ({}),
 	},
 ];

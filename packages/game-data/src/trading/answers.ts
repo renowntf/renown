@@ -36,6 +36,9 @@ export interface TradeOffer {
 	counterOf: string | null;
 	createdAt: string;
 	expiresAt: string;
+	/** Names what is in the offer. Accept sends it back, and is refused when
+	 * the API has something else. */
+	hash: string;
 	id: string;
 	/** True when the other merc sent it to you. */
 	incoming: boolean;
@@ -63,7 +66,7 @@ export interface LiveTradeLine {
 	at: string;
 	id: string;
 	mine: boolean;
-	/** A line the counter wrote: "Example Heavy added 2 tokens". */
+	/** A line the counter wrote: "Example Heavy added 2 items". */
 	system: boolean;
 	text: string;
 }

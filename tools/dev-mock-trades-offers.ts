@@ -10,15 +10,18 @@ import type {
 import {
 	checkTradeSide,
 	normalizeStacks,
-	parseTradeItemId,
+	parseTradeGoods,
 	parseTradeStacks,
 	settleTrade,
+	TRADE_BARS_ID,
 	TRADE_MESSAGE_MAX,
 	TRADE_OFFER_DAYS,
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { DAY, HOUR } from "./dev-mock/time";
 import {
+	headGood,
+	itemGood,
 	MERCS,
 	type Merc,
 	MOCK_USER_ID,
@@ -45,8 +48,8 @@ interface Offer {
 let offerNumber = 37;
 const OFFERS: Offer[] = [];
 
-function stack(key: string, count: number): TradeStack {
-	return { count, itemId: `token:${key}` };
+function stack(itemId: string, count: number): TradeStack {
+	return { count, itemId };
 }
 
 function addOffer(
@@ -80,8 +83,8 @@ function addOffer(
 addOffer(
 	"example-spy",
 	MOCK_USER_ID,
-	[stack("class:freelance:spy", 2)],
-	[stack("class:mercenary:medic", 1)],
+	[stack(headGood("robot", 2), 2)],
+	[stack(headGood("giant", 0), 1)],
 	"",
 	16 * DAY,
 	"expired"
@@ -89,8 +92,8 @@ addOffer(
 addOffer(
 	MOCK_USER_ID,
 	"example-heavy",
-	[stack("class:freelance:heavy", 4)],
-	[stack("class:elite:heavy", 1)],
+	[stack(TRADE_BARS_ID, 10)],
+	[stack(itemGood("australium"), 1)],
 	"Worth a try.",
 	5 * DAY,
 	"declined"
@@ -98,34 +101,34 @@ addOffer(
 addOffer(
 	"example-scout",
 	MOCK_USER_ID,
-	[stack("weapon:freelance:primary", 5)],
-	[stack("class:freelance:scout", 5)],
-	"Scout tokens for primaries, one for one.",
+	[stack(headGood("robot", 1), 3)],
+	[stack(TRADE_BARS_ID, 6)],
+	"Three heads for six bars.",
 	3 * DAY,
 	"accepted"
 );
 addOffer(
 	MOCK_USER_ID,
 	"example-engie",
-	[stack("weapon:freelance:melee", 3)],
-	[stack("class:mercenary:engineer", 1)],
-	"Three wrench tokens for your spare Engineer one?",
+	[stack(headGood("robot", 0), 3)],
+	[stack(headGood("giant", 1), 1)],
+	"Three heads for your spare Giant one?",
 	26 * HOUR
 );
 addOffer(
 	"example-medic",
 	MOCK_USER_ID,
 	[],
-	[stack("class:commando:medic", 1)],
-	"Can I have your Commando Medic token? I am one short of an Elite.",
+	[stack(headGood("giant", 0), 1)],
+	"Can I have your Giant head? I am one short.",
 	5 * HOUR
 );
 addOffer(
 	"example-heavy",
 	MOCK_USER_ID,
-	[stack("weapon:mercenary:primary", 2), stack("class:mercenary:soldier", 1)],
-	[stack("class:freelance:soldier", 8), stack("class:freelance:heavy", 4)],
-	"Need Freelance tokens to craft up. Fair?",
+	[stack(itemGood("australium"), 1), stack(headGood("boss", 0), 1)],
+	[stack(TRADE_BARS_ID, 40), stack(itemGood("hat"), 1)],
+	"The hat goes with my minigun. Fair?",
 	2 * HOUR
 );
 
@@ -144,6 +147,7 @@ function offerFor(offer: Offer, viewer: string): TradeOffer | null {
 		counterOf: offer.counterOf,
 		createdAt: new Date(offer.createdAt).toISOString(),
 		expiresAt: new Date(expiresAt(offer)).toISOString(),
+		hash: offer.id,
 		id: offer.id,
 		incoming,
 		message: offer.message,
@@ -155,16 +159,16 @@ function offerFor(offer: Offer, viewer: string): TradeOffer | null {
 	};
 }
 
-/** A token is worth more the higher its tier, by the crafting rates. */
+/** What a side is worth in bars, for a bot. */
 function worth(stacks: readonly TradeStack[]): number {
-	const rates = { commando: 200, elite: 1000, freelance: 1, mercenary: 20 };
-	return stacks.reduce(
-		(total, entry) =>
-			total +
-			entry.count *
-				(rates[parseTradeItemId(entry.itemId)?.tier ?? "freelance"] ?? 1),
-		0
-	);
+	return stacks.reduce((total, { count, itemId }) => {
+		const goods = parseTradeGoods(itemId);
+		if (goods?.kind === "item") {
+			const { source } = goods.item;
+			return total + count * (source.kind === "bars" ? source.bars : 0);
+		}
+		return total + count * (goods?.kind === "head" ? 2 : 1);
+	}, 0);
 }
 
 function closeOffer(offer: Offer, status: TradeOfferStatus) {
@@ -178,14 +182,14 @@ function settleOffer(offer: Offer): boolean {
 	const to = MERCS.get(offer.to);
 	const done =
 		from && to
-			? settleTrade(from.tokens, to.tokens, offer.give, offer.get)
+			? settleTrade(from.goods, to.goods, offer.give, offer.get)
 			: null;
 	if (!(from && to && done)) {
 		closeOffer(offer, "failed");
 		return false;
 	}
-	from.tokens = { ...done.first };
-	to.tokens = { ...done.second };
+	from.goods = { ...done.first };
+	to.goods = { ...done.second };
 	closeOffer(offer, "accepted");
 	return true;
 }
@@ -229,13 +233,10 @@ export function makeOffer(
 		return refuse("Put at least one item in the offer.", 400);
 	}
 	const problem =
-		checkTradeSide(give, user.tokens) ??
-		(checkTradeSide(get, to.tokens) === null ? null : ("their-side" as const));
+		checkTradeSide(give, user.goods) ??
+		(checkTradeSide(get, to.goods) === null ? null : ("their-side" as const));
 	if (problem === "their-side") {
-		return refuse(
-			`${to.displayName} no longer holds all of those tokens.`,
-			409
-		);
+		return refuse(`${to.displayName} no longer has all of that.`, 409);
 	}
 	if (problem) {
 		return refuse(SIDE_PROBLEMS[problem], 409);
@@ -286,7 +287,7 @@ export function answerOffer(
 		if (!settleOffer(offer)) {
 			return {
 				body: {
-					error: "One of you no longer holds those tokens. Nothing was traded.",
+					error: "One of you no longer has that. Nothing was traded.",
 					offer: offerFor(offer, user.id),
 				},
 				status: 409,
@@ -295,5 +296,5 @@ export function answerOffer(
 	} else {
 		return refuse("You cannot do that with this offer.", 403);
 	}
-	return ok({ offer: offerFor(offer, user.id), tokens: user.tokens });
+	return ok({ offer: offerFor(offer, user.id) });
 }

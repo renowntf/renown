@@ -274,6 +274,16 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/admin/player-missions/*",
 	},
 	{
+		error: "Trade is too large",
+		maxSize: 8192,
+		path: "/api/renown/trades/*",
+	},
+	{
+		error: "Trade change is too large",
+		maxSize: 32_768,
+		path: "/api/renown/admin/trades/*",
+	},
+	{
 		error: "The change is too large",
 		maxSize: 2048,
 		path: "/api/renown/admin/players/*",

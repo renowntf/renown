@@ -223,6 +223,12 @@ export async function buyCosmetic(
 	if (refused === "poor") {
 		return { error: "Not enough Australium bars", status: 409 };
 	}
+	if (refused === "held") {
+		return {
+			error: "Some of your bars are in an open trade. Close it first.",
+			status: 409,
+		};
+	}
 	return null;
 }
 

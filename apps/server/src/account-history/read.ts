@@ -121,7 +121,8 @@ export async function readHistoryLines(
 			break;
 		}
 		taken += 1;
-		const made = HISTORY_SOURCES[source]?.lines(doc, titles) ?? [];
+		const made =
+			HISTORY_SOURCES[source]?.lines(doc, titles, filter.way) ?? [];
 		for (const [index, line] of made.entries()) {
 			lines.push({
 				...line,

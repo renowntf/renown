@@ -108,6 +108,70 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/admin/creators/:id/answer",
 		reason: "admin",
 	},
+	// The trading post (routes/trades*.ts), behind RENOWN_TRADING, and the
+	// staff's Trades page.
+	{ method: "get", path: "/api/renown/trades", reason: "internal" },
+	{ method: "get", path: "/api/renown/trades/partners", reason: "internal" },
+	{
+		method: "get",
+		path: "/api/renown/trades/inventory/:id",
+		reason: "internal",
+	},
+	{ method: "post", path: "/api/renown/trades/offers", reason: "internal" },
+	{
+		method: "post",
+		path: "/api/renown/trades/offers/:id/accept",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/offers/:id/cancel",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/offers/:id/decline",
+		reason: "internal",
+	},
+	{ method: "post", path: "/api/renown/trades/live", reason: "internal" },
+	{ method: "get", path: "/api/renown/trades/live/:id", reason: "internal" },
+	{
+		method: "post",
+		path: "/api/renown/trades/live/:id/join",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/live/:id/leave",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/live/:id/items",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/live/:id/chat",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/live/:id/ready",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/trades/live/:id/confirm",
+		reason: "internal",
+	},
+	{ method: "get", path: "/api/renown/admin/trades", reason: "admin" },
+	{ method: "post", path: "/api/renown/admin/trades/rules", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/admin/trades/:id/reverse",
+		reason: "admin",
+	},
 	// Tickets (routes/tickets*.ts): a player's own on the account page, the
 	// control room's, and the bots' with the bot service token.
 	{ method: "get", path: "/api/renown/tickets", reason: "internal" },

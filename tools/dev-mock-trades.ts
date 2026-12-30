@@ -4,7 +4,7 @@
 // The other mercs are bots, so one person can try every screen:
 //   - a trade offer sent to a bot is answered about 12 seconds later;
 //   - a live trade with an online bot runs by itself: the bot comes to the
-//     counter, puts tokens down, readies up after you and confirms after you.
+//     counter, puts items down, readies up after you and confirms after you.
 //
 // To trade live between two real browser windows, give the second one a user
 // agent that contains "MockUser/2": it is then signed in as Example Demo.
@@ -12,10 +12,10 @@
 //   MOCK_TRADES=closed    answer 404, as an API from before trading does
 //   MOCK_TRADES=blocked   the merc has not played enough to trade yet
 //
-// The parts: dev-mock-trades-players.ts (the mercs and their tokens),
+// The parts: dev-mock-trades-players.ts (the mercs and what they hold),
 // dev-mock-trades-offers.ts (trade offers), dev-mock-trades-live.ts,
 // dev-mock-trades-live-requests.ts and dev-mock-trades-live-bot.ts (live
-// trades).
+// trades), dev-mock-trades-admin.ts (the control room's Trades page).
 
 import type { TradeBoard } from "../packages/game-data/src/index";
 import { tradableStacks } from "../packages/game-data/src/index";
@@ -40,6 +40,7 @@ import {
 	playerOf,
 } from "./dev-mock-trades-players";
 
+export { handleMockAdminTrades } from "./dev-mock-trades-admin";
 export {
 	MOCK_SECOND_USER_ID,
 	MOCK_USER_ID,
@@ -71,7 +72,7 @@ function board(user: Merc): TradeBoard {
 			mode === "blocked"
 				? "Clear 3 missions to open the trading post. You have cleared 1."
 				: null,
-		inventory: tradableStacks(user.tokens),
+		inventory: tradableStacks(user.goods),
 		invites: invitesOf(user.id),
 		liveId: openLiveOf(user.id)?.id ?? null,
 		offers: offersOf(user.id),
@@ -129,8 +130,8 @@ export async function handleMockTrades(
 	if (first === "inventory" && !post) {
 		const owner = MERCS.get(second);
 		return owner
-			? ok({ items: tradableStacks(owner.tokens), player: playerOf(owner) })
-			: refuse("That merc is not on Renown.", 404);
+			? ok({ items: tradableStacks(owner.goods), player: playerOf(owner) })
+			: refuse("That merc is not on Renown.", 409);
 	}
 	if (mode === "blocked" && post) {
 		return refuse("You cannot trade yet.", 403);

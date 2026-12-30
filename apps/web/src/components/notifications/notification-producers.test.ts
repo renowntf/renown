@@ -27,6 +27,7 @@ function offer(fields: Partial<TradeOffer>): TradeOffer {
 		counterOf: null,
 		createdAt: ago(60_000),
 		expiresAt: new Date(NOW + 86_400_000).toISOString(),
+		hash: "example-hash",
 		id: "o1",
 		incoming: true,
 		message: "",

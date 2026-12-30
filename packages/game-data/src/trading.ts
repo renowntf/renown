@@ -11,15 +11,14 @@
 // their readers are in trading/.
 
 import { TRADE_MAX_STACKS } from "./trading/limits";
-import {
-	parseTradeItemId,
-	type TradeStack,
-	type TradeTokens,
-} from "./trading/stacks";
+import { tradeKey, type TradeStack, type TradeTokens } from "./trading/stacks";
 
+export * from "./trading/admin";
 export * from "./trading/answers";
+export * from "./trading/goods";
 export * from "./trading/limits";
 export * from "./trading/parse";
+export * from "./trading/rules";
 export * from "./trading/stacks";
 
 export type TradeSideProblem = "not-held" | "not-tradable" | "too-many";
@@ -31,11 +30,11 @@ export function checkTradeSide(
 ): TradeSideProblem | null {
 	const totals = new Map<string, number>();
 	for (const stack of stacks) {
-		const item = parseTradeItemId(stack.itemId);
-		if (!(item && Number.isInteger(stack.count)) || stack.count < 1) {
+		const key = tradeKey(stack.itemId);
+		if (!(key && Number.isInteger(stack.count)) || stack.count < 1) {
 			return "not-tradable";
 		}
-		totals.set(item.tokenKey, (totals.get(item.tokenKey) ?? 0) + stack.count);
+		totals.set(key, (totals.get(key) ?? 0) + stack.count);
 	}
 	if (totals.size > TRADE_MAX_STACKS) {
 		return "too-many";
@@ -54,7 +53,7 @@ function move(
 	stacks: readonly TradeStack[]
 ) {
 	for (const stack of stacks) {
-		const key = parseTradeItemId(stack.itemId)?.tokenKey;
+		const key = tradeKey(stack.itemId);
 		if (!key) {
 			continue;
 		}
@@ -70,8 +69,8 @@ function move(
 
 /**
  * Both inventories after the swap, or null when either side no longer holds
- * what it promised. The API runs this inside one transaction, so a token can
- * never be handed over twice.
+ * what it promised. The API moves things in steps of its own (its
+ * trading/drive-trade.ts); this is the same result in one step, for the rest.
  */
 export function settleTrade(
 	first: TradeTokens,

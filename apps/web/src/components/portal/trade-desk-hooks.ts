@@ -3,7 +3,7 @@
 // State of the two desks: the other merc's backpack for an offer, and the
 // running counter of a live trade with its sounds and timers.
 
-import type { TradeStack, TradeTokens } from "@renown/game-data";
+import type { TradeStack } from "@renown/game-data";
 import { TRADE_READY_LOCK_MS } from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
@@ -17,12 +17,14 @@ import { isAbortError, sideKey } from "./trade-desk-rules";
 
 /** The other merc's backpack, or null while it is on its way. */
 export function usePartnerBackpack(
-	partnerId: string
+	partnerId: string,
+	/** Their offer you are answering. */
+	counterOf?: string
 ): readonly TradeStack[] | null {
 	const [theirs, setTheirs] = useState<readonly TradeStack[] | null>(null);
 	useEffect(() => {
 		const controller = new AbortController();
-		loadTradeInventory(partnerId, controller.signal)
+		loadTradeInventory(partnerId, controller.signal, counterOf)
 			.then((answer) => setTheirs(answer.items))
 			.catch((error: unknown) => {
 				if (!isAbortError(error)) {
@@ -30,17 +32,17 @@ export function usePartnerBackpack(
 				}
 			});
 		return () => controller.abort();
-	}, [partnerId]);
+	}, [counterOf, partnerId]);
 	return theirs;
 }
 
 /** A live trade as the counter runs it. */
 export function useLiveDesk(
 	tradeId: string,
-	/** Your tokens after the swap. */
-	onTokens: (tokens: TradeTokens) => void
+	/** The swap is made. */
+	onTraded: () => void
 ) {
-	const { act, problem, tokens, trade } = useLiveTrade(tradeId);
+	const { act, problem, trade } = useLiveTrade(tradeId);
 	// Your side as you just set it, until the counter has answered.
 	const [pending, setPending] = useState<readonly TradeStack[] | null>(null);
 	const [locked, setLocked] = useState(false);
@@ -95,14 +97,14 @@ export function useLiveDesk(
 		}
 	}, [status]);
 
-	// Told once: the answer changes the page above, which would tell it again.
-	const toldTokens = useRef<TradeTokens | null>(null);
+	// Told once: the page above asks for the backpack again.
+	const told = useRef(false);
 	useEffect(() => {
-		if (tokens && toldTokens.current !== tokens) {
-			toldTokens.current = tokens;
-			onTokens(tokens);
+		if (status === "complete" && !told.current) {
+			told.current = true;
+			onTraded();
 		}
-	}, [tokens, onTokens]);
+	}, [status, onTraded]);
 
 	// Invited: opening the window is coming to the counter.
 	const mustJoin =

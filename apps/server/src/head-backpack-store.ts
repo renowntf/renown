@@ -42,7 +42,7 @@ const BANKED_KEEP = 256;
 /** Tries at step 3 before giving up for this sync; the next one banks it. */
 const BANK_TRIES = 5;
 
-interface StoredBackpack {
+export interface StoredBackpack {
 	_id: string;
 	banked: string[];
 	collected: number;
@@ -50,6 +50,9 @@ interface StoredBackpack {
 	meltedBars: number;
 	stacks: { count: number; headId: string }[];
 	steamId: string;
+	/** The steps of trades that are done (trading/swap-steps.ts); missing
+	 *  before the first trade with heads. */
+	tradeSteps?: string[];
 	updatedAt: Date;
 	version: number;
 }
@@ -85,7 +88,8 @@ function whole(value: unknown): number {
 		: 0;
 }
 
-function backpackRecord(
+/** A backpack's heads by id. */
+export function backpackRecord(
 	backpack: StoredBackpack | null
 ): Record<string, number> {
 	const record: Record<string, number> = {};
@@ -95,6 +99,33 @@ function backpackRecord(
 		}
 	}
 	return record;
+}
+
+/** Heads by id as a backpack keeps them. */
+export function stacksOfRecord(
+	heads: Readonly<Record<string, number>>
+): StoredBackpack["stacks"] {
+	return Object.entries(heads)
+		.filter(([, count]) => count > 0)
+		.map(([headId, count]) => ({ count, headId }));
+}
+
+/** Makes the merc's backpack if there is none yet. */
+export async function ensureBackpack(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<void> {
+	await insertOnce(db.collection<StoredBackpack>(HEAD_BACKPACKS), steamId, {
+		banked: [],
+		collected: 0,
+		createdAt: now,
+		meltedBars: 0,
+		stacks: [],
+		steamId,
+		updatedAt: now,
+		version: 0,
+	});
 }
 
 /** The merc's backpack in the GET /api/renown/heads shape. */
@@ -108,9 +139,7 @@ export async function readHeadBackpack(
 	return {
 		collected: whole(backpack?.collected),
 		meltedBars: whole(backpack?.meltedBars),
-		stacks: Object.entries(backpackRecord(backpack ?? null))
-			.filter(([, count]) => count > 0)
-			.map(([headId, count]) => ({ count, headId })),
+		stacks: stacksOfRecord(backpackRecord(backpack ?? null)),
 	};
 }
 
@@ -137,16 +166,7 @@ async function applyToBackpack(
 ): Promise<void> {
 	const backpacks = db.collection<StoredBackpack>(HEAD_BACKPACKS);
 	const banks = db.collection<StoredBank>(HEAD_BANKS);
-	await insertOnce(backpacks, steamId, {
-		banked: [],
-		collected: 0,
-		createdAt: now,
-		meltedBars: 0,
-		stacks: [],
-		steamId,
-		updatedAt: now,
-		version: 0,
-	});
+	await ensureBackpack(db, steamId, now);
 	for (let attempt = 0; attempt < BANK_TRIES; attempt++) {
 		const backpack = await backpacks.findOne({ _id: steamId });
 		if (!backpack) {
@@ -173,9 +193,7 @@ async function applyToBackpack(
 				$addToSet: { banked: bankId },
 				$inc: { collected, meltedBars: result.bars },
 				$set: {
-					stacks: Object.entries(result.backpack)
-						.filter(([, count]) => count > 0)
-						.map(([headId, count]) => ({ count, headId })),
+					stacks: stacksOfRecord(result.backpack),
 					updatedAt: now,
 					version: version + 1,
 				},

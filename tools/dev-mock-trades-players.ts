@@ -1,4 +1,4 @@
-// The mercs of the trading mock (see dev-mock-trades.ts) and the tokens each
+// The mercs of the trading mock (see dev-mock-trades.ts) and what each
 // holds. EXAMPLE DATA ONLY, kept in memory until the mock stops. Every merc
 // but the two example users is a bot.
 
@@ -7,13 +7,79 @@ import type {
 	TradePlayer,
 	TradeTokens,
 } from "../packages/game-data/src/index";
+import {
+	COSMETIC_CATALOG,
+	type HeadSize,
+	isTradableCosmetic,
+	ROBOT_HEAD_KINDS,
+	TRADE_BARS_ID,
+	tradeHeadOf,
+	tradeItemOf,
+} from "../packages/game-data/src/index";
 
 export const MOCK_USER_ID = "example-user";
 export const MOCK_SECOND_USER_ID = "example-user-2";
 
+/** An item the Store sells for bars, by its kind. */
+export function itemGood(kind: string, nth = 0): string {
+	const items = COSMETIC_CATALOG.filter(
+		(item) => item.kind === kind && isTradableCosmetic(item)
+	);
+	return tradeItemOf(items[nth]?.id ?? "");
+}
+
+/** A robot head of a size. */
+export function headGood(size: HeadSize, nth: number): string {
+	const heads = ROBOT_HEAD_KINDS.filter((kind) => kind.size === size);
+	return tradeHeadOf(heads[nth]?.id ?? "");
+}
+
+/** What each merc can trade: bars, items and robot heads. */
+const GOODS: Readonly<Record<string, Record<string, number>>> = {
+	"example-engie": { [headGood("giant", 1)]: 2, [TRADE_BARS_ID]: 25 },
+	"example-heavy": {
+		[headGood("boss", 0)]: 2,
+		[headGood("robot", 3)]: 9,
+		[itemGood("australium")]: 1,
+		[itemGood("frame")]: 1,
+		[TRADE_BARS_ID]: 180,
+	},
+	"example-medic": {
+		[headGood("robot", 4)]: 5,
+		[itemGood("nameplate")]: 1,
+		[itemGood("paint", 1)]: 1,
+		[TRADE_BARS_ID]: 90,
+	},
+	"example-pyro": { [headGood("robot", 5)]: 4, [TRADE_BARS_ID]: 12 },
+	"example-scout": {
+		[headGood("robot", 1)]: 7,
+		[itemGood("noisemaker")]: 1,
+		[TRADE_BARS_ID]: 40,
+	},
+	"example-sniper": { [itemGood("pose")]: 1, [TRADE_BARS_ID]: 60 },
+	"example-spy": { [headGood("robot", 2)]: 3 },
+	[MOCK_SECOND_USER_ID]: {
+		[headGood("giant", 2)]: 3,
+		[itemGood("backdrop")]: 1,
+		[itemGood("sheen")]: 1,
+		[TRADE_BARS_ID]: 75,
+	},
+	[MOCK_USER_ID]: {
+		[headGood("buster", 0)]: 1,
+		[headGood("giant", 0)]: 2,
+		[headGood("robot", 0)]: 12,
+		[headGood("robot", 1)]: 4,
+		[itemGood("frame", 1)]: 1,
+		[itemGood("hat")]: 1,
+		[itemGood("paint")]: 1,
+		[TRADE_BARS_ID]: 120,
+	},
+};
+
 export interface Merc {
 	bot: boolean;
 	displayName: string;
+	goods: Record<string, number>;
 	id: string;
 	lastSeen: number;
 	online: boolean;
@@ -34,6 +100,7 @@ function merc(
 	return {
 		bot,
 		displayName,
+		goods: { ...GOODS[id] },
 		id,
 		lastSeen: 0,
 		online,
@@ -153,7 +220,7 @@ export function mockTradeTokens(userId: string): TradeTokens {
 
 /** What the API says when one side of a trade is not right (checkTradeSide). */
 export const SIDE_PROBLEMS = {
-	"not-held": "You no longer hold all of those tokens.",
+	"not-held": "You no longer have all of that.",
 	"not-tradable": "One of those items cannot be traded.",
 	"too-many": "That is too many different items for one trade.",
 } as const;

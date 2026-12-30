@@ -3,7 +3,7 @@
 // Shared by the counter (trade-desk.tsx) and the trading post (trading.tsx).
 
 import type { LiveTrade, TradeStack } from "@renown/game-data";
-import { TRADE_MAX_STACKS } from "@renown/game-data";
+import { TRADE_BARS_ID, TRADE_MAX_STACKS } from "@renown/game-data";
 import { toast } from "sonner";
 
 import { playSound } from "../sound";
@@ -50,6 +50,14 @@ export function heldOf(
 	itemId: string
 ): number {
 	return held?.find((stack) => stack.itemId === itemId)?.count ?? 0;
+}
+
+/** How many a press on a tray takes back. Bars go back all at once. */
+export function takenBack(itemId: string, many: boolean): number {
+	if (itemId === TRADE_BARS_ID) {
+		return Number.POSITIVE_INFINITY;
+	}
+	return many ? MANY : 1;
 }
 
 /** Refuses a seventeenth different item, with a word about why. */
@@ -111,7 +119,7 @@ export function liveStep(trade: LiveTrade, locked: boolean, bare: boolean) {
 	}
 	if (bare) {
 		return {
-			line: "Press an item in your backpack to put it on your side.",
+			line: "Press an item in your backpack, or type your bars, to put them on your side.",
 			step: "bare" as const,
 		};
 	}

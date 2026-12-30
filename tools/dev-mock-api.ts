@@ -97,7 +97,11 @@ import { handleMockSupport } from "./dev-mock-support";
 import { handleMockSurges } from "./dev-mock-surges";
 import { handleMockTimer } from "./dev-mock-timer";
 import { handleMockTokenClaim } from "./dev-mock-token-claim";
-import { handleMockTrades, mockTradeUser } from "./dev-mock-trades";
+import {
+	handleMockAdminTrades,
+	handleMockTrades,
+	mockTradeUser,
+} from "./dev-mock-trades";
 import { handleMockWeapons } from "./dev-mock-weapons";
 import { handleMockWorkshop } from "./dev-mock-workshop";
 import { handleMockXpromo } from "./dev-mock-xpromo";
@@ -123,6 +127,8 @@ const HANDLERS: readonly Handler[] = [
 	handleMockNotifications,
 	handleMockApplications,
 	handleMockCreators,
+	// Before the rest of the control room, which it is part of.
+	(request, signedIn) => (signedIn ? handleMockAdminTrades(request) : null),
 	handleMockStaff,
 	(request, signedIn) => handleMockTrades(request, userOf(request, signedIn)),
 	(request, signedIn) =>

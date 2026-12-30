@@ -1,5 +1,5 @@
 // The bot's side of a live trade in the trading mock (see dev-mock-trades.ts):
-// it comes to the counter, says hello, puts tokens down, answers chat, readies
+// it comes to the counter, says hello, puts items down, answers chat, readies
 // up after the merc and confirms after them. EXAMPLE DATA ONLY.
 
 import { stackTotal, tradableStacks } from "../packages/game-data/src/index";
@@ -53,7 +53,7 @@ export function runBot(live: Live, botId: string, humanId: string) {
 		}
 		if (!placed && now >= joinAt + 3200) {
 			placed = true;
-			const picks = tradableStacks(bot.tokens).slice(0, 2);
+			const picks = tradableStacks(bot.goods).slice(0, 2);
 			mine.items = picks.map((pick, index) => ({
 				count: index === 0 ? 1 : Math.min(2, pick.count),
 				itemId: pick.itemId,

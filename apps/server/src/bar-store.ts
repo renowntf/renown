@@ -58,6 +58,14 @@ const LEDGER_KEY = /^[\x21-\x7e]{1,200}$/;
 /** Most reward grants read for one merc. */
 const GRANT_LIMIT = 5000;
 
+/** What one open trade holds of a merc's things. */
+export interface StoredTradeHold {
+	at: Date;
+	stacks: { count: number; itemId: string }[];
+	trade: string;
+	until: Date;
+}
+
 export interface StoredWallet {
 	/** The Steam id. */
 	_id: string;
@@ -71,8 +79,21 @@ export interface StoredWallet {
 	createdAt: Date;
 	/** Equipped item id per slot; null or missing means empty. */
 	equipped: Record<string, string | null>;
+	/** What open trades hold. This and the next five are the trades' own
+	 *  fields: only trading/wallet-trades.ts writes them. */
+	holds?: StoredTradeHold[];
+	/** Items on their way in or out in a swap that is not finished. */
+	moving?: string[];
 	/** Item ids owned (bought or earned). Free items are not stored. */
 	owned: string[];
+	/** Items that came by a trade and are still here. */
+	received?: string[];
+	/** What was traded on one UTC day, for the daily limits. */
+	tradeDay?: { bars: number; day: string; trades: number };
+	/** Goes up with every write to the trades' fields. */
+	tradeRev?: number | null;
+	/** The steps of trades that are done. */
+	tradeSteps?: string[];
 	/** Trims of `credited` so far; missing before the first. */
 	trims?: number | null;
 	updatedAt: Date;

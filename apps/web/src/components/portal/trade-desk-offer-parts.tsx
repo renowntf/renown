@@ -17,6 +17,7 @@ export function OfferShelf({
 	get,
 	give,
 	inventory,
+	onBars,
 	onPickTheirs,
 	onPickYours,
 	onShelf,
@@ -29,6 +30,8 @@ export function OfferShelf({
 	get: readonly TradeStack[];
 	give: readonly TradeStack[];
 	inventory: readonly TradeStack[];
+	/** So many bars on the side of the backpack on screen. */
+	onBars: (bars: number) => void;
 	onPickTheirs: (itemId: string, many: boolean) => void;
 	onPickYours: (itemId: string, many: boolean) => void;
 	onShelf: (shelf: OfferShelfSide) => void;
@@ -64,6 +67,7 @@ export function OfferShelf({
 				<Shelf
 					held={inventory}
 					label="Offer"
+					onBars={onBars}
 					onPick={onPickYours}
 					placed={give}
 					snapshot={snapshot}
@@ -73,9 +77,11 @@ export function OfferShelf({
 				<Shelf
 					held={theirs}
 					label="Ask for"
+					onBars={onBars}
 					onPick={onPickTheirs}
 					placed={get}
 					snapshot={snapshot}
+					theirs
 					tips={tips}
 				/>
 			)}
@@ -139,7 +145,7 @@ export function OfferSend({
 			>
 				{sending ? "Sending" : "Send offer"}
 				<small>
-					{empty ? "Put an item on either side first" : swapLine(give, get)}
+					{empty ? "Put something on either side first" : swapLine(give, get)}
 				</small>
 			</button>
 		</div>

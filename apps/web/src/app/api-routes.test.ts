@@ -57,13 +57,22 @@ describe("site API calls", () => {
 	test("every API area the site calls is a route on the server", () => {
 		const missing = [...site.keys()]
 			.filter((area) => !server.has(area))
-			// Trading is switched off (use-trades.ts): its calls never run.
-			.filter((area) => TRADING_LIVE || area !== "trades")
 			.map((area) => `${area}: ${site.get(area)?.join(", ")}`);
 		expect(missing).toEqual([]);
 	});
 
-	test("trading is switched on only together with its server route", () => {
-		expect(TRADING_LIVE).toBe(server.has("trades"));
+	test("trading is off on both sides: the server has its routes, behind a switch that is off by default", () => {
+		expect(server.has("trades")).toBe(true);
+		const read = (...path: string[]) =>
+			readFileSync(join(SERVER_SRC, "..", "..", "..", ...path), "utf8");
+		// Off unless a server is told "on".
+		expect(read("packages", "env", "src", "server.ts")).toMatch(
+			/RENOWN_TRADING: z\.enum\(\["on", "off"\]\)\.default\("off"\)/
+		);
+		// Every trades route asks the gate, and the gate answers 404 while off.
+		const gate = read("apps", "server", "src", "routes", "trades-gate.ts");
+		expect(gate).toContain('RENOWN_TRADING === "on"');
+		expect(gate).toContain("404");
+		expect(TRADING_LIVE).toBe(false);
 	});
 });

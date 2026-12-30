@@ -67,8 +67,9 @@ export async function spendBarsOnSpell(
 		now
 	);
 	const bars = await balance(db, steamId);
-	return refused === "poor"
-		? { bars, refused }
+	// Bars in an open trade are not there to spend.
+	return refused === "poor" || refused === "held"
+		? { bars, refused: "poor" }
 		: { bars, charged: refused === null, refused: null };
 }
 

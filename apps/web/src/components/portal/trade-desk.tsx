@@ -11,9 +11,9 @@ import type {
 	TradeOffer,
 	TradePlayer,
 	TradeStack,
-	TradeTokens,
 } from "@renown/game-data";
-import { useState } from "react";
+import { TRADE_BARS_ID } from "@renown/game-data";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { playSound } from "../sound";
@@ -41,9 +41,10 @@ import {
 	liveStep,
 	MANY,
 	problemOf,
+	takenBack,
 	trayState,
 } from "./trade-desk-rules";
-import { addToSide, takeFromSide } from "./trade-parts";
+import { addToSide, setOnSide, takeFromSide } from "./trade-parts";
 
 /** The signed-in merc, as the counter shows them. */
 export interface DeskYou {
@@ -82,9 +83,12 @@ export function OfferDesk({
 		counter?.theirItems ?? []
 	);
 	const [shelf, setShelf] = useState<OfferShelfSide>("yours");
-	const theirs = usePartnerBackpack(partner.id);
+	const theirs = usePartnerBackpack(partner.id, counter?.id);
 	const [message, setMessage] = useState("");
 	const [sending, setSending] = useState(false);
+	// One key for one set of contents: a second try after a lost answer is the
+	// same offer, and a changed one is a new one.
+	const sent = useRef({ contents: "", key: "" });
 
 	function pickYours(itemId: string, many: boolean) {
 		if (hasRoom(give, itemId)) {
@@ -103,16 +107,28 @@ export function OfferDesk({
 			setGet(addToSide(get, itemId, many ? MANY : 1, heldOf(theirs, itemId)));
 		}
 	}
+	function setBars(bars: number) {
+		const [side, setSide] =
+			shelf === "yours" ? ([give, setGive] as const) : ([get, setGet] as const);
+		if (hasRoom(side, TRADE_BARS_ID)) {
+			setSide(setOnSide(side, TRADE_BARS_ID, bars));
+		}
+	}
 	async function send() {
 		setSending(true);
+		const draft = {
+			counterOf: counter?.id ?? null,
+			get,
+			give,
+			message: message.trim(),
+			to: partner.id,
+		};
+		const contents = JSON.stringify(draft);
+		if (sent.current.contents !== contents) {
+			sent.current = { contents, key: crypto.randomUUID() };
+		}
 		try {
-			await sendTradeOffer({
-				counterOf: counter?.id ?? null,
-				get,
-				give,
-				message: message.trim(),
-				to: partner.id,
-			});
+			await sendTradeOffer({ ...draft, key: sent.current.key });
 			playSound("item-paper");
 			toast.success(`Offer sent to ${partner.displayName}`);
 			onSent();
@@ -139,6 +155,7 @@ export function OfferDesk({
 					get={get}
 					give={give}
 					inventory={board.inventory}
+					onBars={setBars}
 					onPickTheirs={pickTheirs}
 					onPickYours={pickYours}
 					onShelf={setShelf}
@@ -155,7 +172,7 @@ export function OfferDesk({
 							face={{ avatarUrl: you.image, displayName: you.name }}
 							heading="You give"
 							onPick={(itemId, many) =>
-								setGive(takeFromSide(give, itemId, many ? MANY : 1))
+								setGive(takeFromSide(give, itemId, takenBack(itemId, many)))
 							}
 							snapshot={snapshot}
 							stacks={give}
@@ -169,7 +186,7 @@ export function OfferDesk({
 							face={partner}
 							heading="You get"
 							onPick={(itemId, many) =>
-								setGet(takeFromSide(get, itemId, many ? MANY : 1))
+								setGet(takeFromSide(get, itemId, takenBack(itemId, many)))
 							}
 							snapshot={snapshot}
 							stacks={get}
@@ -202,7 +219,7 @@ export function LiveDesk({
 	board,
 	onClose,
 	onOfferInstead,
-	onTokens,
+	onTraded,
 	snapshot,
 	tradeId,
 	you,
@@ -211,15 +228,15 @@ export function LiveDesk({
 	onClose: () => void;
 	/** The live trade fell through: write the same thing as an offer. */
 	onOfferInstead: (partner: TradePlayer, give: readonly TradeStack[]) => void;
-	/** Your tokens after the swap. */
-	onTokens: (tokens: TradeTokens) => void;
+	/** The swap is made: your backpack is another one now. */
+	onTraded: () => void;
 	snapshot: PortalSnapshot;
 	tradeId: string;
 	you: DeskYou;
 }) {
 	const tips = useSlotTip();
 	const { act, busy, locked, pending, press, problem, setPending, trade } =
-		useLiveDesk(tradeId, onTokens);
+		useLiveDesk(tradeId, onTraded);
 
 	if (!trade) {
 		return (
@@ -278,6 +295,15 @@ export function LiveDesk({
 					<Shelf
 						held={board.inventory}
 						label="Put down"
+						onBars={
+							over
+								? undefined
+								: (bars) => {
+										if (hasRoom(mine, TRADE_BARS_ID)) {
+											place(setOnSide(mine, TRADE_BARS_ID, bars));
+										}
+									}
+						}
 						onPick={(itemId, many) => {
 							if (hasRoom(mine, itemId)) {
 								place(
@@ -308,7 +334,9 @@ export function LiveDesk({
 								over
 									? undefined
 									: (itemId, many) =>
-											place(takeFromSide(mine, itemId, many ? MANY : 1))
+											place(
+												takeFromSide(mine, itemId, takenBack(itemId, many))
+											)
 							}
 							snapshot={snapshot}
 							stacks={mine}

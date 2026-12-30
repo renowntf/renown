@@ -174,6 +174,9 @@ function matches(
 					)
 				);
 			}
+			if (operator === "$nin") {
+				return !matches(document, { [key]: { $in: operand } });
+			}
 			if (operator === "$ne") {
 				return Array.isArray(actual)
 					? !actual.some((entry) => sameValue(entry, operand))
@@ -230,14 +233,17 @@ function addToSetFields(
 	for (const [key, value] of Object.entries(fields)) {
 		const current = readPath(document, key);
 		const values = Array.isArray(current) ? [...current] : [];
-		if (!values.some((entry) => sameValue(entry, value))) {
-			values.push(value);
+		const each = isRecord(value) && Array.isArray(value.$each);
+		for (const added of each ? (value.$each as unknown[]) : [value]) {
+			if (!values.some((entry) => sameValue(entry, added))) {
+				values.push(added);
+			}
 		}
 		writePath(document, key, values);
 	}
 }
 
-/** $pull of one plain value from an array field. */
+/** $pull of one plain value, or of `$in` values, from an array field. */
 function pullFields(
 	document: FakeMongoDocument,
 	fields: Record<string, unknown> | undefined
@@ -248,10 +254,12 @@ function pullFields(
 	for (const [key, value] of Object.entries(fields)) {
 		const current = readPath(document, key);
 		if (Array.isArray(current)) {
+			const listed = isRecord(value) && Array.isArray(value.$in);
+			const gone = listed ? (value.$in as unknown[]) : [value];
 			writePath(
 				document,
 				key,
-				current.filter((entry) => !sameValue(entry, value))
+				current.filter((entry) => !gone.some((one) => sameValue(entry, one)))
 			);
 		}
 	}
@@ -261,30 +269,9 @@ function createCursor(
 	source: readonly FakeMongoDocument[],
 	filter: FakeMongoFilter
 ): FakeMongoCursor {
-	let rows = source
-		.filter((document) => matches(document, filter))
-		.map(cloneDocument);
-
-	return {
-		limit: (count) => {
-			rows = rows.slice(0, count);
-			return createCursorFromRows(rows);
-		},
-		sort: (specification) => {
-			const entries = Object.entries(specification);
-			rows.sort((left, right) => {
-				for (const [key, direction] of entries) {
-					const comparison = compareValues(left[key], right[key]);
-					if (comparison && comparison !== 0) {
-						return comparison * direction;
-					}
-				}
-				return 0;
-			});
-			return createCursorFromRows(rows);
-		},
-		toArray: async () => rows.map(cloneDocument),
-	};
+	return createCursorFromRows(
+		source.filter((document) => matches(document, filter))
+	);
 }
 
 function createCursorFromRows(

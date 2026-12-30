@@ -14,6 +14,12 @@
 	justify-content: space-between;
 }
 
+.tp-top__note {
+	margin: 6px 0 0;
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
 .tp-top h2,
 .td-head h2 {
 	margin: 4px 0 8px;
