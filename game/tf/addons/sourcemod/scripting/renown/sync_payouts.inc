@@ -10,10 +10,33 @@
 // capped here so a broken answer cannot hand out a fortune.
 
 #if defined _ripext_included_
-// Reads the "contractXp" list of a sync answer: contracts this merc finished
-// whose XP the API has not paid yet, such as a robot bounty's "+300 XP".
 #define RENOWN_CONTRACT_XP_CAP 5000
 
+// Pays one contract: double while a Birthday Boost or daily duty double XP
+// runs (daily_duty.inc).
+void PayRenownContract(int client, const char[] kind, const char[] title, int xp, int bars)
+{
+    if (xp > RENOWN_CONTRACT_XP_CAP)
+    {
+        xp = RENOWN_CONTRACT_XP_CAP;
+    }
+    char boost[32];
+    int bonus = GetRenownContractBoost(client, xp, boost, sizeof(boost));
+    int paid = xp + bonus;
+    GrantRenownXp(client, paid);
+    RenownTrace("reward", "client=%d contract_xp=%d bars=%d kind=%s title=%s", client, paid, bars, kind, title);
+    if (bonus > 0)
+    {
+        LogMessage("Renown contracts: %s paid %d XP instead of %d%s", title, paid, xp, boost);
+    }
+    if (!AnnounceRenownRotationPayout(client, kind, title, paid, bars < 0 ? 0 : bars, boost))
+    {
+        RenownChat(client, "Contract paid: {value}%s{reset}, {xp}+%d XP{reset}%s", title, paid, boost);
+    }
+}
+
+// Reads the "contractXp" list of a sync answer: contracts this merc finished
+// whose XP the API has not paid yet, such as a robot bounty's "+300 XP".
 void PayRenownContractXp(int client, HTTPResponse response)
 {
     if (!IsRenownPlayer(client))
@@ -47,17 +70,8 @@ void PayRenownContractXp(int client, HTTPResponse response)
         {
             continue;
         }
-        if (xp > RENOWN_CONTRACT_XP_CAP)
-        {
-            xp = RENOWN_CONTRACT_XP_CAP;
-        }
         CleanRenownChatText(title, sizeof(title));
-        GrantRenownXp(client, xp);
-        RenownTrace("reward", "client=%d contract_xp=%d bars=%d kind=%s title=%s", client, xp, bars, kind, title);
-        if (!AnnounceRenownRotationPayout(client, kind, title, xp, bars < 0 ? 0 : bars))
-        {
-            RenownChat(client, "Contract paid: {value}%s{reset}, {xp}+%d XP{reset}", title, xp);
-        }
+        PayRenownContract(client, kind, title, xp, bars);
         paid++;
     }
     delete payouts;

@@ -193,12 +193,13 @@ void ForgetRenownHeadsTakenBy(int client)
 
 bool AreRenownHeadsOn()
 {
-    return g_CvarHeads != null && GetConVarBool(g_CvarHeads) && g_RunActive && IsRenownRobotLogActive();
+    return g_CvarHeads != null && GetConVarBool(g_CvarHeads) && g_RunActive && IsRenownRobotLogActive() && !IsRenownPlayerMissionMap();
 }
 
 // The size of a robot's head: a Sentry Buster, a boss, a giant or a robot.
-// Mirrors headSizeOf in robot-heads.ts.
-int GetRenownHeadSize(const char[] icon, bool giant, bool boss)
+// Mirrors headSizeOf in robot-heads.ts. The Collector's Book files both Steel
+// Gauntlets as giants, and TF2 does not mark them as such.
+int GetRenownHeadSize(const char[] icon, bool giant, bool boss, const char[] robotId = "")
 {
     if (StrEqual(icon, "sentry_buster"))
     {
@@ -208,7 +209,8 @@ int GetRenownHeadSize(const char[] icon, bool giant, bool boss)
     {
         return RENOWN_HEAD_SIZE_BOSS;
     }
-    return giant ? RENOWN_HEAD_SIZE_GIANT : RENOWN_HEAD_SIZE_ROBOT;
+    bool gauntlet = StrEqual(robotId, "steel-gauntlet") || StrEqual(robotId, "steel-gauntlet-pusher");
+    return giant || gauntlet ? RENOWN_HEAD_SIZE_GIANT : RENOWN_HEAD_SIZE_ROBOT;
 }
 
 // The chance in thousandths that a robot of this size and charge class drops
@@ -244,7 +246,7 @@ void OnRenownHeadRobotDeath(int victim, int robot, bool byDefenders)
     {
         return;
     }
-    int size = GetRenownHeadSize(g_RobotClientIcon[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim]);
+    int size = GetRenownHeadSize(g_RobotClientIcon[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotIds[robot]);
     // The robot log reads a death before the charge is cleared (events.inc),
     // so the robot's charge class is still known here.
     RenownTier tier = IsThreatClient(victim) ? GetThreatTier(victim) : Tier_Civilian;
@@ -254,7 +256,9 @@ void OnRenownHeadRobotDeath(int victim, int robot, bool byDefenders)
     }
     float origin[3];
     GetClientEyePosition(victim, origin);
-    SpawnRenownHead(origin, robot, g_RobotClientClass[victim], size, g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotClientIcon[victim]);
+    // A contract for giants' heads counts every head tagged Giant.
+    bool giant = g_RobotClientGiant[victim] || size == RENOWN_HEAD_SIZE_GIANT;
+    SpawnRenownHead(origin, robot, g_RobotClientClass[victim], size, giant, g_RobotClientBoss[victim], g_RobotClientIcon[victim]);
 }
 
 // Every tick: each merc on a head picks up their copy, a head every merc has
@@ -304,6 +308,11 @@ public Action Timer_RenownHeads(Handle timer)
 // they may respawn in time.
 bool CanRenownMercTakeHead(int client, int slot)
 {
+    // A workshop mission pays nothing: the heads that lie there go.
+    if (IsRenownPlayerMissionMap())
+    {
+        return false;
+    }
     if (!IsRenownPlayer(client) || GetClientTeam(client) != RenownMercTeam() || g_HeadTaken[slot][client])
     {
         return false;

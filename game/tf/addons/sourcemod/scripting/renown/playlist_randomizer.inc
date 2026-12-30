@@ -164,6 +164,9 @@ void GiveRenownRandomizerWeapons(int client)
         }
     }
     g_RandomizerHeld[client] = true;
+    // TF2 tells of its own weapons only, so the sheen and gold he picked go on
+    // the rolled ones here (weapon_looks.inc).
+    DressRenownWeaponLooks(client);
     // Weapon mastery counts the item jobs of what he holds now.
     Frame_RenownTfLoadout(GetClientUserId(client));
     HookRenownRandomizerLockers();

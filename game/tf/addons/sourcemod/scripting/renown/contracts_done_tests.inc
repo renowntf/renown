@@ -309,3 +309,135 @@ public void RenownTest_LoopContracts()
     AssertEq("another event starts it over too", eventFirst, 2);
     AssertEq("and it can be finished again", finished, 3);
 }
+
+// Puts the made-up contract on `eventName`, credited to `actorField`.
+static void SetRenownDoneTestEvent(int contract, const char[] eventName, const char[] actorField)
+{
+    strcopy(g_ContractEvent[contract], sizeof(g_ContractEvent[]), eventName);
+    strcopy(g_ContractActorField[contract], sizeof(g_ContractActorField[]), actorField);
+    strcopy(g_ContractActorType[contract], sizeof(g_ContractActorType[]), "userid");
+    g_ContractAmountField[contract][0] = '\0';
+    g_ContractMission[contract][0] = '\0';
+    g_ContractFilterFields[contract][0][0] = '\0';
+    g_ContractFilterValues[contract][0][0] = '\0';
+    BuildContractIndex();
+}
+
+// One building event as TF2 sends it, through the plugin's own hook. Returns
+// what `stat` rose by, -1 with no event.
+static int SendRenownBuildingEvent(const char[] name, const char[] actorField, int merc, const char[] typeField, TFObjectType type, RenownStat stat)
+{
+    Event event = CreateEvent(name, true);
+    if (event == null)
+    {
+        return -1;
+    }
+    int before = g_Stats[merc][stat];
+    event.SetInt(actorField, GetClientUserId(merc));
+    event.SetInt(typeField, view_as<int>(type));
+    Event_RenownGameEvent(event, name, false);
+    event.Cancel();
+    return g_Stats[merc][stat] - before;
+}
+
+// A sapper counts for no stat and no contract about buildings (#887), put on
+// a robot or knocked off.
+public void RenownTest_ContractSapper()
+{
+    int contract = AddRenownDoneTestContract("loop", 10);
+    AssertTrue("room for a test contract", contract != -1);
+    int savedWave = g_RenownWaveCountingTest;
+    int savedCounted = g_RenownPlayCounted;
+    int savedLeftOut = g_RenownPlayLeftOut;
+    int savedNew = g_RenownBuildingsNew;
+    int savedMoved = g_RenownBuildingsMoved;
+    int merc = CreateRenownExpTestMerc("Sapper");
+    int sapperStat = -1, sapperContract = -1, sapperLogged = -1, sentryStat = -1, sentryContract = -1;
+    int knockedStat = -1, knockedContract = -1, wreckedStat = -1, wreckedContract = -1;
+    if (merc > 0)
+    {
+        // A building destroyed counts in a wave only.
+        g_RenownWaveCountingTest = 1;
+        SetRenownDoneTestEvent(contract, "player_builtobject", "userid");
+        sapperStat = SendRenownBuildingEvent("player_builtobject", "userid", merc, "object", TFObject_Sapper, Stat_BuildingsBuilt);
+        sapperContract = g_ContractProgress[merc][contract];
+        sapperLogged = g_RenownBuildingsNew - savedNew;
+        sentryStat = SendRenownBuildingEvent("player_builtobject", "userid", merc, "object", TFObject_Sentry, Stat_BuildingsBuilt);
+        sentryContract = g_ContractProgress[merc][contract];
+
+        g_ContractProgress[merc][contract] = 0;
+        SetRenownDoneTestEvent(contract, "object_destroyed", "attacker");
+        knockedStat = SendRenownBuildingEvent("object_destroyed", "attacker", merc, "objecttype", TFObject_Sapper, Stat_BuildingsDestroyed);
+        knockedContract = g_ContractProgress[merc][contract];
+        wreckedStat = SendRenownBuildingEvent("object_destroyed", "attacker", merc, "objecttype", TFObject_Sentry, Stat_BuildingsDestroyed);
+        wreckedContract = g_ContractProgress[merc][contract];
+    }
+    DropRenownExpTestMerc(merc);
+    g_RenownWaveCountingTest = savedWave;
+    g_RenownPlayCounted = savedCounted;
+    g_RenownPlayLeftOut = savedLeftOut;
+    g_RenownBuildingsNew = savedNew;
+    g_RenownBuildingsMoved = savedMoved;
+    RemoveRenownDoneTestContract(contract);
+
+    AssertTrue("a stand-in merc", merc > 0);
+    AssertEq("a sapper is no building built", sapperStat, 0);
+    AssertEq("nor for a contract", sapperContract, 0);
+    AssertEq("nor in the log's tally", sapperLogged, 0);
+    AssertEq("a sentry is a building built", sentryStat, 1);
+    AssertEq("for a contract too", sentryContract, 1);
+    AssertEq("a sapper knocked off is no building destroyed", knockedStat, 0);
+    AssertEq("nor for a contract", knockedContract, 0);
+    AssertEq("a sentry is a building destroyed", wreckedStat, 1);
+    AssertEq("for a contract too", wreckedContract, 1);
+}
+
+// One player_death for the contracts only: the stats and XP of a death are
+// not part of this test.
+static bool SendRenownContractDeath(int victim, int attacker)
+{
+    Event death = CreateEvent("player_death", true);
+    if (death == null)
+    {
+        return false;
+    }
+    death.SetInt("userid", GetClientUserId(victim));
+    death.SetInt("attacker", GetClientUserId(attacker));
+    death.SetString("weapon", "tf_projectile_rocket");
+    AdvanceContractsFromEvent(death, "player_death");
+    death.Cancel();
+    return true;
+}
+
+// A merc killed by his own rocket is named as the attacker and destroyed no
+// robot (#889). A contract about the one who died still counts it.
+public void RenownTest_ContractOwnDeath()
+{
+    int contract = AddRenownDoneTestContract("loop", 10);
+    AssertTrue("room for a test contract", contract != -1);
+    int merc = CreateRenownExpTestMerc("Own Death 1");
+    int robot = CreateRenownExpTestMerc("Own Death 2");
+    bool ready = merc > 0 && robot > 0;
+    int own = -1, killed = -1, died = -1;
+    if (ready)
+    {
+        SetRenownDoneTestEvent(contract, "player_death", "attacker");
+        ready = SendRenownContractDeath(merc, merc);
+        own = g_ContractProgress[merc][contract];
+        ready = SendRenownContractDeath(robot, merc) && ready;
+        killed = g_ContractProgress[merc][contract];
+
+        g_ContractProgress[merc][contract] = 0;
+        SetRenownDoneTestEvent(contract, "player_death", "userid");
+        ready = SendRenownContractDeath(merc, merc) && ready;
+        died = g_ContractProgress[merc][contract];
+    }
+    DropRenownExpTestMerc(merc);
+    DropRenownExpTestMerc(robot);
+    RemoveRenownDoneTestContract(contract);
+
+    AssertTrue("two stand-ins and the events", ready);
+    AssertEq("his own rocket destroys no robot", own, 0);
+    AssertEq("a robot he destroys counts", killed, 1);
+    AssertEq("a contract about dying counts his own death", died, 1);
+}

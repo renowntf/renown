@@ -32,7 +32,7 @@ int IdentifyRenownRobot(int client)
     CleanRenownRobotName(name);
     char id[RENOWN_ROBOT_ID_LENGTH];
     BuildRenownRobotId(name, id, sizeof(id));
-    if (id[0] == '\0' || StrEqual(id, "tfbot"))
+    if (IsRenownUnnamedRobotId(id))
     {
         strcopy(id, sizeof(id), g_RobotClassIds[classIndex]);
         strcopy(name, sizeof(name), g_RobotClassLabels[classIndex]);
@@ -66,6 +66,15 @@ int IdentifyRenownRobot(int client)
     strcopy(g_RobotClientIcon[client], sizeof(g_RobotClientIcon[]), icon);
     CountRenownRobotSeen(robot, classIndex, giant, boss, icon);
     return robot;
+}
+
+// The id of a robot its population file leaves unnamed: nothing, "TFBot", or
+// "Heavyweapons", which is what TF2 calls the Heavy's class. The other
+// classes' names give the ids they have here. Mirrors robotIdFromName in
+// robot-log.ts, which still reads the Heavy's old id.
+bool IsRenownUnnamedRobotId(const char[] id)
+{
+    return id[0] == '\0' || StrEqual(id, "tfbot") || StrEqual(id, "heavyweapons");
 }
 
 int FindOrAddRenownRobot(const char[] id, const char[] name, const char[] icon, int classIndex, bool giant, bool boss)

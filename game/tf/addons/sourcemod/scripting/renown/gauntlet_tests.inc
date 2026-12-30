@@ -25,7 +25,8 @@
 //                                     (gauntlet_wave_end_tests.inc)
 //   gauntlet mission names, gauntlet mission file
 //                                     (gauntlet_mission_tests.inc)
-//   workshop mission names, workshop mission file, workshop mission order
+//   workshop mission names, workshop mission file, workshop mission order,
+//   workshop mission loaded
 //                                     (player_mission_tests.inc)
 //   a lost wave is kept, gauntlet report depth, gauntlet invalid run
 //                                     (lost_wave_tests.inc)
@@ -48,6 +49,7 @@ void RunRenownGauntletTests()
     RunRenownTestSuite("workshop mission names", RenownTest_PlayerMissionNames);
     RunRenownTestSuite("workshop mission file", RenownTest_PlayerMissionFile);
     RunRenownTestSuite("workshop mission order", RenownTest_PlayerMissionOrder);
+    RunRenownTestSuite("workshop mission loaded", RenownTest_PlayerMissionLoaded);
     RunRenownTestSuite("a lost wave is kept", RenownTest_LostWave);
     RunRenownTestSuite("gauntlet report depth", RenownTest_GauntletReportDepth);
     RunRenownTestSuite("gauntlet invalid run", RenownTest_GauntletInvalid);

@@ -246,13 +246,12 @@ void AwardRenownCredits(int picker, int currency)
     AddPlayerXp(picker, currency);
     // Gauntlet's Scrap Collector (gauntlet_combat.inc).
     PayRenownGauntletScrap(picker, currency);
-    int support = ApplyRenownPlaylistXpMultiplier(RoundToFloor(float(currency) * 0.10));
     for (int client = 1; client <= MaxClients; client++)
     {
         if (client == picker || !IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != GetClientTeam(picker))
         {
             continue;
         }
-        AddTeamSupportXp(client, support);
+        AddTeamSupportXp(client, currency);
     }
 }

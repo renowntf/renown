@@ -117,6 +117,9 @@ void BeginRenownWave(int eventWaveIndex)
         RenownTrace("mission_over_wave_start", "wave_index=%d", eventWaveIndex);
         return;
     }
+    // A workshop mission loaded without an order: paused before the wave pays
+    // (player_mission_load.inc).
+    CheckRenownLoadedMission();
     // Before anything of the new wave is set: the last run is saved first.
     if (RenownWaveStartsNewRun(g_Mode == Mode_Expedition, ReadRenownMvmCurrentWave(), GetRenownRouteFirstWave(), g_LiveClearedWave))
     {
@@ -183,7 +186,7 @@ void BeginRenownWave(int eventWaveIndex)
         PlayRenownWaveStartSound();
         char waveAnnouncement[128], progress[32];
         FormatRenownProgressLabel(progress, sizeof(progress), true);
-        FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "%s INCOMING\nKills, credits and time are XP%s", progress, RenownRareGradesActive() ? "\nWatch for charged robots" : "");
+        FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "%s INCOMING%s%s", progress, IsRenownPlayerMissionMap() ? "" : "\nKills, credits and time are XP", RenownRareGradesActive() ? "\nWatch for charged robots" : "");
         ShowRenownAnnouncement(waveAnnouncement);
         AnnounceRenownPlaylistWave();
     }

@@ -37,6 +37,9 @@ int g_RatingOpenUntil;
 int g_RatingGiven[MAXPLAYERS + 1] = { -1, ... };
 int g_RatingMissionGiven[MAXPLAYERS + 1] = { -1, ... };
 int g_RatingUserId[MAXPLAYERS + 1];
+// Who has a question open now, by user id: the map waits for them a little
+// (end_screen.inc).
+int g_RatingMenuUserId[MAXPLAYERS + 1];
 
 void InitRenownRatings()
 {
@@ -88,6 +91,12 @@ void OnRenownMatchRatingRunEnded(bool completed)
 bool HasRenownRated(int client)
 {
     return g_RatingGiven[client] >= 0 && g_RatingUserId[client] == GetClientUserId(client);
+}
+
+bool IsRenownRatingMenuOpen(int client)
+{
+    return client >= 1 && client <= MaxClients && g_RatingMenuUserId[client] != 0
+        && IsClientInGame(client) && g_RatingMenuUserId[client] == GetClientUserId(client);
 }
 
 public Action Timer_RenownRatingAsk(Handle timer)
@@ -142,7 +151,10 @@ void ShowRenownRatingQuestion(int client, const char[] title, MenuHandler handle
         menu.AddItem(g_RatingIds[index], g_RatingLabels[index]);
     }
     menu.ExitButton = true;
-    menu.Display(client, RENOWN_RATING_MENU_SECONDS);
+    // A question still open is closed by Display, so it is noted after. A bot
+    // sees no menu.
+    bool shown = menu.Display(client, RENOWN_RATING_MENU_SECONDS);
+    g_RatingMenuUserId[client] = shown ? GetClientUserId(client) : 0;
 }
 
 // The answer picked in either menu, or -1.
@@ -182,6 +194,8 @@ public int MenuHandler_RenownRating(Menu menu, MenuAction action, int client, in
         delete menu;
         return 0;
     }
+    // Answered, closed, timed out, or the merc left.
+    g_RatingMenuUserId[client] = 0;
     if (action != MenuAction_Select || !IsRenownPlayer(client) || !IsRenownRatingOpen())
     {
         return 0;
@@ -204,6 +218,7 @@ public int MenuHandler_RenownMissionRating(Menu menu, MenuAction action, int cli
         delete menu;
         return 0;
     }
+    g_RatingMenuUserId[client] = 0;
     // Without a match answer another run ended since: this menu is stale.
     if (action != MenuAction_Select || !IsRenownPlayer(client) || !IsRenownRatingOpen() || !HasRenownRated(client))
     {
@@ -221,7 +236,7 @@ public int MenuHandler_RenownMissionRating(Menu menu, MenuAction action, int cli
 
 public Action CommandRenownRate(int client, int args)
 {
-    if (client < 1 || !IsRenownPlayer(client))
+    if (!IsRenownPlayerOrTold(client, "!rate"))
     {
         return Plugin_Handled;
     }

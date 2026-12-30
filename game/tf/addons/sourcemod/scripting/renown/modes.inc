@@ -220,6 +220,8 @@ void CreateRenownTimers()
     StartRenownLastRobotsTimer();
     StartRenownVppAdsTimer();
     StartRenownBarDropTimer();
+    // A map that starts just before 00:00 UTC (sync_day_end.inc).
+    StartRenownDayEndTimer(GetTime());
 }
 
 void ResetRenownMapTimerHandles()
@@ -243,6 +245,7 @@ void ResetRenownMapTimerHandles()
     ForgetRenownSurgeTimer();
     ForgetRenownLastRobotsTimer();
     ForgetRenownBarDropTimer();
+    ForgetRenownDayEndTimer();
     // The run's recording ends with the map (demos.inc).
     RenownDemoMapEnd();
     // Defender Bots play RED again (squad_fill_blu.inc).
@@ -324,6 +327,7 @@ void KillRenownModeTimers()
     }
     StopRenownSurgeTimer();
     StopRenownBarDropTimer();
+    StopRenownDayEndTimer();
     StopRenownLastRobotsTimer();
     StopRenownVppAdsTimer();
 }

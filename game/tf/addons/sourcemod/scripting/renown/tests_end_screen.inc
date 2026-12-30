@@ -47,6 +47,75 @@ void TestRenownEndScreenOwnRun(int merc)
     g_Mode = savedMode;
 }
 
+// #896: the map waits for the rating a merc is at, at most 15 seconds after
+// they closed their end screen and never past the hold.
+void TestRenownRatingHold(int merc)
+{
+    int userId = GetClientUserId(merc), savedMenu = g_RatingMenuUserId[merc];
+    float savedHold = GetConVarFloat(g_CvarEndScreenHold), now = GetEngineTime();
+    SetConVarFloat(g_CvarEndScreenHold, 60.0);
+    ResetRenownEndScreen();
+    g_EndScreenOpenedAt = now;
+
+    // A bot closes it: no menu opens for one, so nothing waits.
+    g_EndScreenUserId[merc] = userId;
+    OnRenownMotdClosed(merc, "closed_htmlpage", 0);
+    float until = g_EndScreenRatingUntil[merc];
+    bool bot = RenownEndScreensHoldMap();
+    // From here on the stand-in counts as a merc with the question open.
+    g_RatingMenuUserId[merc] = userId;
+    bool open = RenownEndScreensHoldMap();
+    float told = g_EndScreenHoldUntil;
+    // Their end screen again: the map can wait for the whole hold.
+    g_EndScreenUserId[merc] = userId;
+    RenownEndScreensHoldMap();
+    float toldAgain = g_EndScreenHoldUntil;
+    g_EndScreenUserId[merc] = 0;
+
+    g_RatingMenuUserId[merc] = userId + 1;
+    bool other = RenownEndScreensHoldMap();
+    g_RatingMenuUserId[merc] = userId;
+    g_EndScreenRatingUntil[merc] = now - 0.1;
+    bool late = RenownEndScreensHoldMap();
+    // !rate, or the question of a merc who never closed an end screen.
+    g_EndScreenRatingUntil[merc] = 0.0;
+    bool unasked = RenownEndScreensHoldMap();
+
+    // Near the end of the hold there is less than 15 seconds left.
+    g_EndScreenRatingUntil[merc] = until;
+    g_EndScreenHoldUntil = 0.0;
+    SetConVarFloat(g_CvarEndScreenHold, 10.0);
+    bool capped = RenownEndScreensHoldMap();
+    float toldCapped = g_EndScreenHoldUntil;
+    SetConVarFloat(g_CvarEndScreenHold, 0.0);
+    bool past = RenownEndScreensHoldMap();
+    SetConVarFloat(g_CvarEndScreenHold, 60.0);
+
+    MenuHandler_RenownRating(null, MenuAction_Cancel, merc, MenuCancel_Exit);
+    bool closed = RenownEndScreensHoldMap();
+    g_RatingMenuUserId[merc] = userId;
+    MenuHandler_RenownMissionRating(null, MenuAction_Cancel, merc, MenuCancel_Timeout);
+    bool closedSecond = RenownEndScreensHoldMap();
+
+    g_RatingMenuUserId[merc] = savedMenu;
+    SetConVarFloat(g_CvarEndScreenHold, savedHold);
+    ResetRenownEndScreen();
+
+    AssertTrue("the rating gets 15 seconds", FloatAbs(until - now - RENOWN_RATING_HOLD) < 0.5);
+    AssertFalse("a bot's rating holds nothing", bot);
+    AssertTrue("an open rating menu holds the map", open);
+    AssertTrue("chat is told when it lets go", FloatAbs(told - until) < 0.01);
+    AssertTrue("and told again when the map can wait longer", FloatAbs(toldAgain - now - 60.0) < 0.01);
+    AssertFalse("the menu of who had the slot before", other);
+    AssertFalse("after 15 seconds the map goes", late);
+    AssertFalse("a menu without a closed end screen holds nothing", unasked);
+    AssertTrue("a menu late in the hold still holds", capped);
+    AssertTrue("but never past it", FloatAbs(toldCapped - now - 10.0) < 0.01);
+    AssertFalse("the hold runs out for ratings too", past);
+    AssertFalse("a closed first question lets the map go", closed);
+    AssertFalse("and so does a closed second one", closedSecond);
+}
+
 public void RenownTest_EndScreen()
 {
     char savedSite[256], url[320];
@@ -75,6 +144,7 @@ public void RenownTest_EndScreen()
     int merc = CreateFakeClient("Renown End Screen Test");
     AssertTrue("stand-in joined", merc > 0);
     TestRenownEndScreenOwnRun(merc);
+    TestRenownRatingHold(merc);
     SetConVarFloat(g_CvarEndScreenHold, 60.0);
     g_EndScreenOpenedAt = GetEngineTime();
     g_EndScreenUserId[merc] = GetClientUserId(merc);

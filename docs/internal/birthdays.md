@@ -79,7 +79,7 @@ The sync answer has a `birthday` object: `boostUntil` (Unix seconds, 0 for none)
 
 The plugin (`renown/birthdays.inc`):
 
-- Doubles XP from play and from paid contracts until `boostUntil`, shown as "from your Birthday Boost" in the XP line. It is one more bonus on the raw credits, so it adds to the 2x bank and the playlist bonus instead of multiplying them.
+- Doubles XP from play and from paid contracts until `boostUntil`, shown as "from your Birthday Boost" in the XP line and "(2x XP, Birthday Boost)" on a contract's chat line. Daily duty double XP does the same for contracts, and one of the two counts. The Squad Banner, the 2x bank and the playlist bonus never touch a contract's XP. It is one more bonus on the raw credits, so it adds to the 2x bank and the playlist bonus instead of multiplying them.
 - Adds each grant to its own XP count, with a chat line. The site has counted it already and stops adding it apart once this server reports it.
 - Tells the whole server once per connection when a merc in their birthday week joins, with the link to send cake. Only for a merc who shows their birthday: `week` is false otherwise.
 - Sets `tf_birthday 1` during Team Fortress's party and puts the old value back after. `renown_tf_birthday` picks the mode: -1 by the date (UTC), 0 never, 1 now.

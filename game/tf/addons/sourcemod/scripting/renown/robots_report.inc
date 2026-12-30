@@ -6,8 +6,13 @@
 // Robots: the robot log report to the API.
 // Included from robots.inc.
 
+#include "renown/robots_kept.inc"
+
 void SendAllRenownRobotReports()
 {
+#if defined _ripext_included_
+    SendRenownKeptRobotReports();
+#endif
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsClientInGame(client) && !IsFakeClient(client))
@@ -70,11 +75,13 @@ void ClearRenownRobotBatch(int client)
 }
 
 // Sends the report that waits for an answer again, or a new one. A merc who
-// is leaving cannot wait for an answer, so everything goes out at once.
+// is leaving cannot wait for an answer, so everything goes out at once, and
+// robots_kept.inc keeps it until the API has answered.
 void SendRenownRobotReport(int client, bool leaving)
 {
 #if defined _ripext_included_
-    if (g_CvarRobotLog == null || !GetConVarBool(g_CvarRobotLog) || GetTime() < g_RobotMutedUntil)
+    bool muted = GetTime() < g_RobotMutedUntil;
+    if (g_CvarRobotLog == null || !GetConVarBool(g_CvarRobotLog) || (muted && !leaving))
     {
         return;
     }
@@ -92,10 +99,21 @@ void SendRenownRobotReport(int client, bool leaving)
         {
             return;
         }
-        PostRenownRobotBatch(client, url, token, serverId, steamId, leaving);
+        JSONObject payload = BuildRenownRobotReport(client, serverId, steamId);
         if (!leaving)
         {
+            // The answer is matched to the merc by user ID and to the report
+            // by its number, because the slot can change hands while the
+            // request is out.
+            HTTPRequest request = NewRenownServerRequest(url, token);
+            request.Post(payload, OnRenownRobotReportResponse, (GetClientUserId(client) << 12) | (g_RobotBatchSerial[client] & 0xFFF));
+            delete payload;
             return;
+        }
+        int slot = KeepRenownRobotReport(payload);
+        if (!muted)
+        {
+            PostRenownKeptRobotReport(slot, url, token);
         }
         ClearRenownRobotBatch(client);
     }
@@ -110,12 +128,12 @@ void SendRenownRobotReport(int client, bool leaving)
 }
 
 #if defined _ripext_included_
-void PostRenownRobotBatch(int client, const char[] url, const char[] token, const char[] serverId, const char[] steamId, bool leaving)
+// The staged robots as the API reads them. The caller closes it.
+JSONObject BuildRenownRobotReport(int client, const char[] serverId, const char[] steamId)
 {
     char map[PLATFORM_MAX_PATH], batch[64];
     GetRenownMapName(map, sizeof(map));
-    int userId = GetClientUserId(client);
-    FormatEx(batch, sizeof(batch), "%d-%d-%d", g_RobotBootStamp, userId, g_RobotBatchSerial[client]);
+    FormatEx(batch, sizeof(batch), "%d-%d-%d", g_RobotBootStamp, GetClientUserId(client), g_RobotBatchSerial[client]);
 
     JSONObject payload = new JSONObject();
     payload.SetString("serverId", serverId);
@@ -145,24 +163,28 @@ void PostRenownRobotBatch(int client, const char[] url, const char[] token, cons
     }
     payload.Set("robots", robots);
     delete robots;
+    return payload;
+}
 
-    HTTPRequest request = NewRenownServerRequest(url, token);
-    // The answer is matched to the merc by user ID and to the report by its
-    // number, because the slot can change hands while the request is out.
-    request.Post(payload, OnRenownRobotReportResponse, leaving ? 0 : ((userId << 12) | (g_RobotBatchSerial[client] & 0xFFF)));
-    delete payload;
+// An API from before the robot log answers 404 or 405. The counts wait, and
+// the next try is later, without a log line for every wave.
+bool MuteRenownRobotReports(int status, int now)
+{
+    if (status != 404 && status != 405)
+    {
+        return false;
+    }
+    g_RobotMutedUntil = now + RENOWN_ROBOT_RETRY_SECONDS;
+    LogMessage("Renown API has no robot log endpoint (HTTP %d). Asking again in %d seconds.", status, RENOWN_ROBOT_RETRY_SECONDS);
+    return true;
 }
 
 public void OnRenownRobotReportResponse(HTTPResponse response, any data)
 {
     int status = view_as<int>(response.Status);
     int now = GetTime();
-    if (status == 404 || status == 405)
+    if (MuteRenownRobotReports(status, now))
     {
-        // An API from before the robot log. The counts wait, and the next
-        // try is later, without a log line for every wave.
-        g_RobotMutedUntil = now + RENOWN_ROBOT_RETRY_SECONDS;
-        LogMessage("Renown API has no robot log endpoint (HTTP %d). Asking again in %d seconds.", status, RENOWN_ROBOT_RETRY_SECONDS);
         return;
     }
     bool accepted = status >= 200 && status < 300;
@@ -173,11 +195,11 @@ public void OnRenownRobotReportResponse(HTTPResponse response, any data)
         g_RobotErrorLoggedAt = now;
         LogError("Renown robot report failed with HTTP status %d%s", status, refused ? "; the report is dropped" : "; it is sent again later");
     }
-    int packed = data;
-    if (packed == 0 || (!accepted && !refused))
+    if (!accepted && !refused)
     {
         return;
     }
+    int packed = data;
     int client = GetClientOfUserId(packed >> 12);
     if (client < 1 || client > MaxClients || g_RobotBatchSerial[client] == 0 || (g_RobotBatchSerial[client] & 0xFFF) != (packed & 0xFFF))
     {

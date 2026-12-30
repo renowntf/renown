@@ -83,7 +83,7 @@ bool EquipRenownSpell(int client, const char[] value)
 
 public Action CommandEquipSpell(int client, int args)
 {
-    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (!IsRenownPlayerOrTold(client, "!renown_spell")) return Plugin_Handled;
     if (args < 1)
     {
         RenownConsole(client, "Usage: sm_renown_spell <fireball|bats|healing_aura|meteor_shower|teleport|invisibility|plague|skeleton_horde>. Or buy and equip in !spells");

@@ -11,7 +11,8 @@
 //     changes within RENOWN_CHAT_FILTER_REPEAT seconds, whatever other notes
 //     come between them;
 //   - "Use command !viewbotlineup ..." is a line a merc can act on: it goes to
-//     their chat once per map, also when they reconnect.
+//     their chat once per map, also when they reconnect. Not while squad
+//     fill is on: the fill's bots are not that line-up (#892).
 
 #define RENOWN_CHAT_LINEUP_HINT "{cmd}!viewbotlineup{reset} shows the next bot team"
 
@@ -52,10 +53,15 @@ bool TakeRenownChatLineupHint(const char[] merc)
     return g_RenownChatLineupHinted.SetValue(merc, 1, false);
 }
 
-// True when this merc has not seen the hint on this map. Logged, so the
-// server log shows one line per merc and map.
-bool ShouldShowRenownChatLineupHint(int client)
+// True when this merc has not seen the hint on this map and squad fill
+// (squad_fill.inc) is off. Logged, so the server log shows one line per merc
+// and map.
+bool ShouldShowRenownChatLineupHint(int client, bool fillOn)
 {
+    if (fillOn)
+    {
+        return false;
+    }
     char merc[32];
     if (!GetClientAuthId(client, AuthId_SteamID64, merc, sizeof(merc), true))
     {

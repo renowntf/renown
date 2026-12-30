@@ -93,11 +93,13 @@ void ApplyRenownRotationNews(int client, HTTPResponse response)
 
 // The chat line for a rotation payout in "contractXp". False when the
 // payout is not a daily order, weekly operation, the weekly star, a
-// rotation clear or class clears.
-bool AnnounceRenownRotationPayout(int client, const char[] kind, const char[] title, int xp, int bars)
+// rotation clear or class clears. `boost` says what doubled the XP, or is
+// empty (GetRenownContractBoost).
+bool AnnounceRenownRotationPayout(int client, const char[] kind, const char[] title, int xp, int bars, const char[] boost)
 {
     char pay[96];
     FormatRenownRotationPay(xp, bars, pay, sizeof(pay));
+    StrCat(pay, sizeof(pay), boost);
     if (StrEqual(kind, "daily"))
     {
         RenownChat(client, "Daily order done: {value}%s{reset}, {item}%s{reset}", title, pay);

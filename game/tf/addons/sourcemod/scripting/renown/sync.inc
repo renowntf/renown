@@ -29,6 +29,8 @@ public void OnClientPostAdminCheck(int client)
     RequestRenownLiveSoon();
 }
 
+#include "renown/sync_day_end.inc"
+
 public Action Timer_RenownSync(Handle timer)
 {
     for (int client = 1; client <= MaxClients; client++)
@@ -51,6 +53,8 @@ public Action Timer_RenownSync(Handle timer)
 #endif
         }
     }
+    // Everybody once more just before 00:00 UTC (sync_day_end.inc).
+    StartRenownDayEndTimer(GetTime());
     RequestServerContractConfig();
     // Each merc's equipped title and paint again (cosmetics.inc).
     RefreshRenownCosmetics();
@@ -187,10 +191,6 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
             ReadRenownMasteryHeld(client, response);
         }
         ApplyRenownRotationNews(client, response);
-        if (pays)
-        {
-            PayRenownContractXp(client, response);
-        }
         // Counts the merc's other servers are ahead on (contracts_share.inc).
         ApplyRenownContractShare(client, response);
         if (pays)
@@ -202,6 +202,12 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         ApplyRenownDutyNews(client, response);
         ApplyRenownHonorNews(client, response);
         ApplyRenownBirthdayNews(client, response, caller);
+        // After the double XP this answer tells of, which counts for contracts.
+        // A merc who just joined has it from here only.
+        if (pays)
+        {
+            PayRenownContractXp(client, response);
+        }
         // Surge totals the API now has for good (surges_claims.inc).
         AcknowledgeRenownSurgeClaims(client, response, caller);
         AnnounceRenownSeasonPass(client, response);

@@ -139,6 +139,76 @@ public void RenownTest_BirthdayBoost()
     AssertEq("an expired boost gives nothing", expired, 0);
 }
 
+#if defined _ripext_included_
+// The XP a 300 XP contract pays the merc with these boosts (#875).
+static int PayRenownTestContract(int merc, bool birthday, bool duty)
+{
+    g_RenownBirthdayBoostUntil[merc] = birthday ? GetTime() + 600 : 0;
+    g_RenownDutyBoostUntil[merc] = duty ? GetTime() + 600 : 0;
+    SetCookieInt(merc, g_CookieCareerXp, 0);
+    SetCookieInt(merc, g_CookieSeasonXp, 0);
+    PayRenownContract(merc, "", "Test contract", 300, 0);
+    return GetCookieInt(merc, g_CookieCareerXp);
+}
+#endif
+
+public void RenownTest_ContractBoost()
+{
+    int merc = CreateRenownExpTestMerc("Contract");
+    AssertTrue("a stand-in merc", merc > 0);
+    bool savedActive = g_RunActive;
+    char savedRun[64], savedBanner[64];
+    strcopy(savedRun, sizeof(savedRun), g_RunId);
+    strcopy(savedBanner, sizeof(savedBanner), g_RenownBannerRunId);
+    float savedMultiplier = g_RenownPlaylistXpMultiplier;
+    // A Squad Banner flies and the playlist pays 1.5x: not on contracts.
+    g_RunActive = true;
+    strcopy(g_RunId, sizeof(g_RunId), "test_map-1");
+    strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), "test_map-1");
+    g_RenownPlaylistXpMultiplier = 1.5;
+
+    char none[32], birthday[32], duty[32], both[32];
+    g_RenownBirthdayBoostUntil[merc] = 0;
+    g_RenownDutyBoostUntil[merc] = 0;
+    int noneBonus = GetRenownContractBoost(merc, 300, none, sizeof(none));
+    g_RenownDutyBoostUntil[merc] = GetTime() + 600;
+    int dutyBonus = GetRenownContractBoost(merc, 300, duty, sizeof(duty));
+    g_RenownBirthdayBoostUntil[merc] = GetTime() + 600;
+    int bothBonus = GetRenownContractBoost(merc, 300, both, sizeof(both));
+    g_RenownDutyBoostUntil[merc] = 0;
+    int birthdayBonus = GetRenownContractBoost(merc, 300, birthday, sizeof(birthday));
+#if defined _ripext_included_
+    int plainPay = PayRenownTestContract(merc, false, false);
+    int dutyPay = PayRenownTestContract(merc, false, true);
+    int birthdayPay = PayRenownTestContract(merc, true, false);
+    int bothPay = PayRenownTestContract(merc, true, true);
+#endif
+
+    g_RenownBirthdayBoostUntil[merc] = 0;
+    g_RenownDutyBoostUntil[merc] = 0;
+    g_RunActive = savedActive;
+    strcopy(g_RunId, sizeof(g_RunId), savedRun);
+    strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), savedBanner);
+    g_RenownPlaylistXpMultiplier = savedMultiplier;
+    ClearRenownSession(merc);
+    KickClientEx(merc, "Renown test");
+
+    AssertEq("no boost adds nothing, banner or not", noneBonus, 0);
+    AssertStrEq("and has no words", none, "");
+    AssertEq("daily duty doubles a contract", dutyBonus, 300);
+    AssertStrEq("and is named", duty, " (2x XP, daily duty)");
+    AssertEq("so does the Birthday Boost", birthdayBonus, 300);
+    AssertStrEq("and is named too", birthday, " (2x XP, Birthday Boost)");
+    AssertEq("both together double once", bothBonus, 300);
+    AssertStrEq("and one is named", both, " (2x XP, Birthday Boost)");
+#if defined _ripext_included_
+    AssertEq("a contract of 300 pays 300", plainPay, 300);
+    AssertEq("600 with daily duty", dutyPay, 600);
+    AssertEq("600 with the Birthday Boost", birthdayPay, 600);
+    AssertEq("600 with both", bothPay, 600);
+#endif
+}
+
 // Switching the mode must turn tf_birthday on and put the old value back.
 public void RenownTest_TfBirthdayParty()
 {

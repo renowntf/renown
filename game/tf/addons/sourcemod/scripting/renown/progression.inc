@@ -40,7 +40,7 @@ void AddPlayerXp(int client, int credits)
     // Playlist XP (Blitz, Elite Ops, double_xp) is one more bonus on the raw
     // credits, next to the 2x bank, so stacked boosts add up instead of
     // multiplying each other.
-    int playlistBonus = GetRenownPlaylistXpBonus(credits);
+    int playlistBonus = GetRenownPlaylistXpBonus(client, credits);
     // The birthday boost (birthdays.inc) is one more bonus on the raw credits.
     int birthdayBonus = GetRenownBirthdayBonus(client, credits);
     // So is the daily duty double XP (daily_duty.inc), never with the birthday one.
@@ -138,6 +138,10 @@ int g_RenownXpNoticeDuty[MAXPLAYERS + 1];
 int g_RenownXpNoticePlay[MAXPLAYERS + 1];
 int g_RenownXpNoticeUserId[MAXPLAYERS + 1];
 float g_RenownXpNoticeShownAt[MAXPLAYERS + 1];
+// The parts of an XP small pickups still owe a merc: of a teammate's credits
+// in ten-thousandths, and of the playlist bonus in thousandths.
+int g_RenownSupportParts[MAXPLAYERS + 1];
+int g_RenownPlaylistBonusParts[MAXPLAYERS + 1];
 
 void ResetRenownXpNotice(int client)
 {
@@ -154,6 +158,8 @@ void ResetRenownXpNotice(int client)
     g_RenownXpNoticePlay[client] = 0;
     g_RenownXpNoticeUserId[client] = 0;
     g_RenownXpNoticeShownAt[client] = 0.0;
+    g_RenownSupportParts[client] = 0;
+    g_RenownPlaylistBonusParts[client] = 0;
     ResetRenownPlayXp(client);
 }
 
@@ -291,18 +297,27 @@ void FlushRenownXpNotice(int client)
     }
 }
 
-// A teammate's pickup: real XP like any other, so it fills the career, the
-// season and the season pass. The two support counters only keep the record
-// of how much of it came from teammates.
+// A teammate's pickup: 10% of its credits, times the playlist's XP. Most
+// packs are under 10 credits, so the part of an XP that is over waits for the
+// next one. Real XP like any other, so it fills the career, the season and the
+// season pass. The two support counters only keep the record of how much of it
+// came from teammates.
 void AddTeamSupportXp(int client, int credits)
 {
     if (!IsRenownPlayer(client) || credits <= 0 || IsRenownProgressPaused(client))
     {
         return;
     }
-    AddCookieInt(client, g_CookieTeamSupportXp, credits);
-    AddCookieInt(client, g_CookieTeamSupportSeasonXp, credits);
-    GrantRenownXp(client, credits);
+    int parts = g_RenownSupportParts[client] + credits * RoundToNearest(g_RenownPlaylistXpMultiplier * 1000.0);
+    g_RenownSupportParts[client] = parts % 10000;
+    int xp = parts / 10000;
+    if (xp <= 0)
+    {
+        return;
+    }
+    AddCookieInt(client, g_CookieTeamSupportXp, xp);
+    AddCookieInt(client, g_CookieTeamSupportSeasonXp, xp);
+    GrantRenownXp(client, xp);
 }
 
 void EnsureWeeklyBoostPeriod(int client)

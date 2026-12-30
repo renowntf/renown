@@ -163,6 +163,7 @@ public void RenownTest_RandomizerMerc()
     bool ready = merc > 0 && IsRenownRobotMerc(merc) && IsPlayerAlive(merc);
     int rolled = 0;
     int held = 0;
+    int sheens = 0;
     bool jobs[RandomizerJob_Count];
     if (ready)
     {
@@ -175,6 +176,9 @@ public void RenownTest_RandomizerMerc()
         {
             g_RandomizerRow[merc][slot] = PickRenownRandomizerWeapon(view_as<int>(g_RandomizerClass[merc]), slot);
         }
+        // Sheen 4 on every weapon, no gold (#876).
+        int gold[1];
+        SetRenownWeaponLooks(merc, 4, 0, gold, 0);
         ApplyRenownRandomizer(merc);
         for (int slot = 0; slot < RENOWN_RANDOMIZER_SLOTS; slot++)
         {
@@ -186,7 +190,9 @@ public void RenownTest_RandomizerMerc()
             ReadRenownRandomizerWeapon(g_RandomizerRow[merc][slot], weapon);
             int entity = GetPlayerWeaponSlot(merc, slot);
             held += entity > MaxClients && GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex") == weapon.defindex ? 1 : 0;
+            sheens += IsRenownWeaponLookAttribute(entity, RENOWN_TF_ATTR_SHEEN) ? 1 : 0;
         }
+        ResetRenownWeaponLooks(merc);
         g_RenownModifierBits = 0;
         ClearRenownRandomizer(merc);
         CheckRenownRandomizerJobs(merc, jobs);
@@ -196,6 +202,13 @@ public void RenownTest_RandomizerMerc()
     AssertTrue("a merc stand-in spawned", ready);
     AssertTrue("weapons were rolled", rolled > 0);
     AssertEq("he holds each rolled weapon", held, rolled);
+#if defined _tf2attributes_included
+    // The sheen needs tf2attributes, which a test server may not run.
+    if (GetFeatureStatus(FeatureType_Native, "TF2Attrib_GetSOCAttribs") == FeatureStatus_Available && g_CvarRenownWeaponLooks.BoolValue)
+    {
+        AssertEq("each rolled weapon wears his sheen", sheens, rolled);
+    }
+#endif
     for (int check = 0; check < RandomizerJob_Count; check++)
     {
         AssertTrue(g_RandomizerJobChecks[check], jobs[check]);

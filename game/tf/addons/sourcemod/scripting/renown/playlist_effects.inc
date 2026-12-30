@@ -254,14 +254,17 @@ public void Frame_KillRenownReviveMarker(any reference)
 // Credit XP: the playlist multiplier (which already includes double_xp) is
 // added as its own bonus on top of the credits. The weekly 2x bank and Credit
 // Surge are each based on the raw credits too, so nothing is multiplied twice.
-int GetRenownPlaylistXpBonus(int credits)
+// The part of an XP that is over waits for the merc's next credits.
+int GetRenownPlaylistXpBonus(int client, int credits)
 {
     float multiplier = g_RenownPlaylistXpMultiplier;
     if (credits <= 0 || multiplier == 1.0)
     {
         return 0;
     }
-    return RoundToFloor(float(credits) * (multiplier - 1.0));
+    int parts = g_RenownPlaylistBonusParts[client] + credits * RoundToNearest((multiplier - 1.0) * 1000.0);
+    g_RenownPlaylistBonusParts[client] = parts % 1000;
+    return parts / 1000;
 }
 
 int ApplyRenownPlaylistXpMultiplier(int xp)

@@ -22,7 +22,9 @@
 // is paused as with sv_cheats on (cheats_guard.inc), so no XP, stats, drops,
 // contracts, records or sync, until the next map starts. The run timer, the
 // end screen, the match rating and the leaver report leave it out themselves,
-// and the API refuses its reports on its own (workshop-run-store.ts).
+// and the API refuses its reports on its own (workshop-run-store.ts). The same
+// goes for a workshop mission that was loaded without an order (#890): paused
+// from then on, until the next map starts.
 //
 // While an order holds the server its playlist rests
 // (GetConfiguredRenownPlaylist answers none). When the mission is won, or the
@@ -39,6 +41,8 @@
 #define RENOWN_PLAYER_MISSION_WAIT 15.0
 #define RENOWN_PLAYER_MISSION_LOAD 15.0
 #define RENOWN_PLAYER_MISSION_PROOF 40.0
+// Whole seconds: at a map start the mission's name can still be the last map's.
+#define RENOWN_PLAYER_MISSION_SETTLE 30
 // Fetches before giving up, and map changes.
 #define RENOWN_PLAYER_MISSION_FETCHES 4
 #define RENOWN_PLAYER_MISSION_CHANGES 2
@@ -82,6 +86,10 @@ bool g_PlayerMissionApiKnows;
 
 // This map was started for a workshop mission: paused until the next one.
 bool g_PlayerMissionHere;
+// One was loaded on this map without an order: paused from then on.
+bool g_PlayerMissionNamed;
+// Seconds this map has run.
+int g_PlayerMissionTicks;
 RenownPlayerMissionStage g_PlayerMissionStage = PlayerMissionStage_None;
 // Counts the fetches and map changes: an answer to an older one is dropped.
 int g_PlayerMissionSerial;
@@ -141,10 +149,10 @@ bool IsRenownPlayerMissionHeld()
     return g_PlayerMissionStep == PlayerMissionStep_Go || g_PlayerMissionStep == PlayerMissionStep_Here;
 }
 
-// This map runs for a workshop mission, or did: nothing on it counts.
+// This map runs a workshop mission, or did: nothing on it counts.
 bool IsRenownPlayerMissionMap()
 {
-    return g_PlayerMissionHere;
+    return g_PlayerMissionHere || g_PlayerMissionNamed;
 }
 
 // ---- Setup -------------------------------------------------------------------

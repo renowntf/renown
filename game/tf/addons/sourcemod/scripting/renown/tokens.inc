@@ -248,7 +248,7 @@ void SendRenownCraftResult(int client, bool asReply, RenownCraftResult result, i
 
 public Action CommandCraftToken(int client, int args)
 {
-    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (!IsRenownPlayerOrTold(client, "!renown_craft")) return Plugin_Handled;
     if (args < 3)
     {
         RenownConsole(client, "Usage: sm_renown_craft <class|weapon> <class or slot> <mercenary|commando|elite>. Or craft in !tokens");
@@ -269,7 +269,8 @@ public Action CommandCraftToken(int client, int args)
 
 public Action CommandUpgradeWeapon(int client, int args)
 {
-    if (!IsRenownPlayer(client) || args < 3)
+    if (!IsRenownPlayerOrTold(client, "!renown_upgrade")) return Plugin_Handled;
+    if (args < 3)
     {
         RenownConsole(client, "Usage: sm_renown_upgrade <class|weapon> <class or slot> <freelance|mercenary|commando|elite>");
         RenownReply(client, "Usage sent to your console");

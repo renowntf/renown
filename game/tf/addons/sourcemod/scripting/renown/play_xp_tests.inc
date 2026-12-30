@@ -15,6 +15,8 @@ void RunRenownXpTests()
     RunRenownTestSuite("season start", RenownTest_SeasonStart);
     RunRenownTestSuite("play xp victims", RenownTest_PlayXpVictims);
     RunRenownTestSuite("play xp", RenownTest_PlayXp);
+    RunRenownTestSuite("small credit packs", RenownTest_SmallCreditPacks);
+    RunRenownTestSuite("contract boost", RenownTest_ContractBoost);
 }
 
 public void RenownTest_PlayXpVictims()
@@ -36,10 +38,12 @@ static int GetRenownPlayXpDueMilli(int client)
 }
 
 // What a lump of raw XP is worth to the merc now, with the server's boosts
-// that are on during the test. `bank`: the 2x bank is open.
+// that are on during the test. `bank`: the 2x bank is open. The lump is the
+// merc's first since SetRenownPlayXpTestMerc, so no part of an XP waits.
 static int GetRenownPlayXpTestWorth(int client, int xp, bool bank)
 {
-    int worth = xp + GetRenownPlaylistXpBonus(xp) + GetRenownBirthdayBonus(client, xp) + GetRenownDutyBonus(client, xp);
+    g_RenownPlaylistBonusParts[client] = 0;
+    int worth = xp + GetRenownPlaylistXpBonus(client, xp) + GetRenownBirthdayBonus(client, xp) + GetRenownDutyBonus(client, xp);
     return bank ? worth + xp : worth;
 }
 
@@ -51,7 +55,7 @@ static void SetRenownPlayXpTestMerc(int client, bool bank)
     EnsureWeeklyBoostPeriod(client);
     SetCookieInt(client, g_CookieWeeklyBoostUnlocked, bank ? 1 : 0);
     g_WeeklyBoostConsumed[client] = 0;
-    ResetRenownPlayXp(client);
+    ResetRenownXpNotice(client);
 }
 
 static int GetRenownPlayXpTestGain(int client)
@@ -174,5 +178,57 @@ static void TestRenownPlayXpBoosts(int merc)
     // The log line and the carried part know nothing of boosts.
     AssertEq("paid before boosts", g_PlayXp[merc].paid, 15);
     AssertEq("nothing left over", GetRenownPlayXpDueMilli(merc), 0);
+}
+
+// The XP `packs` pickups of 5 credits by a teammate pay the merc (#874).
+static int PayRenownTestSupport(int merc, int packs)
+{
+    SetRenownPlayXpTestMerc(merc, false);
+    for (int pack = 0; pack < packs; pack++)
+    {
+        AddTeamSupportXp(merc, 5);
+    }
+    return GetRenownPlayXpTestGain(merc);
+}
+
+public void RenownTest_SmallCreditPacks()
+{
+    int merc = CreateRenownExpTestMerc("Small Packs");
+    AssertTrue("a stand-in merc", merc > 0);
+    float saved = g_RenownPlaylistXpMultiplier;
+    g_RenownPlaylistXpMultiplier = 1.0;
+    int support = PayRenownTestSupport(merc, 20);
+    int odd = PayRenownTestSupport(merc, 3);
+    AddTeamSupportXp(merc, 5);
+    int nextPack = GetRenownPlayXpTestGain(merc);
+    PayRenownTestSupport(merc, 1);
+    // What a new merc in the slot starts with.
+    ResetRenownXpNotice(merc);
+    AddTeamSupportXp(merc, 5);
+    int newMerc = GetRenownPlayXpTestGain(merc);
+
+    g_RenownPlaylistXpMultiplier = 1.25;
+    int boostedSupport = PayRenownTestSupport(merc, 16);
+    ResetRenownXpNotice(merc);
+    int bonus = 0;
+    for (int pack = 0; pack < 4; pack++)
+    {
+        bonus += GetRenownPlaylistXpBonus(merc, 5);
+    }
+    g_RenownPlaylistXpMultiplier = 0.5;
+    ResetRenownXpNotice(merc);
+    int less = GetRenownPlaylistXpBonus(merc, 5) + GetRenownPlaylistXpBonus(merc, 5);
+    g_RenownPlaylistXpMultiplier = saved;
+    ResetRenownXpNotice(merc);
+    ClearRenownSession(merc);
+    KickClientEx(merc, "Renown test");
+
+    AssertEq("20 packs of 5 credits are 10 XP", support, 10);
+    AssertEq("3 packs are 1 XP so far", odd, 1);
+    AssertEq("and the fourth pays the rest", nextPack, 2);
+    AssertEq("a new merc gets no part of the last one", newMerc, 0);
+    AssertEq("1.25x: 16 packs are 10 XP", boostedSupport, 10);
+    AssertEq("1.25x: 20 credits in 4 packs add 5 XP", bonus, 5);
+    AssertEq("0.5x: 10 credits in 2 packs take 5 off", less, -5);
 }
 #endif

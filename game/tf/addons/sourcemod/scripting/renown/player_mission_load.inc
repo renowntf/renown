@@ -5,7 +5,8 @@
 
 // A workshop order's map (player_mission.inc): the pause, the fetch, the
 // check, TF2's load with its proof in the server log, and the way back to the
-// playlist. Included from gauntlet.inc, after player_mission.inc.
+// playlist. At the end, a workshop mission loaded without an order. Included
+// from gauntlet.inc, after player_mission.inc.
 
 // ---- The map -----------------------------------------------------------------
 
@@ -13,14 +14,16 @@
 void RenownPlayerMissionMapStart()
 {
     g_PlayerMissionHere = false;
+    g_PlayerMissionNamed = false;
+    g_PlayerMissionTicks = 0;
     g_PlayerMissionStage = PlayerMissionStage_None;
     g_PlayerMissionSerial++;
     g_PlayerMissionFetches = 0;
     g_PlayerMissionWaves = 0;
     g_PlayerMissionProven = false;
     g_PlayerMissionMercSince = 0.0;
-    // SourceMod closed the last map's timer.
-    g_PlayerMissionTimer = null;
+    // SourceMod closed the last map's timer. Every map has one.
+    g_PlayerMissionTimer = CreateTimer(1.0, Timer_RenownPlayerMissionTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     char map[PLATFORM_MAX_PATH], keep[RENOWN_MAX_RUN_MISSION];
     if (g_PlayerMissionStep != PlayerMissionStep_None)
     {
@@ -35,7 +38,6 @@ void RenownPlayerMissionMapStart()
     if (StrEqual(map, g_PlayerMissionMap, false))
     {
         g_PlayerMissionHere = true;
-        g_PlayerMissionTimer = CreateTimer(1.0, Timer_RenownPlayerMissionTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
         if (g_PlayerMissionStep == PlayerMissionStep_Over)
         {
             // This plugin was reloaded while the map waited for the next one.
@@ -97,6 +99,11 @@ public Action Timer_RenownPlayerMissionTick(Handle timer)
         return Plugin_Stop;
     }
     float now = GetEngineTime();
+    if (!g_PlayerMissionHere)
+    {
+        WatchRenownLoadedMission(now);
+        return Plugin_Continue;
+    }
     if (g_PlayerMissionStep == PlayerMissionStep_Over)
     {
         TickRenownPlayerMissionLeave(now);
@@ -376,5 +383,91 @@ void TickRenownPlayerMissionLeave(float now)
     if (GetRenownLevelName(g_CurrentMap, "", level, sizeof(level)))
     {
         ForceChangeLevel(level, "Renown workshop mission is over");
+    }
+}
+
+// ---- Loaded without an order (renowntf/renown#890) ---------------------------
+
+// Every second on a map without an order.
+void WatchRenownLoadedMission(float now)
+{
+    if (g_PlayerMissionNamed)
+    {
+        TellRenownPlayerMissionPause();
+        // Nobody is left: the map starts again with its own mission.
+        if (!IsRenownPlayerMissionHeld() && IsRenownPlaylistEmpty())
+        {
+            TickRenownPlayerMissionLeave(now);
+        }
+        return;
+    }
+    g_PlayerMissionTicks++;
+    if (g_PlayerMissionTicks > RENOWN_PLAYER_MISSION_SETTLE && IsRenownGauntletMercHere())
+    {
+        CheckRenownLoadedMission();
+    }
+}
+
+// Also from BeginRenownWave, before the wave can pay.
+void CheckRenownLoadedMission()
+{
+    char loaded[RENOWN_MAX_RUN_MISSION];
+    if (ReadRenownMvmPopfile(loaded, sizeof(loaded)))
+    {
+        NoteRenownLoadedMission(loaded);
+    }
+}
+
+// `name` is the mission TF2 plays. A workshop mission pauses the map until the
+// next one, also when another mission is loaded after it.
+void NoteRenownLoadedMission(const char[] name)
+{
+    if (IsRenownPlayerMissionMap() || !IsRenownPlayerMissionName(name))
+    {
+        return;
+    }
+    VoidRenownTimer("a workshop mission was loaded", false);
+    if (!g_RenownProgressPaused)
+    {
+        // Before the pause: nothing is saved or sent once it is on.
+        KeepRenownProgressSoFar();
+    }
+    g_PlayerMissionNamed = true;
+    g_RenownProgressPaused = true;
+    g_PlayerMissionAt = GetEngineTime() + 30.0;
+    LogMessage("Renown: workshop mission %s was loaded on %s without an order; no progress counts until the next map", name, g_CurrentMap);
+    TellRenownPlayerMissionPause();
+}
+
+// What the mercs earned on this map up to now is paid, saved and sent, under
+// the mission it was earned on.
+void KeepRenownProgressSoFar()
+{
+    SendAllRenownRobotReports();
+    BankRenownLateHeadSacks();
+    if (g_RunActive && g_RunWaveStarted && g_Mode != Mode_Expedition)
+    {
+        // Each merc's row of the run, then a save and a sync.
+        RestartRenownRun();
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownPlayer(client) || !g_StateLoaded[client])
+        {
+            continue;
+        }
+        if (g_RunActive && g_Mode == Mode_Expedition)
+        {
+            // Their session ends here; this saves and syncs too.
+            RecordRenownLeavingExpeditionMerc(client);
+            continue;
+        }
+        if (g_RunActive)
+        {
+            BankRenownLeavingMerc(client);
+        }
+        SavePlayerState(client);
+        SyncPlayer(client);
     }
 }

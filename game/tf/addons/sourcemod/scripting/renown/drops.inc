@@ -97,6 +97,11 @@ void DropBotLoot(int bot, RenownTier tier)
     {
         return;
     }
+    // A workshop mission pays nothing, so nothing falls (player_mission.inc).
+    if (IsRenownPlayerMissionMap())
+    {
+        return;
+    }
     // A stock robot drops a token now and then; an Overcharged one more often,
     // Megacharged and Chaos always do, and a Chaos robot drops a second Elite
     // token. Token tiers by class: Freelance, Mercenary, Commando, Elite.
@@ -159,7 +164,7 @@ int CreateRenownBonusPack(const float origin[3], RenownDropKind kind, RenownToke
 // The API pays it (bars.inc), so bars is what the crystal is shown to hold.
 int CreateRenownBarCrystal(const float origin[3], int bars)
 {
-    if (bars <= 0)
+    if (bars <= 0 || IsRenownPlayerMissionMap())
     {
         return -1;
     }

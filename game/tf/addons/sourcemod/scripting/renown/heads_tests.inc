@@ -18,6 +18,8 @@ void RunRenownHeadTests()
     // Defined in tests_robots.inc: the robot log the heads are read from.
     RunRenownTestSuite("robots met", RenownTest_RobotsMet);
     RunRenownTestSuite("robots met after a map change", RenownTest_RobotsMetNextMap);
+    // Defined in robots_kept.inc.
+    RunRenownTestSuite("robot reports of mercs who left", RenownTest_RobotReportsKept);
     RunRenownTestSuite("robot head rules", RenownTest_HeadRules);
     RunRenownTestSuite("robot head sack", RenownTest_HeadSack);
     RunRenownTestSuite("robot head takers", RenownTest_HeadTakers);
@@ -61,6 +63,11 @@ public void RenownTest_HeadRules()
     AssertEq("a boss bar makes a boss head", GetRenownHeadSize("heavy_chief", true, true), RENOWN_HEAD_SIZE_BOSS);
     AssertEq("a giant drops a giant head", GetRenownHeadSize("soldier_spammer", true, false), RENOWN_HEAD_SIZE_GIANT);
     AssertEq("a robot drops a robot head", GetRenownHeadSize("scout", false, false), RENOWN_HEAD_SIZE_ROBOT);
+    // The Collector's Book has both Steel Gauntlets as giants.
+    AssertEq("Steel Gauntlet drops a giant head", GetRenownHeadSize("heavy_steelfist", false, false, "steel-gauntlet"), RENOWN_HEAD_SIZE_GIANT);
+    AssertEq("Steel Gauntlet Pusher too", GetRenownHeadSize("heavy_steelfist", false, false, "steel-gauntlet-pusher"), RENOWN_HEAD_SIZE_GIANT);
+    AssertEq("a Steel Gauntlet with a boss bar is a boss", GetRenownHeadSize("heavy_steelfist", false, true, "steel-gauntlet"), RENOWN_HEAD_SIZE_BOSS);
+    AssertEq("another Heavy stays a robot", GetRenownHeadSize("heavy", false, false, "heavy"), RENOWN_HEAD_SIZE_ROBOT);
 
     float saved = GetConVarFloat(g_CvarHeadsDropChance);
     SetConVarFloat(g_CvarHeadsDropChance, -1.0);

@@ -30,6 +30,13 @@
 // This holds with fill off too, for bots players voted in or staff added
 // (#333), and on an Attack mission, where AOT too starts the wave only once
 // everyone on BLU is ready.
+//
+// Defender Bots has votes and line-up commands of its own for players. While
+// fill is on they answer with one line and do nothing (#892): a vote switched
+// its own manager on, which put bots in the open seat that fill then kicked,
+// again and again, and a line-up a merc picked never came. The server's own
+// sm_addbots, which fill sends, and the staff commands are not on the list.
+//
 // Defender Bots keeps its own rule for the rest: it kicks its bots when a wave
 // ends, and they come back with the team's cash and buy again.
 
@@ -37,6 +44,16 @@
 
 #define RENOWN_SQUAD_FILL_TICK 1.0
 #define RENOWN_SQUAD_FILL_ADD_COOLDOWN 5.0
+
+// Every command Defender Bots gives players for its votes, its line-up and
+// its own bots (tf2_defenderbots.sp).
+char g_RenownBotVoteCommands[][] =
+{
+    "sm_votebots", "sm_vb", "sm_requestbot", "sm_playwithbots", "sm_redobots",
+    "sm_choosebotteam", "sm_cbt", "sm_botpreferences", "sm_botpref",
+    "sm_viewbotchances", "sm_botchances", "sm_viewbotlineup", "sm_botlineup",
+    "sm_rerollbotclasses", "sm_rerollbots", "sm_rollbots"
+};
 
 ConVar g_CvarSquadFill;
 float g_RenownSquadFillNextTickAt;
@@ -51,7 +68,39 @@ void InitRenownSquadFill()
     AddCommandListener(Listener_RenownSquadFillJoin, "jointeam");
     AddCommandListener(Listener_RenownSquadFillJoin, "autoteam");
     AddCommandListener(Listener_RenownSquadFillReady, "tournament_player_readystate");
+    for (int index = 0; index < sizeof(g_RenownBotVoteCommands); index++)
+    {
+        AddCommandListener(Listener_RenownBotVote, g_RenownBotVoteCommands[index]);
+    }
     InitRenownSquadFillBlu();
+}
+
+// The pure rule: a player command of Defender Bots, while fill is on.
+bool IsRenownBotVoteBlocked(const char[] command, bool fillOn)
+{
+    if (!fillOn)
+    {
+        return false;
+    }
+    for (int index = 0; index < sizeof(g_RenownBotVoteCommands); index++)
+    {
+        if (StrEqual(command, g_RenownBotVoteCommands[index], false))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+public Action Listener_RenownBotVote(int client, const char[] command, int argc)
+{
+    // The server console may still do as it likes.
+    if (client < 1 || !IsRenownBotVoteBlocked(command, IsRenownSquadFillOn()))
+    {
+        return Plugin_Continue;
+    }
+    RenownReply(client, "Bots fill the empty seats on their own here");
+    return Plugin_Handled;
 }
 
 // The playlists that get fill: every one but a plain Expedition. An

@@ -33,7 +33,7 @@ A Late Slip saves the streak on a missed day. The API spends one by itself on th
 | `GET /api/renown/daily-duty` | The merc's `DailyDuty` |
 | `POST /api/renown/daily-duty` | Punches today if open, pays `dutyPunchXpWith(streak)` XP, the day's bars (`dutyDayBarsWith(streak)`: the punch's bar plus a bar star's, the same total the site prints), and any other star reward; answers with the new `DailyDuty`. A second punch the same day changes nothing |
 
-Server sync from the plugin punches the day when a wave is cleared, with the same payout and `todayBy: "game"`. Missed days are settled on the next read or punch, one `afterMissedDay` per missed day.
+Server sync from the plugin punches the day when a wave is cleared, with the same payout and `todayBy: "game"`. The day is the one the sync arrives in, so besides the regular sync every two minutes the plugin syncs every merc about 10 seconds before 00:00 UTC (`sync_day_end.inc`). Missed days are settled on the next read or punch, one `afterMissedDay` per missed day.
 
 The waitlist drive's check-in (`/api/renown/enlistment/drive`) stays as it is until opening day; its streak can seed daily duty then.
 

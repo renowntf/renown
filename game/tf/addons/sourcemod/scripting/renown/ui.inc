@@ -68,6 +68,23 @@ void RegisterRenownCommands()
     RegisterRenownPlaylistCommands();
 }
 
+// True for a merc on a team. Anyone else is told what to do, so no command
+// stays silent (#902).
+bool IsRenownPlayerOrTold(int client, const char[] command)
+{
+    if (IsRenownPlayer(client))
+    {
+        return true;
+    }
+    if (client == 0)
+    {
+        RenownReply(client, "This only works in game");
+        return false;
+    }
+    RenownReply(client, "Pick a team first, then type {cmd}%s{reset}", command);
+    return false;
+}
+
 public Action CommandRenownMenu(int client, int args)
 {
     if (client == 0)
@@ -75,9 +92,8 @@ public Action CommandRenownMenu(int client, int args)
         RenownReply(client, "The menu only opens in game");
         return Plugin_Handled;
     }
-    if (!IsRenownPlayer(client))
+    if (!IsRenownPlayerOrTold(client, "!renown"))
     {
-        RenownReply(client, "Pick a team first, then type {cmd}!renown{reset}");
         return Plugin_Handled;
     }
     // !renown contracts opens Contracts, like !contracts.
@@ -106,9 +122,8 @@ public Action CommandRenownBars(int client, int args)
         RenownReply(client, "Australium bars show in game only");
         return Plugin_Handled;
     }
-    if (!IsRenownPlayer(client))
+    if (!IsRenownPlayerOrTold(client, "!bars"))
     {
-        RenownReply(client, "Pick a team first, then type {cmd}!bars{reset}");
         return Plugin_Handled;
     }
     ShowRenownHelpTopic(client, FindRenownHelpTopic("bars"));
@@ -117,7 +132,7 @@ public Action CommandRenownBars(int client, int args)
 
 public Action CommandRenownPortal(int client, int args)
 {
-    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (!IsRenownPlayerOrTold(client, "!renown_portal")) return Plugin_Handled;
     OpenRenownPortal(client);
     return Plugin_Handled;
 }
@@ -132,7 +147,7 @@ void FormatRenownPlayTime(int seconds, char[] buffer, int maxlen)
 // anyone who wants it in text.
 public Action CommandRenownStats(int client, int args)
 {
-    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (!IsRenownPlayerOrTold(client, "!renown_stats")) return Plugin_Handled;
     ShowRenownRecordPanel(client);
     EnsureWeeklyBoostPeriod(client);
     char played[32];

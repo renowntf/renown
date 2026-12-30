@@ -75,6 +75,8 @@ function robotIdCases(): RobotIdCase[] {
 		["", "soldier"],
 		["TFBot", "heavy"],
 		["tfbot", "scout"],
+		// The class name TF2 gives an unnamed Heavy.
+		["Heavyweapons", "heavy"],
 		["!!!", "pyro"],
 		["  Sir Nukesalot!! ", "soldier"],
 		["Giant  Burst-Fire   Demo", "demoman"],

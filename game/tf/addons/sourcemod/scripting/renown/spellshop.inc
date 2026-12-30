@@ -412,7 +412,7 @@ void SendRenownPurchaseResult(int client, bool asReply, RenownShopPurchaseResult
 
 public Action CommandSpellShop(int client, int args)
 {
-    if (!IsRenownPlayer(client))
+    if (!IsRenownPlayerOrTold(client, "!renown_spellshop"))
     {
         return Plugin_Handled;
     }
@@ -423,7 +423,7 @@ public Action CommandSpellShop(int client, int args)
 
 public Action CommandBuySpell(int client, int args)
 {
-    if (!IsRenownPlayer(client)) return Plugin_Handled;
+    if (!IsRenownPlayerOrTold(client, "!renown_buy_spell")) return Plugin_Handled;
     char itemName[40], slotName[16];
     GetCmdArg(1, itemName, sizeof(itemName));
     int item = FindRenownShopItem(itemName);

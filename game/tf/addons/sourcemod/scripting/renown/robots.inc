@@ -12,9 +12,10 @@
 //
 //   - The id of a robot is its name in lower case, with every run of other
 //     characters turned into one dash: "Giant Rapid Fire Soldier" is
-//     "giant-rapid-fire-soldier". A robot without a name ("TFBot") is its
-//     class: "scout". A Tank is "tank". The API and the site use the same
-//     rule (robotIdFromName in packages/game-data/src/robot-log.ts).
+//     "giant-rapid-fire-soldier". A robot without a name ("TFBot", or
+//     "Heavyweapons" for a Heavy) is its class: "scout". A Tank is "tank".
+//     The API and the site use the same rule (robotIdFromName in
+//     packages/game-data/src/robot-log.ts).
 //   - Seen: a robot arrived while the merc was on the defending team, or the
 //     merc damaged one of a kind they had not met since joining (they joined
 //     after it arrived). The first one unlocks it in the Collector's Book.
@@ -31,7 +32,7 @@
 // Counts go to the API as additions since the last report, at the end of
 // each wave, with the regular sync, and when a merc leaves. A report that got
 // no answer is sent again under the same batch name, so the API counts it
-// once.
+// once. The report of a merc who left waits for that in robots_kept.inc.
 //
 // A Halloween boss (bosses.inc) is kept in the same list and goes out in the
 // same report, under the class "halloween" and an id that starts with

@@ -18,6 +18,18 @@ The server log says `Renown squad fill adds 4 Defender Bots to BLU (...)`, one
 `Renown squad fill: a Defender Bot takes a BLU seat (Attack mission)` for each
 bot, and `Renown squad fill: 4 Defender Bots left BLU and are replaced`.
 
+## Votes and line-ups
+
+Defender Bots has player commands of its own: `!votebots`, `!requestbot`,
+`!playwithbots`, `!redobots`, `!viewbotlineup` and more
+(`g_RenownBotVoteCommands` in `renown/squad_fill.inc`). They switch on its own
+manager, which would fill the seat squad fill keeps open, or they show a line-up
+that fill does not use. While fill is on, each answers "Bots fill the empty
+seats on their own here" and does nothing, and chat does not name
+`!viewbotlineup`. With fill off (a plain Expedition, or `renown_squad_fill 0`)
+they work as before. The staff commands (`sm_addbots`, `sm_purgebots`,
+`sm_botmanager_stop`) always work.
+
 ## Holding the line
 
 A bot that attacks used to walk at the robot nearest the bomb wherever it was,

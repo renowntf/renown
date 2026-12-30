@@ -8,8 +8,11 @@
 // (an admin marks the server private on the API). A private server turns
 // away anyone not on the list as soon as Steam has said who they are
 // (OnClientAuthorized), and stops advertising itself to Steam's master
-// server, so it leaves the server browser. A public server never turns
-// anyone away. The crew hold (crew.inc) is separate and unchanged.
+// server, so it leaves the server browser. When it turns private with nobody
+// playing, those already on who are not on the list are turned away too: a
+// merc in spectator does not count as on the server, so the API gives it
+// away. A public server never turns anyone away. The crew hold (crew.inc) is
+// separate and unchanged.
 //
 // The browser: TF2's engine has sv_allow_server_adverisement_to_master_server
 // (the misspelling is the engine's), which stops the master server heartbeat.
@@ -18,6 +21,7 @@
 // labels a server, it does not hide it.
 
 #define RENOWN_PRIVATE_KICK_MESSAGE "This is a private Renown server"
+#define RENOWN_PRIVATE_TURN_MESSAGE "This server has just become private and you are not on its list. Pick another server on renown.tf"
 #define RENOWN_PRIVATE_ALLOW_MAX 64
 #define RENOWN_PRIVATE_ADVERT_CVAR "sv_allow_server_adverisement_to_master_server"
 
@@ -82,7 +86,7 @@ bool RenownPrivateServerAdmits(const char[] steamId)
 
 // OnClientAuthorized. Bots, SourceTV and the replay are never turned away.
 // Returns true when the player was kicked.
-bool CheckRenownPrivateAdmission(int client)
+bool CheckRenownPrivateAdmission(int client, const char[] message = RENOWN_PRIVATE_KICK_MESSAGE)
 {
     if (!g_RenownPrivate || client < 1 || client > MaxClients || !IsClientConnected(client) || IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client))
     {
@@ -98,8 +102,38 @@ bool CheckRenownPrivateAdmission(int client)
         return false;
     }
     RenownTrace("private_kick", "client=%d steam=%s", client, steamId);
-    KickClient(client, "%s", RENOWN_PRIVATE_KICK_MESSAGE);
+    KickClient(client, "%s", message);
     return true;
+}
+
+// Whether those already on have to be on the list, right after an answer:
+// only when it made a public server private, with a list, while nobody plays
+// and no slot is held (a crew that is loading the next map holds slots).
+bool IsRenownPrivateTurn(bool wasPrivate, int playing, bool slotsHeld)
+{
+    return !wasPrivate && g_RenownPrivate && g_RenownPrivateAllow.Size > 0 && playing == 0 && !slotsHeld;
+}
+
+// Turns away everyone in the game who is not on the list. A client Steam has
+// not confirmed yet is checked when it does (OnClientAuthorized).
+void TurnAwayRenownPrivateStrangers()
+{
+    int turnedAway;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientInGame(client) || IsFakeClient(client) || !IsClientAuthorized(client) || IsClientInKickQueue(client))
+        {
+            continue;
+        }
+        if (CheckRenownPrivateAdmission(client, RENOWN_PRIVATE_TURN_MESSAGE))
+        {
+            turnedAway++;
+        }
+    }
+    if (turnedAway > 0)
+    {
+        LogMessage("Renown: turned away %d not on the list, who were on this server when it became private", turnedAway);
+    }
 }
 
 // Hides a private server from the server browser and shows it again when it
@@ -145,22 +179,24 @@ void RestoreRenownPrivateBrowser()
 #if defined _ripext_included_
 // The heartbeat answer. Without "private" (an API older than private
 // servers, or one that could not read the flag) the server stays as it is.
-void ApplyRenownServerAccessAnswer(JSONObject root)
+// Returns true when those already on were checked against the list.
+bool ApplyRenownServerAccessAnswer(JSONObject root)
 {
     if (root == null || !root.HasKey("private"))
     {
-        return;
+        return false;
     }
+    bool wasPrivate = g_RenownPrivate;
     bool isPrivate = root.GetBool("private");
     SetRenownServerAccess(isPrivate);
     if (!isPrivate || !HasRenownJsonValue(root, "allow"))
     {
-        return;
+        return false;
     }
     JSONArray allow = view_as<JSONArray>(root.Get("allow"));
     if (allow == null)
     {
-        return;
+        return false;
     }
     char steamId[32];
     for (int index = 0; index < allow.Length; index++)
@@ -171,10 +207,109 @@ void ApplyRenownServerAccessAnswer(JSONObject root)
         }
     }
     delete allow;
+    // A workshop mission does not start with a stranger on, and leaves them
+    // alone (player_mission.inc).
+    if (HasRenownJsonValue(root, "workshop") || !IsRenownPrivateTurn(wasPrivate, CountRenownHeartbeatPlayers(), IsRenownCrewHoldActive() || HasRenownSeatHolds()))
+    {
+        return false;
+    }
+    TurnAwayRenownPrivateStrangers();
+    return true;
 }
 #endif
 
 #if defined RENOWN_TESTS
+#if defined _ripext_included_
+// One heartbeat answer; `mercs` is how many the list names, -1 for no list.
+bool AnswerRenownPrivateTest(bool isPrivate, int mercs, bool workshop = false)
+{
+    JSONObject answer = new JSONObject();
+    answer.SetBool("private", isPrivate);
+    if (mercs >= 0)
+    {
+        JSONArray allow = new JSONArray();
+        if (mercs > 0)
+        {
+            allow.PushString("76561190000000003");
+        }
+        answer.Set("allow", allow);
+        delete allow;
+    }
+    if (workshop)
+    {
+        JSONObject order = new JSONObject();
+        answer.Set("workshop", order);
+        delete order;
+    }
+    bool turned = ApplyRenownServerAccessAnswer(answer);
+    delete answer;
+    return turned;
+}
+#endif
+
+// A public server that turns private: when those already on are checked.
+void CheckRenownPrivateTurn()
+{
+    bool savedPrivate = g_RenownPrivate;
+    StringMap savedAllow = g_RenownPrivateAllow.Clone();
+    int savedAdvert = g_RenownPrivateAdvertSaved;
+
+    SetRenownServerAccess(true);
+    bool noList = IsRenownPrivateTurn(false, 0, false);
+    AllowRenownPrivatePlayer("76561190000000001");
+    bool turn = IsRenownPrivateTurn(false, 0, false);
+    bool already = IsRenownPrivateTurn(true, 0, false);
+    bool playing = IsRenownPrivateTurn(false, 1, false);
+    bool held = IsRenownPrivateTurn(false, 0, true);
+    SetRenownServerAccess(false);
+    AllowRenownPrivatePlayer("76561190000000001");
+    bool stillPublic = IsRenownPrivateTurn(false, 0, false);
+
+#if defined _ripext_included_
+    // The answers themselves. Not with a real player on: they would be
+    // turned away. A slot another check holds would hide the turn.
+    bool answers = CountRenownPlaylistHumans() == 0 && !IsRenownCrewHoldActive() && !HasRenownSeatHolds();
+    bool answerTurn, answerAgain, answerNoList, answerEmpty, answerWorkshop;
+    if (answers)
+    {
+        AnswerRenownPrivateTest(false, 0);
+        answerTurn = AnswerRenownPrivateTest(true, 1);
+        answerAgain = AnswerRenownPrivateTest(true, 1);
+        AnswerRenownPrivateTest(false, 0);
+        answerNoList = AnswerRenownPrivateTest(true, -1);
+        AnswerRenownPrivateTest(false, 0);
+        answerEmpty = AnswerRenownPrivateTest(true, 0);
+        AnswerRenownPrivateTest(false, 0);
+        answerWorkshop = AnswerRenownPrivateTest(true, 1, true);
+    }
+#endif
+
+    // Put it back.
+    SetRenownServerAccess(savedPrivate);
+    delete g_RenownPrivateAllow;
+    g_RenownPrivateAllow = savedAllow;
+    g_RenownPrivateAdvertSaved = savedAdvert;
+
+    AssertTrue("turned private, nobody plays: those on are checked", turn);
+    AssertFalse("turned private without a list: nobody is", noList);
+    AssertFalse("private already: nobody is", already);
+    AssertFalse("turned private with a merc playing: nobody is", playing);
+    AssertFalse("turned private with a slot held: nobody is", held);
+    AssertFalse("public: nobody is", stillPublic);
+#if defined _ripext_included_
+    if (!answers)
+    {
+        PrintToServer("[RENOWN TEST] private server: a player is on or a slot is held; the answers that turn it private were not checked");
+        return;
+    }
+    AssertTrue("answer: public to private checks those on", answerTurn);
+    AssertFalse("answer: private again does not", answerAgain);
+    AssertFalse("answer: private without a list does not", answerNoList);
+    AssertFalse("answer: private with an empty list does not", answerEmpty);
+    AssertFalse("answer: private for a workshop mission does not", answerWorkshop);
+#endif
+}
+
 public void RenownTest_PrivateServer()
 {
     bool savedPrivate = g_RenownPrivate;
@@ -263,5 +398,6 @@ public void RenownTest_PrivateServer()
     AssertTrue("answer without the field: stays private", olderKeeps);
     AssertTrue("answer public: anyone may join", answerPublic);
 #endif
+    CheckRenownPrivateTurn();
 }
 #endif

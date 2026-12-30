@@ -95,21 +95,46 @@ int GetRenownSquadBannerBonus(int client, int credits)
     return hundredths / 100;
 }
 
-// The extra XP the daily duty boost adds to `credits`, or 0. While the
-// Birthday Boost runs it already doubles the credits, so this adds nothing.
-int GetRenownDutyBonus(int client, int credits)
+// The extra XP the daily duty boost adds to `xp`, or 0. While the Birthday
+// Boost runs it already doubles the XP, so this adds nothing.
+int GetRenownDutyDouble(int client, int xp)
 {
-    if (client < 1 || client > MaxClients || credits <= 0)
+    if (client < 1 || client > MaxClients || xp <= 0)
     {
         return 0;
     }
     int now = GetTime();
-    int banner = GetRenownSquadBannerBonus(client, credits);
     if (now >= g_RenownDutyBoostUntil[client] || now < g_RenownBirthdayBoostUntil[client])
     {
-        return banner;
+        return 0;
     }
-    return SaturatingAdd(banner, credits * (RENOWN_DUTY_BOOST_MULTIPLIER - 1));
+    return xp * (RENOWN_DUTY_BOOST_MULTIPLIER - 1);
+}
+
+// The daily duty boost and the Squad Banner on `credits`.
+int GetRenownDutyBonus(int client, int credits)
+{
+    return SaturatingAdd(GetRenownSquadBannerBonus(client, credits), GetRenownDutyDouble(client, credits));
+}
+
+// The extra XP double XP adds to a paid contract, and its words for the chat
+// line (empty without a boost). One boost counts. The Squad Banner, the 2x
+// bank and the playlist are for XP from play only.
+stock int GetRenownContractBoost(int client, int xp, char[] words, int maxlen)
+{
+    words[0] = '\0';
+    int bonus = GetRenownBirthdayBonus(client, xp);
+    if (bonus > 0)
+    {
+        strcopy(words, maxlen, " (2x XP, Birthday Boost)");
+        return bonus;
+    }
+    bonus = GetRenownDutyDouble(client, xp);
+    if (bonus > 0)
+    {
+        strcopy(words, maxlen, " (2x XP, daily duty)");
+    }
+    return bonus;
 }
 
 #if defined _ripext_included_

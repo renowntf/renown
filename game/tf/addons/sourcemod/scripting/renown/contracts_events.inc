@@ -98,6 +98,10 @@ void AdvanceTeamObjectiveContracts(const char[] objective, int amount)
 
 public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroadcast)
 {
+    if (IsRenownSapperEvent(event, name))
+    {
+        return;
+    }
     // An Engineer putting down a building he carried is not a new building.
     if (IsRenownRedeployedBuilding(event, name))
     {
@@ -115,6 +119,19 @@ public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroad
         AdvanceContractsFromEvent(event, name);
         StopRenownContractCost();
     }
+}
+
+// To TF2 a sapper is a building: it sends player_builtobject for each one a
+// Spy puts on a robot, and object_destroyed for one that is knocked off. Neither
+// is a building for the stats and contracts (#887). Robots sapped are counted
+// from the robot's condition (weapons_jobs.inc).
+bool IsRenownSapperEvent(Event event, const char[] name)
+{
+    if (StrEqual(name, "player_builtobject", false))
+    {
+        return event.GetInt("object") == view_as<int>(TFObject_Sapper);
+    }
+    return StrEqual(name, "object_destroyed", false) && event.GetInt("objecttype") == view_as<int>(TFObject_Sapper);
 }
 
 // TF2 sends player_builtobject again when an Engineer puts down a building he
@@ -135,15 +152,27 @@ bool IsRenownCarryDeployed(int entity)
     return entity > MaxClients && IsValidEntity(entity) && HasEntProp(entity, Prop_Send, "m_bCarryDeploy") && GetEntProp(entity, Prop_Send, "m_bCarryDeploy") != 0;
 }
 
+// A merc killed by his own rocket, sticky bomb or fire: TF2 names him as the
+// attacker too, and he destroyed no robot (#889).
+bool IsRenownOwnWeaponDeath(Event event, const char[] eventName)
+{
+    return StrEqual(eventName, "player_death", false) && event.GetInt("attacker") == event.GetInt("userid");
+}
+
 // Runs for every hooked event, so it checks only the contracts this event can
 // match (contracts_index.inc).
 void AdvanceContractsFromEvent(Event event, const char[] eventName)
 {
     int cursor[3];
     GetContractEventRange(eventName, cursor[0], cursor[1]);
+    bool ownDeath = IsRenownOwnWeaponDeath(event, eventName);
     int contract;
     while ((contract = NextContractOnEvent(cursor)) != -1)
     {
+        if (ownDeath && StrEqual(g_ContractActorField[contract], "attacker", false))
+        {
+            continue;
+        }
         if (!MatchesContractContext(contract, event, eventName))
         {
             continue;

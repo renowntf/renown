@@ -40,22 +40,26 @@ Every change is safe to send twice, and answers the same shape as the `GET`. Giv
 
 **Getting ready.** The game server hears that it is private in the answer to its next heartbeat, within 30 seconds. Only then does the site show its address. If a merc walked in before that, they were first: the server stays public and the host is told to open another.
 
+**Mercs who were on it without playing.** A merc in spectator does not count as on the server, so it can be taken. When its game server hears that it is private, it turns away everyone in the game who is not on the list, and tells them that the server has just become private. It does so only at that moment, only with a list, and only when nobody plays and no slot is held: an admin who makes a busy server private throws nobody out. A server that became private for a workshop mission turns nobody away either: that mission does not start with a stranger on.
+
 **What the public sees.** Nothing of it from the moment it is taken: the server list, the live counts, the recent matches, the watch page and the queue leave it out, and its mercs and earlier matches with it.
 
 **The list.** 64 mercs at most, the host among them, who cannot be removed. A change reaches the server within 30 seconds. A merc who is removed while they play stays until they leave. The host adds mercs by Steam ID or profile link, from their Steam friends, or their whole party at once.
 
 **Closing.** The host closes it, or the Pass ends or runs out. With nobody on, it is public at once. With mercs on, it stays private with the same list until the run is over, the map or mission changes, everyone left, or 3 hours went by. The list is locked meanwhile, and a new Pass does not reopen it.
 
-**Left alone.** An open server with nobody on for 15 minutes goes back by itself. So does one that stopped reporting for 3 minutes, or for 10 minutes when mercs were on it in its last report: the API may have been away, not the server.
+**Left alone.** An open server with nobody on for 15 minutes goes back by itself. So does one that stopped reporting for 3 minutes, when the host's page is read.
+
+**Silent with mercs on.** When the last report had mercs on, or slots held for them, the server is kept for 10 minutes without a new one: after an API outage the page can ask before the game server reports again. Meanwhile the host's page shows the last count and no Join button. Close gives a silent server back at once.
 
 **An admin's setting wins.** `POST /api/renown/admin/servers/:serverId/access` ends the host's claim, whichever way it sets the server.
 
 **Servers on demand.** The fleet never puts a claimed server to sleep.
 
-Known limit: the game server turns a merc away when Steam confirms who they are. A stranger who was already connecting when the server became private can still get in.
+Known limit: the game server turns a merc away when Steam confirms who they are. A stranger who was still loading in when the server became private can still get in.
 
 ## Try it
 
 - Preview: `MOCK_SIGNED_IN=1 MOCK_PRIVATE=holder|invited|none|closed bun tools/dev-mock-api.ts`, then open `/private`.
 - On the live site: give the merc a Pass on `/admin/players`. When only one game server runs, set `privateServers.keepPublic` to 0 for the test and back to 1 after. The merc opens a server on `/private`, adds a friend, and both press Join. A merc who is not on the list is turned away. End the Pass during a run: the run goes on, and the server is public after it.
-- Tests: `private-server-routes.test.ts` and `admin-pass-routes.test.ts` in `apps/server/src`, `private-server.test.tsx` on the web, and one way through in `tools/phone-drawers.ts`.
+- Tests: `private-server-routes.test.ts`, `private-server-silent.test.ts` and `admin-pass-routes.test.ts` in `apps/server/src`, `private-server.test.tsx` on the web, and one way through in `tools/phone-drawers.ts`.

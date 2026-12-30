@@ -15,7 +15,10 @@
 //   - The rating menu waits until the merc closes the window, so the two
 //     never fight over the screen.
 //   - The playlist's map change waits while end screens are still open, up
-//     to renown_end_screen_hold seconds after they opened.
+//     to renown_end_screen_hold seconds after they opened. Within that time
+//     a merc who closed theirs gets up to RENOWN_RATING_HOLD seconds for the
+//     rating menu that opens then (#896). One who does nothing never closed
+//     it, so an AFK merc's menu holds nothing.
 //   - A merc with the HTML MOTD turned off gets the link in chat instead.
 //   - !endscreen (or !debrief) opens it again until the map changes.
 
@@ -27,6 +30,9 @@
 // A window closed sooner than this was hardly read: chat says how to get it
 // back.
 #define RENOWN_END_SCREEN_QUICK_CLOSE 5.0
+// How long the map waits for an open rating menu, from the moment its merc
+// closed the end screen. The second question gets no time of its own.
+#define RENOWN_RATING_HOLD 15.0
 
 ConVar g_CvarEndScreen;
 ConVar g_CvarEndScreenDelay;
@@ -43,7 +49,10 @@ int g_EndScreenOwnUserId[MAXPLAYERS + 1];
 bool g_EndScreenOwnRuns;
 // Open end screens, by user id so a reused slot is never mistaken for one.
 int g_EndScreenUserId[MAXPLAYERS + 1];
-bool g_EndScreenHoldAnnounced;
+// Until when each merc's rating menu may hold the map (engine time).
+float g_EndScreenRatingUntil[MAXPLAYERS + 1];
+// The latest map change chat was told of (engine time); 0.0 for none yet.
+float g_EndScreenHoldUntil;
 // Who still waits for the window, by user id, and when they last jumped.
 int g_EndScreenWaitUserId[MAXPLAYERS + 1];
 float g_EndScreenJumpedAt[MAXPLAYERS + 1];
@@ -55,7 +64,7 @@ void CreateRenownEndScreenConVars()
 {
     g_CvarEndScreen = CreateConVar("renown_end_screen", "1", "Open the website end screen in the MOTD window when a run ends", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_CvarEndScreenDelay = CreateConVar("renown_end_screen_delay", "3.0", "Seconds after a run ends before the end screen opens", _, true, 0.0, true, 30.0);
-    g_CvarEndScreenHold = CreateConVar("renown_end_screen_hold", "60", "Longest the playlist map change waits for open end screens, in seconds after they opened", _, true, 0.0, true, 180.0);
+    g_CvarEndScreenHold = CreateConVar("renown_end_screen_hold", "60", "Longest the playlist map change waits for open end screens and the rating after them, in seconds after they opened", _, true, 0.0, true, 180.0);
 }
 
 void InitRenownEndScreen()
@@ -71,9 +80,10 @@ void ResetRenownEndScreen()
     g_EndScreenRunId[0] = '\0';
     g_EndScreenOwnRuns = false;
     g_EndScreenOpenedAt = 0.0;
-    g_EndScreenHoldAnnounced = false;
+    g_EndScreenHoldUntil = 0.0;
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
+        g_EndScreenRatingUntil[client] = 0.0;
         g_EndScreenUserId[client] = 0;
         g_EndScreenWaitUserId[client] = 0;
         g_EndScreenJumpedAt[client] = 0.0;
@@ -270,7 +280,7 @@ void OnRenownMotdLeft(int client)
 }
 
 // The merc is done with their end screen: it holds the map no longer, and
-// the rating menu gets its turn.
+// the rating menu gets its turn, with a little time for an answer.
 void FinishRenownEndScreen(int client)
 {
     if (!IsRenownEndScreenOpen(client))
@@ -284,6 +294,7 @@ void FinishRenownEndScreen(int client)
     {
         RenownChat(client, "{cmd}!endscreen{reset} opens the end screen again");
     }
+    g_EndScreenRatingUntil[client] = GetEngineTime() + RENOWN_RATING_HOLD;
     AskRenownRatingAfterEndScreen(client);
 }
 
@@ -298,7 +309,7 @@ void AskRenownRatingAfterEndScreen(int client)
 
 public Action CommandRenownEndScreen(int client, int args)
 {
-    if (!IsRenownPlayer(client))
+    if (!IsRenownPlayerOrTold(client, "!endscreen"))
     {
         return Plugin_Handled;
     }
@@ -312,27 +323,45 @@ public Action CommandRenownEndScreen(int client, int args)
 }
 
 // Asked by the playlist before it changes map after a run: true while an end
-// screen is open and the hold has not run out.
+// screen, or the rating menu after one, is open and the hold has not run out.
 bool RenownEndScreensHoldMap()
 {
-    if (g_EndScreenOpenedAt <= 0.0 || GetEngineTime() >= g_EndScreenOpenedAt + GetConVarFloat(g_CvarEndScreenHold))
+    float now = GetEngineTime();
+    float last = g_EndScreenOpenedAt + GetConVarFloat(g_CvarEndScreenHold);
+    if (g_EndScreenOpenedAt <= 0.0 || now >= last)
     {
         return false;
     }
-    int open = 0;
+    int open = 0, rating = 0;
+    // The latest moment what is open now lets the map go.
+    float until = 0.0;
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsRenownEndScreenOpen(client))
         {
             open++;
+            until = last;
+        }
+        else if (now < g_EndScreenRatingUntil[client] && IsRenownRatingMenuOpen(client))
+        {
+            rating++;
+            if (g_EndScreenRatingUntil[client] > until)
+            {
+                until = g_EndScreenRatingUntil[client];
+            }
         }
     }
-    if (open > 0 && !g_EndScreenHoldAnnounced)
+    if (until > last)
     {
-        g_EndScreenHoldAnnounced = true;
-        int left = RoundToCeil(g_EndScreenOpenedAt + GetConVarFloat(g_CvarEndScreenHold) - GetEngineTime());
-        RenownChatAll("Next map in {value}%d s{reset} or when all end screens close", left);
+        until = last;
     }
-    RenownTrace("end_screen_hold", "open=%d", open);
-    return open > 0;
+    // Told once, and again only when the map can now wait longer than that:
+    // someone opened their end screen again.
+    if (until > g_EndScreenHoldUntil + 1.0)
+    {
+        g_EndScreenHoldUntil = until;
+        RenownChatAll("Next map in {value}%d s{reset}, sooner when everyone is done", RoundToCeil(until - now));
+    }
+    RenownTrace("end_screen_hold", "open=%d rating=%d", open, rating);
+    return open > 0 || rating > 0;
 }

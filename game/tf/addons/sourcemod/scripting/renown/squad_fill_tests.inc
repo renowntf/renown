@@ -10,6 +10,7 @@
 void RunRenownSquadFillTests()
 {
     RunRenownTestSuite("squad fill", RenownTest_SquadFill);
+    RunRenownTestSuite("bot votes", RenownTest_BotVotes);
     // Defined in nav_marker.inc: the bots' route searches stay apart.
     RunRenownTestSuite("nav search counters", RenownTest_NavMarker);
 }
@@ -63,6 +64,51 @@ public void RenownTest_SquadFill()
     // merc gets 4 bots, and a second merc bumps one out.
     AssertEq("a lone merc in a Raid gets 4 bots", RenownSquadFillWanted(6, 1, 0), 4);
     AssertEq("a merc joining a Raid with 4 bots bumps one", RenownSquadFillExtra(6, 2, 4, false), 1);
+}
+
+// #892: Defender Bots' own votes and line-up fight the fill, so they wait
+// while it is on, and nobody is told to look at a line-up that never comes.
+public void RenownTest_BotVotes()
+{
+    static const char votes[][] = {"sm_votebots", "sm_vb", "sm_requestbot", "sm_playwithbots", "sm_redobots", "sm_viewbotlineup", "SM_VOTEBOTS"};
+    for (int index = 0; index < sizeof(votes); index++)
+    {
+        AssertTrue(votes[index], IsRenownBotVoteBlocked(votes[index], true));
+        AssertFalse(votes[index], IsRenownBotVoteBlocked(votes[index], false));
+    }
+    // Fill's own command and what staff use.
+    static const char kept[][] = {"sm_addbots", "sm_purgebots", "sm_botmanager_stop", "sm_view_bot_upgrades"};
+    for (int index = 0; index < sizeof(kept); index++)
+    {
+        AssertFalse(kept[index], IsRenownBotVoteBlocked(kept[index], true));
+    }
+
+    int merc = CreateRenownExpTestMerc("Votes");
+    AssertTrue("a stand-in merc joined", merc > 0);
+    RenownMode savedMode = g_Mode;
+    bool savedFill = g_CvarSquadFill.BoolValue;
+    g_Mode = Mode_Rift;
+    g_CvarSquadFill.SetBool(false);
+    Action off = Listener_RenownBotVote(merc, "sm_votebots", 0);
+    g_CvarSquadFill.SetBool(true);
+    // Off here too when this server has no Defender Bots.
+    bool on = IsRenownSquadFillOn();
+    Action voted = Listener_RenownBotVote(merc, "sm_votebots", 0);
+    Action server = Listener_RenownBotVote(0, "sm_votebots", 0);
+    bool hintOn = ShouldShowRenownChatLineupHint(merc, true);
+    bool hintOff = ShouldShowRenownChatLineupHint(merc, false);
+    bool hintAgain = ShouldShowRenownChatLineupHint(merc, false);
+    ResetRenownChatLineupHints();
+    g_CvarSquadFill.SetBool(savedFill);
+    g_Mode = savedMode;
+    DropRenownExpTestMerc(merc);
+
+    AssertTrue("fill off: the vote goes through", off == Plugin_Continue);
+    AssertTrue("fill on: the vote stops here", (voted == Plugin_Handled) == on);
+    AssertTrue("the server console may still vote", server == Plugin_Continue);
+    AssertFalse("fill on: no hint at a line-up that never comes", hintOn);
+    AssertTrue("fill off: the hint is shown, and fill did not use it up", hintOff);
+    AssertFalse("once per map", hintAgain);
 }
 
 // #333: a Defender Bot never readies before every merc on the team has, with

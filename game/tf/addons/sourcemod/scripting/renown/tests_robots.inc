@@ -50,6 +50,9 @@ public void RenownTest_RobotNames()
     ExpectRobotId("abcdefghij", 8, "abcdefg");
     ExpectRobotId("abc def", 6, "abc-d");
     ExpectRobotId("abcd ef", 6, "abcd");
+    AssertTrue("a robot named after TF2's Heavy class has no name of its own", IsRenownUnnamedRobotId("heavyweapons"));
+    AssertTrue("nor has a TFBot", IsRenownUnnamedRobotId("tfbot"));
+    AssertFalse("a Deflector Heavy has", IsRenownUnnamedRobotId("deflector-heavy"));
 
     char name[32];
     strcopy(name, sizeof(name), "BadXName");
@@ -119,7 +122,7 @@ void CheckRenownRobotIdFixtures(const char[] section)
         CleanRenownRobotName(name);
         char id[RENOWN_ROBOT_ID_LENGTH];
         BuildRenownRobotId(name, id, sizeof(id));
-        if (id[0] == '\0' || StrEqual(id, "tfbot"))
+        if (IsRenownUnnamedRobotId(id))
         {
             strcopy(id, sizeof(id), robotClass);
         }

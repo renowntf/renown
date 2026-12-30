@@ -16,7 +16,7 @@ char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "The modes", "Comman
 
 public Action CommandRenownGuide(int client, int args)
 {
-    if (!IsRenownPlayer(client))
+    if (!IsRenownPlayerOrTold(client, "!guide"))
     {
         return Plugin_Handled;
     }
@@ -156,18 +156,27 @@ void DrawRenownHelpCommands(Panel panel)
     panel.DrawText("!guide  this guide   !site  renown.tf");
 }
 
+char g_RenownHelpRecordLines[][] =
+{
+    "Type in chat:",
+    "!wr  record   !top  top 10   !pb  your best",
+    "!splits  wave times   !records  all of these",
+    "!hud  timer   !panel  stars   !trails  trail",
+    "!callout  mark a place",
+    "!markers  the last robots   !spot  once",
+    "!arrows  to the objective",
+    "!endscreen  last run   !rate  match",
+    "!g <text>  chat on all servers",
+    "!report <text>  tell staff",
+    "!perk  Gauntlet perks   !version  build"
+};
+
 void DrawRenownHelpRecordCommands(Panel panel)
 {
-    panel.DrawText("Type in chat:");
-    panel.DrawText("!wr  record   !top  top 10   !pb  your best");
-    panel.DrawText("!splits  wave times   !records  all of these");
-    panel.DrawText("!hud  timer   !panel  stars   !trails  trail");
-    panel.DrawText("!callout  mark a place for your squad");
-    panel.DrawText("!markers  the last robots   !spot  once");
-    panel.DrawText("!arrows  the way to the objective");
-    panel.DrawText("!endscreen  last run   !rate  match");
-    panel.DrawText("!g <text>  chat with all Renown servers");
-    panel.DrawText("!perk  Gauntlet perks   !version  build");
+    for (int line = 0; line < sizeof(g_RenownHelpRecordLines); line++)
+    {
+        panel.DrawText(g_RenownHelpRecordLines[line]);
+    }
 }
 
 // Also !bars. The amounts are what the API pays (game-data BAR_EARNINGS).
@@ -231,6 +240,23 @@ void DrawRenownHelpSpells(Panel panel)
 }
 
 #if defined RENOWN_TESTS
+// A command from a merc with no team yet, one with a team and the console
+// (IsRenownPlayerOrTold in ui.inc).
+void CheckRenownTeamFirst()
+{
+    int merc = CreateRenownExpTestMerc("Team First");
+    AssertTrue("a stand-in merc joined", merc > 0);
+    g_RenownTestNoTeamMerc = merc;
+    bool noTeam = IsRenownPlayerOrTold(merc, "!rate");
+    g_RenownTestNoTeamMerc = 0;
+    bool team = IsRenownPlayerOrTold(merc, "!rate");
+    bool console = IsRenownPlayerOrTold(0, "!rate");
+    DropRenownExpTestMerc(merc);
+    AssertFalse("no team yet: told to pick one", noTeam);
+    AssertTrue("on a team the command goes on", team);
+    AssertFalse("the server console is told too", console);
+}
+
 public void RenownTest_HelpAndArmory()
 {
     AssertEq("guide topics found", FindRenownHelpTopic("spells"), 5);
@@ -247,6 +273,13 @@ public void RenownTest_HelpAndArmory()
         delete panel;
         AssertTrue(g_RenownHelpTopicLabels[topic], bytes > 0 && bytes <= RENOWN_MENU_MAX_BYTES);
     }
+    bool report = false;
+    for (int line = 0; line < sizeof(g_RenownHelpRecordLines); line++)
+    {
+        report = report || StrContains(g_RenownHelpRecordLines[line], "!report") != -1;
+    }
+    AssertTrue("the guide names !report", report);
+    CheckRenownTeamFirst();
     int golden = FindRenownShopItemByAttribute("turn to gold on kill");
     AssertTrue("Golden finish found by its saved id", golden >= 0);
     AssertTrue("Golden finish sets TF2's turn to gold", golden >= 0 && StrEqual(g_RenownShopTf2Attributes[golden], "turn to gold"));

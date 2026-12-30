@@ -456,7 +456,7 @@ public void Frame_RenownChatFilterSend(any data)
     for (int index = 0; index < count; index++)
     {
         int client = GetClientOfUserId(pack.ReadCell());
-        if (IsRenownChatTarget(client) && (!lineupHint || ShouldShowRenownChatLineupHint(client)))
+        if (IsRenownChatTarget(client) && (!lineupHint || ShouldShowRenownChatLineupHint(client, IsRenownSquadFillOn())))
         {
             // The line is an argument, never the format: a '%' from the
             // other plugin stays text. The resend passes this filter again,

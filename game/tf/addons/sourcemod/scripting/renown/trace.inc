@@ -87,7 +87,6 @@ JSONArray g_RenownTraceLines;
 int g_RenownTraceDropped;
 bool g_RenownTraceBusy;
 float g_RenownTraceSentAt;
-float g_RenownTraceReportNext[MAXPLAYERS + 1];
 // The log each stream reads (0 the error log, 1 the main log) and how far.
 char g_RenownTraceLog[RENOWN_TRACE_STREAMS][32];
 int g_RenownTraceLogAt[RENOWN_TRACE_STREAMS];
@@ -410,32 +409,13 @@ public Action Command_RenownReport(int client, int args)
     HTTPRequest request = NewRenownServerRequest(url, token);
     request.ConnectTimeout = 5;
     request.Timeout = 10;
-    request.Post(payload, OnRenownReportSent, GetClientUserId(client));
+    // The answer comes later: it goes where the merc typed (trace_report.inc).
+    request.Post(payload, OnRenownReportSent, PackRenownTimerAsk(client, 0));
     delete payload;
     // What led up to it goes out now, not in 15 seconds.
     ReadRenownTraceLogs();
     SendRenownTrace();
     return Plugin_Handled;
-}
-
-public void OnRenownReportSent(HTTPResponse response, any userId)
-{
-    int client = GetClientOfUserId(userId);
-    if (client == 0)
-    {
-        return;
-    }
-    char reportId[16];
-    JSONObject data = response.Status == HTTPStatus_Created ? view_as<JSONObject>(response.Data) : null;
-    if (data == null || !data.GetString("reportId", reportId, sizeof(reportId)))
-    {
-        g_RenownTraceReportNext[client] = 0.0;
-        RenownReply(client, "{error}Report not sent.{reset} Try again, or use {value}renown.tf/report{reset}");
-        return;
-    }
-    ForgetRenownReport(client);
-    RenownReply(client, "Report {value}%s{reset} sent to staff with this match", reportId);
-    RenownReply(client, "Quote that number if you follow up");
 }
 #else
 void InitRenownTrace()

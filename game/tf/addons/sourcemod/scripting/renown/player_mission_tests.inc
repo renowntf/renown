@@ -5,7 +5,8 @@
 
 // Mission workshop missions on a server (player_mission.inc,
 // renowntf/renown#360): names, the check of the file, the order in the
-// heartbeat answer and the pause. No call to the API here. Test build only,
+// heartbeat answer, the pause, and one loaded without an order. No call to the
+// API here. Test build only,
 // included from gauntlet_tests.inc after gauntlet_mission_tests.inc, whose
 // test mission it writes.
 
@@ -229,4 +230,57 @@ public void RenownTest_PlayerMissionOrder()
     AssertTrue("a late answer is not a receipt", lateUnheard);
     AssertTrue("the next one is", heard);
 #endif
+}
+
+// A workshop mission that no order brought here (renowntf/renown#890).
+public void RenownTest_PlayerMissionLoaded()
+{
+    if (g_PlayerMissionStep != PlayerMissionStep_None || IsRenownPlayerMissionMap())
+    {
+        PrintToServer("[RENOWN TEST] workshop mission loaded: this server plays one, not checked");
+        return;
+    }
+    bool savedPaused = g_RenownProgressPaused, savedActive = g_RunActive, savedLive = g_TimerLive;
+    float savedAt = g_PlayerMissionAt;
+    // No run and no timed run here, so no merc gets a row and nothing stops.
+    g_RenownProgressPaused = false;
+    g_RunActive = false;
+    g_TimerLive = false;
+
+    NoteRenownLoadedMission("mvm_decoy_advanced");
+    bool stockPaused = IsRenownProgressPaused(0) || IsRenownPlayerMissionMap();
+
+    NoteRenownLoadedMission("mvm_decoy_workshop_a1b2c3d4e5f6");
+    bool paused = IsRenownProgressPaused(0);
+    bool named = IsRenownPlayerMissionMap();
+    char track[RENOWN_MAX_RUN_MISSION];
+    bool timed = ResolveRenownTimerTrack(track, sizeof(track));
+    float origin[3];
+    int crystal = CreateRenownBarCrystal(origin, RENOWN_CHAOS_KILL_BARS);
+    g_RunActive = true;
+    bool heads = AreRenownHeadsOn();
+    g_RunActive = false;
+
+    // Back to a stock mission on the same map.
+    NoteRenownLoadedMission("mvm_decoy_advanced");
+    bool stays = IsRenownProgressPaused(0) && IsRenownPlayerMissionMap();
+
+    g_PlayerMissionNamed = false;
+    g_PlayerMissionAt = savedAt;
+    g_RenownProgressPaused = savedPaused;
+    g_RunActive = savedActive;
+    g_TimerLive = savedLive;
+    if (crystal > 0 && IsValidEntity(crystal))
+    {
+        RemoveDropRecord(crystal);
+        AcceptEntityInput(crystal, "Kill");
+    }
+
+    AssertFalse("a stock mission counts", stockPaused);
+    AssertTrue("a workshop mission without an order is paused", paused);
+    AssertTrue("the end screen, stars and rating leave it out", named);
+    AssertFalse("it is not timed", timed);
+    AssertEq("no bar crystal falls", crystal, -1);
+    AssertFalse("no robot head falls", heads);
+    AssertTrue("a stock mission after it stays paused until the next map", stays);
 }
