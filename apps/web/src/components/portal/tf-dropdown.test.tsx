@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { file } from "bun";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { dayOptionsFor } from "./birthday-view-file";
@@ -16,6 +17,7 @@ import {
 	dayInMonth,
 	daysInMonth,
 	dropdownSections,
+	openingRows,
 } from "./tf-dropdown-sections";
 
 // The one dropdown of renown.tf (tf-dropdown.tsx) stands in for the browser's
@@ -162,10 +164,10 @@ describe("dropdown groups", () => {
 
 describe("dropdown on a phone", () => {
 	test("the list is the menu drawer there, with no phone rules of its own", async () => {
-		const css = await Bun.file(
+		const css = await file(
 			new URL("../../styles/tf-dropdown.css", import.meta.url)
 		).text();
-		const source = await Bun.file(
+		const source = await file(
 			new URL("./tf-dropdown.tsx", import.meta.url)
 		).text();
 		// The rows are the drawer's 52px menu rows (base/drawer.css).
@@ -179,6 +181,19 @@ describe("dropdown on a phone", () => {
 		const phone = css.slice(css.indexOf("@media (max-width: 520px)"));
 		expect(phone).not.toContain(".tf-drop__list");
 		expect(css).toContain(".tf-drop-drawer__check");
+	});
+
+	test("a long list opens with the rows round the chosen one", () => {
+		expect(openingRows(420, 200)).toEqual({ from: 180, to: 221 });
+		expect(openingRows(420, 0)).toEqual({ from: 0, to: 21 });
+		expect(openingRows(420, 419)).toEqual({ from: 399, to: 420 });
+		// Nothing picked yet: the drawer opens at its first row.
+		expect(openingRows(420, -1)).toEqual({ from: 0, to: 21 });
+	});
+
+	test("a short list is whole from the start", () => {
+		expect(openingRows(31, 30)).toEqual({ from: 0, to: 31 });
+		expect(openingRows(0, -1)).toEqual({ from: 0, to: 0 });
 	});
 
 	test("the chosen row starts in the middle of a long drawer", () => {

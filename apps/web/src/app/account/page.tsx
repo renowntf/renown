@@ -13,7 +13,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AccountWays } from "@/components/account-ways";
 import AddEmailForm from "@/components/add-email-form";
@@ -38,10 +38,17 @@ import {
 } from "@/lib/account-sign-in";
 import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
-import { readSignInWays, type SignInWays } from "@/lib/read-sign-in-ways";
+import { isMercMarked } from "@/lib/merc-mark";
+import {
+	finishSignInWays,
+	readSignInWays,
+	type SignInWays,
+} from "@/lib/read-sign-in-ways";
 import { SUPPORT_HREF } from "@/lib/site-links";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
+
+const listAccounts = () => authClient.listAccounts();
 
 export default function AccountPage() {
 	const router = useRouter();
@@ -51,9 +58,20 @@ export default function AccountPage() {
 	const [methods, setMethods] = useState<SignInWays | null>(null);
 	const [note, setNote] = useState<SteamOutcomeNote | null>(null);
 
+	// A merc of the last visit is most likely still signed in, so the ways are
+	// asked for together with the session: one wait instead of two.
+	const early = useRef<Promise<SignInWays> | null>(null);
+	useEffect(() => {
+		if (isMercMarked()) {
+			early.current = readSignInWays(listAccounts);
+		}
+	}, []);
+
 	const userId = session?.user.id ?? null;
 	const loadMethods = useCallback(async () => {
-		setMethods(await readSignInWays(() => authClient.listAccounts()));
+		const asked = early.current;
+		early.current = null;
+		setMethods(await finishSignInWays(asked, listAccounts));
 	}, []);
 
 	useEffect(() => {

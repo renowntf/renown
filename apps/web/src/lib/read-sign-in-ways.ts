@@ -22,3 +22,13 @@ export async function readSignInWays(list: ListAccounts): Promise<SignInWays> {
 		return "failed";
 	}
 }
+
+/** The ways asked for before the session check ended, or a new read when
+ * nobody asked that early or the early one failed. */
+export async function finishSignInWays(
+	early: Promise<SignInWays> | null,
+	list: ListAccounts
+): Promise<SignInWays> {
+	const found = await early;
+	return found === null || found === "failed" ? readSignInWays(list) : found;
+}

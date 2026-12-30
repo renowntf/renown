@@ -20,6 +20,7 @@ import {
 } from "@renown/ui/components/drop-drawer";
 import {
 	type KeyboardEvent,
+	useDeferredValue,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -36,7 +37,11 @@ import {
 	typeaheadIndex,
 	typedCharacter,
 } from "./tf-dropdown-keys";
-import { type DropdownOption, dropdownSections } from "./tf-dropdown-sections";
+import {
+	type DropdownOption,
+	dropdownSections,
+	openingRows,
+} from "./tf-dropdown-sections";
 
 export type { DropdownOption } from "./tf-dropdown-sections";
 
@@ -408,27 +413,59 @@ function showChosen(row: HTMLElement | null) {
 	});
 }
 
-/** The options as rows of the phone's menu drawer, under the same group
- * headings as the list. */
+/** The options in the phone's menu drawer. */
 function DrawerRows<V extends string>({
-	chosen,
 	label,
-	onPick,
-	options,
+	...rows
 }: {
 	chosen: number;
 	label: string;
 	onPick: (index: number) => void;
 	options: readonly DropdownOption<V>[];
 }) {
+	return (
+		<DropDrawerContent
+			drawerClassName="rn-drawer--menu tf-drop-drawer"
+			label={label}
+		>
+			<MenuRows {...rows} />
+		</DropDrawerContent>
+	);
+}
+
+/** The options as rows, under the same group headings as the list. They are
+ * there only while the drawer is open. A long list comes in two goes: the
+ * rows in view answer the tap, and the rest follows once they are drawn. */
+function MenuRows<V extends string>({
+	chosen,
+	onPick,
+	options,
+}: {
+	chosen: number;
+	onPick: (index: number) => void;
+	options: readonly DropdownOption<V>[];
+}) {
+	const chosenRow = useRef<HTMLButtonElement>(null);
+	const whole = useDeferredValue(true, false);
+	const { from, to } = whole
+		? { from: 0, to: options.length }
+		: openingRows(options.length, chosen);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: rows that come in above the chosen one push it down
+	useLayoutEffect(() => {
+		showChosen(chosenRow.current);
+	}, [chosen, from]);
+
 	const row = (index: number, option: DropdownOption<V>) => (
 		<DropDrawerItem
 			aria-checked={index === chosen}
+			// onPick closes the drawer itself, so a row is a plain button.
+			closeOnClick={false}
 			// The list's rows made no sound; only the box clicks.
 			data-sound="none"
 			key={option.value}
 			onClick={() => onPick(index)}
-			ref={index === chosen ? showChosen : undefined}
+			ref={index === chosen ? chosenRow : undefined}
 			role="menuitemradio"
 		>
 			<span className="tf-drop-drawer__name">{option.label}</span>
@@ -443,21 +480,18 @@ function DrawerRows<V extends string>({
 			) : null}
 		</DropDrawerItem>
 	);
-	return (
-		<DropDrawerContent
-			drawerClassName="rn-drawer--menu tf-drop-drawer"
-			label={label}
-		>
-			{dropdownSections(options).map((section) =>
-				section.group === null ? (
-					section.items.map(({ index, option }) => row(index, option))
-				) : (
-					<DropDrawerGroup key={`group-${section.first}`}>
-						<DropDrawerLabel>{section.group}</DropDrawerLabel>
-						{section.items.map(({ index, option }) => row(index, option))}
-					</DropDrawerGroup>
-				)
-			)}
-		</DropDrawerContent>
-	);
+	return dropdownSections(options).map((section) => {
+		const rows = section.items
+			.filter(({ index }) => index >= from && index < to)
+			.map(({ index, option }) => row(index, option));
+		if (section.group === null || rows.length === 0) {
+			return rows;
+		}
+		return (
+			<DropDrawerGroup key={`group-${section.first}`}>
+				<DropDrawerLabel>{section.group}</DropDrawerLabel>
+				{rows}
+			</DropDrawerGroup>
+		);
+	});
 }

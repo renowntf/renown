@@ -17,6 +17,11 @@ export function mercBootScript(): string {
 	return `try{if(localStorage.getItem(${key}))document.documentElement.setAttribute(${mark},"")}catch(e){}`;
 }
 
+/** Whether the visitor is taken for a merc who is signed in. */
+export function isMercMarked(): boolean {
+	return document.documentElement.hasAttribute(MERC_MARK);
+}
+
 /** Follows the finished session check. */
 export function markMerc(signedIn: boolean): void {
 	document.documentElement.toggleAttribute(MERC_MARK, signedIn);

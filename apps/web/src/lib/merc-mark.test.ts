@@ -1,6 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
-import { LAST_PLAYER_KEY, MERC_MARK, mercBootScript } from "./merc-mark";
+import {
+	isMercMarked,
+	LAST_PLAYER_KEY,
+	MERC_MARK,
+	markMerc,
+	mercBootScript,
+} from "./merc-mark";
 
 describe("mercBootScript", () => {
 	/** Runs the line against stored values; the marks it set on <html>. */
@@ -31,5 +37,29 @@ describe("mercBootScript", () => {
 	test("leaves a visitor and a browser without storage alone", () => {
 		expect(run({})).toEqual([]);
 		expect(run({}, true)).toEqual([]);
+	});
+});
+
+describe("the mark on the page", () => {
+	const realDocument = globalThis.document;
+
+	afterEach(() => {
+		globalThis.document = realDocument;
+	});
+
+	test("follows the finished session check", () => {
+		const marks = new Set<string>();
+		globalThis.document = {
+			documentElement: {
+				hasAttribute: (name: string) => marks.has(name),
+				toggleAttribute: (name: string, on: boolean) =>
+					on ? marks.add(name) : marks.delete(name),
+			},
+		} as unknown as typeof document;
+		expect(isMercMarked()).toBe(false);
+		markMerc(true);
+		expect(isMercMarked()).toBe(true);
+		markMerc(false);
+		expect(isMercMarked()).toBe(false);
 	});
 });
