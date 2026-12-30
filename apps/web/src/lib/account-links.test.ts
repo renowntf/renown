@@ -6,6 +6,7 @@ import {
 	parseLinkedAccounts,
 	parsePublicLinks,
 	shownProviders,
+	startLink,
 } from "./account-links";
 
 // Example data only: the names below are made up.
@@ -94,5 +95,19 @@ describe("Linked accounts on the account page", () => {
 			text: "That GitHub account is linked to another Renown account.",
 		});
 		expect(linkOutcomeNote("github", "invalid_code")?.good).toBe(false);
+	});
+
+	test("a link that did not start says so, also without a connection", async () => {
+		expect(
+			await startLink("github", () => Promise.resolve({ error: null }))
+		).toBeNull();
+		expect(
+			await startLink("github", () =>
+				Promise.resolve({ error: { message: "Provider not found" } })
+			)
+		).toEqual({ good: false, text: "Provider not found" });
+		expect(
+			await startLink("github", () => Promise.reject(new TypeError("offline")))
+		).toEqual({ good: false, text: "GitHub did not link. Try again." });
 	});
 });

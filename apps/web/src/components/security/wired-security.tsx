@@ -25,6 +25,8 @@ import { useSession } from "@/lib/use-session";
 
 import Loader from "../loader";
 import { SignInAgain } from "../second-step/step-notes";
+import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
+import { ReadFailed } from "./read-failed";
 import { SecuritySettings } from "./security-settings";
 import type { PasskeyRow, TotpSetup } from "./types";
 import { useAction } from "./use-action";
@@ -89,7 +91,10 @@ export function WiredSecurity({
 	}, [load, userId]);
 
 	if (!(loaded || isPending || userId)) {
-		return (
+		// No answer is not a guest: the merc may well be signed in.
+		return sessionCheckFailed(sessionCheck) ? (
+			<SessionCheckPage label="Security" onRetry={() => refetch()} />
+		) : (
 			<>
 				<p>Sign in to see how your account is protected.</p>
 				<Link
@@ -103,25 +108,21 @@ export function WiredSecurity({
 		);
 	}
 	if (!loaded) {
-		return error ? (
-			<>
-				<p role="alert">{error}</p>
-				<button className="rn-btn" onClick={load} type="button">
-					Retry
-				</button>
-			</>
-		) : (
-			<Loader />
-		);
+		return error ? <ReadFailed error={error} onRetry={load} /> : <Loader />;
 	}
 
 	const { passkeys, status } = loaded;
-	const lead = onSetUp ? null : (
-		<p>
-			Add an authenticator app or a passkey, so a stolen password or Steam
-			account alone cannot change your sign-in. Staff need one of the two for
-			the admin pages.
-		</p>
+	const lead = (
+		<>
+			{onSetUp ? null : (
+				<p>
+					Add an authenticator app or a passkey, so a stolen password or Steam
+					account alone cannot change your sign-in. Staff need one of the two
+					for the admin pages.
+				</p>
+			)}
+			{error ? <ReadFailed error={error} isStale onRetry={load} /> : null}
+		</>
 	);
 	if (status.signInAgain) {
 		return (

@@ -98,6 +98,29 @@ export interface LinkNote {
 	text: string;
 }
 
+const didNotLink = (provider: LinkProvider): LinkNote => ({
+	good: false,
+	text: `${PROVIDER_NAMES[provider]} did not link. Try again.`,
+});
+
+/** Starts a link. Null when the browser is on its way to the provider. */
+export async function startLink(
+	provider: LinkProvider,
+	send: () => Promise<{ error: { message?: string } | null }>
+): Promise<LinkNote | null> {
+	try {
+		const { error } = await send();
+		if (!error) {
+			return null;
+		}
+		return error.message
+			? { good: false, text: error.message }
+			: didNotLink(provider);
+	} catch {
+		return didNotLink(provider);
+	}
+}
+
 /** The words for `?linked=<provider>` and its `error`, or null. */
 export function linkOutcomeNote(
 	linked: string | null,
@@ -119,5 +142,5 @@ export function linkOutcomeNote(
 			text: `That ${name} account is linked to another Renown account.`,
 		};
 	}
-	return { good: false, text: `${name} did not link. Try again.` };
+	return didNotLink(linked);
 }

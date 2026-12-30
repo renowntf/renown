@@ -5,9 +5,9 @@
 
 import Link from "next/link";
 
-import { authClient } from "@/lib/auth-client";
-import { dropPush } from "@/lib/push/push-client";
 import { keepReturnPath } from "@/lib/return-path";
+import { endSession } from "@/lib/sign-out";
+import { useSession } from "@/lib/use-session";
 
 import { useAction } from "../security/use-action";
 
@@ -34,6 +34,7 @@ export function SetUpStep({ onGo }: Readonly<{ onGo?: () => void }>) {
 }
 
 export function SignInAgain() {
+	const { data: session } = useSession();
 	const { error, pending, run } = useAction();
 	return (
 		<div className="rn-step" data-testid="step-sign-in-again">
@@ -52,11 +53,7 @@ export function SignInAgain() {
 					disabled={pending}
 					onClick={() =>
 						run(async () => {
-							await dropPush();
-							const answer = await authClient.signOut();
-							if (answer.error) {
-								throw new Error(answer.error.message);
-							}
+							await endSession(session?.user.id ?? null);
 							keepReturnPath();
 							window.location.assign("/login");
 						})

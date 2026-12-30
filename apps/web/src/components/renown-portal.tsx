@@ -252,7 +252,11 @@ export default function RenownPortal({
 	});
 	const signOut = useSignOut({
 		offlineRefusal,
-		onSignedOut: () => data.forgetOnDevice(signedInPlayer?.id ?? null),
+		onSignedOut: () => {
+			data.forgetOnDevice(signedInPlayer?.id ?? null);
+			router.refresh();
+		},
+		userId: signedInPlayer?.id ?? null,
 	});
 
 	useMenuKeys({

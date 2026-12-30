@@ -1,0 +1,66 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+
+import type { endSession as endSessionType } from "./sign-out";
+
+let endSession: typeof endSessionType;
+
+beforeAll(async () => {
+	// The web env needs an API address to load.
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	({ endSession } = await import("./sign-out"));
+});
+
+type Parts = NonNullable<Parameters<typeof endSessionType>[1]>;
+
+/** Notes what happened, in order. */
+function browser(change: Partial<Parts> = {}) {
+	const done: string[] = [];
+	const parts: Parts = {
+		dropPush: () => {
+			done.push("notifications off");
+			return Promise.resolve();
+		},
+		forget: (userId) => done.push(`forgot ${userId}`),
+		isOnline: () => true,
+		signOut: () => {
+			done.push("signed out");
+			return Promise.resolve({ error: null });
+		},
+		...change,
+	};
+	return { done, parts };
+}
+
+describe("signing out", () => {
+	test("ends the session first, then drops what the browser keeps", async () => {
+		const { done, parts } = browser();
+		await endSession("user-1", parts);
+		expect(done).toEqual(["signed out", "forgot user-1", "notifications off"]);
+	});
+
+	test("a refused sign-out keeps notifications and the saved record", async () => {
+		const { done, parts } = browser({
+			signOut: () => Promise.resolve({ error: { status: 500 } }),
+		});
+		await expect(endSession("user-1", parts)).rejects.toThrow(
+			"Signing out did not work. Try again."
+		);
+		expect(done).toEqual([]);
+	});
+
+	test("so does one that never reached the API", async () => {
+		const { done, parts } = browser({
+			signOut: () => Promise.reject(new TypeError("no network")),
+		});
+		await expect(endSession("user-1", parts)).rejects.toThrow(
+			"Signing out did not work. Try again."
+		);
+		expect(done).toEqual([]);
+	});
+
+	test("offline it is not tried", async () => {
+		const { done, parts } = browser({ isOnline: () => false });
+		await expect(endSession("user-1", parts)).rejects.toThrow("offline");
+		expect(done).toEqual([]);
+	});
+});

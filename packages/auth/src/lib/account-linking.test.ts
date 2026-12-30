@@ -177,3 +177,30 @@ test("a join keeps the higher role", async () => {
 	expect(database.user).toHaveLength(1);
 	expect(database.user[0]?.role).toBe("admin");
 });
+
+test("a join keeps the time zone the merc picked", async () => {
+	const emailCookie = await signUp("merc@example.com");
+	await post("/update-user", { timeZone: "Europe/Amsterdam" }, emailCookie);
+	await steamTrip(STEAM_ID);
+
+	const linked = await steamTrip(STEAM_ID, {
+		link: true,
+		startCookie: emailCookie,
+	});
+
+	expect(linked.location).toBe("http://web.test/account?steam=joined");
+	expect(database.user).toHaveLength(1);
+	expect(database.user[0]?.timeZone).toBe("Europe/Amsterdam");
+});
+
+test("with two time zones the one of the account that stays counts", async () => {
+	const emailCookie = await signUp("merc@example.com");
+	await post("/update-user", { timeZone: "Europe/Amsterdam" }, emailCookie);
+	const steamCookie = (await steamTrip(STEAM_ID)).sessionCookie;
+	await post("/update-user", { timeZone: "Asia/Singapore" }, steamCookie);
+
+	await steamTrip(STEAM_ID, { link: true, startCookie: emailCookie });
+
+	expect(database.user).toHaveLength(1);
+	expect(database.user[0]?.timeZone).toBe("Asia/Singapore");
+});

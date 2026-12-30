@@ -14,29 +14,31 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
 
+import { AccountWays } from "@/components/account-ways";
 import AddEmailForm from "@/components/add-email-form";
 import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
 import { MailSetting } from "@/components/mail-setting";
-import { forgetPlayer } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { PrivateServerLink } from "@/components/private-server/private-server-link";
 import { PushSetting } from "@/components/push-setting";
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { TimeZoneSetting } from "@/components/time-zone-setting";
+import { useSignOut } from "@/components/use-sign-out";
 import {
 	confirmedNote,
 	isStandInEmail,
-	type SignInMethods,
 	type SteamOutcomeNote,
-	signInMethods,
 	steamOutcomeNote,
 } from "@/lib/account-sign-in";
 import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
-import { dropPush } from "@/lib/push/push-client";
+import { readSignInWays, type SignInWays } from "@/lib/read-sign-in-ways";
 import { SUPPORT_HREF } from "@/lib/site-links";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
@@ -46,13 +48,12 @@ export default function AccountPage() {
 	const sessionCheck = useSession();
 	const { data: session, isPending, refetch } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
-	const [methods, setMethods] = useState<SignInMethods | null>(null);
+	const [methods, setMethods] = useState<SignInWays | null>(null);
 	const [note, setNote] = useState<SteamOutcomeNote | null>(null);
 
 	const userId = session?.user.id ?? null;
 	const loadMethods = useCallback(async () => {
-		const { data } = await authClient.listAccounts();
-		setMethods(signInMethods(data ?? []));
+		setMethods(await readSignInWays(() => authClient.listAccounts()));
 	}, []);
 
 	useEffect(() => {
@@ -89,26 +90,24 @@ export default function AccountPage() {
 		}
 	}, []);
 
-	async function signOut() {
-		await dropPush();
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					// The record kept for visits without a network goes too.
-					if (userId) {
-						forgetPlayer(userId);
-					}
-					toast.success("Signed out");
-					router.push("/");
-				},
-			},
-		});
-	}
+	const signOut = useSignOut({
+		onSignedOut: () => router.push("/"),
+		userId,
+	});
 
 	if (isPending || (session?.user && !methods)) {
 		return (
 			<SoloFrame>
 				<Loader />
+			</SoloFrame>
+		);
+	}
+
+	// The check got no answer: the merc may well be signed in.
+	if (sessionCheckFailed(sessionCheck)) {
+		return (
+			<SoloFrame>
+				<SessionCheckPage label="Account" onRetry={() => refetch()} />
 			</SoloFrame>
 		);
 	}
@@ -151,7 +150,7 @@ export default function AccountPage() {
 	}
 
 	const email = isStandInEmail(session.user.email) ? null : session.user.email;
-	const ways = methods ?? { email: false, steamId: null };
+	const ways = methods === "failed" ? null : methods;
 
 	return (
 		<SoloFrame>
@@ -173,23 +172,16 @@ export default function AccountPage() {
 					</p>
 				) : null}
 
-				<h2>Sign-in</h2>
-				<ul className="rn-account__methods">
-					<li className="rn-account__method" data-testid="account-email">
-						<span>Email</span>
-						<strong data-missing={!(ways.email && email)}>
-							{ways.email && email ? email : "Not added"}
-						</strong>
-					</li>
-					<li className="rn-account__method" data-testid="account-steam">
-						<span>Steam</span>
-						<strong data-missing={!ways.steamId}>
-							{ways.steamId ? "Connected" : "Not connected"}
-						</strong>
-					</li>
-				</ul>
+				<AccountWays
+					email={email}
+					onRetry={() => {
+						setMethods(null);
+						loadMethods();
+					}}
+					ways={ways}
+				/>
 
-				{ways.steamId ? null : (
+				{ways && !ways.steamId ? (
 					<>
 						<p>
 							Connect Steam to play and keep your rank. If that Steam account
@@ -197,11 +189,11 @@ export default function AccountPage() {
 						</p>
 						<SteamSignInButton label="Connect Steam" link />
 					</>
-				)}
+				) : null}
 
-				{ways.steamId ? <LinkedAccountsBlock onNote={setNote} /> : null}
+				{ways?.steamId ? <LinkedAccountsBlock onNote={setNote} /> : null}
 
-				{ways.email ? null : (
+				{ways && !ways.email ? (
 					<>
 						<h2>Add an email</h2>
 						<p>
@@ -216,7 +208,7 @@ export default function AccountPage() {
 							}}
 						/>
 					</>
-				)}
+				) : null}
 
 				<TimeZoneSetting saved={session.user.timeZone ?? null} />
 
@@ -225,7 +217,7 @@ export default function AccountPage() {
 				{/* A new address is another setting: it starts unconfirmed. */}
 				<MailSetting email={email} key={email} />
 
-				{ways.steamId ? <PrivateServerLink /> : null}
+				{ways?.steamId ? <PrivateServerLink /> : null}
 				<Link className="rn-textlink" href="/account/history">
 					History: XP, bars, items and tokens
 				</Link>

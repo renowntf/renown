@@ -67,7 +67,7 @@ function setOwner(userId: string | null): void {
 	}
 }
 
-function call(path: string, body?: unknown, ms = TIMEOUT_MS) {
+function call(path: string, body?: unknown) {
 	return fetch(
 		new URL(
 			`/api/renown/notifications/push${path}`,
@@ -76,7 +76,7 @@ function call(path: string, body?: unknown, ms = TIMEOUT_MS) {
 		{
 			cache: "no-store",
 			credentials: "include",
-			signal: AbortSignal.timeout(ms),
+			signal: AbortSignal.timeout(TIMEOUT_MS),
 			...(body === undefined
 				? {}
 				: {
@@ -188,7 +188,7 @@ export async function turnOnPush(
 
 /** Unsubscribes this browser and has the API forget it. True when either
  * did: a browser that let go is dropped by the API on the next message. */
-export async function turnOffPush(ms = TIMEOUT_MS): Promise<boolean> {
+export async function turnOffPush(): Promise<boolean> {
 	setOwner(null);
 	synced = null;
 	const held = await heldSubscription().catch(() => null);
@@ -197,7 +197,7 @@ export async function turnOffPush(ms = TIMEOUT_MS): Promise<boolean> {
 	}
 	const [left, told] = await Promise.all([
 		held.unsubscribe().catch(() => false),
-		call("/unsubscribe", { endpoint: held.endpoint }, ms).then(
+		call("/unsubscribe", { endpoint: held.endpoint }).then(
 			(response) => response.ok,
 			() => false
 		),
@@ -206,14 +206,17 @@ export async function turnOffPush(ms = TIMEOUT_MS): Promise<boolean> {
 }
 
 /**
- * Before sign-out, while the session still counts: this browser gets nothing
- * more. Never fails and never holds sign-out up for long.
+ * After sign-out: the API sends nothing more to a session that has ended, and
+ * this browser lets go of its subscription. Never fails and never takes long.
  */
 export async function dropPush(): Promise<void> {
+	setOwner(null);
+	synced = null;
 	await Promise.race([
-		Promise.all([clearAllPushes(), turnOffPush(SIGN_OUT_MS)]).catch(
-			() => undefined
-		),
+		Promise.all([
+			clearAllPushes(),
+			heldSubscription().then((held) => held?.unsubscribe()),
+		]).catch(() => undefined),
 		new Promise((done) => setTimeout(done, SIGN_OUT_MS)),
 	]);
 }

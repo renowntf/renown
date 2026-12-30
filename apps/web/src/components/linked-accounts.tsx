@@ -18,8 +18,10 @@ import {
 	PROVIDER_NAMES,
 	parseLinkedAccounts,
 	shownProviders,
+	startLink,
 } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
+import { whenShownAgain } from "@/lib/when-shown-again";
 
 const OFFLINE = "Linked accounts are not available right now. Try again soon.";
 
@@ -63,6 +65,9 @@ export function LinkedAccountsBlock({
 		load();
 	}, [load]);
 
+	// Back from GitHub without linking: the buttons work again.
+	useEffect(() => whenShownAgain(() => setBusy(null)), []);
+
 	if (links === null) {
 		return null;
 	}
@@ -82,17 +87,16 @@ export function LinkedAccountsBlock({
 	async function link(provider: LinkProvider) {
 		setBusy(provider);
 		const back = `${window.location.origin}/account?linked=${provider}`;
-		const { error } = await authClient.linkSocial({
-			callbackURL: back,
-			errorCallbackURL: back,
-			provider,
-		});
-		if (error) {
+		const problem = await startLink(provider, () =>
+			authClient.linkSocial({
+				callbackURL: back,
+				errorCallbackURL: back,
+				provider,
+			})
+		);
+		if (problem) {
 			setBusy(null);
-			onNote({
-				good: false,
-				text: error.message ?? `${PROVIDER_NAMES[provider]} did not link.`,
-			});
+			onNote(problem);
 		}
 	}
 

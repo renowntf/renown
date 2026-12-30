@@ -15,8 +15,6 @@ import {
 	useState,
 } from "react";
 
-import { authClient } from "@/lib/auth-client";
-import { dropPush } from "@/lib/push/push-client";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { useSession } from "@/lib/use-session";
 
@@ -32,6 +30,7 @@ import { PortalMast } from "../shell/portal-mast";
 import { SystemMenuButton } from "../shell/system-menu-button";
 import { useEscapeMenu } from "../shell/use-menu-keys";
 import { usePortalData } from "../use-portal-data";
+import { useSignOut } from "../use-sign-out";
 
 export function AdminFrame({
 	children,
@@ -76,17 +75,13 @@ export function AdminFrame({
 	}, [seasonThemeId]);
 	useEscapeMenu(useCallback(() => setMenuOpen(true), []));
 
-	const signOut = async () => {
-		await dropPush();
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					data.forgetOnDevice(player?.id ?? null);
-					router.replace("/");
-				},
-			},
-		});
-	};
+	const signOut = useSignOut({
+		onSignedOut: () => {
+			data.forgetOnDevice(player?.id ?? null);
+			router.replace("/");
+		},
+		userId: player?.id ?? null,
+	});
 
 	return (
 		<main className="rn-app rn-frame rn-staff" data-screen="admin">

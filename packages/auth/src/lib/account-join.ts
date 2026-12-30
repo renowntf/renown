@@ -102,6 +102,16 @@ function higherRole(from: unknown, into: unknown): string | undefined {
 	return fromRank > intoRank ? fromRole : undefined;
 }
 
+/** The time zone a merc picked; null for Auto. */
+function readTimeZone(user: unknown): string | null {
+	return typeof user === "object" &&
+		user !== null &&
+		"timeZone" in user &&
+		typeof user.timeZone === "string"
+		? user.timeZone
+		: null;
+}
+
 function refuseJoin(message: string): never {
 	throw APIError.fromStatus("CONFLICT", { message, status: 409 });
 }
@@ -164,10 +174,12 @@ export async function joinAccounts(
 	});
 
 	const role = higherRole(from, into);
+	const timeZone = readTimeZone(into) ?? readTimeZone(from);
 	const joined = await ctx.context.internalAdapter.updateUser(into.id, {
 		email: from.email,
 		emailVerified: from.emailVerified,
 		...(role ? { role } : {}),
+		...(timeZone ? { timeZone } : {}),
 		...(hasApp ? { twoFactorEnabled: true } : {}),
 	});
 	if (!isSteamUser(joined)) {

@@ -4,10 +4,11 @@
 // matchmaking-settings.ts), as the site reads and saves them on
 // /api/renown/matchmaking-settings. One store for the page: the lobby's ping
 // line, the Matchmaking settings dialog and the Esc menu all see the same
-// settings and whether the dialog is open. The settings are read once; a
-// change shows and is saved at once, and the changes right after it go
-// together a second later (lib/save-soon.ts). When the API pushes settings changes (Renown
-// events), `applySettings` is where they come in.
+// settings and whether the dialog is open. The settings are read once, and
+// again when the dialog opens after a read that failed; a change shows and is
+// saved at once, and the changes right after it go together a second later
+// (lib/save-soon.ts). When the API pushes settings changes (Renown events),
+// `applySettings` is where they come in.
 
 import { env } from "@renown/env/web";
 import {
@@ -135,8 +136,12 @@ export function noteAutoQueue(on: boolean) {
 	}
 }
 
+/** Opens the dialog. Settings that did not load are read again. */
 export function openMatchmakingSettings() {
 	set({ open: true });
+	if (store.load === "idle" || store.load === "error") {
+		void load();
+	}
 }
 
 export function closeMatchmakingSettings() {
