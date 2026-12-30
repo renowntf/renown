@@ -20,7 +20,9 @@
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf,
 // returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts),
 // lose-3d (two more pictures: "-lost" after the graphics card took every 3D
-// canvas back, "-back" after it gave them back: site-shots-3d.mjs).
+// canvas back, "-back" after it gave them back: site-shots-3d.mjs),
+// date:2027-01-20 (the browser and the mock API live on that day; what the live
+// site's own server writes into a page is still of today).
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
 // SHOT_ZONE: the time zone of the browser, "UTC" when empty.
 import { spawn } from "node:child_process";
@@ -61,6 +63,13 @@ const pages = words(process.env.SHOT_PAGES || "/").map((part) => {
 	};
 });
 const mocks = words(process.env.SHOT_MOCK);
+const day = [...options].find((part) => part.startsWith("date:"))?.slice(5);
+/** How far the clocks are moved, in milliseconds. */
+const ahead = day ? Date.parse(day) - Date.now() : 0;
+if (Number.isNaN(ahead)) {
+	console.error(`"${day}" is not a date`);
+	process.exit(64);
+}
 const FREEZE = /^freeze:(\d+):/;
 const MOCK_API = "http://localhost:8787";
 /** A page taller than this is cut, so one endless list cannot fill the disk. */
@@ -68,12 +77,26 @@ const MAX_HEIGHT = 9000;
 
 mkdirSync(out, { recursive: true });
 
+/** Moves the clock of a page, or of the mock API; it goes on from there. */
+function moveClock(by) {
+	const Real = Date;
+	globalThis.Date = class extends Real {
+		constructor(...parts) {
+			super(...(parts.length > 0 ? parts : [Real.now() + by]));
+		}
+		static now() {
+			return Real.now() + by;
+		}
+	};
+}
+
 /** The mock API, signed in as the example merc, until the pictures are done. */
 async function startMock() {
 	const switches = mocks.filter((part) => /^MOCK_[A-Z_]+=[\w.-]+$/.test(part));
+	writeFileSync("clock.mjs", ahead ? `(${moveClock})(${ahead});` : "");
 	const mock = spawn(
 		"node_modules/.bin/bun",
-		[join(process.env.GITHUB_WORKSPACE, "tools/dev-mock-api.ts")],
+		["--preload", "./clock.mjs", join(process.env.GITHUB_WORKSPACE, "tools/dev-mock-api.ts")],
 		{
 			env: {
 				HOME: process.env.HOME,
@@ -242,6 +265,9 @@ async function shoot(browser, target, size, theme) {
 		returning: options.has("returning"),
 		theme,
 	});
+	if (ahead) {
+		await context.addInitScript(moveClock, ahead);
+	}
 	if (options.has("lose-3d")) {
 		await context.addInitScript(note3d);
 	}
