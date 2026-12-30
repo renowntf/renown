@@ -113,6 +113,30 @@ describe("an arrival that does not count", () => {
 		expect(arrivals(await status())[leader.steamId]).toBeNull();
 	});
 
+	test("a merc on the server early keeps the slot, and counts once the mission is up", async () => {
+		await pairMatched();
+		const preparing = (since: Date | null) =>
+			database
+				.collection(TICKETS)
+				.updateOne(
+					{ _id: leader.steamId },
+					{ $set: { "match.preparingSince": since } }
+				);
+		const match = () =>
+			database.documents(TICKETS).find(({ _id }) => _id === leader.steamId)
+				?.match;
+		await preparing(new Date(NOW));
+		const held = structuredClone(match());
+		await arrive(leader.steamId);
+		// Neither the end of the hold nor the arrival changed.
+		expect(match()).toEqual(held);
+
+		await preparing(null);
+		clockAt(60_000);
+		await arrive(leader.steamId);
+		expect(arrivals(await status())[leader.steamId]).toBe(at(60_000));
+	});
+
 	test("on a hold that ran out", async () => {
 		await pairMatched();
 		await database

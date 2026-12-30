@@ -332,7 +332,11 @@ export const noteArrival = (
 		if (
 			!(ticket && hasHeldSlot(ticket, now)) ||
 			ticket.match.serverId !== serverId ||
-			ticket.match.arrivedAt
+			ticket.match.arrivedAt ||
+			// The server still loads the mission: the slot is not ready, and
+			// letting it go now could end the match before the mission is up.
+			// The server says it again after the map change, and every 2 minutes.
+			ticket.match.preparingSince
 		) {
 			return;
 		}
@@ -354,9 +358,7 @@ export const noteArrival = (
 			)
 		);
 		runtime.answers.forget(steamId);
-		// Not while the server still loads the mission: the slot is not ready
-		// and the party is not on its match yet.
-		if (noted.matchedCount > 0 && !ticket.match.preparingSince) {
+		if (noted.matchedCount > 0) {
 			yield* runtime.database.run((db) =>
 				recordArrival(db, {
 					at: new Date(now),
