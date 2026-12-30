@@ -28,6 +28,7 @@ import {
 } from "../run-picks-store";
 import { Database } from "../services/database";
 import { requireSteamId } from "../steam-required";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 
 // Gauntlet perk picks in the MOTD window (game-data gauntlet-picks.ts and
 // run-picks.ts, store in run-picks-store.ts).
@@ -129,6 +130,11 @@ export function registerRunPickRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(request.serverId)) {
 					return yield* refuse(400, "Invalid pick round");
 				}
+				yield* refuseWorkshopReport(
+					request.serverId,
+					null,
+					UNAVAILABLE
+				);
 				const now = yield* Clock.currentTimeMillis;
 				const round = yield* database
 					.run((db) => openPickRound(db, request, now))

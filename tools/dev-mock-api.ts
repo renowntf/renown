@@ -52,6 +52,8 @@
 //   MOCK_CHAT=none                                see tools/dev-mock-support.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
+//   MOCK_MISSION=free|party|member|full|closed    the start button of a shared
+//                                                 mission, see tools/dev-mock-workshop.ts
 //   The queue is scripted                         see tools/dev-mock-queue.ts
 //
 // Then run the web app with NEXT_PUBLIC_SERVER_URL=http://localhost:8787.

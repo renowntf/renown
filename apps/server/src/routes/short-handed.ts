@@ -16,6 +16,7 @@ import {
 } from "../http";
 import { Database } from "../services/database";
 import { forgiveLeave, recordLeave } from "../short-handed-store";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
@@ -57,6 +58,11 @@ export function registerShortHandedRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(report.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					report.serverId,
+					null,
+					"Could not record the leaver"
+				);
 				const now = yield* Clock.currentTimeMillis;
 				const { reason, ...run } = report;
 				const { counted, forgiven, leaver } = yield* database

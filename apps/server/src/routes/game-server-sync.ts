@@ -39,6 +39,7 @@ import { Database } from "../services/database";
 import { syncCheckContracts } from "../smissmas-store";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 import { noXpShare, readXpShare } from "../xp-share";
 import {
 	CLOCK_SKEW_MS,
@@ -75,6 +76,11 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(sync.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					sync.serverId,
+					sync.run?.missionId,
+					"Could not persist sync payload"
+				);
 				const config = yield* readRenownConfig;
 				// Smissmas contracts stay known after the season, for a game
 				// server that has not fetched the new list yet.

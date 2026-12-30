@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { newPlayerMission } from "@renown/game-data";
 
 import {
+	parseMissionPlay,
 	parseOwnMission,
 	parseOwnMissions,
 	parseSharedMission,
@@ -50,6 +51,46 @@ describe("the maker's own missions", () => {
 		expect(parseOwnMissions({ missions: [own, { id: 1 }] })).toEqual([own]);
 		expect(parseOwnMissions({ missions: [] })).toEqual([]);
 		expect(parseOwnMissions({ error: "Too fast" })).toBeNull();
+	});
+});
+
+describe("the start button's answer", () => {
+	const run = {
+		canStop: true,
+		connectAddress: "example.test:27015",
+		ended: null,
+		missionId: "abcdefghij12",
+		server: "Example Missions",
+		startedAt: AT,
+		state: "ready",
+	};
+	const play = { blocked: null, free: false, party: 2, run };
+
+	test("reads back as sent", () => {
+		expect(parseMissionPlay(play)).toEqual(play as never);
+		expect(parseMissionPlay({ ...play, run: null })?.run).toBeNull();
+	});
+
+	test("an address that is not a plain host and port is none", () => {
+		for (const connectAddress of [
+			"example.test:27015/+quit",
+			"example.test",
+			"javascript:alert(1)",
+			7,
+		]) {
+			const read = parseMissionPlay({
+				...play,
+				run: { ...run, connectAddress },
+			});
+			expect(read?.run?.connectAddress).toBeNull();
+		}
+	});
+
+	test("a run that is not whole is none; another answer is none at all", () => {
+		expect(
+			parseMissionPlay({ ...play, run: { ...run, state: "new" } })?.run
+		).toBeNull();
+		expect(parseMissionPlay({ error: "Too fast" })).toBeNull();
 	});
 });
 

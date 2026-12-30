@@ -42,6 +42,7 @@ import { ensureTimerIndexes } from "./timer-indexes";
 import { ensureTraceIndexes } from "./trace/trace-store";
 import { ensureTradeIndexes } from "./trading/sweep";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
+import { ensureWorkshopRunIndexes } from "./workshop-run-store";
 
 /**
  * The indexes the API makes at start: unique ones among them are what keep a
@@ -67,6 +68,7 @@ export const STARTUP_INDEXES = [
 	ensureShowcaseIndexes,
 	ensurePlayerMissionIndexes,
 	ensurePrivateServerIndexes,
+	ensureWorkshopRunIndexes,
 	ensureServiceBadgeIndexes,
 	ensureBirthdayIndexes,
 	ensureDailyDutyIndexes,

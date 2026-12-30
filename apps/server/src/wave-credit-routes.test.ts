@@ -374,6 +374,8 @@ function accessAnswer(allow: string[], isPrivate: boolean) {
 		inbound: [],
 		private: isPrivate,
 		queued: [],
+		// No workshop mission (workshop-run-store.ts).
+		workshop: null,
 	};
 }
 

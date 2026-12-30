@@ -106,6 +106,20 @@ function spawnOf(
 	};
 }
 
+/** The schedule under the comment lines, or null while something is missing. */
+function popfileOf(mission: PlayerMission, comments: string[]): string | null {
+	const routes = playerMissionRoutes(mission.map);
+	if (!routes || playerMissionMissing(mission).length > 0) {
+		return null;
+	}
+	return renderPopfile(comments, {
+		routes,
+		startingCurrency: mission.startingCurrency,
+		support: [],
+		waves: mission.waves.map((wave, index) => waveOf(mission, wave, index + 1)),
+	});
+}
+
 function waveOf(
 	mission: PlayerMission,
 	wave: PlayerMissionWave,
@@ -138,24 +152,41 @@ export function renderPlayerMissionPopfile(
 	mission: PlayerMission,
 	about: { link?: string | null; maker: string }
 ): string | null {
-	const routes = playerMissionRoutes(mission.map);
-	if (!routes || playerMissionMissing(mission).length > 0) {
-		return null;
-	}
 	const link =
 		about.link && PLAYER_MISSION_ID.test(about.link) ? about.link : null;
-	return renderPopfile(
-		[
-			`// ${popfileComment(mission.title)}, by ${popfileComment(about.maker)}`,
-			`// Made in the Mission workshop on ${link ? `renown.tf/workshop/${link}` : "renown.tf/workshop"}`,
-		],
-		{
-			routes,
-			startingCurrency: mission.startingCurrency,
-			support: [],
-			waves: mission.waves.map((wave, index) =>
-				waveOf(mission, wave, index + 1)
-			),
-		}
-	);
+	return popfileOf(mission, [
+		`// ${popfileComment(mission.title)}, by ${popfileComment(about.maker)}`,
+		`// Made in the Mission workshop on ${link ? `renown.tf/workshop/${link}` : "renown.tf/workshop"}`,
+	]);
+}
+
+/** The file as a Renown server gets it (renowntf/renown#360): the plugin's
+ * first line (player_mission_pop.inc) and no other comment, so nothing the
+ * maker typed is in it. Null while something is missing. `mission` must come
+ * from readPlayerMission. */
+export function renderPlayerMissionServerPopfile(
+	mission: PlayerMission,
+	id: string
+): string | null {
+	if (!PLAYER_MISSION_ID.test(id)) {
+		return null;
+	}
+	return popfileOf(mission, [
+		`// renown-workshop v1 ${id} ${mission.map} ${mission.waves.length}`,
+	]);
+}
+
+const SERVER_NAME = /_workshop_[a-z0-9]{12}$/;
+
+/** The mission's name on a Renown server, as the plugin writes the file. */
+export function playerMissionServerName(map: string, id: string): string {
+	return `${map}_workshop_${id}`;
+}
+
+/** Whether a mission name a server reports is a workshop mission: such a run
+ * is worth nothing. */
+export function isPlayerMissionServerName(
+	name: string | null | undefined
+): boolean {
+	return SERVER_NAME.test(name ?? "");
 }

@@ -4,15 +4,21 @@ import { env } from "@renown/env/web";
 import {
 	type OwnPlayerMission,
 	type PlayerMission,
+	type PlayerMissionPlayAnswer,
 	playerMissionPopfileName,
 } from "@renown/game-data";
 
 import { filledText, isRecord } from "@/lib/api-read";
 import { readWithProgress, saveBlob } from "@/lib/download-file";
 import { steppedFetch } from "@/lib/second-step";
+import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
 import type { SaveAnswer } from "./mission-saver";
-import { parseOwnMission, parseOwnMissions } from "./workshop-parse";
+import {
+	parseMissionPlay,
+	parseOwnMission,
+	parseOwnMissions,
+} from "./workshop-parse";
 
 const MAKER_API = "/api/renown/mission-maker";
 const SHARED_API = "/api/renown/player-missions";
@@ -177,6 +183,45 @@ export async function downloadPopfile(
 		await readWithProgress(response, report),
 		`${playerMissionPopfileName(mission, id)}.pop`
 	);
+}
+
+export type PlayAnswer =
+	| { kind: "answer"; value: PlayerMissionPlayAnswer }
+	/** An API from before missions could be started on a Renown server. */
+	| { kind: "missing" }
+	/** `feature` is set when the account has no Steam. */
+	| { feature: SteamFeature | null; kind: "problem"; message: string };
+
+/** Reads what the start button shows, or starts or stops the mission and
+ * reads it after (apps/server/src/routes/player-mission-play.ts). */
+export async function askMissionPlay(
+	id: string,
+	change?: "start" | "stop"
+): Promise<PlayAnswer> {
+	const inits: Record<"start" | "stop", RequestInit> = {
+		start: {
+			body: "{}",
+			headers: { "content-type": "application/json" },
+			method: "POST",
+		},
+		stop: { method: "DELETE" },
+	};
+	const reply = await ask(
+		`${SHARED_API}/${id}/play`,
+		change ? inits[change] : {}
+	);
+	const value = reply?.response.ok ? parseMissionPlay(reply.body) : null;
+	if (value) {
+		return { kind: "answer", value };
+	}
+	if (!change && reply?.response.status === 404) {
+		return { kind: "missing" };
+	}
+	return {
+		feature: reply ? steamRequiredOf(reply.response.status, reply.body) : null,
+		kind: "problem",
+		message: messageOf(reply),
+	};
 }
 
 /** Staff take a shared page down with a reason, or put it back (null).

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	checkGauntletPopfile,
 	gauntletTemplate,
+	isPlayerMissionServerName,
 	movePlayerMission,
 	newPlayerMission,
 	newPlayerMissionSquad,
@@ -18,11 +19,13 @@ import {
 	playerMissionPopfileName,
 	playerMissionRobotsOf,
 	playerMissionRoutes,
+	playerMissionServerName,
 	playerMissionTotals,
 	playerMissionWaveBar,
 	popfileComment,
 	readPlayerMission,
 	renderPlayerMissionPopfile,
+	renderPlayerMissionServerPopfile,
 	splitWaveCurrency,
 } from "../src/index";
 
@@ -217,6 +220,39 @@ describe("the popfile", () => {
 		expect(playerMissionPopfileName(mission({ title: "任务" }), "abc")).toBe(
 			"mvm_decoy_abc"
 		);
+	});
+});
+
+describe("the file a Renown server gets", () => {
+	const ID = "abcdefghij12";
+
+	test("is the same schedule, with nothing its maker typed", () => {
+		const made = mission({ description: "Example words" });
+		const text = renderPlayerMissionServerPopfile(made, ID) ?? "";
+		const [first, ...rest] = text.split("\n");
+		expect(first).toBe(
+			`// renown-workshop v1 ${ID} ${made.map} ${made.waves.length}`
+		);
+		expect(text).not.toContain(made.title);
+		expect(text).not.toContain("Example");
+		expect(rest.join("\n")).not.toContain("//");
+		expect(parsePopKv(text)).toEqual(parsePopKv(popfile(made)));
+	});
+
+	test("there is none for an unfinished mission or a wrong id", () => {
+		expect(
+			renderPlayerMissionServerPopfile(mission({ waves: [] }), ID)
+		).toBeNull();
+		expect(renderPlayerMissionServerPopfile(mission(), "a b")).toBeNull();
+	});
+
+	test("its name there is told from every other mission", () => {
+		const name = playerMissionServerName("mvm_decoy", ID);
+		expect(name).toBe(`mvm_decoy_workshop_${ID}`);
+		expect(isPlayerMissionServerName(name)).toBe(true);
+		for (const other of ["mvm_decoy", "mvm_decoy_advanced1", "", null]) {
+			expect(isPlayerMissionServerName(other)).toBe(false);
+		}
 	});
 });
 

@@ -18,10 +18,16 @@ export const missionAddressRate = createRateWindow([
 export const missionDownloadRate = createRateWindow([
 	{ lines: 60, windowMs: MINUTE },
 ]);
+/** Starts of a mission on a Renown server, per account. */
+export const missionStartRate = createRateWindow([
+	{ lines: 6, windowMs: MINUTE },
+	{ lines: 40, windowMs: 60 * MINUTE },
+]);
 
 /** Forgets every count (tests). */
 export function forgetPlayerMissionRates(): void {
 	missionSaveRate.forget();
 	missionAddressRate.forget();
 	missionDownloadRate.forget();
+	missionStartRate.forget();
 }

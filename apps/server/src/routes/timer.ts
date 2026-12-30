@@ -45,6 +45,7 @@ import {
 import { readTimerCompare, readTimerRunDetail } from "../timer-run-reads";
 import { submitTimedRun } from "../timer-submit";
 import { seasonInForce } from "../tunables-store";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 import {
 	categorySchema,
 	missionIdSchema,
@@ -198,6 +199,11 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(run.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					run.serverId,
+					run.missionId,
+					"Could not store the timed run"
+				);
 				if (run.track !== "blitz" && run.startWave !== 1) {
 					return yield* refuse(400, "Only Blitz starts after wave 1");
 				}

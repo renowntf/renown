@@ -19,6 +19,7 @@ import {
 } from "../server-access-store";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
+import { dropWorkshopRunOn } from "../workshop-run-store";
 
 const SERVER_ID = /^[a-z0-9_-]{1,32}$/;
 
@@ -26,7 +27,8 @@ const SERVER_ID = /^[a-z0-9_-]{1,32}$/;
  * A game server's access, set by an admin by hand:
  * GET and POST /api/renown/admin/servers/:serverId/access with
  * { private, allow: [SteamID64...] }. See server-access-store.ts. It wins
- * over a Pass holder's private server there, which ends.
+ * over a Pass holder's private server there and over a party's workshop run,
+ * which end.
  */
 export function registerServerAccessRoutes(app: Hono<AppEnv>): void {
 	app.get(
@@ -71,6 +73,7 @@ export function registerServerAccessRoutes(app: Hono<AppEnv>): void {
 					const saved = yield* database
 						.run(async (db) => {
 							await dropClaimOn(db, serverId);
+							await dropWorkshopRunOn(db, serverId, now);
 							return writeServerAccess(db, serverId, access, now);
 						})
 						.pipe(orUnavailable("Could not save server access"));

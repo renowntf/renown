@@ -203,6 +203,8 @@ The heartbeat answer names the queue's roster for the server: `queued`, every me
 
 A Renown Pass holder takes an empty public server out of the queue and picks who may join it. The queue never seats anyone on it until it goes back. Rules, routes and how to test: [private-servers.md](./private-servers.md).
 
+A party that starts a Mission workshop mission takes a server out of the queue the same way, for one run: [workshop-missions.md](./workshop-missions.md).
+
 ## Servers on demand
 
 `RENOWN_FLEET` picks where servers come from when players are left over.

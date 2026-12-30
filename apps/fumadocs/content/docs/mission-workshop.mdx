@@ -1,6 +1,6 @@
 ---
 title: Mission workshop
-description: Make your own Mann vs. Machine mission on the site. Pick a map, the robots and the money, share it on its own page, and play the .pop file on your own server.
+description: Make your own Mann vs. Machine mission on the site. Pick a map, the robots and the money, share it on its own page, and play it with your party on a Renown server or on your own.
 icon: Hammer
 ---
 
@@ -17,6 +17,7 @@ icon: Hammer
 - **See it while you make it.** The wave bar and the robot in 3D change with every step.
 - **It saves by itself.** Open it on your phone later and go on where you stopped.
 - **Only you see it until you share it.** A shared mission gets its own page with a link.
+- **Play it with your party.** Start a shared mission on a Renown server from its page. It pays no XP, no drops and no records.
 - **Take the .pop file with you.** Anyone can play it on their own TF2 or server.
 </InShort>
 
@@ -26,7 +27,7 @@ icon: Hammer
     ["Pick a map", "Each one has its own entrances and Tank paths."],
     ["Fill the waves", "Add a squad, pick its robot, and say how many come and when."],
     ["Share it", "Your mission gets a page that everyone can open."],
-    ["Play it", "Download the .pop file and start it on your own server."],
+    ["Play it", "Start it on a Renown server from its page, or download the .pop file for your own."],
   ]}
 />
 
@@ -72,11 +73,23 @@ If the same mission is open in two tabs, the newer save stays. The older tab tel
 - **Stop sharing** takes the page away. Your mission stays with you.
 - Staff can take a page down. You then read the reason in the editor, and you can still change and download the mission.
 
-## Playing it
+## Playing it on a Renown server
+
+1. Open the mission's page and sign in with Steam. In a [party](/docs/lobby-and-queue), the leader does the next steps.
+2. Choose **Play on a Renown server**, then **Start the mission**.
+3. The page says when the server is ready, in a minute or two. Everyone in the party opens the same page and chooses **Join**.
+
+- **The server is only for your party**, 1 to 6 mercs who were in it when the mission started. Nobody else can join.
+- **It pays nothing.** No XP, no drops, no records, no stats and no contract progress: anyone can make an easy mission. For those, play the missions of the [rotation](/docs/rotations).
+- **It needs a free server.** The page says so when there is none, and shows the button again when there is one.
+- **It is over** when the mission is won or the leader chooses **Stop the mission**. A server that nobody joins for 10 minutes goes back to the others, and so does one that everyone left for 3 minutes.
+- **It plays the shared version.** Changes you did not put on the mission's page are not in it.
+
+## Playing it on your own server
 
 1. Choose **Download .pop**.
 2. Put the file in `tf/scripts/population` of your own TF2 or server.
 3. Start the mission's map.
 4. Pick the mission in the server console with `tf_mvm_popfile`, for example `tf_mvm_popfile mvm_decoy_two_cities`. Leave out `.pop`.
 
-The file uses only robots and entrances that TF2 has, so other players need no download. Renown's own servers do not play workshop missions, so they pay no XP and no drops. See [Rotations and maps](/docs/rotations) for the missions that do.
+The file uses only robots and entrances that TF2 has, so other players need no download.

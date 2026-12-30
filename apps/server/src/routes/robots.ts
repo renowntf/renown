@@ -33,6 +33,7 @@ import {
 } from "../robot-log-store";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 
 // The robot log: the game server reports which robots each merc met and
 // helped destroy, and the site reads the log for the Collector's Book. The
@@ -107,6 +108,11 @@ export function registerRobotRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(report.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					report.serverId,
+					report.missionId,
+					"Could not store the robot report"
+				);
 				const ids = new Set(report.robots.map((robot) => robot.id));
 				if (ids.size !== report.robots.length) {
 					return yield* refuse(400, "A robot is listed twice");

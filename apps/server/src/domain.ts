@@ -163,6 +163,9 @@ export type StoredServerHeartbeat = {
 	 * from an older plugin: every playlist that came before the list.
 	 */
 	playlists?: string | null;
+	/** Its plugin plays Mission workshop missions (#360). Missing: it does
+	 * not. */
+	playsWorkshop?: boolean | null;
 	/**
 	 * An admin's sm_renown_mode holds its mode (#151), so the walk-in rule
 	 * never moves it; a queue order still does. Missing: not held.

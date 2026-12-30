@@ -38,6 +38,7 @@ import {
 } from "../spell-bars";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 import { NO_STORE } from "./game-server-shared";
 
 // The game server and Australium bars (#178). Bars live only in the API
@@ -224,6 +225,11 @@ export function registerGameServerBarRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(report.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					report.serverId,
+					null,
+					"Could not pay Australium bars"
+				);
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const credits = serverGrantCredits(

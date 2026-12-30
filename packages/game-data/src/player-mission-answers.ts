@@ -28,3 +28,32 @@ export interface SharedPlayerMission {
 	mission: PlayerMission;
 	sharedAt: string;
 }
+
+/** A shared mission on a Renown server, as its party's mercs see it
+ * (renowntf/renown#360). */
+export interface PlayerMissionRun {
+	/** Whether this merc may stop it: they lead its party. */
+	canStop: boolean;
+	/** Where to join, once the server plays the mission. */
+	connectAddress: string | null;
+	/** Why it is over, in words for the page. Null while it runs. */
+	ended: string | null;
+	missionId: string;
+	/** The server's name. */
+	server: string;
+	startedAt: string;
+	state: "ended" | "ready" | "starting";
+}
+
+/** The start button on a shared mission's page. */
+export interface PlayerMissionPlayAnswer {
+	/** Why this merc cannot start it now, other than a missing server. */
+	blocked: string | null;
+	/** Whether a Renown server could take the mission now. */
+	free: boolean;
+	/** Mercs in the party, this one too. */
+	party: number;
+	/** The run this merc's party has, of any mission, or its last one of this
+	 * mission for some minutes. */
+	run: PlayerMissionRun | null;
+}

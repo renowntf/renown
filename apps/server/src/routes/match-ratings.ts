@@ -15,6 +15,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 
 // End-of-match ratings: when a run ends, the game asks every merc two things
 // with Very good, Good or Bad: how the match was (how it went, the players),
@@ -230,6 +231,11 @@ export function registerMatchRatingRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(rating.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					rating.serverId,
+					rating.mission,
+					"Could not save the match rating"
+				);
 				const now = yield* Clock.currentTimeMillis;
 				if (Math.abs(now - Date.parse(rating.syncedAt)) > CLOCK_SKEW_MS) {
 					return yield* refuse(

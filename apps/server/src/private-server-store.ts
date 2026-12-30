@@ -85,7 +85,8 @@ export type ServerReport = Pick<
 	| "runInProgress"
 >;
 
-type StoredRow = StoredServerHeartbeat & {
+/** A server's heartbeat row, with its private flag. */
+export type StoredRow = StoredServerHeartbeat & {
 	private?: boolean;
 	status?: string;
 };

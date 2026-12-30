@@ -25,6 +25,7 @@ import { Fleet } from "../services/fleet";
 import { Queue, type ServerRoster } from "../services/queue";
 import { heartbeatRunFields } from "../short-handed-store";
 import { ONLINE_WINDOW_MS } from "../store";
+import { settleWorkshopRun, type WorkshopOrder } from "../workshop-run-store";
 import { CLOCK_SKEW_MS } from "./game-server-shared";
 
 /**
@@ -55,6 +56,15 @@ export function isStaleHeartbeat(
 		return sentAt < storedAt;
 	}
 	return heartbeat.sequence <= existing.sequence;
+}
+
+/** What the answer says about the server's access and workshop order. */
+interface SettledAccess {
+	access: ServerAccess | null;
+	/** Somebody has the server, so the fleet leaves it awake. */
+	claimed: boolean;
+	/** Null: none, or no more. Undefined: unknown, change nothing. */
+	workshop?: WorkshopOrder | null;
 }
 
 /**
@@ -113,32 +123,35 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						return yield* refuse(409, "Stale heartbeat");
 					}
 					// Private or public (server-access-store.ts), after the rules
-					// of a Pass holder's server ran (private-server-store.ts).
+					// of a party's workshop run (workshop-run-store.ts) or a Pass
+					// holder's server ran (private-server-store.ts).
 					// When it cannot be read, the answer leaves it out and the
 					// game server keeps what it had.
-					const { access, claimed } = yield* database
-						.run((db) =>
-							settleHeartbeat(
-								db,
-								heartbeat.serverId,
-								{
-									...crewHold(heartbeat, now),
-									...heartbeatRunFields(heartbeat),
-									map: heartbeat.map,
-									missionId: heartbeat.missionId,
-									players: heartbeat.players,
-								},
-								new Date(now)
-							)
-						)
+					const report = {
+						...crewHold(heartbeat, now),
+						...heartbeatRunFields(heartbeat),
+						map: heartbeat.map,
+						missionId: heartbeat.missionId,
+						players: heartbeat.players,
+						playsWorkshop: heartbeat.playsWorkshop,
+						workshop: heartbeat.workshop,
+					};
+					const { access, claimed, workshop } = yield* database
+						.run(async (db): Promise<SettledAccess> => {
+							const { serverId } = heartbeat;
+							const at = new Date(now);
+							const run = await settleWorkshopRun(db, serverId, report, at);
+							return run
+								? { ...run, claimed: true }
+								: {
+										...(await settleHeartbeat(db, serverId, report, at)),
+										workshop: null,
+									};
+						})
 						.pipe(
 							softly(
 								"Renown could not read a server's access",
-								(): { access: ServerAccess | null; claimed: boolean } => ({
-									access: null,
-									// Unknown: the fleet leaves the server awake.
-									claimed: true,
-								})
+								(): SettledAccess => ({ access: null, claimed: true })
 							)
 						);
 					yield* database.run((db) =>
@@ -166,6 +179,8 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									playlistId: heartbeat.playlistId ?? null,
 									// The playlists its build runs (server-pool.ts).
 									playlists: heartbeat.playlists ?? null,
+									// Whether a party may start a workshop mission on it.
+									playsWorkshop: heartbeat.playsWorkshop ?? null,
 									// A run in progress and its open seats (short-handed-store.ts).
 									...heartbeatRunFields(heartbeat),
 									// The live list and the queue leave it out.
@@ -204,9 +219,9 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						},
 						now
 					);
-					return { access, claimed };
+					return { access, claimed, workshop };
 				}).pipe(orUnavailable("Could not persist heartbeat"));
-				const { access, claimed } = settled;
+				const { access, claimed, workshop } = settled;
 
 				yield* cache.invalidate;
 				// The admin's live game announcements (notifications.inc).
@@ -265,6 +280,9 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						...announcements,
 						inbound,
 						queued,
+						// A workshop mission to play. Always there when it is known: a
+						// plugin only talks about them to an API that says it.
+						...(workshop === undefined ? {} : { workshop }),
 					},
 					202
 				);

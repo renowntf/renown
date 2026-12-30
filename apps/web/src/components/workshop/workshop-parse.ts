@@ -6,6 +6,8 @@ import {
 	type OwnPlayerMission,
 	PLAYER_MISSION_ID,
 	type PlayerMission,
+	type PlayerMissionPlayAnswer,
+	type PlayerMissionRun,
 	readPlayerMission,
 	type SharedPlayerMission,
 } from "@renown/game-data";
@@ -60,6 +62,56 @@ export function parseOwnMissions(value: unknown): OwnPlayerMission[] | null {
 	return isRecord(value) && Array.isArray(value.missions)
 		? parsedList(value.missions, parseOwnMission)
 		: null;
+}
+
+/** The address goes into a steam://connect link, so it must be a plain host
+ * and port. */
+const CONNECT_ADDRESS = /^[A-Za-z0-9.-]{1,120}:[0-9]{1,5}$/;
+
+function runOf(value: unknown): PlayerMissionRun | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const { state } = value;
+	const address = filledText(value.connectAddress);
+	const missionId = idOf(value.missionId);
+	const startedAt = isoTime(value.startedAt);
+	if (
+		!(missionId && startedAt) ||
+		(state !== "ended" && state !== "ready" && state !== "starting")
+	) {
+		return null;
+	}
+	return {
+		canStop: value.canStop === true,
+		connectAddress: address && CONNECT_ADDRESS.test(address) ? address : null,
+		ended: filledText(value.ended),
+		missionId,
+		server: filledText(value.server) ?? "A Renown server",
+		startedAt,
+		state,
+	};
+}
+
+/** The start button's answer (#360), or null when it is not one. */
+export function parseMissionPlay(
+	value: unknown
+): PlayerMissionPlayAnswer | null {
+	if (
+		!(
+			isRecord(value) &&
+			typeof value.free === "boolean" &&
+			typeof value.party === "number"
+		)
+	) {
+		return null;
+	}
+	return {
+		blocked: filledText(value.blocked),
+		free: value.free,
+		party: value.party,
+		run: runOf(value.run),
+	};
 }
 
 export function parseSharedMission(value: unknown): SharedPlayerMission | null {

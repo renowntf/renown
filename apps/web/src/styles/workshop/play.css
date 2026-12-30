@@ -1,0 +1,45 @@
+/* The start button on a shared mission's page, and its two sheets
+ * (components/workshop/mission-play.tsx). */
+
+.ws-play {
+	justify-items: start;
+}
+
+.ws-play > .rn-link-steam {
+	justify-self: stretch;
+}
+
+/* What goes wrong, in red among the page's own words. */
+.ws-play__error {
+	margin: 0;
+	color: var(--rn-red-dark);
+	overflow-wrap: anywhere;
+}
+
+.pt-sheet.ws-play-sheet {
+	width: min(520px, calc(100vw - 24px));
+}
+
+.ws-play-sheet p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+
+.ws-play-sheet .pt-sheet__body > .rn-btn {
+	justify-self: start;
+	min-height: 44px;
+}
+
+@media (max-width: 760px) {
+	.ws-play .ws-actions,
+	.ws-play .ws-actions .rn-btn,
+	.ws-play-sheet .pt-sheet__body > .rn-btn {
+		width: 100%;
+	}
+
+	.ws-play .ws-actions .rn-btn {
+		min-height: 44px;
+	}
+}

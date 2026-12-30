@@ -295,6 +295,12 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/private-server/*",
 	},
 	{
+		// Starting a workshop mission: an empty object.
+		error: "The request is too large",
+		maxSize: 1024,
+		path: "/api/renown/player-missions/*",
+	},
+	{
 		error: "Interaction is too large",
 		maxSize: 65_536,
 		path: "/api/discord/interactions",

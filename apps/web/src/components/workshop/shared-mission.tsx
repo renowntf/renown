@@ -19,6 +19,7 @@ import { sharedMissionHref } from "@/lib/workshop-links";
 import { DownloadButton } from "../download-button";
 import { ShareBar } from "../share-bar";
 import { downloadProblem } from "./mission-finish";
+import { MissionPlay } from "./mission-play";
 import { MissionTakedown } from "./mission-takedown";
 import { PopfileHelp } from "./popfile-help";
 import { RobotShow, shownRobot, tankHealthIn, WaveBar } from "./wave-preview";
@@ -41,6 +42,7 @@ export function SharedMission({ shared }: { shared: SharedPlayerMission }) {
 					<p className="ws-about">{mission.description}</p>
 				) : null}
 			</header>
+			<MissionPlay id={id} title={mission.title} />
 			<div className="ws-wave">
 				{robot ? (
 					<section aria-label="Robot" className="ws-preview">

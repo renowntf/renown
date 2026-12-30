@@ -26,6 +26,7 @@ import {
 	readWeaponMastery,
 	recordWeaponReport,
 } from "../weapon-mastery-store";
+import { refuseWorkshopReport } from "../workshop-run-guard";
 
 // Weapon mastery: the game server reports what each merc did with each
 // weapon since its last report, and the site reads the ranks. The rules are
@@ -102,6 +103,11 @@ export function registerWeaponRoutes(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(report.serverId)) {
 					return yield* refuse(403, "Unknown sync server");
 				}
+				yield* refuseWorkshopReport(
+					report.serverId,
+					null,
+					"Could not store the weapon report"
+				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const values = effectiveTunables(yield* readRenownConfig);
 				const news = yield* database

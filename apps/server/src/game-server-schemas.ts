@@ -15,6 +15,7 @@ import {
 	shortIdSchema,
 	steamId64Schema,
 } from "./schema-fields";
+import { workshopHeartbeatFields } from "./workshop-report-schema";
 
 // What game servers send: the MOTD ticket ask, the player config ask, the
 // playlist server ask, the heartbeat and the live match report.
@@ -142,8 +143,7 @@ export const serverHeartbeatSchema = z
 		// Short-handed runs (short-handed.ts). Optional: an older plugin sends
 		// none, and its server counts as not in a run.
 		openRedSlots: z.number().int().min(0).max(10).optional(),
-		// An HTTPS URL on the game host that answers 204, so a browser can
-		// time its ping to the server itself. Optional.
+		// An HTTPS URL on the game host that answers 204, to time a ping.
 		pingUrl: z
 			.string()
 			.max(256)
@@ -177,6 +177,7 @@ export const serverHeartbeatSchema = z
 		threat: retiredNumber,
 		wave: z.number().int().min(0).max(10_000).optional(),
 		waves: z.number().int().min(0).max(10_000).optional(),
+		...workshopHeartbeatFields,
 	})
 	.strict()
 	.refine((value) => value.players <= value.maxPlayers, {
