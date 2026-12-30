@@ -92,11 +92,20 @@ void TickRenownRollingWave()
 
 // Whether the wave that starts opens a new run (renowntf/renown#489): the
 // route's first wave, or one before it, begins again although it was cleared.
-// A lost first wave was not, so its run goes on, and an Expedition (a
-// Gauntlet too) never starts over. `wave` is 0 when it is not known.
+// A lost first wave was not, so its run goes on, and an Expedition never
+// starts over (for a Gauntlet see below). `wave` is 0 when it is not known.
 bool RenownWaveStartsNewRun(bool expedition, int wave, int firstWave, int clearedWave)
 {
     return !expedition && wave >= 1 && wave <= firstWave && clearedWave >= wave;
+}
+
+// A Gauntlet whose squad has cleared waves starts at TF2's wave 1 again. A lost
+// wave starts as itself (#693), so only a vote or a mission reset does that:
+// the robots are the first wave's and the upgrades are gone. Its depth must
+// not go on, or the easy waves would add to it on the board.
+bool RenownGauntletStartsOver(bool gauntlet, int wave, int depth)
+{
+    return gauntlet && wave == 1 && depth > 0;
 }
 
 void BeginRenownWave(int eventWaveIndex)
@@ -112,6 +121,12 @@ void BeginRenownWave(int eventWaveIndex)
     if (RenownWaveStartsNewRun(g_Mode == Mode_Expedition, ReadRenownMvmCurrentWave(), GetRenownRouteFirstWave(), g_LiveClearedWave))
     {
         RestartRenownRun();
+    }
+    else if (RenownGauntletStartsOver(IsRenownGauntletRun(), ReadRenownMvmCurrentWave(), GetRenownGauntletDepth()))
+    {
+        // Every merc's row is saved and paid with the old depth first.
+        RestartRenownRun();
+        OnRenownGauntletRunStarted();
     }
     g_RollingWaveClearedAt = 0.0;
     g_RunActive = true;

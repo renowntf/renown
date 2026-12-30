@@ -25,6 +25,7 @@ party check or the plugin asks for one merc.
 | Size | 1 to 6 (`minPlayers`, `maxPlayers` in `gauntlet-playlist.ts`, `RENOWN_GAUNTLET_SQUAD_MAX`). No Big Squad |
 | Queue | `planPlaylist` seats a whole party on one server or not at all, in a run that is going on too, unless a merc turned "join a game in progress" off |
 | Joining late | Between waves, after a lost wave or during a wave, while the squad has fewer than 6 (`HoldRenownGauntletJoin`). A lost wave keeps the run and its squad (#239): the same wave starts again, with the upgrades bought (#693). With 6 in, a merc watches until a seat opens or the next run |
+| A mission restarted by vote | A new run at its next wave 1: TF2's robots and upgrades start over, so the run so far is saved and paid, and depth, squad, perks and Spare Parts start again (`BeginRenownWave`) |
 | Perk picks | Each merc picks 1 of their own 3. No vote. The next wave waits for the last pick, 40 s at most |
 | Credits for a late merc | TF2's own: it gives a merc who joins the team the credits the squad has earned so far. Renown adds nothing on top, or a reconnect would be paid twice |
 | Perks for a late merc | One catch-up perk per wave the squad has cleared, the latest `renown_gauntlet_late_perks` (10) of them (`gauntlet_late.inc`). Each is the first offer of that wave's seeded roll, as when a pick's time runs out, so a reconnect gains nothing over picking. Never Spare Part. They count for no stat and no contract |
@@ -52,7 +53,7 @@ keeps it open, and Support robots keep coming until then. Two watches:
   for 180 s, and every robot is put near the mercs. 60 s later the robots left
   are removed, so the next ones can come. 30 s after that the wave is settled
   as cleared and `tf_mvm_jump_to_wave` starts the next one, for which the mercs
-  ready up. Giants that are being hurt hold it for 540 s at most.
+  ready up with the upgrades they bought. Giants that are being hurt hold it for 540 s at most.
 
 The live log has one line for each act, all with `Renown Gauntlet on <map>:`
 

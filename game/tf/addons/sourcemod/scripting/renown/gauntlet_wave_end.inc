@@ -398,9 +398,9 @@ int RemoveRenownGauntletRobots()
 
 // The robots left never come. The squad did its part, so the wave is settled
 // as cleared, and TF2 is sent to the next one with its own command (which
-// takes the wave as shown, from 1). The mercs ready up for it, as after a
-// lost wave. Without the command the wave starts again, and no Spare Part is
-// spent.
+// takes the wave as shown, from 1). The mercs keep their upgrades and ready up
+// for it, as after a lost wave (lost_wave.inc). Without the command the wave
+// starts again, and no Spare Part is spent.
 void EndRenownGauntletStuckWave()
 {
     int current = ReadRenownMvmCurrentWave();
@@ -412,8 +412,6 @@ void EndRenownGauntletStuckWave()
     // First the clear: the jump resets the round, which must not count as a
     // lost wave (events.inc).
     EventMvmWaveComplete();
-    char next[16];
-    IntToString(current + 1, next, sizeof(next));
-    RunRenownCheatCommand("tf_mvm_jump_to_wave", next);
+    JumpRenownToWaveWithUpgrades(current + 1);
     RenownChatAll("The last robots never came. Ready up with {value}F4{reset} for the next wave");
 }

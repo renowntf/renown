@@ -14,7 +14,9 @@
 //   2. to the lost wave with endless on, which gives the upgrades back.
 // Without the command's second value the squad keeps its credits. Each jump
 // restarts the round. Only the second is the lost wave for the rest of the
-// plugin (mvm_wave_failed, events.inc). Included from run_outcome.inc.
+// plugin (mvm_wave_failed, events.inc). A Gauntlet wave whose last robots never
+// came goes to the next wave the same way (gauntlet_wave_end.inc). Included
+// from run_outcome.inc.
 
 // TF2 shows a robot win for 5 seconds, then starts the round again.
 #define RENOWN_LOST_WAVE_DELAY 4.0
@@ -54,6 +56,29 @@ public void Event_RenownLostWave(Event event, const char[] name, bool dontBroadc
     }
 }
 
+// TF2 saves the upgrades at a jump by itself, but not in endless MvM.
+bool RenownJumpLosesUpgrades(bool mvm, bool endless)
+{
+    return mvm && endless;
+}
+
+// Sends TF2 to this wave, counted from 1, with the upgrades every merc has
+// now. False without the command.
+bool JumpRenownToWaveWithUpgrades(int wave)
+{
+    if (RenownJumpLosesUpgrades(IsRenownMvmRuntime(), g_CvarMvmEndless != null && g_CvarMvmEndless.BoolValue))
+    {
+        g_RenownLostWaveSaving = true;
+        SetConVarInt(g_CvarMvmEndless, 0);
+        RunRenownCheatCommand("tf_mvm_jump_to_wave", "1");
+        SetConVarInt(g_CvarMvmEndless, 1);
+        g_RenownLostWaveSaving = false;
+    }
+    char target[16];
+    IntToString(wave, target, sizeof(target));
+    return RunRenownCheatCommand("tf_mvm_jump_to_wave", target);
+}
+
 public Action Timer_RenownKeepLostWave(Handle timer, any wave)
 {
     // A vote, a jump or a new mission in between already went elsewhere.
@@ -61,14 +86,7 @@ public Action Timer_RenownKeepLostWave(Handle timer, any wave)
     {
         return Plugin_Stop;
     }
-    g_RenownLostWaveSaving = true;
-    SetConVarInt(g_CvarMvmEndless, 0);
-    RunRenownCheatCommand("tf_mvm_jump_to_wave", "1");
-    SetConVarInt(g_CvarMvmEndless, 1);
-    g_RenownLostWaveSaving = false;
-    char target[16];
-    IntToString(wave, target, sizeof(target));
-    if (RunRenownCheatCommand("tf_mvm_jump_to_wave", target))
+    if (JumpRenownToWaveWithUpgrades(wave))
     {
         RenownTrace("wave_kept", "wave=%d", wave);
         LogMessage("Renown starts lost wave %d on %s again", wave, g_CurrentMap);

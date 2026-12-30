@@ -17,6 +17,12 @@ public void RenownTest_LostWave()
     AssertFalse("so has a run that is not endless", RenownKeepsLostWave(true, true, false, false, 5));
     AssertFalse("a run that is over goes nowhere", RenownKeepsLostWave(true, true, true, true, 5));
     AssertTrue("TF2 has the jump command", GetCommandFlags("tf_mvm_jump_to_wave") != INVALID_FCVAR_FLAGS);
+    // Every jump of an endless run saves the upgrades first, a lost wave and
+    // a Gauntlet wave whose robots never came alike.
+    AssertTrue("a jump in endless MvM saves the upgrades first", RenownJumpLosesUpgrades(true, true));
+    AssertFalse("TF2 saves them itself in a mission that ends", RenownJumpLosesUpgrades(true, false));
+    AssertFalse("no MvM, no upgrades", RenownJumpLosesUpgrades(false, true));
+    AssertFalse("no saving jump is left on", IsRenownLostWaveSaving());
 }
 
 // The credit of a wave is reported while the squad's depth is still the one

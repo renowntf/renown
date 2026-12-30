@@ -22,6 +22,14 @@ public void RenownTest_RunRestart()
     AssertFalse("Blitz: its second wave is not", RenownWaveStartsNewRun(false, 6, 5, 5));
     AssertTrue("Blitz: its first wave again is", RenownWaveStartsNewRun(false, 5, 5, 6));
     AssertFalse("an Expedition never is", RenownWaveStartsNewRun(true, 1, 1, 4));
+    // A Gauntlet: whether it is one, TF2's wave and the waves cleared.
+    AssertTrue("a Gauntlet back at wave 1 after 12 waves is", RenownGauntletStartsOver(true, 1, 12));
+    AssertTrue("after one wave too", RenownGauntletStartsOver(true, 1, 1));
+    AssertFalse("its first start is not, nor a lost first wave", RenownGauntletStartsOver(true, 1, 0));
+    AssertFalse("its next wave is not", RenownGauntletStartsOver(true, 2, 1));
+    AssertFalse("a lost later wave is not", RenownGauntletStartsOver(true, 13, 12));
+    AssertFalse("a Gauntlet wave nobody can name is not", RenownGauntletStartsOver(true, 0, 12));
+    AssertFalse("a plain Expedition is not", RenownGauntletStartsOver(false, 1, 12));
 
     // Everything a restart touches, put back at the end.
     char savedRunId[sizeof(g_RunId)], savedMatchId[sizeof(g_RenownMatchRunId)], savedBanner[sizeof(g_RenownBannerRunId)];
