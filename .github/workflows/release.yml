@@ -155,6 +155,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
+      actions: write
       contents: write
       id-token: write
       pages: write
@@ -166,7 +167,11 @@ jobs:
         with:
           name: release
           path: release
+      # GitHub refuses a release on a commit whose workflow files are not the
+      # ones on master now (403), so a workflow change during this run would
+      # lose the build. The newest commit has this one in it: release that.
       - name: Make the release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -176,9 +181,22 @@ jobs:
             echo "$VERSION is out already"
           else
             gh release create "$VERSION" --target "$GITHUB_SHA" --title "Renown $VERSION" \
-              --notes-file release/notes.md release/assets/*
+              --notes-file release/notes.md release/assets/* && exit 0
+            workflows() {
+              gh api "repos/$GH_REPO/contents/.github?ref=$1" --jq '.[] | select(.name == "workflows") | .sha'
+            }
+            here=$(workflows "$GITHUB_SHA")
+            newest=$(workflows master)
+            if [ -z "$here" ] || [ -z "$newest" ] || [ "$here" = "$newest" ]; then
+              echo "::error::the release was refused, and not because of a workflow change"
+              exit 1
+            fi
+            gh workflow run release.yml --ref master
+            echo "::warning::a workflow file changed during this run: releasing the newest commit instead"
+            echo "replaced=yes" >> "$GITHUB_OUTPUT"
           fi
       - id: pages
+        if: steps.release.outputs.replaced != 'yes'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
 
   rollback:
