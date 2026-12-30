@@ -17,6 +17,7 @@
 // No React and no markup here, so a test page can drive it on its own.
 
 import { modelFiles } from "@/lib/model-files";
+import { warmUp } from "@/lib/stage-warm-up";
 
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
 import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
@@ -386,6 +387,13 @@ export async function createLineupStage(
 				});
 			})
 		);
+		await warmUp({
+			camera,
+			renderer,
+			roots: fresh.map((built) => built.holder),
+			scene,
+			stale: () => disposed || mine !== token,
+		});
 		if (disposed) {
 			for (const built of fresh) {
 				built.release();

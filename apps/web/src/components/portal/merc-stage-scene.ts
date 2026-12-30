@@ -17,6 +17,7 @@ import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { modelFiles } from "@/lib/model-files";
+import { warmUp } from "@/lib/stage-warm-up";
 import { showWornBodygroups } from "@/lib/tf-stage/bodygroups";
 import { CLASS_YAW, STAGE_YAW } from "@/lib/tf-stage/classes";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
@@ -299,6 +300,18 @@ export async function createStage(
 			showWornBodygroups(model);
 		}
 		shadeModel(THREE, model, silhouette, robotLight);
+		await warmUp({
+			camera,
+			renderer,
+			roots: [model],
+			scene,
+			stale: () => disposed,
+		});
+		if (disposed) {
+			// Never on the stage, so its dispose did not reach this one.
+			freeMeshes(THREE, model);
+			return;
+		}
 		turntable.add(model);
 		idleModel = model;
 		const box = dressed ? posedBox(THREE, model) : playIdle(model, gltf);

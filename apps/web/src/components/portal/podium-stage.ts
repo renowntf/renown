@@ -11,6 +11,7 @@
 // Each merc is stood up by podium-stage-figure.ts.
 
 import { modelFiles } from "@/lib/model-files";
+import { warmUp } from "@/lib/stage-warm-up";
 import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
 
 import { createMercRenderer, freeMeshes, type MercKit } from "./merc-stage-kit";
@@ -84,7 +85,7 @@ export function createPodiumStage({
 	// front fill so faces and guns read, rims on both sides and a faint room
 	// reflection so painted metal keeps a sheen instead of going black. The
 	// lights are in before the first frame; the reflection follows.
-	lightStage(THREE, renderer, scene, false)
+	const lit = lightStage(THREE, renderer, scene, false)
 		.then(() => requestDraw())
 		.catch(() => undefined);
 	// The podium mercs stand small: a touch more exposure than the card.
@@ -253,10 +254,19 @@ export function createPodiumStage({
 			const current = () => !disposed && slot.token === mine;
 			maker
 				.build(figure, current)
-				.then((built) => {
+				.then(async (built) => {
 					if (!built) {
 						return;
 					}
+					// The reflection changes every shader: it goes in first.
+					await lit;
+					await warmUp({
+						camera,
+						renderer,
+						roots: [built.holder],
+						scene,
+						stale: () => !current(),
+					});
 					if (!current()) {
 						maker.release(built);
 						return;
