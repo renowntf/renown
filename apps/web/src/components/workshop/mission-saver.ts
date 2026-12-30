@@ -38,6 +38,9 @@ export interface MissionSaver {
 	adopt: (own: OwnPlayerMission) => boolean;
 	/** Whether closing the tab now loses work: a last save cannot be sent. */
 	atRisk: () => boolean;
+	/** Saves now, then goes on from a newer save of another tab and gives it.
+	 * "unsaved" when work here is not saved, "newest" when nothing is newer. */
+	catchUp: () => Promise<OwnPlayerMission | "newest" | "unsaved">;
 	/** The mission as it is on the screen now. */
 	edit: (mission: PlayerMission) => void;
 	/** Saves now. True when everything on the screen is saved. */
@@ -210,16 +213,18 @@ export function missionSaver({
 		return !unsaved();
 	}
 
+	function adopt(own: OwnPlayerMission): boolean {
+		if (running || unsaved() || own.revision <= revision) {
+			return false;
+		}
+		({ mission: latest, revision } = own);
+		saved = latest;
+		onSaved(own);
+		return true;
+	}
+
 	return {
-		adopt(own) {
-			if (running || unsaved() || own.revision <= revision) {
-				return false;
-			}
-			({ mission: latest, revision } = own);
-			saved = latest;
-			onSaved(own);
-			return true;
-		},
+		adopt,
 		atRisk() {
 			if (!unsaved()) {
 				return false;
@@ -229,6 +234,13 @@ export function missionSaver({
 			return sending
 				? latest !== sending || unanswered.length > 0
 				: timer === null || unanswered.length > 0;
+		},
+		async catchUp() {
+			if (!(await flush())) {
+				return "unsaved";
+			}
+			const own = await read();
+			return own && !stopped && adopt(own) ? own : "newest";
 		},
 		edit(next) {
 			latest = next;

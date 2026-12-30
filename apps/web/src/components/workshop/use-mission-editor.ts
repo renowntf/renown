@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { authClient } from "@/lib/auth-client";
 import { missionEditHref, newMissionId } from "@/lib/workshop-links";
 
 import { draftKeeper, openDraft } from "./mission-draft";
@@ -23,6 +22,7 @@ import {
 	missionSaver,
 	type SaveState,
 } from "./mission-saver";
+import { accountId } from "./workshop-account";
 import {
 	type Changed,
 	listAfter,
@@ -34,10 +34,10 @@ import {
 export type EditorPhase = "failed" | "loading" | "ready" | "signed-out";
 
 export interface MissionEditorState {
+	/** Saves now and shows a newer save of another tab, if there is one. */
+	catchUp: () => Promise<"changed" | "newest" | "unsaved">;
 	/** Changes the mission; it saves by itself. */
 	edit: (change: (mission: PlayerMission) => PlayerMission) => void;
-	/** Saves now; true when nothing on the screen is unsaved. */
-	flush: () => Promise<boolean>;
 	/** The mission is deleted: nothing of it is saved or kept any more. */
 	forget: () => void;
 	mission: PlayerMission;
@@ -48,12 +48,6 @@ export interface MissionEditorState {
 	save: SaveState;
 	/** Shares the mission as it is on the screen, or takes its page away. */
 	share: (shared: boolean) => Promise<Changed>;
-}
-
-/** Whose tab this is; null when the API cannot say. */
-async function accountId(): Promise<string | null> {
-	const { data } = await authClient.getSession();
-	return data?.user.id ?? null;
 }
 
 export function useMissionEditor(id: string): MissionEditorState {
@@ -67,90 +61,94 @@ export function useMissionEditor(id: string): MissionEditorState {
 	const forgotten = useRef<() => void>(() => undefined);
 	const { replace } = useRouter();
 
+	const catchUp = useCallback(async () => {
+		const open = saver.current;
+		const now = (await open?.catchUp()) ?? "unsaved";
+		if (typeof now === "string") {
+			return now;
+		}
+		current.current = now.mission;
+		setMission(now.mission);
+		return "changed";
+	}, []);
+
 	// biome-ignore lint/correctness/useExhaustiveDependencies: tries reads the mission again
 	useEffect(() => {
 		let gone = false;
 		let keeper = draftKeeper(id, null);
 		setPhase("loading");
 		setSave({ kind: "idle" });
-		Promise.all([loadOwnMission(id), accountId().catch(() => null)]).then(
-			([answer, userId]) => {
-				if (gone) {
-					return;
-				}
-				if (answer.kind === "failed" || answer.kind === "signed-out") {
-					setPhase(answer.kind);
-					return;
-				}
-				const stored = answer.kind === "loaded" ? answer.value : null;
-				const mine = draftKeeper(id, userId);
-				keeper = mine;
-				const draft = openDraft(mine.read(), stored);
-				const kept = typeof draft === "string" ? null : draft;
-				if (!kept) {
-					mine.keep(null);
-				}
-				if (draft === "changed") {
-					toast.error(
-						"The mission was changed somewhere else, so your last change here is gone."
-					);
-				}
-				const saved = stored?.mission ?? newPlayerMission();
-				const opened = kept?.mission ?? saved;
-				current.current = opened;
-				let ownId = "";
-				const editing = missionSaver({
-					mission: saved,
-					onKeep: mine.keep,
-					onSaved: setOwn,
-					onState: setSave,
-					onTaken: (made) => {
-						const moved = ownId === "";
-						ownId ||= newMissionId();
-						draftKeeper(ownId, userId).keep({
-							mission: made,
-							revision: 0,
-							sent: [],
-						});
-						if (moved) {
-							toast("This is a new mission of your own now.");
-							replace(missionEditHref(ownId) as Route);
-						}
-					},
-					read: async () => {
-						const now = await loadOwnMission(id);
-						return now.kind === "loaded" ? now.value : null;
-					},
-					revision: stored?.revision ?? 0,
-					send: (next, revision) => saveMission(id, next, revision),
-					sent: kept?.sent,
-				});
-				saver.current = editing;
-				forgotten.current = () => {
-					saver.current = null;
-					mine.keep(null);
-				};
-				setMission(opened);
-				setOwn(stored);
-				setPhase("ready");
-				if (kept) {
-					editing.edit(kept.mission);
-				}
+		Promise.all([loadOwnMission(id), accountId()]).then(([answer, userId]) => {
+			if (gone) {
+				return;
 			}
-		);
+			if (answer.kind === "failed" || answer.kind === "signed-out") {
+				setPhase(answer.kind);
+				return;
+			}
+			const stored = answer.kind === "loaded" ? answer.value : null;
+			const mine = draftKeeper(id, userId);
+			keeper = mine;
+			const draft = openDraft(mine.read(), stored);
+			const kept = typeof draft === "string" ? null : draft;
+			if (!kept) {
+				mine.keep(null);
+			}
+			if (draft === "changed") {
+				toast.error(
+					"The mission was changed somewhere else, so your last change here is gone."
+				);
+			}
+			const saved = stored?.mission ?? newPlayerMission();
+			const opened = kept?.mission ?? saved;
+			current.current = opened;
+			let ownId = "";
+			const editing = missionSaver({
+				mission: saved,
+				onKeep: mine.keep,
+				onSaved: setOwn,
+				onState: setSave,
+				onTaken: (made) => {
+					const moved = ownId === "";
+					ownId ||= newMissionId();
+					draftKeeper(ownId, userId).keep({
+						mission: made,
+						revision: 0,
+						sent: [],
+					});
+					if (moved) {
+						toast("This is a new mission of your own now.");
+						replace(missionEditHref(ownId) as Route);
+					}
+				},
+				read: async () => {
+					const now = await loadOwnMission(id);
+					return now.kind === "loaded" ? now.value : null;
+				},
+				revision: stored?.revision ?? 0,
+				send: (next, revision) => saveMission(id, next, revision),
+				sent: kept?.sent,
+			});
+			saver.current = editing;
+			forgotten.current = () => {
+				saver.current = null;
+				mine.keep(null);
+			};
+			setMission(opened);
+			setOwn(stored);
+			setPhase("ready");
+			if (kept) {
+				editing.edit(kept.mission);
+			}
+		});
 		// Away from the tab, and back in it: from signing in again, perhaps.
+		// Another tab may have a newer version by then.
 		const saveNow = async () => {
-			const open = saver.current;
-			if (!((await open?.flush()) && document.visibilityState === "visible")) {
-				return;
+			if (document.visibilityState === "visible") {
+				await catchUp();
+			} else {
+				await saver.current?.flush();
 			}
-			// Another tab may have a newer version by now.
-			const now = await loadOwnMission(id);
-			if (gone || now.kind !== "loaded" || !open?.adopt(now.value)) {
-				return;
-			}
-			current.current = now.value.mission;
-			setMission(now.value.mission);
 		};
 		document.addEventListener("visibilitychange", saveNow);
 		return () => {
@@ -172,7 +170,7 @@ export function useMissionEditor(id: string): MissionEditorState {
 				);
 			}
 		};
-	}, [id, tries]);
+	}, [catchUp, id, tries]);
 
 	// Closing the tab now may lose work: the browser asks first.
 	const unsafe = save.kind !== "idle" && save.kind !== "saved";
@@ -227,5 +225,15 @@ export function useMissionEditor(id: string): MissionEditorState {
 
 	const reload = useCallback(() => setTries((count) => count + 1), []);
 
-	return { edit, flush, forget, mission, own, phase, reload, save, share };
+	return {
+		catchUp,
+		edit,
+		forget,
+		mission,
+		own,
+		phase,
+		reload,
+		save,
+		share,
+	};
 }

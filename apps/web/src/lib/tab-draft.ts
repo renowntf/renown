@@ -45,6 +45,22 @@ export function saveAccountDraft(
 	saveDraft(accountDraftKey(name, userId), text);
 }
 
+/** The forms this account has a draft of whose name starts with `start`. */
+export function accountDraftNames(start: string, userId: string): string[] {
+	const end = accountDraftKey("", userId);
+	try {
+		const { sessionStorage } = window;
+		return Array.from(
+			{ length: sessionStorage.length },
+			(_, at) => sessionStorage.key(at) ?? ""
+		)
+			.filter((key) => key.startsWith(start) && key.endsWith(end))
+			.map((key) => key.slice(0, -end.length));
+	} catch {
+		return [];
+	}
+}
+
 /** A staff answer's key in the control room: each ticket and each staff
  * member has its own, so an answer never turns up in another ticket. */
 export function staffDraftKey(

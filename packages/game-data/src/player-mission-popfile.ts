@@ -35,20 +35,36 @@ export function popfileComment(text: string): string {
 	return Array.from(flat).slice(0, COMMENT_MAX).join("");
 }
 
+/** Letters that do not come apart into a plain one and its mark. */
+const PLAIN_LETTERS: Readonly<Record<string, string>> = {
+	ß: "ss",
+	æ: "ae",
+	đ: "d",
+	ø: "o",
+	ł: "l",
+	œ: "oe",
+};
+/** How TF2 names the missions it comes with: "mvm_decoy_advanced2". */
+const TF2_NAME = /^(normal|intermediate|advanced|expert)\d*$/;
+
 /** The file's name without .pop: "mvm_decoy_two_cities". TF2 lists a map's
- * missions by the map's name at the start. */
+ * missions by the map's name at the start. A name TF2 may have itself gets
+ * the mission's id, so the file never stands in for one of TF2's own. */
 export function playerMissionPopfileName(
 	mission: PlayerMission,
 	id: string
 ): string {
 	const slug = mission.title
 		.normalize("NFKD")
+		.replace(/\p{M}/gu, "")
 		.toLowerCase()
+		.replace(/[ßæđøłœ]/g, (letter) => PLAIN_LETTERS[letter] ?? letter)
 		.replace(/[^a-z0-9]+/g, "_")
 		.replace(/^_+|_+$/g, "")
 		.slice(0, 32)
 		.replace(/_+$/, "");
-	return `${mission.map}_${slug || id}`;
+	const name = TF2_NAME.test(slug) ? `${slug}_${id}` : slug || id;
+	return `${mission.map}_${name}`;
 }
 
 /** Whole credits per squad, by how much robot each one is; they add up to
@@ -63,8 +79,7 @@ export function splitWaveCurrency(wave: PlayerMissionWave): number[] {
 	let left = wave.currency;
 	let weightLeft = total;
 	return weights.map((weight) => {
-		const share =
-			weightLeft > 0 ? Math.round((left * weight) / weightLeft) : 0;
+		const share = weightLeft > 0 ? Math.round((left * weight) / weightLeft) : 0;
 		left -= share;
 		weightLeft -= weight;
 		return share;

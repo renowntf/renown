@@ -166,6 +166,15 @@ describe("the popfile", () => {
 		expect(credits.reduce((sum, value) => sum + value, 0)).toBe(501);
 	});
 
+	test("Tanks come together when the squad has more than one at once", () => {
+		const tanks = { ...newPlayerMissionSquad(PLAYER_MISSION_TANK), count: 3 };
+		const activeOf = (atOnce: number) =>
+			popfile(
+				mission({ waves: [{ currency: 100, squads: [{ ...tanks, atOnce }] }] })
+			).match(/MaxActive\s+"?(\d+)/)?.[1];
+		expect([1, 2, 4].map(activeOf)).toEqual(["1", "2", "3"]);
+	});
+
 	test("the first squad waits for nobody", () => {
 		const made = mission({
 			waves: [
@@ -216,10 +225,26 @@ describe("the popfile", () => {
 		);
 		expect(
 			playerMissionPopfileName(mission({ title: "../../Ünsafe" }), "abc")
-		).toBe("mvm_decoy_u_nsafe");
+		).toBe("mvm_decoy_unsafe");
 		expect(playerMissionPopfileName(mission({ title: "任务" }), "abc")).toBe(
 			"mvm_decoy_abc"
 		);
+	});
+
+	test.each([
+		["Décoy à la carte", "mvm_decoy_decoy_a_la_carte"],
+		["Müll & Größe", "mvm_decoy_mull_grosse"],
+		["Łódź Ørsted", "mvm_decoy_lodz_orsted"],
+	])("the file of %s keeps its letters together", (title, name) => {
+		expect(playerMissionPopfileName(mission({ title }), "abc")).toBe(name);
+	});
+
+	test("the file never has the name of one of TF2's own missions", () => {
+		const named = (title: string) =>
+			playerMissionPopfileName(mission({ title }), "abc");
+		expect(named("Advanced")).toBe("mvm_decoy_advanced_abc");
+		expect(named("Expert1")).toBe("mvm_decoy_expert1_abc");
+		expect(named("Advanced Decoy")).toBe("mvm_decoy_advanced_decoy");
 	});
 });
 

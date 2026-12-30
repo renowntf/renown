@@ -287,3 +287,12 @@ describe("another robot in a squad's place", () => {
 		}
 	});
 });
+
+test("an emptied number box is the number it had before", () => {
+	const bounds = { max: 5000, min: 0 };
+	expect(typedNumber(4, bounds, 400)).toEqual({ bound: null, value: 4 });
+	expect(typedNumber(Number.NaN, bounds, 400)).toEqual({
+		bound: null,
+		value: 400,
+	});
+});

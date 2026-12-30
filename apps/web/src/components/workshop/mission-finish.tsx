@@ -92,7 +92,7 @@ export function MissionFinish({
 	editor: MissionEditorState;
 	id: string;
 }) {
-	const { flush, forget, mission, own, save, share } = editor;
+	const { catchUp, forget, mission, own, save, share } = editor;
 	const [busy, setBusy] = useState(false);
 	const missing = playerMissionMissing(mission);
 	const ready = missing.length === 0;
@@ -141,8 +141,15 @@ export function MissionFinish({
 						className="rn-btn"
 						label="Download .pop"
 						onDownload={async (report) => {
-							if (!(await flush())) {
+							// The file is the API's copy: it must be what is shown here.
+							const state = await catchUp();
+							if (state === "unsaved") {
 								throw new Error("The last change is not saved yet. Try again.");
+							}
+							if (state === "changed") {
+								throw new Error(
+									"The mission was changed in another tab. You see the newer one now. Download it again."
+								);
 							}
 							await downloadPopfile({ id, mission, own: true }, report);
 						}}

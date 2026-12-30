@@ -151,11 +151,17 @@ export function moveWave(
 		: mission;
 }
 
-/** A typed number inside its bounds, and the bound it was put back to. */
+/** A typed number inside its bounds, and the bound it was put back to. An
+ * emptied box (NaN) is the number it had `before`, not the last digit that
+ * went. */
 export function typedNumber(
 	typed: number,
-	{ max, min }: { max: number; min: number }
+	{ max, min }: { max: number; min: number },
+	before = min
 ): { bound: string | null; value: number } {
+	if (Number.isNaN(typed)) {
+		return { bound: null, value: before };
+	}
 	const value = Math.min(max, Math.max(min, Math.round(typed)));
 	const words = value === max ? "at most" : "at least";
 	return {

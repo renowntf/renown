@@ -111,29 +111,29 @@ export function SquadCard({
 						value={squad.tankHealth ?? LIMITS.tankHealth.min}
 					/>
 				) : (
-					<>
-						<NumberField
-							label="Walk in together"
-							max={LIMITS.atOnce.max}
-							min={1}
-							onChange={(batch) =>
-								onChange(typedTogether(before.current, { batch }))
-							}
-							onFocus={remember}
-							value={squad.batch}
-						/>
-						<NumberField
-							label="On the map at once"
-							max={LIMITS.atOnce.max}
-							min={1}
-							onChange={(atOnce) =>
-								onChange(typedTogether(before.current, { atOnce }))
-							}
-							onFocus={remember}
-							value={squad.atOnce}
-						/>
-					</>
+					<NumberField
+						label="Walk in together"
+						max={LIMITS.atOnce.max}
+						min={1}
+						onChange={(batch) =>
+							onChange(typedTogether(before.current, { batch }))
+						}
+						onFocus={remember}
+						value={squad.batch}
+					/>
 				)}
+				{/* With one Tank at once, the next one waits until it is gone,
+				    however short the time between them is. */}
+				<NumberField
+					label="On the map at once"
+					max={(tank ? LIMITS.tanks : LIMITS.atOnce).max}
+					min={1}
+					onChange={(atOnce) =>
+						onChange(typedTogether(before.current, { atOnce }))
+					}
+					onFocus={remember}
+					value={squad.atOnce}
+				/>
 				<NumberField
 					label="First comes after, seconds"
 					max={LIMITS.wait.max}

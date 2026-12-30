@@ -3,9 +3,10 @@
 // A whole number with bounds, typed. While it is typed the box shows what
 // the maker writes; the mission only ever gets a number inside the bounds,
 // and the box shows that one once they leave it. A number outside them says
-// which bound it was put back to.
+// which bound it was put back to, and an emptied box gets the number back
+// that it had.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { typedNumber } from "./mission-edits";
 
@@ -29,6 +30,11 @@ export function NumberField({
 }) {
 	const [typed, setTyped] = useState<string | null>(null);
 	const [put, setPut] = useState<ReturnType<typeof typedNumber> | null>(null);
+	/** The number when somebody came to the box. */
+	const before = useRef(value);
+	/** A tap on a button can leave the box open on a tablet, and the button may
+	 * have put another number here: then what was typed is not this one. */
+	const typing = typed !== null && put?.value === value;
 	return (
 		<label className="ws-field">
 			<span>{label}</span>
@@ -39,17 +45,22 @@ export function NumberField({
 				min={min}
 				onBlur={() => setTyped(null)}
 				onChange={({ target }) => {
+					const next = typedNumber(
+						target.valueAsNumber,
+						{ max, min },
+						before.current
+					);
 					setTyped(target.value);
-					if (Number.isFinite(target.valueAsNumber)) {
-						const next = typedNumber(target.valueAsNumber, { max, min });
-						setPut(next);
-						onChange(next.value);
-					}
+					setPut(next);
+					onChange(next.value);
 				}}
-				onFocus={onFocus}
+				onFocus={() => {
+					before.current = value;
+					onFocus?.();
+				}}
 				step={step}
 				type="number"
-				value={typed ?? String(value)}
+				value={typing ? typed : String(value)}
 			/>
 			{put?.bound && put.value === value ? (
 				<small role="status">{put.bound}</small>

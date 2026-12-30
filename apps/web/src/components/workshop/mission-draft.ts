@@ -9,7 +9,13 @@ import {
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
-import { readAccountDraft, saveAccountDraft } from "@/lib/tab-draft";
+import {
+	accountDraftNames,
+	readAccountDraft,
+	saveAccountDraft,
+} from "@/lib/tab-draft";
+
+const DRAFT_NAME = "rn-mission-draft:";
 
 export interface MissionDraft {
 	mission: PlayerMission;
@@ -120,7 +126,7 @@ export interface DraftKeeper {
 /** The draft of one mission and one account in this tab. An editor that is
  * closing leaves the draft of the next one alone. */
 export function draftKeeper(id: string, userId: string | null): DraftKeeper {
-	const name = `rn-mission-draft:${id}`;
+	const name = `${DRAFT_NAME}${id}`;
 	let mine = "";
 	const stored = () => (userId ? readAccountDraft(name, userId) : "");
 	return {
@@ -140,4 +146,23 @@ export function draftKeeper(id: string, userId: string | null): DraftKeeper {
 			return parseDraft(mine);
 		},
 	};
+}
+
+/** The missions this tab has newer than the API, as their editor opens them:
+ * a new one that never got there is in no list of the API. */
+export function unsavedMissions(
+	userId: string | null,
+	stored: readonly OwnPlayerMission[]
+): { id: string; mission: PlayerMission }[] {
+	if (!userId) {
+		return [];
+	}
+	return accountDraftNames(DRAFT_NAME, userId).flatMap((name) => {
+		const id = name.slice(DRAFT_NAME.length);
+		const draft = openDraft(
+			parseDraft(readAccountDraft(name, userId)),
+			stored.find((own) => own.id === id) ?? null
+		);
+		return typeof draft === "string" ? [] : [{ id, mission: draft.mission }];
+	});
 }

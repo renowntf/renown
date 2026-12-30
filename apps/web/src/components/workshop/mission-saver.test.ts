@@ -375,6 +375,20 @@ describe("back in a tab that was left open", () => {
 		saver.edit(called("Typed here"));
 		expect(saver.adopt(own(called("Other tab"), 3))).toBe(false);
 	});
+
+	test("with both windows open, a download first asks for the newest", async () => {
+		const { api, saver } = workshop(own(called("Mine"), 1));
+		expect(await saver.catchUp()).toBe("newest");
+		api.stored = own(called("Other tab"), 2);
+		expect(await saver.catchUp()).toEqual(api.stored);
+		expect(saver.revision()).toBe(2);
+		saver.edit(called("Typed here"));
+		expect(await saver.catchUp()).toBe("newest");
+		expect(api.sent).toEqual(["Typed here"]);
+		api.fates = ["away"];
+		saver.edit(called("Offline"));
+		expect(await saver.catchUp()).toBe("unsaved");
+	});
 });
 
 describe("saving now", () => {

@@ -239,7 +239,7 @@
 	font-size: 16px;
 }
 
-@media (min-width: 761px) {
+@media (min-width: 761px) and (not (pointer: coarse)) {
 	.ws-squad__fields .tf-drop .tf-drop__box {
 		min-height: 40px;
 	}
@@ -425,8 +425,8 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	/* The last list stands alone in its row, so its words get all of it. */
-	.ws-squad__fields > :last-child {
+	/* A last list alone in its row gets all of it for its words. */
+	.ws-squad__fields > :last-child:nth-child(odd) {
 		grid-column: 1 / -1;
 	}
 
@@ -444,14 +444,25 @@
 		grid-column: 2;
 		text-align: left;
 	}
+}
 
-	/* A thumb's height for every small link and typed number. */
-	.ws-tools .rn-textlink {
+/* A thumb's height for every small link, button and typed number, also on a
+   tablet, which is as wide as a small desktop. */
+@media (max-width: 760px), (pointer: coarse) {
+	.ws-tools .rn-textlink,
+	.ws-check,
+	.ws .rn-btn--sm,
+	.ws-waves .rn-picks button {
 		min-height: 40px;
 	}
 
 	.ws .ws-field .rn-input,
 	.ws .tf-drop__box {
 		min-height: 44px;
+	}
+
+	.ws .ws-field .rn-input {
+		/* 16px: a smaller field makes a phone zoom in on focus. */
+		font-size: 16px;
 	}
 }

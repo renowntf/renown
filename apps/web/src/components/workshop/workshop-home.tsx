@@ -6,6 +6,7 @@ import {
 	type OwnPlayerMission,
 	PLAYER_MISSION_LIMITS,
 	PLAYER_MISSION_MAPS,
+	type PlayerMission,
 	playerMissionTotals,
 } from "@renown/game-data";
 import type { Route } from "next";
@@ -15,7 +16,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { missionEditHref, newMissionId } from "@/lib/workshop-links";
 
+import { unsavedMissions } from "./mission-draft";
 import { shownRobot, WorkshopHead } from "./wave-preview";
+import { accountId } from "./workshop-account";
 import { type Loaded, loadOwnMissions } from "./workshop-api";
 import { WorkshopSignIn } from "./workshop-sign-in";
 
@@ -31,8 +34,33 @@ function stateOf({ shared, takenDown }: OwnPlayerMission): string {
 	return shared.current ? "Shared" : "Shared, with newer changes";
 }
 
-function MissionRow({ own }: { own: OwnPlayerMission }) {
-	const { id, mission } = own;
+interface Row {
+	id: string;
+	mission: PlayerMission;
+	state: string;
+}
+
+/** The missions as their editor opens them: what only this tab has so far
+ * comes first when it is new, and else in its mission's place. */
+export function missionRows(
+	missions: readonly OwnPlayerMission[],
+	unsaved: readonly { id: string; mission: PlayerMission }[]
+): Row[] {
+	const kept = unsaved.map((entry) => ({ ...entry, state: "Not saved yet" }));
+	return [
+		...kept.filter(({ id }) => !missions.some((own) => own.id === id)),
+		...missions.map(
+			(own) =>
+				kept.find(({ id }) => id === own.id) ?? {
+					id: own.id,
+					mission: own.mission,
+					state: stateOf(own),
+				}
+		),
+	];
+}
+
+function MissionRow({ row: { id, mission, state } }: { row: Row }) {
 	const robot = shownRobot(mission.waves, null);
 	const waves = mission.waves.length;
 	const { robots } = playerMissionTotals(mission);
@@ -51,14 +79,21 @@ function MissionRow({ own }: { own: OwnPlayerMission }) {
 						robots
 					</small>
 				</span>
-				<em>{stateOf(own)}</em>
+				<em>{state}</em>
 			</Link>
 		</li>
 	);
 }
 
-function MissionList({ missions }: { missions: OwnPlayerMission[] }) {
+function MissionList({
+	missions,
+	userId,
+}: {
+	missions: OwnPlayerMission[];
+	userId: string | null;
+}) {
 	const router = useRouter();
+	const rows = missionRows(missions, unsavedMissions(userId, missions));
 	const full = missions.length >= MOST;
 	return (
 		<section className="rn-paper ws-paper">
@@ -77,10 +112,10 @@ function MissionList({ missions }: { missions: OwnPlayerMission[] }) {
 						: `${missions.length} of ${MOST} missions`}
 				</span>
 			</div>
-			{missions.length > 0 ? (
+			{rows.length > 0 ? (
 				<ul className="ws-list">
-					{missions.map((own) => (
-						<MissionRow key={own.id} own={own} />
+					{rows.map((row) => (
+						<MissionRow key={row.id} row={row} />
 					))}
 				</ul>
 			) : (
@@ -95,9 +130,15 @@ function MissionList({ missions }: { missions: OwnPlayerMission[] }) {
 
 export function WorkshopHome() {
 	const [answer, setAnswer] = useState<Loaded<OwnPlayerMission[]> | null>(null);
+	const [userId, setUserId] = useState<string | null>(null);
 	const load = useCallback(() => {
 		setAnswer(null);
-		loadOwnMissions().then(setAnswer);
+		Promise.all([loadOwnMissions(), accountId()]).then(
+			([missions, account]) => {
+				setUserId(account);
+				setAnswer(missions);
+			}
+		);
 	}, []);
 	useEffect(load, [load]);
 	return (
@@ -116,7 +157,7 @@ export function WorkshopHome() {
 			) : null}
 			{answer?.kind === "signed-out" ? <WorkshopSignIn /> : null}
 			{answer?.kind === "loaded" ? (
-				<MissionList missions={answer.value} />
+				<MissionList missions={answer.value} userId={userId} />
 			) : null}
 			{answer?.kind === "failed" || answer?.kind === "missing" ? (
 				<div className="rn-paper ws-paper" role="alert">

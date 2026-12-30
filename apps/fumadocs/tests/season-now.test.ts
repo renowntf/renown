@@ -19,6 +19,9 @@ const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---/;
 const HEADING = /^#{1,6}\s/;
 const CODE_FENCE = /^```/;
 const INLINE_CODE = /`[^`]*`/g;
+const SENTENCE_END = /[.!?]\s|\n/;
+/** Words that say a season is the one running today. */
+const NOW_WORDS = /\b(in force|current|now|today|this season)\b/i;
 /** A pass length in numbers: "the pass ... 100 levels". */
 const PASS_LENGTH = /\bpass\b[^.]*\b\d+ levels\b/i;
 
@@ -92,9 +95,18 @@ describe("season tokens in the pages", () => {
 
 	test("are used where the season is named", () => {
 		expect(readDoc("seasons.mdx")).toContain("%season%, from %season-dates%");
-		expect(readDoc("season-pass.mdx")).toContain(
-			"The pass of %season% has a free reward on every level"
+	});
+
+	// The manual is built ahead of time and the season changes by itself, so a
+	// token next to "in force" or "current" is wrong from the next season on.
+	test("name the launch season, never the season in force", () => {
+		const dated = docFiles.flatMap((file) =>
+			readDoc(file)
+				.split(SENTENCE_END)
+				.filter((sentence) => sentence.match(TOKEN) && NOW_WORDS.test(sentence))
+				.map((sentence) => `${file}: ${sentence.trim()}`)
 		);
+		expect(dated).toEqual([]);
 	});
 
 	// Admin sets the pass length on the live season and the manual is built

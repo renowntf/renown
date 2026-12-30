@@ -1,12 +1,14 @@
 /*
- * The season Renown runs now, for the manual. The one source of truth is the
+ * The launch season, for the manual. The one source of truth is the
  * season config the API serves (DEFAULT_SEASON in packages/game-data
  * season-config.ts); the docs app does not depend on that package, so these
  * are its values, and tests/season-now.test.ts fails the moment the two
  * differ. Every page names the season from here, through the tokens that
- * lib/remark-season.ts fills in at build time. The pass length is not here:
- * Admin can change it on the live season any day and the manual is built
- * ahead of time, so the pages say it without a number.
+ * lib/remark-season.ts fills in at build time. The manual is built ahead of
+ * time and the season changes by itself every month after this one, so a page
+ * calls it the launch season, never the one in force. The pass length is not
+ * here: Admin can change it on the live season any day, so the pages say it
+ * without a number.
  */
 export const SEASON_NOW = {
 	endDate: "2027-01-15",
