@@ -30,6 +30,7 @@ import {
 	type HeadPlace,
 	type HeadRoom,
 	hangTags,
+	restingHead,
 	standingHead,
 	TAG_GAP,
 	type TagBox,
@@ -73,14 +74,10 @@ const SMALL_TAG_UNDER_PX = 170;
 const BIG_SQUAD_TAGS = 7;
 
 /** True for a head that is new, was stood somewhere else or changed hats
- * since the frame before: the tags have to be stacked again. A taunt does
- * not count, and breathing moves a head far less than this in a frame. */
+ * since the frame before: the tags have to be stacked again. Breathing moves a head far less than this in a frame. */
 function stoodElsewhere(was: StageHead | undefined, head: StageHead): boolean {
 	if (!was) {
 		return true;
-	}
-	if (head.busy) {
-		return false;
 	}
 	return (
 		Math.abs(was.x - head.x) > HEAD_JUMP ||
@@ -246,7 +243,7 @@ export function HeadTags({
 	const layer = useRef<HTMLOListElement>(null);
 	/** The points by place, as of the last time the tags were hung. */
 	const nodes = useRef(new Map<number, HTMLElement>());
-	/** Each head's pose out of a taunt, by place: what the tags stack by. */
+	/** The head each tag is stacked by, by place (restingHead). */
 	const rest = useRef(new Map<number, StageHead>());
 
 	const spots: (Spot | null)[] = columns.map((column, index) => {
@@ -299,7 +296,8 @@ export function HeadTags({
 			if (box && spot.forward) {
 				yours = box;
 			} else if (box) {
-				tags.push({ ...box, rank: spot.place.rank });
+				// A pair stands in front of everyone.
+				tags.push({ ...box, rank: head?.paired ? -1 : spot.place.rank });
 			}
 		}
 		shiftTags(nodes.current, tags, yours, invitePluses(layer.current), many);
@@ -317,9 +315,9 @@ export function HeadTags({
 			let moved = heads.length !== before.size;
 			for (const head of heads) {
 				const was = before.get(head.column);
-				// A taunting merc keeps the stand pose it had, for stacking.
-				next.set(head.column, head.busy && was ? was : head);
-				moved ||= stoodElsewhere(was, head);
+				const resting = restingHead(was, head);
+				next.set(head.column, resting);
+				moved ||= stoodElsewhere(was, resting);
 				const node = nodes.current.get(head.column);
 				if (node && now.current.drawn.has(head.column)) {
 					putAt(node, head.x, head.y);

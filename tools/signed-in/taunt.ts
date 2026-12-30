@@ -23,11 +23,16 @@ import { SITE, startStack } from "./stack";
 
 const folder = process.argv[2] ?? "signed-in";
 const WAIT_MS = 45_000;
+/** Two lobbies at once on a machine without a graphics card: 70 s and more. */
+const STAND_MS = 120_000;
 const MERCS = 3;
 const TAUNT = "high-five";
 const ITEM = `taunt-${TAUNT}`;
 const PRICE = 45;
-const FRAMES = 8;
+const FRAMES = 14;
+/** A picture takes 2 seconds here, as long as the taunt: the stage's clock
+ * runs this much slower while it plays. */
+const SLOWER = 5;
 
 const lines: string[] = [];
 let failed = 0;
@@ -57,8 +62,16 @@ async function openLobby(page: Page) {
 		(mercs) =>
 			document.querySelectorAll(".sq-fig[data-drawn=true]").length >= mercs,
 		MERCS,
-		{ timeout: WAIT_MS }
+		{ timeout: STAND_MS }
 	);
+}
+/** Slows the clock the taunts run by (lineup-stage-taunts.ts clockNow). */
+async function slowDown(page: Page) {
+	await page.evaluate((slower) => {
+		const real = performance.now.bind(performance);
+		const from = real();
+		performance.now = () => from + (real() - from) / slower;
+	}, SLOWER);
 }
 const both = (name: string) =>
 	Promise.all(
@@ -92,6 +105,7 @@ try {
 	);
 	await Promise.all([desk, phone].map(openLobby));
 	await both("0-before");
+	await Promise.all([desk, phone].map(slowDown));
 
 	await ask(desk, "/api/renown/party/taunt", { tauntId: TAUNT });
 	const button = phone.getByRole("button", { exact: true, name: "Join" });
@@ -110,7 +124,7 @@ try {
 		() => true
 	);
 	check(refused, "a third merc cannot join it as well");
-	await pause(4000);
+	await pause(4000 * SLOWER);
 	await both("9-after");
 } catch (error) {
 	check(false, String(error));

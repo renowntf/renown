@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	BIG_SQUAD_RULES,
 	hangTags,
+	restingHead,
 	stackTags,
 	standingHead,
 	TAG_GAP,
@@ -181,5 +182,39 @@ describe("hangTags", () => {
 		expect(shifts.get(1)?.step).toBeGreaterThan(0);
 		expect(shifts.get(1)?.step).toBeLessThan(30);
 		expect(overlap([behind, yours], shifts)).toBe(false);
+	});
+});
+
+describe("the head a tag is stacked by", () => {
+	const stood = {
+		busy: false,
+		column: 0,
+		crown: 0,
+		paired: false,
+		x: 100,
+		y: 50,
+	};
+
+	test("is the one drawn while the merc stands", () => {
+		const now = { ...stood, x: 101 };
+		expect(restingHead(undefined, now)).toBe(now);
+		expect(restingHead(stood, now)).toBe(now);
+	});
+
+	test("stays where it was while he taunts alone", () => {
+		expect(restingHead(stood, { ...stood, busy: true, x: 140 })).toBe(stood);
+	});
+
+	test("moves once when he has stepped out to a partner", () => {
+		const met = { ...stood, busy: true, paired: true, x: 200 };
+		const resting = restingHead(stood, met);
+		expect(resting).toBe(met);
+		expect(restingHead(resting, { ...met, x: 215 })).toBe(met);
+		// On his way home he no longer counts as one of a pair.
+		const leaving = restingHead(met, { ...met, paired: false, x: 160 });
+		expect(leaving).toEqual({ ...met, paired: false });
+		// So a next partner is a new place to stand.
+		const again = { ...met, x: 300 };
+		expect(restingHead(leaving, again)).toBe(again);
 	});
 });

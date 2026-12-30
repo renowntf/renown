@@ -6,9 +6,11 @@ import {
 	leavePair,
 	pairClips,
 	type StagePair,
+	standsPaired,
 	startPair,
 } from "./lineup-stage-pairs";
 import { arrangeMercs } from "./lineup-stage-place";
+import { OPENING_APART } from "./lineup-stage-reach";
 import { endTaunt, stepTaunt, tauntClips } from "./lineup-stage-taunts";
 
 // Two mercs in one partner taunt: each plays his own half, in time, face to
@@ -244,5 +246,84 @@ describe("when a partner goes", () => {
 		frame([one, two], 0.1);
 		expect(one.holder.position.x).toBeCloseTo(0.1);
 		expect(two.holder.position.x).toBeCloseTo(0.9);
+	});
+});
+
+describe("two mercs who both play the opening move", () => {
+	/** A merc with a right hand, which a clip holds out `reach` in front. */
+	function reaching(x: number, grow = 1) {
+		const built = merc(x, grow);
+		const right = new THREE.Object3D();
+		right.name = "bip_hand_R";
+		right.position.z = 0.1;
+		built.root.add(right);
+		return { built, right };
+	}
+	const reachClip = (reach: number) => ({
+		clip: new THREE.AnimationClip("open", 2, [
+			new THREE.VectorKeyframeTrack(
+				"bip_hand_R.position",
+				[0, 1, 2],
+				[0, 0, reach, 0, 0, reach, 0, 0, reach]
+			),
+		]),
+		keepsWeapon: true,
+	});
+	/** Where the two stand in the taunt, and their hands before it. */
+	function apartWith(reach: number, grow = 1) {
+		const [one, two] = [reaching(-1, grow), reaching(1)];
+		const clips = [reachClip(reach), reachClip(reach)] as const;
+		startPair(THREE, [one.built, two.built], { apart: null, clips }, false);
+		frame([one.built, two.built], 1);
+		return {
+			apart: two.built.holder.position.x - one.built.holder.position.x,
+			one,
+			two,
+		};
+	}
+
+	test("stand so that their hands meet", () => {
+		const { apart, one, two } = apartWith(0.3);
+		const palms = [one, two].map(
+			({ right }) => right.getWorldPosition(new THREE.Vector3()).x
+		);
+		expect(apart).toBeCloseTo(0.74);
+		expect((palms[1] ?? 0) - (palms[0] ?? 0)).toBeCloseTo(0.14);
+	});
+
+	test("never stand in each other, nor farther apart than two arms", () => {
+		expect(apartWith(0).apart).toBeCloseTo(0.5);
+		expect(apartWith(3).apart).toBeCloseTo(OPENING_APART);
+	});
+
+	test("stand farther apart when they are larger", () => {
+		expect(apartWith(0.3, 1.5).apart).toBeCloseTo(0.74 * 1.5);
+	});
+
+	test("stand an arm's length each apart when no hands are known", async () => {
+		const [one, two] = [merc(-1), merc(1)];
+		await start(one, two, { halves: null, opening });
+		frame([one, two], 1);
+		expect(two.holder.position.x - one.holder.position.x).toBeCloseTo(
+			OPENING_APART
+		);
+	});
+
+	test("are as they stood when it is over", () => {
+		const { one, two } = apartWith(0.3);
+		frame([one.built, two.built], 5);
+		expectHome(one.built);
+		expect(one.right.position.z).toBeCloseTo(0.1);
+	});
+
+	test("count as a pair only while they stand together", async () => {
+		const [one, two] = [merc(-1), merc(1)];
+		await start(one, two);
+		expect(standsPaired(one)).toBe(false);
+		frame([one, two], 1);
+		expect(standsPaired(one)).toBe(true);
+		leavePair(one);
+		frame([one, two], 0.1);
+		expect(standsPaired(one)).toBe(false);
 	});
 });

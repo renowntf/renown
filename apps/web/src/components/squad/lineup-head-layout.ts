@@ -11,6 +11,7 @@
 // one placed before it.
 
 import { RANK_LIFT, rankScale } from "./lineup-rows";
+import type { StageHead } from "./lineup-stage-sizes";
 
 /** The room's size and the lineup's measures, in pixels. */
 export interface HeadRoom {
@@ -54,6 +55,20 @@ export function standingHead(place: HeadPlace, room: HeadRoom): HeadPoint {
 		x: room.width / 2 + place.across * scale * room.column,
 		y: room.height - feet - place.tall * room.column * scale,
 	};
+}
+
+/** The head a merc's tag is stacked by. A taunt moves the head about, so a
+ * taunting merc keeps the one he had: his tag follows him and does not jump.
+ * One who steps out to a partner stands somewhere else, next to another tag:
+ * there the tags are stacked again, once. */
+export function restingHead(
+	was: StageHead | undefined,
+	head: StageHead
+): StageHead {
+	if (!(was && head.busy) || (head.paired && !was.paired)) {
+		return head;
+	}
+	return was.paired === head.paired ? was : { ...was, paired: head.paired };
 }
 
 /** A tag to place: its size, and the point of the head it hangs over. */

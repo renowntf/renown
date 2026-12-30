@@ -37,6 +37,7 @@ import {
 	leavePair,
 	pairClips,
 	type StagePair,
+	standsPaired,
 	startPair,
 } from "./lineup-stage-pairs";
 import { arrangeMercs, placeMerc } from "./lineup-stage-place";
@@ -250,6 +251,7 @@ export async function createLineupStage(
 				busy: built.taunt !== null,
 				column,
 				crown: built.crown * size * unit * Math.cos(STAGE_TILT),
+				paired: standsPaired(built),
 				x: ((headPoint.x + 1) / 2) * clientWidth,
 				y: ((1 - headPoint.y) / 2) * clientHeight,
 			});

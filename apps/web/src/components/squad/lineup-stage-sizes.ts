@@ -87,6 +87,8 @@ export interface StageHead {
 	column: number;
 	/** How far a hat stands over the bare head, in pixels. */
 	crown: number;
+	/** True while it stands with its partner, in front of the row. */
+	paired: boolean;
 	/** The top of the bare head, in CSS pixels from the canvas's left... */
 	x: number;
 	/** ...and from its top. */

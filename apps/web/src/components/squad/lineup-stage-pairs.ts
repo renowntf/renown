@@ -13,8 +13,10 @@
 import type * as Three from "three";
 
 import type { Built } from "./lineup-stage-kit";
+import { apartFor } from "./lineup-stage-reach";
 import {
 	clockNow,
+	endTaunt,
 	type StageTaunt,
 	startTaunt,
 	TAUNT_FADE,
@@ -38,8 +40,6 @@ export interface StagePair {
 	opening: StageTaunt;
 }
 
-/** Room for two outstretched arms, where both play the opening move. */
-export const OPENING_APART = 1;
 /** Square to each other: the one on the left faces the viewer's right. */
 const FACE = Math.PI / 2;
 
@@ -60,7 +60,8 @@ export interface PairPart {
 }
 
 export interface PairClips {
-	apart: number;
+	/** Null for the opening move on both: as far as it reaches. */
+	apart: number | null;
 	clips: readonly [TauntClip, TauntClip];
 }
 
@@ -71,7 +72,11 @@ export async function pairClips(
 	[starter, joiner]: readonly [TauntMerc, TauntMerc],
 	{ halves, opening }: StagePair
 ): Promise<PairClips | null> {
-	const load = async (first: StageTaunt, second: StageTaunt, apart: number) => {
+	const load = async (
+		first: StageTaunt,
+		second: StageTaunt,
+		apart: number | null
+	) => {
 		const [one, two] = await Promise.all([
 			clipOf(starter, first),
 			clipOf(joiner, second),
@@ -80,7 +85,7 @@ export async function pairClips(
 	};
 	return (
 		(halves && (await load(halves.starter, halves.joiner, halves.apart))) ??
-		load(opening, opening, OPENING_APART)
+		load(opening, opening, null)
 	);
 }
 
@@ -112,6 +117,10 @@ export function startPair(
 	for (const built of mercs) {
 		leavePair(built);
 	}
+	for (const built of mercs) {
+		endTaunt(built);
+	}
+	const reach = apart ?? apartFor(THREE, mercs, [clips[0].clip, clips[1].clip]);
 	const length = Math.max(...clips.map(({ clip }) => clip.duration));
 	const from = clockNow();
 	mercs.forEach((built, index) => {
@@ -131,7 +140,7 @@ export function startPair(
 			taunt.mixer.update(0);
 		}
 		built.pair = {
-			apart,
+			apart: reach,
 			ends: from + length,
 			from,
 			leaving: false,
@@ -202,3 +211,7 @@ export function pairShare({ ends, from, still }: PairPart): number {
 	const share = Math.min(1, Math.max(0, near));
 	return share * share * (3 - 2 * share);
 }
+
+/** True once a merc stands where the pair meets, and is not on his way. */
+export const standsPaired = ({ pair }: Pick<Built, "pair">): boolean =>
+	pair !== null && pairShare(pair) === 1;
