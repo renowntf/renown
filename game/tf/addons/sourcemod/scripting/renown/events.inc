@@ -106,6 +106,9 @@ void HandleRenownGameEvent(Event event, const char[] name)
         // stop it (run_objective.inc). It starts again with the next wave.
         StopRenownRaid();
         EndRenownWaveCounts("lost");
+        // A restart vote sends no round end (sidequest.inc), and the side
+        // quest's clock would go on to a win in the setup.
+        CancelSideQuest("the wave starts again");
         // TF2 sends this at the round restart after every reset of the
         // mission (a new run's reload in modes.inc, a popfile load, a jump to
         // a wave, a mission vote), not only after a lost wave. With no wave

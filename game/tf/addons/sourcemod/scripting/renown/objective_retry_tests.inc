@@ -3,15 +3,16 @@
 #endif
 #define _RENOWN_OBJECTIVE_RETRY_TESTS_INCLUDED
 
-// Unit tests of a run that starts over: the Civilian's and the Fort's clock
-// and the Raid after a restart vote, and a playlist that changed while nobody
-// was on.
+// Unit tests of a run that starts over: the Civilian's and the Fort's clock,
+// the Raid and the side quest after a restart vote, and a playlist that
+// changed while nobody was on.
 // Included from run_carry_tests.inc.
 
 void RunRenownObjectiveRetryTests()
 {
     RunRenownTestSuite("a restart vote stops the Civilian and the Fort", RenownTest_ObjectiveRetry);
     RunRenownTestSuite("a restart vote stops the Raid", RenownTest_RaidRetry);
+    RunRenownTestSuite("a restart vote stops the side quest", RenownTest_SideQuestRetry);
     RunRenownTestSuite("a playlist that changed on an empty server", RenownTest_PlaylistMoved);
 }
 
@@ -60,6 +61,26 @@ public void RenownTest_RaidRetry()
     AssertTrue("the run goes on", kept);
     AssertFalse("a vote in the wave stops the raid and its clock", inWave);
     AssertFalse("a vote between two batches too", between);
+public void RenownTest_SideQuestRetry()
+{
+    int savedKind = g_SqKind, savedOutcome = g_SqOutcome;
+    float savedEndsAt = g_SqEndsAt, savedNextAt = g_SqNextAt;
+    g_SqKind = SQ_KIND_DEFEND;
+    g_SqEndsAt = GetGameTime() + 60.0;
+
+    // The event alone: a restart vote sends no round end before it.
+    bool sent = RenownMissionOverEventKeepsRunClosed("mvm_wave_failed");
+    bool running = IsSideQuestRunning();
+    int outcome = g_SqOutcome;
+
+    g_SqKind = savedKind;
+    g_SqOutcome = savedOutcome;
+    g_SqEndsAt = savedEndsAt;
+    g_SqNextAt = savedNextAt;
+
+    AssertTrue("the game says the wave starts again", sent);
+    AssertFalse("the side quest is gone", running);
+    AssertEq("stopped, not won or failed", outcome, 0);
 }
 
 public void RenownTest_PlaylistMoved()
