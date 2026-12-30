@@ -4,14 +4,10 @@
 // TEAR_MONGO_URL=mongodb://127.0.0.1:27391 bun run test:tear
 // Example data only: the Steam IDs and names in the models are made up.
 
-import {
-	localMongoUrl,
-	runDatabasePrefix,
-	TEAR_DB_PREFIX,
-} from "./local-mongo";
+import { localMongoUrl, runDatabase, TEAR_DB_PREFIX } from "./local-mongo";
 
 const mongoUrl = localMongoUrl();
-const databaseName = `${runDatabasePrefix()}${process.pid}`;
+const databaseName = runDatabase();
 
 /** The game server token the models sign syncs with. */
 export const SYNC_TOKEN = "tear-sync-token-0123456789abcdef0123";

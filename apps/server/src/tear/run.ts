@@ -2,6 +2,7 @@
 // first every replay pinned in tear.pins.json (the bugs tear found, as
 // regression tests), then a fresh search of each model. Each host makes its
 // own throwaway database (boot.ts); they are dropped at the end.
+// Last come the trades with a killed API (trading-kill.ts).
 //
 //   TEAR_MONGO_URL=mongodb://127.0.0.1:27017 bun run test:tear
 //
@@ -69,6 +70,15 @@ try {
 		if (code !== 0) {
 			failures.push(`${model} (exit ${code})`);
 		}
+	}
+	// Trades and Store purchases with API processes that are killed.
+	const trades = spawnSync("bun", ["src/tear/trading-kill.ts"], {
+		cwd: root,
+		env: process.env,
+		stdio: "inherit",
+	});
+	if (trades.status !== 0) {
+		failures.push(`trading-kill.ts (exit ${trades.status})`);
 	}
 } finally {
 	const client = new MongoClient(mongoUrl);

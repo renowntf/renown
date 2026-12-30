@@ -48,3 +48,15 @@ export function runDatabasePrefix(): string {
 	}
 	return `${TEAR_DB_PREFIX}${run}_`;
 }
+
+/**
+ * The database of this process. One it starts itself can share it: that one
+ * gets the number of its owner in TEAR_DATABASE_OF, and the same TEAR_RUN_ID.
+ */
+export function runDatabase(): string {
+	const owner = process.env.TEAR_DATABASE_OF ?? String(process.pid);
+	if (!RUN_ID.test(owner)) {
+		throw new Error("TEAR_DATABASE_OF must be a number");
+	}
+	return `${runDatabasePrefix()}${owner}`;
+}
