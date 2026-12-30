@@ -148,7 +148,8 @@
 
 .td-tray > header {
 	display: flex;
-	gap: 10px;
+	flex-wrap: wrap;
+	gap: 7px 10px;
 	align-items: center;
 	padding: 8px 12px 8px 8px;
 	color: #fff3e2;
@@ -216,6 +217,14 @@
 	text-shadow: none;
 	background: rgba(0, 0, 0, 0.28);
 	border-radius: 999px;
+}
+
+/* "15 Australium bars and 3 items" is wider than the room next to the name:
+   the count has its own row. */
+.td-tray__count {
+	flex: 1 1 100%;
+	text-align: center;
+	white-space: normal;
 }
 
 .td-tray.is-ready .td-tray__state {

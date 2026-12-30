@@ -50,7 +50,32 @@ const STAFF = {
 	by: { id: admin.id, name: admin.name },
 	reason: "Example reason",
 };
-const reverse = (id: string, on = db) => reverseTrade(on, id, STAFF, now);
+const reverse = (id: string, on = db, at = now) =>
+	reverseTrade(on, id, STAFF, at);
+/** The words of a refusal once Ben gave the item away. */
+const TRADED_ON = `traded ${HAT.name} on. Nothing was taken back.`;
+
+/** One merc gives the item of the deal to another, this many minutes later. */
+const passOffered = (from: typeof ben, to: typeof ben, minute: number) =>
+	offered(
+		from,
+		to,
+		[item(HAT)],
+		[],
+		`example-pass-${minute}`,
+		later(minute * 60_000)
+	);
+async function passed(from: typeof ben, to: typeof ben, minute: number) {
+	const { _id, hash } = await passOffered(from, to, minute);
+	const at = later(minute * 60_000);
+	expect(refused(await acceptOffer(db, to.steamId, _id, hash, at))).toBeNull();
+	return _id;
+}
+/** Ben buys the same item in the Store, with bars from outside. */
+async function benBuysAnother(): Promise<void> {
+	await creditBars(db, ben.steamId, 500, "Example", "example:more", now);
+	await buyCosmetic(db, ben.steamId, HAT.id, now);
+}
 
 describe("a stop after every single write", () => {
 	test("of an accept: the merc presses again", async () => {
@@ -211,9 +236,7 @@ describe("a staff reversal", () => {
 		expect(await buyCosmetic(db, ben.steamId, THIRD.id, now)).toBeNull();
 		const held = both();
 		const answer = await reverse(_id);
-		expect(refused(answer) ?? tradeRow(_id).reversal?.failure).toContain(
-			"bar"
-		);
+		expect(refused(answer) ?? tradeRow(_id).reversal?.failure).toContain("bar");
 		expect(both()).toEqual(held);
 		expect(holdings(ben).bars).toBeGreaterThanOrEqual(0);
 		await creditBars(db, ben.steamId, 30, "Example", "example:back", now);
@@ -233,6 +256,75 @@ describe("a staff reversal", () => {
 		expect(why).toContain(HAT.name);
 		expect(both()).toEqual(held);
 		expect(holdings(cal).items).toEqual([HAT.id]);
+	});
+
+	test("takes a chain of trades back, the latest one first", async () => {
+		const total = world();
+		const first = await dealDone();
+		const second = await passed(ben, cal, 1);
+		const third = await passed(cal, ben, 2);
+		// Later than all three, so the swaps back are later trades too.
+		const back = (id: string) => reverse(id, db, later(3 * 60_000));
+
+		// Ben has the item again, but not through this trade.
+		expect(refused(await back(first._id))).toContain(TRADED_ON);
+		expect(refused(await back(third))).toBeNull();
+		expect(refused(await back(first._id))).toContain(TRADED_ON);
+		expect(refused(await back(second))).toBeNull();
+		expect(both()).toEqual(AFTER);
+		expect(refused(await back(first._id))).toBeNull();
+		expect(both()).toEqual(BEFORE);
+		expect(world()).toEqual(total);
+		await expectTidy(first._id);
+	});
+
+	test("waits for a later trade that stopped in the middle", async () => {
+		let waited = 0;
+		await atEveryWrite(async (nth) => {
+			seedDeal();
+			const { _id } = await dealDone();
+			const pass = await passOffered(ben, cal, 1);
+			const died = await dies(nth, (broken) =>
+				acceptOffer(broken, cal.steamId, pass._id, pass.hash, SOON)
+			);
+			await benBuysAnother();
+			const middle = tradeRow(pass._id).status === "settling";
+			const answer = refused(await reverse(_id, db, SOON));
+			await sweepTrades(db, SOON);
+			if (middle) {
+				waited += 1;
+				expect(answer).toContain("not finished yet");
+				expect(tradeRow(_id).reversal).toBeNull();
+			}
+			if (tradeRow(pass._id).status === "accepted") {
+				expect(holdings(cal).items).toEqual([HAT.id]);
+				expect(refused(await reverse(_id, db, SOON))).toContain(TRADED_ON);
+			}
+			await expectTidy(_id);
+			await expectTidy(pass._id);
+			return died;
+		});
+		expect(waited).toBeGreaterThan(5);
+	});
+
+	test("asks again when it stopped before its swap", async () => {
+		const { _id } = await dealDone();
+		await dies(2, (broken) => reverse(_id, broken));
+		expect(tradeRow(_id).reversal?.state).toBe("running");
+		expect(tradeRow(`${_id}-r1`)).toBeUndefined();
+
+		await passed(ben, cal, 1);
+		await benBuysAnother();
+		const held = both();
+		await sweepTrades(db, SOON);
+		await sweepTrades(db, later(10 * 60_000));
+		expect(tradeRow(_id).reversal?.state).toBe("failed");
+		expect(tradeRow(_id).reversal?.failure).toContain(TRADED_ON);
+		expect(tradeRow(`${_id}-r1`).status).toBe("failed");
+		expect(both()).toEqual(held);
+		expect(holdings(ben).items).toContain(HAT.id);
+		expect(holdings(cal).items).toEqual([HAT.id]);
+		await expectTidy(_id);
 	});
 
 	test("takes an item off the merc who wears it", async () => {

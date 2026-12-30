@@ -120,6 +120,24 @@ export function tradeNotifications(
 	return [...invites, ...offers];
 }
 
+/**
+ * Live trade invites that are over since the last board: the merc went to the
+ * counter or said no, the other merc withdrew it, or its time ran out.
+ */
+export function endedInvites(
+	before: TradeBoard | null,
+	board: TradeBoard | null
+): string[] {
+	if (!board) {
+		return [];
+	}
+	const open = new Set(board.invites.map((invite) => invite.id));
+	const ended = (before?.invites ?? [])
+		.map((invite) => invite.id)
+		.filter((id) => !open.has(id));
+	return board.liveId ? [...ended, board.liveId] : ended;
+}
+
 /** The match the queue found, told the way the old "match found" plate did. */
 function readyNotice(
 	status: PartyStatus,

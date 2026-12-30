@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { PartyStatus, TradeBoard, TradeOffer } from "@renown/game-data";
 
 import {
+	endedInvites,
 	partyChanges,
 	partyNotifications,
 	tradeNotifications,
@@ -90,6 +91,16 @@ describe("the site's own notices", () => {
 		]);
 		expect(made.every((item) => item.id.startsWith("local:"))).toBe(true);
 		expect(tradeNotifications(null, NOW)).toEqual([]);
+
+		// The invite is over once the board no longer lists it, or says the
+		// merc is at that counter.
+		expect(endedInvites(null, board)).toEqual([]);
+		expect(endedInvites(board, board)).toEqual([]);
+		expect(endedInvites(board, null)).toEqual([]);
+		expect(endedInvites(board, { ...board, invites: [] })).toEqual(["live-1"]);
+		expect(
+			endedInvites(null, { ...board, invites: [], liveId: "live-2" })
+		).toEqual(["live-2"]);
 	});
 
 	const me = {

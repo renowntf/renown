@@ -9,7 +9,7 @@ import type {
 	TradeOfferStatus,
 } from "@renown/game-data";
 
-import { countLine, Face, StackRow, timeAway } from "./trade-parts";
+import { countLine, Face, StackRow, timeAway, timeSince } from "./trade-parts";
 import type { OfferBox, OfferBoxEntry } from "./trading-model";
 
 export type OfferAnswer = "accept" | "cancel" | "decline";
@@ -73,7 +73,7 @@ function OfferSlip({
 					<span className="rn-tag rn-tag--gold">Counter offer</span>
 				) : null}
 				<time dateTime={offer.createdAt}>
-					Sent {timeAway(offer.createdAt, now)}
+					Sent {timeSince(offer.createdAt, now)}
 				</time>
 			</header>
 			<div className="tp-slip__who">

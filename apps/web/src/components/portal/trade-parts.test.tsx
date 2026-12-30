@@ -3,13 +3,17 @@ import type { PortalSnapshot } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SlotTips } from "./slot-tip";
-import type { TradeCell as TradeCellType } from "./trade-parts";
+import type {
+	TradeCell as TradeCellType,
+	timeSince as timeSinceType,
+} from "./trade-parts";
 
 let TradeCell: typeof TradeCellType;
+let timeSince: typeof timeSinceType;
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ TradeCell } = await import("./trade-parts"));
+	({ TradeCell, timeSince } = await import("./trade-parts"));
 });
 
 const snapshot = { tokenTiers: [] } as unknown as PortalSnapshot;
@@ -69,4 +73,11 @@ describe("trade cell info box on a touch screen", () => {
 		);
 		expect(markup).not.toContain("rn-infotip-btn");
 	});
+});
+
+test("an offer of just now was not sent in a minute from now", () => {
+	const now = Date.parse("2026-12-30T07:00:00.000Z");
+	expect(timeSince("2026-12-30T07:00:00.000Z", now)).toBe("a minute ago");
+	expect(timeSince("2026-12-30T07:00:05.000Z", now)).toBe("a minute ago");
+	expect(timeSince("2026-12-30T05:00:00.000Z", now)).toBe("2 hours ago");
 });

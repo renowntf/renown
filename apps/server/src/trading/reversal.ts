@@ -5,6 +5,7 @@ import { insertOnce } from "../lib/mongo-once";
 import { driveTrade } from "./drive-trade";
 import { namesOf } from "./names";
 import {
+	closing,
 	givesOf,
 	keptUntil,
 	otherSide,
@@ -24,23 +25,53 @@ import {
 // cashed in heads stop it. Each try has a number and its own swap; one that
 // went through is the last. The trade keeps who did it and why.
 
+/** What a merc gave away after this trade. A later trade that staff took back
+ * does not count, nor the swap back itself: the merc has those things again. */
+async function goneSince(
+	db: Db,
+	steamId: string,
+	at: Date
+): Promise<Set<string>> {
+	const later = await db
+		.collection<StoredTradeHistory>(TRADE_HISTORY)
+		.find({ at: { $gt: at }, reversal: false, steamId })
+		.toArray();
+	const undone = await tradesOf(db)
+		.find({
+			_id: { $in: later.map((row) => row.tradeId) },
+			"reversal.state": "done",
+		})
+		.toArray();
+	const back = new Set(undone.map(({ _id }) => _id));
+	return new Set(
+		later
+			.filter((row) => !back.has(row.tradeId))
+			.flatMap((row) => row.gave.map((stack) => stack.itemId))
+	);
+}
+
+/** Why a trade cannot be taken back now, in words for staff. */
 async function tradedOn(db: Db, trade: StoredTrade): Promise<string | null> {
 	const names = await namesOf(db, trade);
 	const at = trade.settlingAt ?? trade.createdAt;
 	for (const side of ["a", "b"] as const) {
+		// What a trade in the middle moves is in no history yet.
+		const moving = await tradesOf(db).findOne({
+			_id: { $ne: trade._id },
+			members: trade[side],
+			reverses: { $ne: trade._id },
+			status: "settling",
+		});
+		if (moving) {
+			return `${names[side]} has a trade that is not finished yet. Nothing was taken back. Try again in a minute.`;
+		}
 		const items = givesOf(trade, otherSide(side)).filter(
 			(stack) => parseTradeGoods(stack.itemId)?.kind === "item"
 		);
 		if (items.length === 0) {
 			continue;
 		}
-		const later = await db
-			.collection<StoredTradeHistory>(TRADE_HISTORY)
-			.find({ at: { $gt: at }, steamId: trade[side] })
-			.toArray();
-		const gone = new Set(
-			later.flatMap((row) => row.gave.map((stack) => stack.itemId))
-		);
+		const gone = await goneSince(db, trade[side], at);
 		for (const { itemId } of items) {
 			const goods = parseTradeGoods(itemId);
 			if (gone.has(itemId) && goods?.kind === "item") {
@@ -51,7 +82,10 @@ async function tradedOn(db: Db, trade: StoredTrade): Promise<string | null> {
 	return null;
 }
 
-/** Makes the swap back and writes how it went. Safe to make again. */
+/** Makes the swap back and writes how it went. Safe to make again. A try that
+ * stopped before its swap was written asks once more whether it still can: the
+ * mercs may have traded since. The swap's document is the answer, written
+ * once, so everybody who goes on with this try goes by the same one. */
 export async function finishReversal(
 	db: Db,
 	trade: StoredTrade & { reversal: StoredReversal },
@@ -65,6 +99,8 @@ export async function finishReversal(
 		b: trade.b,
 		bGives: trade.aGives,
 	};
+	const started = await tradesOf(db).findOne({ _id: id });
+	const gone = started ? null : await tradedOn(db, trade);
 	await insertOnce(tradesOf(db), id, {
 		...terms,
 		closedAt: null,
@@ -79,14 +115,15 @@ export async function finishReversal(
 		live: null,
 		members: trade.members,
 		message: "",
-		note: null,
+		note: gone,
 		number: 0,
-		phase: "take",
+		phase: gone ? "done" : "take",
 		rev: 1,
 		reversal: null,
 		reverses: trade._id,
 		settlingAt: reversal.at,
-		status: "settling",
+		status: gone ? "failed" : "settling",
+		...(gone ? closing(now) : {}),
 	});
 	const back = await driveTrade(db, id, now);
 	const done = back?.status === "complete";

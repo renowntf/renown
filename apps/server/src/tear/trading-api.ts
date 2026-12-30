@@ -1,11 +1,12 @@
 import { accept, buy, db, takeBack, THIRD } from "./trading-stage";
 
-// One API process of the trading tries, started by trading-kill.ts and
-// trading-stop.ts:
+// One API process of the trading tries, started by trading-kill.ts,
+// trading-chain.ts and trading-stop.ts:
 //
 //   bun src/tear/trading-api.ts accept <pair> <nth>   B accepts the offer
 //   bun src/tear/trading-api.ts buy <pair> <nth>      A buys in the Store
 //   bun src/tear/trading-api.ts back <pair> <nth>     an admin takes it back
+//   bun src/tear/trading-api.ts back-b <pair> <nth>   the one B sent to A
 //   bun src/tear/trading-api.ts race <first> <last>   all of both at once,
 //                                                     when a line comes in
 //
@@ -81,6 +82,7 @@ if (job === "race") {
 	const jobs: Record<string, () => ReturnType<typeof accept>> = {
 		accept: () => accept(pair),
 		back: () => takeBack(pair),
+		"back-b": () => takeBack(pair, "b"),
 		buy: () => buy(pair, "a", THIRD),
 	};
 	const press = jobs[job];

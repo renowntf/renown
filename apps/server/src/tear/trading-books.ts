@@ -99,9 +99,10 @@ export async function wrongWith(
 export async function wrongWithTrade(
 	pair: number,
 	status: "accepted" | "open",
-	should: Record<Side, Holdings>
+	should: Record<Side, Holdings>,
+	from: Side = "a"
 ): Promise<string[]> {
-	const trade = await tradeOf(pair);
+	const trade = await tradeOf(pair, from);
 	const wrong = [
 		...(await wrongWith(pair, "a", should.a)),
 		...(await wrongWith(pair, "b", should.b)),

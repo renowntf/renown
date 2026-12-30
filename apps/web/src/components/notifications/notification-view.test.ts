@@ -6,6 +6,7 @@ import {
 	carryCards,
 	EMPTY_LEDGER,
 	categoryCounts,
+	endedInviteNotices,
 	eventKeys,
 	filterByCategory,
 	frontCard,
@@ -99,6 +100,26 @@ describe("dedupe", () => {
 				.map((item) => item.id)
 				.sort()
 		).toEqual(["s1", "s2"]);
+	});
+
+	test("an invite to a live trade goes once it is over, and only that one", () => {
+		const server = [
+			note("s1", "trade_invite", { data: { inviteId: "t1" } }),
+			note("s2", "trade_invite", { data: { inviteId: "t2" } }),
+			note("s3", "party_invite", { data: { inviteId: "t1" } }),
+			note("local:trade_invite:t1", "trade_invite", {
+				data: { inviteId: "t1" },
+			}),
+		];
+		expect(endedInviteNotices(server, ["t1"], EMPTY_LEDGER)).toEqual([
+			"s1",
+			"local:trade_invite:t1",
+		]);
+		expect(endedInviteNotices(server, [], EMPTY_LEDGER)).toEqual([]);
+		const away = ledger({ dismissed: new Set(["s1"]) });
+		expect(endedInviteNotices(server, ["t1"], away)).toEqual([
+			"local:trade_invite:t1",
+		]);
 	});
 
 	test("a party invite id does not swallow a trade invite with the same text", () => {

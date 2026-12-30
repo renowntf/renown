@@ -95,6 +95,15 @@
 		text-align: center;
 	}
 
+	/* With Trading there are four: each as wide as its longest word needs. */
+	.it-switch:has(> :nth-child(4)) {
+		grid-auto-columns: auto;
+	}
+
+	.it-switch:has(> :nth-child(4)) button {
+		padding-inline: 3px;
+	}
+
 	.it-switch i {
 		padding: 3px 7px 1px;
 		font-size: 14px;

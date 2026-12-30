@@ -21,6 +21,7 @@ import { toast } from "sonner";
 
 import { scrollScreenTop } from "../shell/scroll";
 import { playSound } from "../sound";
+import { notificationActions } from "../use-notifications";
 import {
 	answerTradeOffer,
 	leaveLiveTrade,
@@ -31,7 +32,12 @@ import { type DeskYou, LiveDesk, OfferDesk } from "./trade-desk";
 import { problemOf } from "./trade-desk-rules";
 import { countLine } from "./trade-parts";
 import { TradeFinder } from "./trading-finder";
-import { useCopyLink, useTradeLink, useTradePartners } from "./trading-hooks";
+import {
+	useAskedCounter,
+	useCopyLink,
+	useTradeLink,
+	useTradePartners,
+} from "./trading-hooks";
 import {
 	type Desk,
 	type OfferBox,
@@ -87,6 +93,13 @@ export function TradingPost({
 	const blocked = Boolean(board?.blockedReason);
 	const partners = useTradePartners(query, ready);
 	useTradeLink(ready, board?.playerId ?? null, setDesk);
+
+	/** The invite is answered: its card does not stay over the counter. */
+	function goToCounter(tradeId: string) {
+		notificationActions.endInvites([tradeId]);
+		setDesk({ kind: "live", tradeId });
+	}
+	useAskedCounter(ready, goToCounter);
 
 	if (!authenticated) {
 		return <PostSignedOut />;
@@ -187,7 +200,7 @@ export function TradingPost({
 			const trade = await startLiveTrade(partner.id);
 			if (trade) {
 				playSound("panel-open");
-				setDesk({ kind: "live", tradeId: trade.id });
+				goToCounter(trade.id);
 			}
 		} catch (error) {
 			playSound("error");
@@ -198,6 +211,7 @@ export function TradingPost({
 
 	async function turnDown(invite: LiveTradeInvite) {
 		setBusy(invite.id);
+		notificationActions.endInvites([invite.id]);
 		await leaveLiveTrade(invite.id).catch(() => undefined);
 		setBusy(null);
 		refresh();
@@ -215,7 +229,7 @@ export function TradingPost({
 				busy={busy}
 				invites={board.invites}
 				liveId={board.liveId}
-				onGoLive={(tradeId) => setDesk({ kind: "live", tradeId })}
+				onGoLive={goToCounter}
 				onReport={({ id, partner }) => setReport({ partner, tradeId: id })}
 				onTurnDown={turnDown}
 			/>

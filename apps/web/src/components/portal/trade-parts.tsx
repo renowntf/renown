@@ -384,3 +384,9 @@ export function timeAway(iso: string, now: number): string {
 	}
 	return diff < 0 ? `${amount} ago` : `in ${amount}`;
 }
+
+/** How long ago something happened. A clock a little behind the server's does
+ * not turn an offer of just now into one "in a minute". */
+export function timeSince(iso: string, now: number): string {
+	return timeAway(iso, Math.max(now, Date.parse(iso) + 1));
+}

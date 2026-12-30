@@ -108,6 +108,27 @@ export function staleReady(
 }
 
 /**
+ * The notices of invites to live trades that are over (`ended`, trade ids) and
+ * not put away yet: the API's and the site's own copy, or one would follow
+ * the other. Their card would cover the counter for as long as the invite
+ * could have been answered, with a Decline that ends the trade.
+ */
+export function endedInviteNotices(
+	items: readonly RenownNotification[],
+	ended: readonly string[],
+	ledger: NotificationLedger
+): string[] {
+	return items
+		.filter(
+			({ data, id, kind }) =>
+				kind === "trade_invite" &&
+				ended.includes(data.inviteId ?? data.tradeId ?? "") &&
+				!ledger.dismissed.has(id)
+		)
+		.map((item) => item.id);
+}
+
+/**
  * The API's notices and the site's own, as one list, newest first. A local
  * notice the API also sent is dropped: the API's has the id that read and
  * dismiss calls know. Dismissed ones, and ready matches that are over

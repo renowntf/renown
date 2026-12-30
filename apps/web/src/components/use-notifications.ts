@@ -24,6 +24,7 @@ import { readMarks, writeMarks } from "./notifications/notification-marks";
 import {
 	carryCards,
 	EMPTY_LEDGER,
+	endedInviteNotices,
 	isLocalNotification,
 	itemsToPop,
 	keepFirstSeen,
@@ -43,6 +44,8 @@ const CLOSED_MS = 5 * 60_000;
 const ERROR_MS = 60_000;
 /** Moments the site saw itself (a merc joined) kept for the list. */
 const EVENTS_MAX = 20;
+/** Live trade invites that are over, kept until the API's notice comes. */
+const ENDED_MAX = 20;
 const STORE_KEY = "renown:notifications";
 
 export type NotificationsStatus =
@@ -59,6 +62,8 @@ export type NotificationsStatus =
 interface StoreState {
 	answer: NotificationsAnswer | null;
 	cards: readonly string[];
+	/** Live trades whose invite is over: the notices of it go. */
+	endedInvites: readonly string[];
 	events: readonly RenownNotification[];
 	ledger: NotificationLedger;
 	listOpen: boolean;
@@ -73,6 +78,7 @@ interface StoreState {
 const INITIAL: StoreState = {
 	answer: null,
 	cards: [],
+	endedInvites: [],
 	events: [],
 	ledger: EMPTY_LEDGER,
 	listOpen: false,
@@ -144,6 +150,25 @@ function allItems(current: StoreState): RenownNotification[] {
 function update(change: (current: StoreState) => StoreState) {
 	const now = Date.now();
 	let next = { ...change(state), now };
+	const ended = endedInviteNotices(
+		[...(next.answer?.items ?? []), ...next.states],
+		next.endedInvites,
+		next.ledger
+	);
+	if (ended.length > 0) {
+		next = {
+			...next,
+			ledger: {
+				...next.ledger,
+				dismissed: new Set([...next.ledger.dismissed, ...ended]),
+			},
+		};
+		const known = new Set(next.answer?.items.map((item) => item.id));
+		const toSend = ended.filter((id) => known.has(id));
+		if (toSend.length > 0) {
+			void send("/dismiss", { ids: toSend });
+		}
+	}
 	const items = allItems(next);
 	// A card whose notice the API's copy replaced stays, under the new id.
 	next = {
@@ -268,6 +293,18 @@ export const notificationActions = {
 			queueSeen,
 			states: keepFirstSeen(current.states, next),
 		}));
+	},
+	/** Invites to these live trades are over: their notices go, also one that
+	 * the API sends later. */
+	endInvites(ids: readonly string[]) {
+		if (ids.some((id) => !state.endedInvites.includes(id))) {
+			update((current) => ({
+				...current,
+				endedInvites: [...new Set([...current.endedInvites, ...ids])].slice(
+					-ENDED_MAX
+				),
+			}));
+		}
 	},
 	/** Moments the site saw itself, kept for the list. */
 	addEvents(next: readonly RenownNotification[]) {

@@ -111,6 +111,11 @@
 	gap: 16px;
 }
 
+/* The paper field is light, so the browser's own clear button is dark. */
+.tp-find .rn-input {
+	color-scheme: light;
+}
+
 .tp-offers .rn-rule,
 .tp-find .rn-rule {
 	margin: 0;

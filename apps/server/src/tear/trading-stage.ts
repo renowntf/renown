@@ -9,8 +9,8 @@ import {
 } from "@renown/game-data";
 import { ObjectId } from "mongodb";
 
-// The mercs of the trading tries (trading-kill.ts, trading-stop.ts) and their
-// requests: real accounts and sessions in the test database, real routes,
+// The mercs of the trading tries (trading-kill.ts, trading-chain.ts,
+// trading-stop.ts) and their requests: real accounts and sessions in the test database, real routes,
 // trading switched on for staff only, or for everybody with TRADING_TRY=on.
 // Example data only.
 
@@ -161,11 +161,11 @@ export async function offer(pair: number): Promise<void> {
 	}
 }
 
-/** The one trade of a pair, as it is stored. */
-export async function tradeOf(pair: number) {
+/** The one trade this side of a pair sent, as it is stored. */
+export async function tradeOf(pair: number, from: Side = "a") {
 	const { tradesOf } = await import("../trading/trade-model");
 	const trade = await tradesOf(db).findOne({
-		a: steamIdOf(pair, "a"),
+		a: steamIdOf(pair, from),
 		// Taking a trade back is a swap of its own.
 		kind: { $ne: "reversal" },
 	});
@@ -184,9 +184,26 @@ export async function accept(pair: number) {
 /** The admin of the stop, a merc of a pair of their own. */
 export const ADMIN_PAIR = 9000;
 
-/** An admin takes the pair's trade back, over the API. */
-export async function takeBack(pair: number) {
-	const { _id } = await tradeOf(pair);
+/** B gives the item of the swap back to A, in a trade of its own. */
+export async function passOn(pair: number): Promise<void> {
+	const sent = await post(pair, "b", TRADES, {
+		get: [],
+		give: [{ count: 1, itemId: tradeItemOf(HAT.id) }],
+		key: `trading-try-${pair}-on`,
+		to: steamIdOf(pair, "a"),
+	});
+	const { _id, hash } = await tradeOf(pair, "b");
+	const done = await post(pair, "a", `${TRADES}/${_id}/accept`, { hash });
+	if (done.status !== 200) {
+		throw new Error(
+			`Passed on ${pair}: ${sent.status}, ${done.status} ${JSON.stringify(done.data)}`
+		);
+	}
+}
+
+/** An admin takes the trade back that this side sent, over the API. */
+export async function takeBack(pair: number, from: Side = "a") {
+	const { _id } = await tradeOf(pair, from);
 	return await post(
 		ADMIN_PAIR,
 		"a",

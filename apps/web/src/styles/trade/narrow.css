@@ -91,6 +91,19 @@
 		padding: 14px 14px 18px;
 	}
 
+	/* The name keeps its row, a stamp goes under it. */
+	.tp-slip__who {
+		flex-wrap: wrap;
+	}
+
+	.tp-slip__who p {
+		flex-basis: calc(100% - 60px);
+	}
+
+	.rn-stamp.tp-slip__stamp {
+		margin-left: auto;
+	}
+
 	.tp-slip > footer .rn-btn,
 	.tp-slip__sure .rn-btn {
 		flex: 1;
@@ -111,6 +124,9 @@
 	}
 
 	/* 16px: a smaller field makes a phone zoom in on focus. */
+	.td-chat .rn-input,
+	.td-note .rn-input,
+	.tp-find .rn-input,
 	.tp-sheet .rn-input {
 		font-size: 16px;
 	}

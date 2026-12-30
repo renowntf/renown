@@ -22,10 +22,12 @@ import {
 	notificationActions,
 	useNotificationsPoll,
 } from "../use-notifications";
+import { askForCounter } from "../trade-door";
 import type { PartyState } from "../use-party";
 import { leaveLiveTrade, type TradeBoardState } from "../use-trades";
 import { NotificationCards } from "./notification-cards";
 import {
+	endedInvites,
 	partyChanges,
 	partyNotifications,
 	TRADE_LINK,
@@ -129,6 +131,13 @@ export function NotificationCenter({
 		);
 	}, [enabled, board, status]);
 
+	// An invite to a live trade that was answered or withdrawn: its card goes.
+	const lastBoard = useRef(board);
+	useEffect(() => {
+		notificationActions.endInvites(endedInvites(lastBoard.current, board));
+		lastBoard.current = board;
+	}, [board]);
+
 	// Who joined or left the party since the last answer.
 	const lastStatus = useRef(status);
 	useEffect(() => {
@@ -194,9 +203,12 @@ export function NotificationCenter({
 			if (kind === "trade_invite") {
 				const tradeId = data.inviteId ?? data.tradeId;
 				if (accept) {
+					if (tradeId) {
+						askForCounter(tradeId);
+					}
 					open(TRADE_LINK);
 				} else if (tradeId) {
-					notificationActions.dismiss([item.id]);
+					notificationActions.endInvites([tradeId]);
 					void leaveLiveTrade(tradeId)
 						.catch(() => undefined)
 						.then(refreshTrades);

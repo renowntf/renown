@@ -11,9 +11,11 @@ import {
 	useEffect,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import { toast } from "sonner";
 
+import { counterAsked, takeCounter, watchCounter } from "../trade-door";
 import { findTradePartners, loadTradeInventory } from "../use-trades";
 import { isAbortError, problemOf } from "./trade-desk-rules";
 import { type Desk, TRADE_PARAM } from "./trading-model";
@@ -81,6 +83,22 @@ export function useTradeLink(
 			})
 			.catch((error: unknown) => toast.error(problemOf(error)));
 	}, [ready, ownId, setDesk]);
+}
+
+/** Accept on an invite's card opens the counter of that live trade. */
+export function useAskedCounter(
+	ready: boolean,
+	goToCounter: (tradeId: string) => void
+) {
+	const asked = useSyncExternalStore(watchCounter, counterAsked, () => null);
+	const go = useRef(goToCounter);
+	go.current = goToCounter;
+	useEffect(() => {
+		if (ready && asked) {
+			takeCounter();
+			go.current(asked);
+		}
+	}, [asked, ready]);
 }
 
 /** Copies a link, and says Copied for a moment after. */
