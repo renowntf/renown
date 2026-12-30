@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { COSMETIC_CATALOG, type CosmeticItem } from "@renown/game-data";
 
 import {
+	clock,
+	database,
 	equip,
 	json,
 	type MeAnswer,
@@ -25,6 +27,12 @@ const price = sold.source.kind === "bars" ? sold.source.bars : 0;
 const earned = titles.find(
 	(item) => item.source.kind === "earned"
 ) as CosmeticItem;
+
+async function ownedNow(): Promise<string[]> {
+	const answer = await json<MeAnswer>("/api/renown/cosmetics/me");
+	expect(answer.status).toBe(200);
+	return answer.data.owned;
+}
 
 async function buy(itemId: string) {
 	return await json<MeAnswer>(
@@ -69,5 +77,31 @@ describe("buying a title", () => {
 		signIn(merc);
 		expect((await buy(earned.id)).status).toBe(403);
 		expect(wallet()?.bars).toBe(9000);
+	});
+});
+
+describe("a title a career stat earns", () => {
+	const specialist = titles.find(
+		(item) => item.name === "Extraction Specialist"
+	) as CosmeticItem;
+
+	const extracted = (serverId: string, extractions: number) => ({
+		serverId,
+		stats: { extractions },
+		steamId: merc.steamId,
+		syncedAt: new Date(clock),
+	});
+
+	test("every game server's count adds up to it", async () => {
+		await seedWallet(merc.steamId, []);
+		signIn(merc);
+		const played = [extracted("teufort-01", 4), extracted("expeditions-01", 5)];
+		database.seed("renown_server_progress", played);
+		expect(await ownedNow()).not.toContain(specialist.id);
+		database.seed("renown_server_progress", [
+			...played,
+			extracted("dustbowl-01", 1),
+		]);
+		expect(await ownedNow()).toContain(specialist.id);
 	});
 });

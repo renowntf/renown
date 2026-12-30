@@ -206,3 +206,40 @@ describe("tokens across a merc's game servers (#273)", () => {
 		expect(tokenTotal({ tokens: "x" })).toBe(0);
 	});
 });
+
+describe("stats across a merc's game servers", () => {
+	const played = (
+		serverId: string,
+		stats: Record<string, unknown>
+	): StoredServerProgress => ({ ...row(serverId, 3, { career: 10 }), stats });
+
+	test("counters add up, a best keeps the highest", () => {
+		const merged = mergeServerProgress([
+			played("quiet", { bestWave: 3, missionsCompleted: 1, robotsKilled: 40 }),
+			played("busy", {
+				bestWave: 7,
+				damageAssist: 90,
+				missionsCompleted: 4,
+				robotsKilled: 500,
+			}),
+		]);
+		expect(merged?.stats).toEqual({
+			bestWave: 7,
+			damageAssist: 90,
+			missionsCompleted: 5,
+			robotsKilled: 540,
+		});
+	});
+
+	test("odd counts add nothing, and rows with no stats keep none", () => {
+		expect(
+			mergeServerProgress([
+				played("a", { kills: -4, robotsKilled: "9", unknownStat: 5 }),
+				played("b", { kills: 2 }),
+			])?.stats
+		).toEqual({ kills: 2 });
+		expect(
+			mergeServerProgress([row("c", 3, { career: 5 })])?.stats
+		).toBeUndefined();
+	});
+});

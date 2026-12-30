@@ -162,6 +162,9 @@ function matches(
 					)
 				);
 			}
+			if (operator === "$exists") {
+				return (actual !== undefined) === operand;
+			}
 			if (operator === "$nin") {
 				return !matches(document, { [key]: { $in: operand } });
 			}

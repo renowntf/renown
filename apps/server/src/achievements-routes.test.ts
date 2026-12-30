@@ -2,6 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
 	ACHIEVEMENT_NEWS_MAX,
 	type AchievementStrike,
+	ACHIEVEMENTS,
+	classXpForLevel,
+	weaponLevel,
+	weaponXp,
 } from "@renown/game-data";
 import {
 	ada,
@@ -131,7 +135,7 @@ describe("Striking coins on a sync", () => {
 		expect(
 			names(await sync({ serverId: "teufort-01", stats: { revives: 5 } }))
 		).toEqual(["second-wind:0"]);
-		// The other server holds lower numbers for the same merc.
+		// The other server adds its own five, short of the next goal.
 		expect(
 			await sync({ serverId: "expeditions-01", stats: { revives: 5 } })
 		).toEqual([]);
@@ -140,15 +144,59 @@ describe("Striking coins on a sync", () => {
 		);
 	});
 
-	test("numbers from several game servers are not added up", async () => {
+	test("stats of every game server add up, and a report counts once", async () => {
 		await sync({ serverId: "teufort-01", stats: { robotsKilled: 60 } });
-		// 60 on one server and 70 on the other is not the 100 of the goal.
-		expect(
-			await sync({ serverId: "expeditions-01", stats: { robotsKilled: 70 } })
-		).toEqual([]);
+		// 60 on one server and 70 on the other: past the goal of 100.
+		const other = { serverId: "expeditions-01", stats: { robotsKilled: 70 } };
+		expect(names(await sync(other))).toEqual(["scrap-merchant:0"]);
+		expect(await sync(other)).toEqual([]);
 		expect(entry(await progressOf(ada.steamId), "scrap-merchant").value).toBe(
-			70
+			130
 		);
+	});
+
+	test("a stat of the MvM sheet counts for its coin", async () => {
+		const [goal = 0] =
+			ACHIEVEMENTS.find(({ id }) => id === "ze-uber-is-ready")?.goals ?? [];
+		expect(goal).toBeGreaterThan(0);
+		expect(names(await sync({ stats: { uberchargesDeployed: goal } }))).toEqual(
+			["ze-uber-is-ready:0"]
+		);
+		expect(entry(await progressOf(ada.steamId), "ze-uber-is-ready").value).toBe(
+			goal
+		);
+	});
+
+	test("a class level strikes its coin at the next sync, once", async () => {
+		const veteran = { classXp: { engineer: classXpForLevel(25) } };
+		expect(names(await sync(veteran))).toEqual([]);
+		expect(names(await sync(veteran))).toEqual([
+			"class-engineer:0",
+			"class-engineer:1",
+		]);
+		expect(await sync(veteran)).toEqual([]);
+		const progress = await progressOf(ada.steamId);
+		expect(entry(progress, "class-engineer").value).toBe(25);
+		// Nobody earns a coin for the level everyone starts at.
+		expect(entry(progress, "class-medic").value).toBe(0);
+	});
+
+	test("weapon levels count for their class's Quartermaster", async () => {
+		const kills = { kills: 5000 };
+		database.seed("renown_weapon_mastery", [
+			{
+				_id: ada.steamId,
+				counts: { minigun: kills },
+				paid: [],
+				steamId: ada.steamId,
+			},
+		]);
+		await sync();
+		const progress = await progressOf(ada.steamId);
+		expect(entry(progress, "quartermaster-heavy").value).toBe(
+			weaponLevel(weaponXp(kills)).level
+		);
+		expect(entry(progress, "quartermaster-scout").value).toBe(0);
 	});
 
 	test("each merc strikes their own coins", async () => {

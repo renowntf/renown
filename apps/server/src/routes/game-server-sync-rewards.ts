@@ -9,6 +9,7 @@ import { Effect } from "effect";
 
 import {
 	achievementContractRules,
+	achievementReading,
 	strikeAchievementCoins,
 } from "../achievement-store";
 import {
@@ -76,9 +77,8 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 				strikeAchievementCoins(
 					db,
 					taker("achievements"),
-					achievementContractRules(config),
-					new Date(now),
-					values
+					achievementReading(config, new Date(now)),
+					new Date(now)
 				)
 			)
 			.pipe(

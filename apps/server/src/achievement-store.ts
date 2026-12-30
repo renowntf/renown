@@ -9,15 +9,15 @@ import {
 	achievementTierXp,
 	coinsToStrike,
 	compareCoins,
-	DEFAULT_TUNABLES,
 	EMPTY_ACHIEVEMENT_NUMBERS,
+	effectiveTunables,
 	getCasualProgression,
 	isAchievementCoin,
 	type LoggedRobot,
+	levelCoinNumbers,
 	normalizeAdminContract,
 	type RenownAdminConfig,
 	robotsLoggedCount,
-	type StatKey,
 	type StruckCoin,
 	stockMissionCounts,
 	type TunableValues,
@@ -28,23 +28,29 @@ import type { Db } from "mongodb";
 import {
 	inventoryFromProgress,
 	nonNegativeNumber,
-	SERVER_STAT_KEYS,
 	type StoredServerProgress,
 } from "./domain";
 import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
+import { readLevels } from "./levels-store";
 import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
 import { Database } from "./services/database";
+import { readCareerStats } from "./stat-totals-store";
+import { seasonInForce } from "./tunables-store";
 
 // Achievements: coins a merc strikes in four metals. The catalog and the
 // rules live in `@renown/game-data` (achievements.ts, achievement-progress.ts);
 // this module reads the numbers they are judged on and keeps the coins.
 //
 // The numbers are the ones game servers already report:
-// - career stats, career level and spell tokens from `renown_server_progress`.
-//   A merc with rows from several game servers gets the highest of each stat;
-//   the career level comes from all their XP (progress-reads.ts).
+// - career stats from every game server added up, the MvM stats of the Stats
+//   screen among them (readCareerStats in stat-totals-store.ts).
+// - career level and spell tokens from `renown_server_progress`; the level
+//   comes from all their XP (progress-reads.ts).
+// - class levels, weapon levels, prestige and season stars from the levels
+//   answer (levels-store.ts). A sync keeps its levels after it strikes coins,
+//   so a class coin comes with the sync after the one that reached its goal.
 // - missions cleared from the completed runs in `renown_run_sessions` and
 //   from completed mission-clear contracts.
 // - season medals from completed season contracts.
@@ -116,6 +122,26 @@ export function achievementContractRules(
 	return { missionOf, seasonIds };
 }
 
+/** What a merc's numbers are read with. */
+export interface AchievementReading {
+	rules: AchievementContractRules;
+	/** The season in force: season stars count in it only. */
+	seasonNumber: number;
+	/** Admin's tunables: the XP of each metal, and how levels count. */
+	values: TunableValues;
+}
+
+export function achievementReading(
+	config: RenownAdminConfig,
+	now: Date
+): AchievementReading {
+	return {
+		rules: achievementContractRules(config),
+		seasonNumber: seasonInForce(config, now).number,
+		values: effectiveTunables(config),
+	};
+}
+
 /** The ids of the contracts one progress row reports as completed. */
 function completedContracts(row: unknown): string[] {
 	const contracts = isRecord(row) ? row.contracts : undefined;
@@ -135,7 +161,7 @@ function completedContracts(row: unknown): string[] {
 export async function readAchievementNumbers(
 	db: Db,
 	steamId: string,
-	rules: AchievementContractRules
+	{ rules, seasonNumber, values }: AchievementReading
 ): Promise<AchievementNumbers> {
 	const [rows, clearedRuns, robotDocs, progress] = await Promise.all([
 		db
@@ -158,20 +184,16 @@ export async function readAchievementNumbers(
 			: []
 	);
 
-	const stats: Partial<Record<StatKey, number>> = {};
+	const careerXp = nonNegativeNumber(progress?.xp?.career);
+	const [stats, levels] = await Promise.all([
+		readCareerStats(db, steamId, progress),
+		readLevels(db, steamId, { latestCareerXp: careerXp, seasonNumber }, values),
+	]);
 	const spells = new Set<string>();
 	const completed = new Set<string>();
 	// One level from all their XP (progress-reads.ts), 0 before any.
-	const careerLevel = progress
-		? getCasualProgression(nonNegativeNumber(progress.xp?.career)).level
-		: 0;
+	const careerLevel = progress ? getCasualProgression(careerXp).level : 0;
 	for (const row of rows) {
-		for (const key of SERVER_STAT_KEYS) {
-			stats[key] = Math.max(
-				stats[key] ?? 0,
-				Math.floor(nonNegativeNumber(row.stats?.[key]))
-			);
-		}
 		for (const spell of inventoryFromProgress(row).spellTokens) {
 			spells.add(spell);
 		}
@@ -198,6 +220,7 @@ export async function readAchievementNumbers(
 	}
 
 	return {
+		...levelCoinNumbers(levels),
 		careerLevel,
 		...stockMissionCounts(cleared),
 		medals,
@@ -252,10 +275,10 @@ export function emptyAchievementProgress(
 export async function readAchievementProgress(
 	db: Db,
 	steamId: string,
-	rules: AchievementContractRules
+	reading: AchievementReading
 ): Promise<AchievementProgress> {
 	const [numbers, coins] = await Promise.all([
-		readAchievementNumbers(db, steamId, rules),
+		readAchievementNumbers(db, steamId, reading),
 		readCoins(db, steamId),
 	]);
 	return achievementProgress(steamId, numbers, coins);
@@ -270,14 +293,12 @@ export async function readAchievementProgress(
 export async function strikeAchievementCoins(
 	db: Db,
 	merc: RewardTaker,
-	rules: AchievementContractRules,
-	now: Date,
-	/** Admin's tunables: the XP of each metal. */
-	values: TunableValues = DEFAULT_TUNABLES
+	reading: AchievementReading,
+	now: Date
 ): Promise<AchievementStrike[]> {
 	const { steamId } = merc;
 	const [numbers, coins] = await Promise.all([
-		readAchievementNumbers(db, steamId, rules),
+		readAchievementNumbers(db, steamId, reading),
 		readCoins(db, steamId),
 	]);
 	const collection = db.collection<StoredAchievementCoin>(ACHIEVEMENT_COINS);
@@ -316,7 +337,7 @@ export async function strikeAchievementCoins(
 		}
 		const news = {
 			...struck,
-			xp: achievementTierXp(coin.tier, values) ?? struck.xp,
+			xp: achievementTierXp(coin.tier, reading.values) ?? struck.xp,
 		};
 		// Only the call that flips `announcedAt` hands the coin out.
 		if (

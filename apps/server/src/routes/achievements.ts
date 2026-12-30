@@ -1,9 +1,9 @@
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
 import {
-	achievementContractRules,
+	achievementReading,
 	emptyAchievementProgress,
 	readAchievementProgress,
 } from "../achievement-store";
@@ -43,9 +43,12 @@ export function registerAchievementRoutes(app: Hono<AppEnv>): void {
 				if (!steamId) {
 					return c.json(emptyAchievementProgress(null), 200, PRIVATE);
 				}
-				const rules = achievementContractRules(yield* readRenownConfig);
+				const reading = achievementReading(
+					yield* readRenownConfig,
+					new Date(yield* Clock.currentTimeMillis)
+				);
 				const progress = yield* database
-					.run((db) => readAchievementProgress(db, steamId, rules))
+					.run((db) => readAchievementProgress(db, steamId, reading))
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json(progress, 200, PRIVATE);
 			})
@@ -64,9 +67,12 @@ export function registerAchievementRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid Steam ID"
 				);
-				const rules = achievementContractRules(yield* readRenownConfig);
+				const reading = achievementReading(
+					yield* readRenownConfig,
+					new Date(yield* Clock.currentTimeMillis)
+				);
 				const progress = yield* database
-					.run((db) => readAchievementProgress(db, steamId, rules))
+					.run((db) => readAchievementProgress(db, steamId, reading))
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json(progress, 200, PUBLIC);
 			})

@@ -27,6 +27,10 @@ export function compareValues(
 		return actual - expected;
 	}
 	if (typeof actual === "string" && typeof expected === "string") {
-		return actual.localeCompare(expected);
+		// As in MongoDB: by code, not by a language's alphabet.
+		if (actual === expected) {
+			return 0;
+		}
+		return actual < expected ? -1 : 1;
 	}
 }

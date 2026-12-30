@@ -1,7 +1,9 @@
 import {
+	type CatalogStatKey,
 	type ClassStatTotals,
 	COMMUNITY_STAT_KEYS,
 	type CommunityStatsAnswer,
+	formerServerIds,
 	isCatalogStatKey,
 	type PlayerStatSheet,
 	RANKED_CLASS_STATS,
@@ -14,6 +16,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import type { StoredServerProgress } from "./domain";
 import { isDuplicateKey } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 
@@ -27,6 +30,7 @@ import { isRecord } from "./lib/stored-values";
 //   - renown_stat_marks: per server and merc, the last report counted;
 //   - renown_stat_totals: per merc, `career` and `seasons.<number>`;
 //   - renown_stat_community: `_id: "all"`, the same sums over every merc.
+// A renamed server (#222) goes on from the mark of its old id.
 // The first report from a server adds that server's whole total to the
 // career (it was earned before this store existed) but only its growth since
 // the server's previous report to the season.
@@ -40,16 +44,18 @@ export const STAT_MARKS = "renown_stat_marks";
 export const STAT_COMMUNITY = "renown_stat_community";
 const COMMUNITY_ID = "all";
 /** renown_stat_marks: the last report counted, per server and merc. */
-interface StoredStatMark {
+export interface StoredStatMark {
 	/** serverId:steamId */
 	_id: string;
+	/** The mark under the server's old id this one goes on from (#222). */
+	carriedFrom?: string;
 	sequence: number;
 	stats: Record<string, unknown>;
 	updatedAt: Date;
 }
 
 /** The sums kept per merc and for the community, by stat id. */
-interface StoredStatSums {
+export interface StoredStatSums {
 	_id: string;
 	career?: Record<string, number>;
 	/** By season number. */
@@ -92,6 +98,19 @@ function prefixed(prefix: string, values: Record<string, number>) {
 	);
 }
 
+/** The mark this server left under an id it had before (#222). */
+async function formerMark(
+	db: Db,
+	{ serverId, steamId }: StatReport
+): Promise<StoredStatMark | null> {
+	const former = formerServerIds(serverId).map((id) => `${id}:${steamId}`);
+	return former.length > 0
+		? await db
+				.collection<StoredStatMark>(STAT_MARKS)
+				.findOne({ _id: { $in: former } })
+		: null;
+}
+
 /** Reads of the mark before a report that keeps losing races gives up. */
 const CLAIM_TRIES = 5;
 
@@ -119,14 +138,16 @@ async function claimReport(
 	for (let attempt = 0; attempt < CLAIM_TRIES; attempt += 1) {
 		const mark = await marks.findOne({ _id });
 		if (!mark) {
+			const former = await formerMark(db, report);
 			try {
 				await marks.insertOne({
 					_id,
+					...(former ? { carriedFrom: former._id } : {}),
 					sequence: report.sequence,
-					stats,
+					stats: { ...former?.stats, ...stats },
 					updatedAt: report.now,
 				});
-				return { base: null, counted: false };
+				return { base: former?.stats ?? null, counted: false };
 			} catch (error) {
 				if (!isDuplicateKey(error)) {
 					throw error;
@@ -267,6 +288,30 @@ export async function readStatSheet(
 		steamId,
 		updatedAt,
 	};
+}
+
+/**
+ * A merc's career stats, for what a stat earns: coins (achievement-store.ts)
+ * and items (cosmetics-earned.ts). The totals kept here, or what `progress`
+ * adds up to over their game servers (progress-reads.ts) where that is more:
+ * a server from before the totals has not reported to them.
+ */
+export async function readCareerStats(
+	db: Db,
+	steamId: string,
+	progress: StoredServerProgress | undefined
+): Promise<Partial<Record<CatalogStatKey, number>>> {
+	const doc = await db
+		.collection<StoredStatTotals>(STAT_TOTALS)
+		.findOne({ _id: steamId });
+	const career = countsOf(doc?.career);
+	const added = countsOf(progress?.stats);
+	return Object.fromEntries(
+		STAT_CATALOG.flatMap(({ id }) => {
+			const value = Math.max(career[id] ?? 0, added[id] ?? 0);
+			return value > 0 ? [[id, value]] : [];
+		})
+	);
 }
 
 /** Every merc's value of one stat, best first, before names. */

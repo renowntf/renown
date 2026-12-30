@@ -3,6 +3,7 @@ import type { Db } from "mongodb";
 import { readServerRows } from "./contract-share";
 import { LEVELS_COLLECTION, levelFiguresOf } from "./levels-store";
 import { mergeServerProgress } from "./progress-reads";
+import { idsOfServer } from "./renamed-servers";
 
 // One level on every game server (#133): each server keeps its own XP for a
 // merc, so every sync answer tells it what the OTHER servers hold. The server
@@ -40,7 +41,10 @@ export async function readXpShare(
 			.findOne({ _id: steamId }),
 	]);
 	const others = mergeServerProgress(rows, { seasonNumber });
-	const { [serverId]: _own, ...servers } = levels?.servers ?? {};
+	const own = idsOfServer(serverId);
+	const servers = Object.fromEntries(
+		Object.entries(levels?.servers ?? {}).filter(([id]) => !own.includes(id))
+	);
 	const { classXp } = levelFiguresOf({ servers }, null);
 	const career = others?.xp?.career;
 	const season =

@@ -1,4 +1,5 @@
 import {
+	currentServerId,
 	DEFAULT_ADMIN_CONFIG,
 	type RenownAdminConfig,
 } from "@renown/game-data";
@@ -88,9 +89,12 @@ export async function readSiteXp(
 	if (steamIds.length === 0) {
 		return new Map();
 	}
-	const reported = new Map(
-		rows.map((row) => [`${row.steamId}:${row.serverId}`, receivedAt(row)])
-	);
+	// A renamed server's newest report counts, under either of its ids (#222).
+	const reported = new Map<string, number>();
+	for (const row of rows) {
+		const key = `${row.steamId}:${currentServerId(row.serverId ?? "")}`;
+		reported.set(key, Math.max(reported.get(key) ?? 0, receivedAt(row)));
+	}
 	const since = new Date(Math.min(...reported.values(), Date.now()));
 	const who = { steamId: { $in: [...steamIds] } };
 	const grants = db.collection<StoredXpGrant>(XP_GRANTS);
@@ -109,7 +113,7 @@ export async function readSiteXp(
 		takenAt: Date | null,
 		takenBy: string | null
 	) => {
-		const report = reported.get(`${steamId}:${takenBy}`);
+		const report = reported.get(`${steamId}:${currentServerId(takenBy ?? "")}`);
 		if (
 			takenAt instanceof Date &&
 			(report === undefined || report > takenAt.getTime())

@@ -3,6 +3,8 @@ import {
 	DEFAULT_PROGRESSION,
 	getCasualProgression,
 	MAX_PASS_LEVELS,
+	safeCount,
+	STAT_CATALOG,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
@@ -13,6 +15,7 @@ import {
 	type StoredServerProgress,
 } from "./domain";
 import { orDefault } from "./lib/or-default";
+import { withoutRenamed } from "./renamed-servers";
 import { Database } from "./services/database";
 import { readSiteTokens } from "./site-tokens";
 import { readSiteXp } from "./site-xp";
@@ -52,10 +55,7 @@ function newestRow(
 }
 
 /** Adds an inventory's whole, positive counts into `into`. */
-export function addCounts(
-	into: Record<string, number>,
-	counts: unknown
-): void {
+export function addCounts(into: Record<string, number>, counts: unknown): void {
 	if (typeof counts !== "object" || counts === null) {
 		return;
 	}
@@ -114,6 +114,33 @@ function mergeInventory(
 	};
 }
 
+/**
+ * A merc's stats over all their game servers. Each server counts only what the
+ * merc did there, so counters add up; of a best (best wave, best haul) the
+ * highest counts. A stat no server has is left out, and so is the whole answer
+ * when no row holds stats.
+ */
+function mergeStats(
+	rows: readonly StoredServerProgress[]
+): Record<string, number> | undefined {
+	const reported = rows.flatMap((row) => (row.stats ? [row.stats] : []));
+	if (reported.length === 0) {
+		return;
+	}
+	const merged: Record<string, number> = {};
+	for (const { id, kind } of STAT_CATALOG) {
+		let value = 0;
+		for (const stats of reported) {
+			const count = safeCount(stats[id]);
+			value = kind === "best" ? Math.max(value, count) : value + count;
+		}
+		if (value > 0) {
+			merged[id] = safeCount(value);
+		}
+	}
+	return merged;
+}
+
 /** A whole, non-negative XP figure from a row, else 0. */
 function rowXp(row: StoredServerProgress, key: string): number {
 	const value = row.xp?.[key];
@@ -151,17 +178,22 @@ export interface XpCount {
  *   the site's earned in it, up to level 100, and the pass level comes from
  *   it;
  * - the inventory is every server's tokens added up (#273), plus the site's;
- * - everything else (stats, contracts, map) is the newest row's: the one the
- *   API took last, not the one whose server clock reads latest.
+ * - the stats are every server's added up, and the highest of each best;
+ * - everything else (contracts, map) is the newest row's: the one the API took
+ *   last, not the one whose server clock reads latest.
+ *
+ * A renamed server's old row does not count once it has a new one
+ * (renamed-servers.ts).
  *
  * A merc with XP or tokens from the site only gets a snapshot with just those:
  * no server, map or sync time.
  */
 export function mergeServerProgress(
-	rows: readonly StoredServerProgress[],
+	held: readonly StoredServerProgress[],
 	{ seasonNumber, siteSeasonXp, siteTokens, siteXp = 0 }: XpCount = {},
-	steamId = rows[0]?.steamId ?? ""
+	steamId = held[0]?.steamId ?? ""
 ): StoredServerProgress | undefined {
+	const rows = withoutRenamed(held, (row) => row.serverId);
 	const latest = newestRow(rows);
 	if (!latest && siteXp <= 0 && !siteTokens) {
 		return;
@@ -178,9 +210,11 @@ export function mergeServerProgress(
 	}
 	seasonXp = Math.min(seasonXp, SEASON_XP_MAX);
 	const inventory = mergeInventory(rows, latest, siteTokens);
+	const stats = mergeStats(rows);
 	return {
 		...(latest ?? { steamId }),
 		...(inventory ? { inventory } : {}),
+		...(stats ? { stats } : {}),
 		seasonNumber: season,
 		xp: {
 			...(latest?.xp ?? {
@@ -250,7 +284,7 @@ export async function latestProgressOf(
 
 /**
  * A merc's progress across every game server they synced from and the site:
- * the newest row, with the XP added up (mergeServerProgress).
+ * the newest row, with the XP, stats and tokens added up (mergeServerProgress).
  */
 export async function latestServerProgress(
 	db: Db,

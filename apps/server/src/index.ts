@@ -46,6 +46,10 @@ import { monthlyMailRounds } from "./mail/monthly-mail";
 import { memberNumberRounds } from "./member-number-store";
 import { ownSiteChangesOnly } from "./own-site";
 import { announcementPushRounds } from "./push/push-send";
+import {
+	foldRenamedStatsAtStart,
+	foldRenamedStatsLater,
+} from "./renamed-servers";
 import { registerReviewRoutes } from "./review-queues";
 import { registerAccountHistoryRoutes } from "./routes/account-history";
 import { registerAccountLinkRoutes } from "./routes/account-links";
@@ -397,6 +401,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	if (!(await runtime.runPromise(migrateBarsAtStart))) {
 		runtime.runFork(retryBarsMigration());
 	}
+	// Before a sync strikes a coin on them (renamed-servers.ts, #222).
+	await runtime.runPromise(foldRenamedStatsAtStart);
+	runtime.runFork(foldRenamedStatsLater);
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
 	runtime.runFork(memberNumberRounds);

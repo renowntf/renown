@@ -132,10 +132,10 @@ registerMemberCheck("live", async (db, serverId, steamId) => {
 });
 
 /** What the public list shows of a match, to tell when it changed. */
-function watchSummary(report: LiveMatchReport, isPublic: boolean): string {
+function watchSummary(report: LiveMatchReport): string {
 	const mercs = report.players.filter((player) => !player.bot).length;
 	const { map, missionId, phase, runId, wave } = report;
-	return [isPublic, mercs, wave, phase, map, missionId, runId].join("|");
+	return [mercs, wave, phase, map, missionId, runId].join("|");
 }
 
 type ReportedPlayer = LiveMatchReport["players"][number];
@@ -411,7 +411,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							upsert: true,
 						});
 					});
-					noteWatchList(serverId, watchSummary(report, isPublic));
+					noteWatchList(serverId, isPublic ? watchSummary(report) : null);
 					pushPresence(serverId, existing?.steamIds, steamIds);
 					pushWaveChange(existing, stored);
 					yield* settle;

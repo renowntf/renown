@@ -4,6 +4,7 @@ import {
 	type CosmeticItem,
 	cosmeticEarnRule,
 	getCasualProgression,
+	isCatalogStatKey,
 	weaponRankKey,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -26,6 +27,7 @@ import { isRecord, whole } from "./lib/stored-values";
 import { latestServerProgress } from "./progress-reads";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { readEarlyRewardsOf } from "./recruit-drive";
+import { readCareerStats } from "./stat-totals-store";
 import { WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
 
 export const RUN_SESSIONS = "renown_run_sessions";
@@ -164,16 +166,15 @@ class EarnFacts {
 		});
 	}
 
+	/** A career stat, every game server added up (stat-totals-store.ts). */
 	async stat(key: string): Promise<number> {
-		return Math.max(
-			0,
-			...(await this.progress()).map((row) =>
-				whole(isRecord(row.stats) ? row.stats[key] : 0)
-			)
+		const stats = await this.once("stats", async () =>
+			readCareerStats(this.db, this.steamId, await this.total())
 		);
+		return isCatalogStatKey(key) ? (stats[key] ?? 0) : 0;
 	}
 
-	/** Progress with the XP of every server added up (progress-reads.ts). */
+	/** Progress with every server's XP and stats added up (progress-reads.ts). */
 	private total(): Promise<StoredServerProgress | undefined> {
 		return this.once("total", () =>
 			latestServerProgress(this.db, this.steamId)

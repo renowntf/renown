@@ -15,6 +15,7 @@ import type { Db } from "mongodb";
 import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
 import { insertOnce, upsertOnce } from "./lib/mongo-once";
 import { isRecord, whole } from "./lib/stored-values";
+import { withoutRenamed } from "./renamed-servers";
 import { readWeaponCounts } from "./weapon-mastery-store";
 
 // Levels: career prestige, season stars, class levels and weapon levels (the
@@ -115,6 +116,7 @@ function paidOf(doc: unknown): string[] {
  * The merc's figures over all their game servers, added up: class XP and
  * seconds per class, career XP, and the season XP past level 100 in the rows
  * of `seasonNumber` (null: every row counts, for seasons that keep their XP).
+ * A renamed server counts once (renamed-servers.ts).
  */
 export function levelFiguresOf(
 	doc: unknown,
@@ -130,7 +132,7 @@ export function levelFiguresOf(
 	if (!isRecord(servers)) {
 		return figures;
 	}
-	for (const row of Object.values(servers)) {
+	for (const [, row] of withoutRenamed(Object.entries(servers), ([id]) => id)) {
 		if (!isRecord(row)) {
 			continue;
 		}

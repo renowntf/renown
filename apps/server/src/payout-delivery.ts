@@ -16,6 +16,7 @@ import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { PAYOUT_DELIVERIES } from "./payout-delivery-model";
 import type { RecruitPayout } from "./recruit-drive";
 import { RECRUIT_PAYOUTS } from "./recruit-drive-model";
+import { idsOfServer } from "./renamed-servers";
 import { ROTATION_CLEARS } from "./rotation-clear-store";
 import { SERVICE_BADGES, type ServiceBadgeNews } from "./service-store";
 import { TOKEN_GRANTS, type TokenGrantNews } from "./token-grants-model";
@@ -217,7 +218,7 @@ async function sendAgain(
 		return null;
 	}
 	const deliveries = db.collection<StoredPayoutDelivery>(PAYOUT_DELIVERIES);
-	if (delivery.serverId === serverId && report) {
+	if (report && idsOfServer(serverId).includes(delivery.serverId ?? "")) {
 		return { payoutId: _id, payouts: answer };
 	}
 	const claimed = await deliveries.updateOne(
@@ -270,7 +271,7 @@ export async function openPayouts(
 			await dropCutShort(db, delivery);
 		} else if (report?.hold) {
 			await deliveries.updateOne(
-				{ _id, serverId },
+				{ _id, serverId: { $in: idsOfServer(serverId) } },
 				{ $set: { serverId: null } }
 			);
 		} else if (answer && !resend) {

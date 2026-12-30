@@ -1,6 +1,7 @@
 import type { Db } from "mongodb";
 
 import type { StoredServerProgress } from "./domain";
+import { idsOfServer } from "./renamed-servers";
 
 // One contract count per merc, on every game server.
 //
@@ -124,7 +125,10 @@ export function contractShare(
 	return share;
 }
 
-/** Every server row of one merc, for the site and the sync answer. */
+/**
+ * Every server row of one merc, for the site and the sync answer; without
+ * those of one server, also what it left under an old id (#222).
+ */
 export async function readServerRows(
 	db: Db,
 	steamId: string,
@@ -134,7 +138,7 @@ export async function readServerRows(
 		.collection<StoredServerProgress>("renown_server_progress")
 		.find(
 			exceptServerId
-				? { serverId: { $ne: exceptServerId }, steamId }
+				? { serverId: { $nin: idsOfServer(exceptServerId) }, steamId }
 				: { steamId }
 		)
 		.limit(SERVER_ROWS_MAX)

@@ -11,6 +11,7 @@ import { isDuplicateKey, upsertOnce } from "../lib/mongo-once";
 import { softly } from "../lib/or-default";
 import { recordPlayedClass } from "../player-class";
 import { latestServerProgress, tokenTotal } from "../progress-reads";
+import { formerStats } from "../renamed-servers";
 import type { RenownSyncPayload } from "../renown-sync-schema";
 import { Database } from "../services/database";
 import { recordStatTotals } from "../stat-totals-store";
@@ -150,21 +151,19 @@ export function recordSyncProgress(
 		const { rank } = leaderboardRows(sync.steamId, displayName);
 
 		const existing = yield* database.run((db) =>
-			db
-				.collection("renown_server_progress")
-				.findOne(
-					{ serverId: sync.serverId, steamId: sync.steamId },
-					{
-						projection: {
-							inventory: 1,
-							receivedAt: 1,
-							sequence: 1,
-							stats: 1,
-							syncedAt: 1,
-							xp: 1,
-						},
-					}
-				)
+			db.collection("renown_server_progress").findOne(
+				{ serverId: sync.serverId, steamId: sync.steamId },
+				{
+					projection: {
+						inventory: 1,
+						receivedAt: 1,
+						sequence: 1,
+						stats: 1,
+						syncedAt: 1,
+						xp: 1,
+					},
+				}
+			)
 		);
 		if (
 			existing &&
@@ -177,7 +176,7 @@ export function recordSyncProgress(
 		const previousStats: Record<string, unknown> | null =
 			existing && typeof existing.stats === "object" && existing.stats !== null
 				? (existing.stats as Record<string, unknown>)
-				: null;
+				: yield* database.run((db) => formerStats(db, sync));
 		// The snapshot is kept only over an older one. When the upsert meets
 		// the row's unique key, a snapshot of the same server and merc landed
 		// since the read above: an older one is replaced (the two raced to

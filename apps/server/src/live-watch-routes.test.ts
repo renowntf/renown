@@ -431,6 +431,14 @@ describe("Watch page answers", () => {
 		expect(heard).toHaveLength(1);
 		await post("run-two");
 		expect(heard).toHaveLength(2);
+		// Closed to the public: it leaves the list once, and says no more.
+		database.seed("renown_server_access", [
+			{ _id: serverId, allow: [steamA], private: true },
+		]);
+		await post("run-three");
+		expect(heard).toHaveLength(3);
+		await post("run-four");
+		expect(heard).toHaveLength(3);
 		ears.unsubscribe();
 	});
 

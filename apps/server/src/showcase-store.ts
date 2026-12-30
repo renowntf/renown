@@ -15,6 +15,7 @@ import type { Db } from "mongodb";
 
 import {
 	type AchievementContractRules,
+	achievementReading,
 	readAchievementProgress,
 } from "./achievement-store";
 import { readCollectorInputs, readCollectorStanding } from "./collector-store";
@@ -238,7 +239,11 @@ export async function readShowcaseOwnership(
 	}
 	const [achievements, inputs, collector, mastery, early, rows] =
 		await Promise.all([
-			readAchievementProgress(db, steamId, rules),
+			readAchievementProgress(
+				db,
+				steamId,
+				achievementReading(config, new Date(now))
+			),
 			readCollectorInputs(db, steamId, rules),
 			readCollectorStanding(db, steamId, rules, effectiveTunables(config)),
 			readClassMastery(db, steamId),
