@@ -49,7 +49,7 @@ function mercFacts(marker: RadarMarker): string[] {
 	return [
 		marker.team === "blu" ? "BLU" : "RED",
 		marker.classId ? levelClassLabel(marker.classId) : "Choosing a class",
-		typeof level === "number" ? `Season ${level}` : null,
+		typeof level === "number" ? `Season level ${level}` : null,
 	].filter((fact): fact is string => fact !== null);
 }
 
