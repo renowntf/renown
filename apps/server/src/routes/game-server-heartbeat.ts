@@ -19,6 +19,7 @@ import { settleHeartbeat } from "../private-server-store";
 import { serverHeartbeatSchema } from "../schemas";
 import type { ServerAccess } from "../server-access-store";
 import { heartbeatBuildFields } from "../server-builds";
+import { holdsSlot } from "../server-orders";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
 import { Fleet } from "../services/fleet";
@@ -245,18 +246,26 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				// An on-demand server nobody is on, holds a slot for or is on
 				// the way to goes back to sleep before its next paid hour
 				// (alchemy-fleet-idle.ts). Fixed servers are left alone, and so
-				// is one a Pass holder has open.
+				// is one a Pass holder has open. The roster leaves out a party
+				// whose mission still loads here, so the slots are asked for
+				// (#402). A failed read keeps the server awake.
 				const now = yield* Clock.currentTimeMillis;
+				const nobodyOn =
+					!claimed &&
+					heartbeat.players === 0 &&
+					crewHold(heartbeat, now).crewHeld.length === 0;
+				const empty =
+					nobodyOn &&
+					!(yield* holdsSlot(heartbeat.serverId, now).pipe(
+						softly(
+							"Renown could not read the slots held on a server",
+							() => true
+						)
+					));
 				yield* (yield* Fleet)
 					.idle({
 						connectAddress: heartbeat.connectAddress || null,
-						empty:
-							!claimed &&
-							heartbeat.players === 0 &&
-							crewHold(heartbeat, now).crewHeld.length === 0 &&
-							roster !== null &&
-							queued.length === 0 &&
-							inbound.length === 0,
+						empty,
 						sequence: heartbeat.sequence,
 						serverId: heartbeat.serverId,
 					})

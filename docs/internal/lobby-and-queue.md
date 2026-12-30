@@ -140,7 +140,7 @@ Only a server in the pool is ordered to load a mission: one on a playlist (`reno
 **Who decides the type** (`apps/server/src/server-pool.ts`, in this order):
 
 1. A busy server never moves: players on it, a crew hold, slots promised to a ticket, or a run under way.
-2. An empty server follows its queue order first (`switchTo`).
+2. An empty server follows its queue order first (`switchTo`). Its next ask drops an order whose party is gone: the mission came up over 2 minutes ago, or did not load in 4, and the queue holds no slot on the server.
 3. An empty server with no order keeps the walk-in types covered. Walk-in types are the drop-in playlists (Expeditions) and AOT (`WALK_IN_SERVER_TYPES`). When a walk-in type has no fresh server, one free server moves to it: first from the type with the most servers, ties by server id, never the last server of a walk-in type, never a server without the slots. Every server works out the same moves from the same reports, so two servers never both move for one gap. Only a server whose plugin sends `slots` is moved this way; an older plugin stays on what its cfg runs. A fresh server off the pool (an older AOT server, `renown_playlist ""`) never moves but keeps its walk-in type covered. A report older than `SEAT_FRESH_MS` (75 s) counts for nothing.
 
 The answer comes back on the playlist route as `switchPlaylist` (a playlist id or `aot`). An AOT server asks `GET /api/renown/playlists/aot/server?serverId=&map=` with its sync token; the reply is `{ playlistId: "aot", switchPlaylist }`. A plugin too old to know a type ignores it.

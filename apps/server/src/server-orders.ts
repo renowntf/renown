@@ -2,9 +2,14 @@ import type { PlaylistEntry, ServerTypeId } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import type { StoredServerHeartbeat } from "./domain";
-import type { StoredQueueTicket, StoredServerOrder } from "./matchmaking";
-import { walkInMoves } from "./server-pool";
+import {
+	PREPARE_MS,
+	type StoredQueueTicket,
+	type StoredServerOrder,
+} from "./matchmaking-model";
+import { isFree, walkInMoves } from "./server-pool";
 import { Database } from "./services/database";
+import { ORDER_IDLE_MS } from "./services/queue-model";
 import { ONLINE_WINDOW_MS } from "./store";
 
 // Orders: what the queue told a game server to run. The queue writes one
@@ -34,6 +39,63 @@ export type OrderedPlaylist = {
 };
 
 /**
+ * Whether the queue holds a slot on the server: its mission is up, or the
+ * server still loads it.
+ */
+export const holdsSlot = Effect.fn("holdsSlot")(function* (
+	serverId: string,
+	now: number
+) {
+	const database = yield* Database;
+	const ticket = yield* database.run((db) =>
+		db.collection<StoredQueueTicket>("renown_queue_tickets").findOne({
+			"match.expiresAt": { $gt: new Date(now) },
+			"match.serverId": serverId,
+		})
+	);
+	return Boolean(ticket);
+});
+
+/**
+ * Drops the order of an empty server whose party is gone, and says so. The
+ * queue does this too (services/queue-seats.ts), but only while somebody is
+ * in it. Until then the server stayed on that party's playlist, and nobody
+ * could walk in on another type or have the server for themselves (#401).
+ */
+const dropSpentOrder = Effect.fn("dropSpentOrder")(function* (
+	order: StoredServerOrder,
+	now: number
+) {
+	const spent = order.fulfilledAt
+		? now - order.fulfilledAt.getTime() > ORDER_IDLE_MS
+		: now - order.createdAt.getTime() > PREPARE_MS;
+	if (!spent) {
+		return false;
+	}
+	const database = yield* Database;
+	const heartbeat = yield* database.run((db) =>
+		db
+			.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+			.findOne({ serverId: order._id })
+	);
+	if (!(heartbeat && isFree(heartbeat, false, now))) {
+		return false;
+	}
+	if (yield* holdsSlot(order._id, now)) {
+		return false;
+	}
+	// Only the order that was read: the queue may have written a new one.
+	yield* database.run((db) =>
+		db.collection<StoredServerOrder>(SERVER_ORDERS).deleteOne({
+			_id: order._id,
+			createdAt: order.createdAt,
+			fulfilledAt: order.fulfilledAt ?? null,
+		})
+	);
+	return true;
+});
+
+/**
  * Applies the order of a game server to what the playlist route tells it.
  * `current` is the entry the server says it runs, when it is one of the
  * window. A server that reports the ordered mission has its order marked as
@@ -51,6 +113,9 @@ export const applyServerOrder = Effect.fn("applyServerOrder")(function* (
 		db.collection<StoredServerOrder>(SERVER_ORDERS).findOne({ _id: serverId })
 	);
 	if (!order || order.expiresAt.getTime() <= now) {
+		return;
+	}
+	if (yield* dropSpentOrder(order, now)) {
 		return;
 	}
 	if (order.playlistId !== playlistId) {

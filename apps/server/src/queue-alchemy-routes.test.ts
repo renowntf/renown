@@ -12,8 +12,11 @@ import {
 	signIn,
 } from "./queue-routes-harness";
 import {
+	database,
+	postJson,
 	queueTuning,
 	request,
+	syncToken,
 	testEnv,
 	useRenownRoutes,
 } from "./renown-routes-harness";
@@ -22,6 +25,31 @@ import {
 // when Alchemy fails.
 
 useRenownRoutes();
+
+/**
+ * Four minutes of heartbeats of the empty `teufort-01`, in the last minutes of
+ * its paid hour. Answers how often Alchemy was told to put it to sleep.
+ */
+async function sleepsWhileEmpty(start: number): Promise<number> {
+	const alchemy = alchemyFleet({ pools: "missions=teufort-01" });
+	alchemy.statuses.set("teufort-01", "active");
+	database.clear("renown_server_heartbeats");
+	for (let beat = 0; beat <= 8; beat++) {
+		const now = new Date(start + beat * 30_000);
+		setSystemTime(now);
+		const response = await postJson(
+			"/api/renown/server-heartbeat",
+			{
+				...heartbeat({ players: 0, status: "quiet" }),
+				sequence: 105 + beat,
+				syncedAt: now.toISOString(),
+			},
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(response.status).toBe(202);
+	}
+	return alchemy.calls.filter((call) => call.endsWith("/hibernate")).length;
+}
 
 describe("Queue and lobby", () => {
 	beforeEach(resetQueue);
@@ -66,6 +94,24 @@ describe("Queue and lobby", () => {
 			stage: "ready",
 		});
 		expect(alchemy.wakes()).toHaveLength(1);
+	});
+
+	test("an empty server stays awake while it loads a party's mission", async () => {
+		const start = Date.now();
+		expect(await sleepsWhileEmpty(start)).toBe(1);
+
+		const later = start + 3_600_000;
+		database.seed("renown_queue_tickets", [
+			{
+				_id: mercs[0].steamId,
+				match: {
+					expiresAt: new Date(later + 300_000),
+					preparingSince: new Date(later),
+					serverId: "teufort-01",
+				},
+			},
+		]);
+		expect(await sleepsWhileEmpty(later)).toBe(0);
 	});
 
 	test("a wake that fails but may have started a server counts against the limits", async () => {

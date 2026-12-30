@@ -27,6 +27,24 @@ const AOT_SERVER = {
 	slots: 64,
 };
 
+const MINUTE = 60_000;
+
+/** The order of a party that came to `teufort-01` ten minutes ago. */
+function oldOrder(entry: PlaylistEntry, fields = {}) {
+	const now = Date.now();
+	return {
+		_id: "teufort-01",
+		createdAt: new Date(now - 10 * MINUTE),
+		entryId: entry.id,
+		expiresAt: new Date(now + 300 * MINUTE),
+		fulfilledAt: new Date(now - 9 * MINUTE),
+		partyId: null,
+		playlistId: "missions",
+		wanted: [entry.id],
+		...fields,
+	};
+}
+
 describe("one pool of server types", () => {
 	test("an AOT server is moved to the playlist a party waits for", async () => {
 		const [, wanted] = (await missions()) as [PlaylistEntry, PlaylistEntry];
@@ -54,6 +72,51 @@ describe("one pool of server types", () => {
 		]);
 		expect((await serverAsks(running)).switchPlaylist).toBe("expeditions");
 		expect((await serverAsks(running, null)).switchPlaylist).toBe(null);
+	});
+
+	test("a server whose party left goes to a walk-in type with an empty queue", async () => {
+		const [running, other] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		const orders = [
+			oldOrder(running),
+			// Never loaded, and its party closed the browser.
+			oldOrder(other, { fulfilledAt: null }),
+		];
+		for (const order of orders) {
+			database.seed("renown_server_heartbeats", [
+				serverOn(running, { slots: 64 }),
+				heartbeat({ ...AOT_SERVER, serverId: "teufort-02" }),
+			]);
+			database.seed("renown_server_orders", [order]);
+			expect((await serverAsks(running)).switchPlaylist).toBe("expeditions");
+			expect(database.documents("renown_server_orders")).toHaveLength(0);
+		}
+	});
+
+	test("an order stays while its party is on the server or may come back", async () => {
+		const [running] = (await missions()) as [PlaylistEntry];
+		const later = new Date(Date.now() + MINUTE);
+		const cases = [
+			{ server: { players: 3 } },
+			{ server: { crewHeld: [leader.steamId], crewHeldUntil: later } },
+			{ order: { fulfilledAt: new Date(Date.now() - MINUTE) } },
+			{ match: { expiresAt: later, serverId: "teufort-01" } },
+		];
+		for (const { match, order, server } of cases) {
+			database.seed("renown_server_heartbeats", [
+				serverOn(running, { slots: 64, ...server }),
+				heartbeat({ ...AOT_SERVER, serverId: "teufort-02" }),
+			]);
+			database.seed("renown_server_orders", [oldOrder(running, order)]);
+			database.seed(
+				"renown_queue_tickets",
+				match ? [{ _id: leader.steamId, match }] : []
+			);
+			expect((await serverAsks(running)).switchPlaylist).toBe(null);
+			expect(database.documents("renown_server_orders")).toHaveLength(1);
+		}
 	});
 
 	test("a server too small for the walk-in type stays", async () => {
