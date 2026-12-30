@@ -57,3 +57,25 @@
 .sq-plate .hn-held__one {
 	white-space: normal;
 }
+
+/* With mercs beside you a plate is as narrow as one place in the row: the
+   title has the tag to itself, and its type follows the plate's width, so
+   the longest word still ends inside. The plate is the container. */
+@container (max-width: 110px) {
+	.sq[data-size="wide"] .sq-plate__line:has(.hn-held) {
+		padding: 0 1px;
+	}
+
+	.sq-plate .hn-held {
+		padding: 3px 2px 2px;
+	}
+
+	.sq-plate .hn-held__one {
+		font-size: clamp(9px, 15.5cqi, 12px);
+		text-align: center;
+	}
+
+	.sq-plate .hn-rosette {
+		display: none;
+	}
+}
