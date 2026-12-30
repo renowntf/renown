@@ -150,7 +150,7 @@ describe("Updater pack", () => {
 		).toThrow("still has");
 	});
 
-	test("leaves out a mission's old file when the build has the renamed one", () => {
+	test("leaves out the missions that have a new file name", () => {
 		const config = readFileSync(
 			join(
 				import.meta.dir,
@@ -158,16 +158,19 @@ describe("Updater pack", () => {
 			),
 			"utf8"
 		);
-		const old = "scripts/population/norm_stellar_smash.pop";
-		const renamed =
-			"scripts/population/mvm_spacepost_rc1b_nor_stellar_smash.pop";
-		const other = "scripts/population/mvm_decoy.pop";
-		expect(withoutRenamedMissions([other, renamed, old], config)).toEqual([
-			other,
-			renamed,
-		]);
-		// Without the new file the old one is the only copy.
-		expect(withoutRenamedMissions([other, old], config)).toEqual([other, old]);
+		const kept = [
+			"addons/sourcemod/plugins/renown.smx",
+			"scripts/population/mvm_decoy.pop",
+			"scripts/population/mvm_spacepost_rc1b_nor_stellar_smash.pop",
+		];
+		// The four the AOT sources still have; a build has no new file for them.
+		const old = [
+			"adv_wormhole_wreck",
+			"exp_outworld_oppression",
+			"int_stardust_crusade",
+			"norm_stellar_smash",
+		].map((name) => `scripts/population/${name}.pop`);
+		expect(withoutRenamedMissions([...kept, ...old], config)).toEqual(kept);
 	});
 
 	test("the repo's retired list passes and names nothing under game/tf", () => {

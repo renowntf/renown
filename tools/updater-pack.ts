@@ -137,20 +137,20 @@ export function retiredPaths(
 }
 
 /**
- * The paths without the missions configs/renown_mission_files.cfg renamed,
- * when the build has the mission under its new name too. The AOT sources
- * still bring some under the old name, and servers delete those again after
- * every update (renown_updater/retire.inc).
+ * The paths without the old names configs/renown_mission_files.cfg replaced.
+ * The AOT sources still bring some missions under the old name, and servers
+ * delete those again after every update (renown_updater/retire.inc). The file
+ * under the new name is not in a build: like the map it is for, it comes with
+ * a full ship (tools/tf-assets).
  */
 export function withoutRenamedMissions(
 	paths: readonly string[],
 	config: string
 ): string[] {
 	const mission = (name: string) => `scripts/population/${name}.pop`;
-	const shipped = new Set(paths);
 	const old = new Set(
 		[...config.matchAll(MISSION_RENAME)].flatMap(([, from = "", to = ""]) =>
-			from !== to && shipped.has(mission(to)) ? [mission(from)] : []
+			from === to ? [] : [mission(from)]
 		)
 	);
 	return paths.filter((path) => !old.has(path));
