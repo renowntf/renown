@@ -29,10 +29,10 @@ import { requireOwnSite } from "./queue";
 //   GET  /api/renown/community-goals           the season goal and the
 //        weekly goal: { goals: [{ definition, state, top, contributors, me }] }.
 //        Anyone may read it; `me` is the signed-in merc's own damage, rank
-//        and vote, null for a guest or an account without Steam. The
-//        definition comes without its seed and bulletin pool, so unannounced
-//        Crit Hours and bulletins stay hidden until they start
-//        (publicCommunityGoal).
+//        and vote, null for a guest or an account without Steam, which also
+//        gets `needsSteam: true` beside the goals. The definition comes
+//        without its seed and bulletin pool, so unannounced Crit Hours and
+//        bulletins stay hidden until they start (publicCommunityGoal).
 //   POST /api/renown/community-goals/:id/vote  { optionId } for this week.
 //        Signed in with Steam, while voting is open, one of this week's two
 //        options. One vote per merc and week; voting again while it is open
@@ -66,6 +66,9 @@ export function registerCommunityGoalRoutes(app: Hono<AppEnv>): void {
 				const answer = yield* database
 					.run((db) => readCommunityGoals(db, config, steamId ?? null, now))
 					.pipe(orUnavailable(UNAVAILABLE));
+				if (session && !steamId) {
+					return c.json({ ...answer, needsSteam: true }, 200, PRIVATE);
+				}
 				return c.json(answer, 200, session ? PRIVATE : PUBLIC);
 			})
 		)

@@ -203,7 +203,15 @@ function QueueBody({
 					<small>{view.headline}</small>
 				</button>
 				<p>{view.detail}</p>
-				<SteamSignInButton />
+				{view.connectSteam ? (
+					<SteamSignInButton
+						className="pl-connect"
+						label="Connect Steam"
+						link
+					/>
+				) : (
+					<SteamSignInButton />
+				)}
 			</>
 		);
 	}

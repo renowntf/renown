@@ -38,6 +38,8 @@ export interface QueueView {
 	announce: string;
 	/** Label of the big button, or null when there is none. */
 	buttonLabel: string | null;
+	/** With `signIn`: the player is signed in, and only Steam is missing. */
+	connectSteam: boolean;
 	/** Where TF2 joins when the player presses Join. */
 	connectAddress: string | null;
 	detail: string;
@@ -47,7 +49,7 @@ export interface QueueView {
 	secondaryLabel: string | null;
 	/** Seconds the held slot has left; null unless a slot is held. */
 	secondsLeft: number | null;
-	/** True when a guest has to sign in before queueing. */
+	/** True when Steam comes first: a guest, or an account without Steam. */
 	signIn: boolean;
 	state: QueueViewState;
 }
@@ -72,6 +74,7 @@ const NOTHING: QueueView = {
 	announce: "",
 	buttonLabel: null,
 	connectAddress: null,
+	connectSteam: false,
 	detail: "",
 	headline: "",
 	secondaryLabel: null,
@@ -263,6 +266,7 @@ function findView(entry: LobbyPlaylist, input: QueueViewInput): QueueView {
 	return {
 		...NOTHING,
 		buttonLabel: "Play",
+		connectSteam: Boolean(input.steam),
 		detail: findDetail(entry),
 		headline,
 		signIn: Boolean(input.steam) || !input.authenticated,

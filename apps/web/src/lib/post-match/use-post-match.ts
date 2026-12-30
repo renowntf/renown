@@ -184,6 +184,13 @@ function schedule(delay = pollDelay(store.get().state, document.hidden)) {
 	pollTimer = users > 0 ? setTimeout(() => void poll(), delay) : null;
 }
 
+/** Signed out or no Steam: nothing changes until the player does, and a
+ *  screen mounted after that asks again. */
+function settled(): boolean {
+	const { status, unlinked } = store.get();
+	return status === "guest" || unlinked;
+}
+
 async function poll() {
 	pollTimer = null;
 	if (users === 0 || polling) {
@@ -200,9 +207,7 @@ async function poll() {
 			update({ status: "error" });
 		}
 	}
-	// Signed out or no Steam: nothing changes until the player does, and a
-	// screen mounted after that asks again.
-	if (store.get().status !== "guest" && !store.get().unlinked) {
+	if (!settled()) {
 		schedule();
 	}
 }
@@ -215,9 +220,16 @@ function tick() {
 	}
 }
 
+/** Asks now, unless the last answer was one that is told once. */
+function askNow() {
+	if (!settled()) {
+		schedule(0);
+	}
+}
+
 function onVisible() {
 	if (!document.hidden) {
-		schedule(0);
+		askNow();
 	}
 }
 
@@ -226,12 +238,12 @@ function start() {
 		clearTimeout(forgetTimer);
 		forgetTimer = null;
 	}
-	if (store.get().status === "guest" || store.get().unlinked) {
+	if (settled()) {
 		update({ status: "off", unlinked: false });
 	}
 	tickTimer = setInterval(tick, LIVE_POLL_MS);
 	document.addEventListener("visibilitychange", onVisible);
-	stopPush = onPostMatchChange(() => schedule(0));
+	stopPush = onPostMatchChange(askNow);
 	schedule(0);
 }
 
