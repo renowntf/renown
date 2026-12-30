@@ -9,7 +9,12 @@ import {
 } from "@renown/game-data";
 
 import { type BoardApiState, boardApi, EMPTY_BOARDS } from "./board-api-fake";
-import { boardKinds, boardPlaceOpen, forgetRecordsGate } from "./records-gate";
+import {
+	boardKinds,
+	boardPlaceOpen,
+	forgetRecordsGate,
+	hubReads,
+} from "./records-gate";
 import { RECORDS_CLOSED_PATH, recordsProxy } from "./records-proxy";
 
 // The server's reader of the per-board gate: each kind from the API, each
@@ -92,6 +97,30 @@ describe("boardKinds (server reader)", () => {
 	});
 });
 
+describe("hubReads: the hub's first HTML", () => {
+	const timer = boardApi({ ...EMPTY_BOARDS, kinds: ["timer"] });
+
+	test("an old answer comes at once while a newer one is read", async () => {
+		expect((await hubReads(0, timer.fetchApi).kinds)?.timer).toBe(true);
+		const never = () => new Promise<Response>(() => undefined);
+		const old = hubReads(3_600_000, never);
+		expect((await old.kinds)?.timer).toBe(true);
+	});
+
+	test("the newer answer is the next visit's", async () => {
+		await hubReads(0, timer.fetchApi).kinds;
+		const runs = boardApi({ ...EMPTY_BOARDS, kinds: ["runs"] });
+		expect((await hubReads(30_000, runs.fetchApi).kinds)?.runs).toBe(false);
+		expect((await hubReads(30_001, runs.fetchApi).kinds)?.runs).toBe(true);
+	});
+
+	test("with no answer yet it waits for the first", async () => {
+		const down = () => json({ error: "down" }, 503);
+		expect(await hubReads(0, down).kinds).toBeUndefined();
+		expect((await hubReads(5000, timer.fetchApi).kinds)?.timer).toBe(true);
+	});
+});
+
 describe("boardPlaceOpen: each page, zero rows and one row", () => {
 	test.each([
 		"/records",
@@ -170,7 +199,12 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 			await boardPlaceOpen(place("/records/player/nobody"), 0, fetchApi)
 		).toBe(false);
 		// A made-up id is not even asked about.
-		expect(asked).toEqual([RECORDS_GATE_PATH]);
+		expect(asked).toEqual([]);
+	});
+
+	test("the hub opens without waiting for the API", async () => {
+		const never = () => new Promise<Response>(() => undefined);
+		expect(await boardPlaceOpen(place("/records"), 0, never)).toBe(true);
 	});
 
 	test("a run page: the run exists", async () => {

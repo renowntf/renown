@@ -19,6 +19,7 @@ import {
 	MERC_PAGES_PATH,
 	mapHasProfile,
 	missionHasTime,
+	NO_BOARD_KINDS,
 	pageOpen,
 	parseMercPages,
 	RECORDS_GATE_PATH,
@@ -113,14 +114,29 @@ function keptRead<T>(
 	return entry.value as Promise<T | undefined>;
 }
 
+/** As keptRead, for a page that must not wait: the last answer at once,
+ *  however old, while a newer one is read behind it. Only a path with no
+ *  answer yet is waited for. */
+async function lastRead<T>(
+	path: string,
+	read: (status: number, body: unknown) => T,
+	now: number,
+	fetchApi: Fetch
+): Promise<T | undefined> {
+	const last = kept.get(path)?.value as Promise<T | undefined> | undefined;
+	const next = keptRead(path, read, now, fetchApi);
+	return (await last) ?? next;
+}
+
 const defaultFetch: Fetch = (input, init) => fetch(input, init);
 
 /** The kinds as the API last said them; undefined: it never answered. */
 function kindsRead(
 	now: number,
-	fetchApi: Fetch
+	fetchApi: Fetch,
+	reader: typeof keptRead = keptRead
 ): Promise<BoardKinds | undefined> {
-	return keptRead(
+	return reader(
 		RECORDS_GATE_PATH,
 		(status, body) => boardKindsFrom(status === 200 ? body : null),
 		now,
@@ -146,24 +162,24 @@ export async function boardPageOpen(
 }
 
 /** Every map's run totals (GET /api/renown/stats/maps), or null. */
-export async function mapsBoard(
-	now: number = Date.now(),
-	fetchApi: Fetch = defaultFetch
-): Promise<MapTotalsBoard | null> {
-	const board = await keptRead(
+function mapsRead(
+	now: number,
+	fetchApi: Fetch
+): Promise<MapTotalsBoard | null | undefined> {
+	return lastRead(
 		"/api/renown/stats/maps",
 		(status, body) => (status === 200 ? parseMapTotalsBoard(body) : null),
 		now,
 		fetchApi
 	);
-	return board ?? null;
 }
 
 function timerRead(
 	now: number,
-	fetchApi: Fetch
+	fetchApi: Fetch,
+	reader: typeof keptRead = keptRead
 ): Promise<TimerIndex | null | undefined> {
-	return keptRead(
+	return reader(
 		"/api/renown/timer",
 		(status, body) => (status === 200 ? parseTimerIndex(body) : null),
 		now,
@@ -177,6 +193,19 @@ export async function timerIndex(
 	fetchApi: Fetch = defaultFetch
 ): Promise<TimerIndex | null> {
 	return (await timerRead(now, fetchApi)) ?? null;
+}
+
+/** The hub's three reads for its first HTML, each the last answer at once
+ *  (lastRead): the browser asks for all of them again. */
+export function hubReads(
+	now: number = Date.now(),
+	fetchApi: Fetch = defaultFetch
+) {
+	return {
+		index: timerRead(now, fetchApi, lastRead),
+		kinds: kindsRead(now, fetchApi, lastRead),
+		maps: mapsRead(now, fetchApi),
+	};
 }
 
 /** Whether the thing a page stands for is there: the map a mission to play
@@ -221,16 +250,19 @@ function entityOpen(
 
 /** Whether a board page answers now: one of its kinds has rows and, for a
  *  page of one thing, that thing has rows too. The page of one thing is not
- *  shut by an API that gave no answer. */
+ *  shut by an API that gave no answer. A page that is open with every kind
+ *  empty (the hub, the maps, a merc) does not wait for the kinds. */
 export async function boardPlaceOpen(
 	place: BoardPlace,
 	now: number = Date.now(),
 	fetchApi: Fetch = defaultFetch
 ): Promise<boolean> {
 	const one = isEntityPage(place.page);
-	const kinds = await kindsRead(now, fetchApi);
-	if (!pageOpen(place.page, kinds ?? boardKindsFrom(null)) && (kinds || !one)) {
-		return false;
+	if (!pageOpen(place.page, NO_BOARD_KINDS)) {
+		const kinds = await kindsRead(now, fetchApi);
+		if (!pageOpen(place.page, kinds ?? NO_BOARD_KINDS) && (kinds || !one)) {
+			return false;
+		}
 	}
 	return one ? entityOpen(place, now, fetchApi) : true;
 }
