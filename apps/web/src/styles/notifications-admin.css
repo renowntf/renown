@@ -149,6 +149,6 @@
 }
 
 .na-admin__save p {
-	flex: 1;
+	flex: 1 1 220px;
 	margin: 0;
 }

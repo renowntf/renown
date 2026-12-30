@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { SecondStepAsk } from "@renown/game-data";
 
-import { askForStep, onStepChange, openStep, steppedFetch } from "./second-step";
+import {
+	askForStep,
+	onStepChange,
+	openStep,
+	steppedFetch,
+	withJson,
+} from "./second-step";
 
 const URL_ = new URL("http://localhost:8787/api/renown/admin/fleet");
 const WRITE: RequestInit = { body: "{}", method: "POST" };
@@ -83,6 +89,21 @@ describe("A call the API wants confirmed", () => {
 		expect(response.status).toBe(403);
 		expect(asks).toHaveLength(2);
 		expect(calls).toHaveLength(3);
+	});
+});
+
+describe("A call to the auth API", () => {
+	test("a POST with nothing to tell still sends JSON", () => {
+		const bare: { body?: Record<string, unknown>; method: string } = {
+			method: "POST",
+		};
+		expect(withJson(bare)).toEqual({ body: {}, method: "POST" });
+	});
+
+	test("a body stays as it is, and a read gets none", () => {
+		const write = { body: { code: "123456" }, method: "POST" };
+		expect(withJson(write)).toBe(write);
+		expect(withJson({ method: "GET" })).toEqual({ method: "GET" });
 	});
 });
 

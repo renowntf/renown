@@ -68,6 +68,14 @@ export const askForStep: StepPrompt = (ask) => {
 	return promise;
 };
 
+/** The auth API takes a POST only with JSON in it, also when there is nothing
+ * to tell. */
+export function withJson<
+	T extends { body?: Record<string, unknown>; method?: string },
+>(init: T): T {
+	return init.method === "POST" && !init.body ? { ...init, body: {} } : init;
+}
+
 /** Heard by the admin gate: a page was refused for a missing step, so the
  * gate reads again who is at the door. */
 export const STAFF_STEP_EVENT = "renown:staff-step";

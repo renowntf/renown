@@ -138,6 +138,7 @@ span.rn-staff__face {
 	color: var(--rn-muted);
 	text-align: center;
 	text-transform: uppercase;
+	overflow-wrap: anywhere;
 }
 
 .rn-staff__callout {

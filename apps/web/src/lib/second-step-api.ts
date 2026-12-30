@@ -18,7 +18,7 @@ import {
 
 import { authClient } from "./auth-client";
 import { reachRenown } from "./offline";
-import { askForStep } from "./second-step";
+import { askForStep, withJson } from "./second-step";
 
 const FALLBACK = "That did not work. Try again.";
 const CLOSED_PROMPT = "The passkey prompt was closed. Try again.";
@@ -36,7 +36,7 @@ type Answer<T> =
 
 async function send<T>(path: string, init: Init): Promise<Answer<T>> {
 	const { data, error } = await reachRenown(() =>
-		authClient.$fetch<T>(path, { method: "GET", ...init })
+		authClient.$fetch<T>(path, { method: "GET", ...withJson(init) })
 	);
 	return error
 		? { body: error, message: error.message || FALLBACK, status: error.status }
