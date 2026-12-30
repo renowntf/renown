@@ -16,7 +16,6 @@
 // scrolls (styles/mode-help.css).
 
 import type { PlaylistDefinition } from "@renown/game-data";
-import { possibleModifiers } from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaClose,
@@ -24,6 +23,7 @@ import {
 	CredenzaTitle,
 	useCredenzaPhone,
 } from "@renown/ui/components/credenza";
+import dynamic from "next/dynamic";
 import {
 	type ReactNode,
 	type RefObject,
@@ -35,14 +35,19 @@ import {
 import { createPortal } from "react-dom";
 
 import { linkTarget } from "../../lib/site";
-import { FactGlyph } from "../fact-glyph";
-import { modeDocsUrl, modeHelpFacts } from "./mode-help-facts";
-import { ModePlan } from "./mode-plan";
-import { ModifierGlyph, modifierLook } from "./modifier-tag";
+import { warmLater } from "../shell/warm-later";
+import { modeDocsUrl } from "./mode-help-facts";
 import { Coin } from "./shared";
 
 import "../../styles/mode-help.css";
-import "../../styles/mode-plan.css";
+
+// The card's text and its drawing are a chunk of their own, fetched after the
+// page (warm-later.ts): the "?" is all the first view shows.
+const loadBody = () =>
+	import("./mode-help-body").then((module) => module.ModeHelpBody);
+const ModeHelpBody = dynamic(loadBody, { ssr: false });
+
+warmLater(loadBody);
 
 const EDGE = 12;
 const GAP = 10;
@@ -69,9 +74,10 @@ function place(button: HTMLElement, card: HTMLElement) {
 	card.style.setProperty("--mh-y", `${Math.round(y)}px`);
 }
 
-/** Keeps an open card beside its button while the page scrolls or resizes,
- * and tells the button whether its card is open. The card mounts only once
- * its host is known, so the effect runs again when the host arrives. */
+/** Keeps an open card beside its button while the page scrolls or resizes or
+ * the card's text comes in, and tells the button whether its card is open.
+ * The card mounts only once its host is known, so the effect runs again when
+ * the host arrives. */
 function useFollow(
 	button: RefObject<HTMLButtonElement | null>,
 	card: RefObject<HTMLDivElement | null>,
@@ -92,6 +98,8 @@ function useFollow(
 				}
 			});
 		};
+		const size =
+			typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
 		const toggle = (event: Event) => {
 			const open = (event as ToggleEvent).newState === "open";
 			onOpen(open);
@@ -99,12 +107,14 @@ function useFollow(
 				if (button.current) {
 					place(button.current, sheet);
 				}
+				size?.observe(sheet);
 				window.addEventListener("resize", follow);
 				window.addEventListener("scroll", follow, {
 					capture: true,
 					passive: true,
 				});
 			} else {
+				size?.disconnect();
 				window.removeEventListener("resize", follow);
 				window.removeEventListener("scroll", follow, { capture: true });
 			}
@@ -112,6 +122,7 @@ function useFollow(
 		sheet.addEventListener("toggle", toggle);
 		return () => {
 			cancelAnimationFrame(frame);
+			size?.disconnect();
 			sheet.removeEventListener("toggle", toggle);
 			window.removeEventListener("resize", follow);
 			window.removeEventListener("scroll", follow, { capture: true });
@@ -155,75 +166,6 @@ function DocsLink({ playlist }: { playlist: PlaylistDefinition }) {
 		<a className="mh-card__docs" href={href} {...linkTarget(href)}>
 			Read the full rules
 		</a>
-	);
-}
-
-/** How the mode plays: its lines, facts, rules and the modifiers it rolls.
- * In the phone's drawer a modifier's description, a hover tip on a wide
- * screen, is written out under it, since a finger has no hover. */
-function CardBody({
-	drawer,
-	modifiers,
-	playlist,
-}: {
-	drawer: boolean;
-	modifiers: readonly string[];
-	playlist: PlaylistDefinition;
-}) {
-	const lines =
-		playlist.versusStock.length > 0 ? playlist.versusStock : playlist.rules;
-	const rollable = possibleModifiers([playlist.id]);
-	return (
-		<div className="mh-card__body">
-			<p className="mh-card__tagline">{playlist.tagline}</p>
-			<p className="mh-card__lede">{playlist.description}</p>
-			<ModePlan compact mode={playlist.id} />
-			<dl className="mh-facts">
-				{modeHelpFacts(playlist, modifiers).map((fact) => (
-					<div key={fact.label}>
-						<FactGlyph name={fact.glyph} />
-						<dt>{fact.label}</dt>
-						<dd>{fact.value}</dd>
-					</div>
-				))}
-			</dl>
-			<h3 className="mh-card__sub">Not like stock MvM</h3>
-			<ul className="mh-lines">
-				{lines.map((line) => (
-					<li key={line}>{line}</li>
-				))}
-			</ul>
-			{rollable.length > 0 ? (
-				<>
-					<h3 className="mh-card__sub">Modifiers it can roll</h3>
-					<ul className="mh-mods">
-						{rollable.map(({ modifier, rolls }) => {
-							const on = modifiers.includes(modifier.id);
-							return (
-								<li
-									className={on ? "is-on" : ""}
-									data-mod={modifierLook(modifier.id)}
-									key={modifier.id}
-									title={drawer ? undefined : modifier.description}
-								>
-									<b>
-										<ModifierGlyph id={modifier.id} />
-										{modifier.label}
-									</b>
-									<span>
-										{on ? "On now" : (rolls[0]?.when ?? modifier.short)}
-									</span>
-									{drawer ? (
-										<p className="mh-mods__about">{modifier.description}</p>
-									) : null}
-								</li>
-							);
-						})}
-					</ul>
-				</>
-			) : null}
-			{drawer ? null : <DocsLink playlist={playlist} />}
-		</div>
 	);
 }
 
@@ -271,7 +213,7 @@ function ModeHelpDrawer({
 						/>
 					}
 				>
-					<CardBody drawer modifiers={modifiers} playlist={playlist} />
+					<ModeHelpBody drawer modifiers={modifiers} playlist={playlist} />
 				</CredenzaContent>
 			</Credenza>
 		</>
@@ -343,7 +285,8 @@ function ModeHelpPopover({
 								playlist={playlist}
 								title={<h2 className="mh-card__title">{playlist.label}</h2>}
 							/>
-							<CardBody
+							<ModeHelpBody
+								docs={<DocsLink playlist={playlist} />}
 								drawer={false}
 								modifiers={modifiers}
 								playlist={playlist}

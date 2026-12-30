@@ -1,0 +1,30 @@
+/* The receipt's layer and its PAID stamp (components/purchase/receipt-slip.tsx).
+ * The profile effects (cosmetics/profile-effects.css) use the same two class
+ * names and add to these rules, so they stay with the layout, before that
+ * sheet. The rest of the receipt is purchase.css, which comes with it. */
+
+.pfx {
+	position: fixed;
+	inset: 0;
+	z-index: 80;
+	pointer-events: none;
+}
+
+.pfx-stamp {
+	position: absolute;
+	right: 14px;
+	bottom: 34px;
+	padding: 6px 14px 2px;
+	font-size: 34px;
+	background: rgba(243, 233, 207, 0.25);
+	border-width: 4px;
+	mix-blend-mode: multiply;
+	opacity: 0;
+	transform: rotate(-11deg) scale(2.4);
+}
+
+@media (max-width: 480px) {
+	.pfx-stamp {
+		font-size: 30px;
+	}
+}

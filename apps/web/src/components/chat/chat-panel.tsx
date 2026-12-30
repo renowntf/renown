@@ -1,6 +1,6 @@
 "use client";
 
-// The chat panel (chat.css): the live counts on top, the lines, and the
+// The chat panel (chat-panel.css): the live counts on top, the lines, and the
 // composer. On a wide screen it sits over the lower right corner of the
 // frame; on a phone it is the site's bottom drawer (the shared Credenza),
 // half the screen tall, the head on top and the message box pinned at its
@@ -41,6 +41,8 @@ import { continuesRun, namesMerc } from "./chat-view";
 import { LiveCountsStrip } from "./live-counts-strip";
 import { type ChatState, chatActions } from "./use-chat";
 import { type PartyChatState, partyChatActions } from "./use-party-chat";
+
+import "../../styles/chat-panel.css";
 
 /** This close to the end counts as "at the bottom", in px. */
 const NEAR_END = 48;

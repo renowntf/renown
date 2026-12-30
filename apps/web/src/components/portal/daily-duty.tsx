@@ -5,7 +5,8 @@
 // wave in game and the day punches itself. Star days pay on every card.
 // Every number on it comes from the values the API pays with
 // (use-duty-tunables.ts) through the shared game-data rules
-// (daily-duty-lines.ts), so a day's bars read as the API credits them.
+// (daily-duty-lines.ts), so a day's bars read as the API credits them. The
+// reminder on Play is duty-notice.tsx.
 
 import type {
 	DailyDuty,
@@ -28,24 +29,11 @@ import { CARD_DAYS, PunchCard } from "../punch-card";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
 import { useDutyTunables } from "../use-duty-tunables";
-import { Pay } from "./contract-rotation-parts";
-import {
-	dutyDayPay,
-	dutyHowLine,
-	dutyNextLine,
-	dutyPunchedLine,
-} from "./daily-duty-lines";
-import { ITEM_ART, Meter, MVM_CASH_IMAGE_URL, Rule } from "./shared";
+import { dutyHowLine, dutyNextLine, dutyPunchedLine } from "./daily-duty-lines";
+import { DUTY_PAY_ART } from "./duty-notice";
+import { Meter, Rule } from "./shared";
 
 import "../../styles/punch-card.css";
-
-/** The item icon of each star's pay. Late Slips and Rerolls have no game
- *  icon, so they are drawn as the paper they are. */
-const DUTY_PAY_ART: Partial<Record<DutyRewardKind, string>> = {
-	banner: `${ITEM_ART}/banner.webp`,
-	boost: MVM_CASH_IMAGE_URL,
-	title: `${ITEM_ART}/title.webp`,
-};
 
 /** The picture on a star ticket's stub, as contract slips draw theirs. */
 function DutyPayArt({ kind }: { kind: DutyRewardKind }) {
@@ -255,91 +243,5 @@ export function DailyDutyBoard({
 			onReport={report}
 			values={values}
 		/>
-	);
-}
-
-/** On Play: a reminder while today is not punched yet. */
-export function DailyDutyNotice({
-	authenticated,
-	onOpen,
-}: {
-	authenticated: boolean;
-	onOpen: () => void;
-}) {
-	const { duty } = useDailyDuty(authenticated);
-	const values = useDutyTunables();
-	if (!duty || duty.today) {
-		return null;
-	}
-	return <DutyNoticeButton duty={duty} onOpen={onOpen} values={values} />;
-}
-
-/** What the day pays: the XP, the bars, and the star's item if it has one. */
-function DutyNoticePay({
-	day,
-	values,
-}: {
-	day: number;
-	values: TunableValues;
-}) {
-	const { bars, extra, xp } = dutyDayPay(day, values);
-	const art = extra ? DUTY_PAY_ART[extra.kind] : undefined;
-	return (
-		<span className="dd-notice__pay">
-			<Pay reward={{ bars, xp }} />
-			{extra ? (
-				<span className="dd-notice__extra">
-					{art ? (
-						// biome-ignore lint/performance/noImgElement: small local icon
-						<img alt="" height={20} src={art} width={20} />
-					) : null}
-					{extra.name}
-				</span>
-			) : null}
-		</span>
-	);
-}
-
-/** The reminder's button: the day to punch and all it pays. */
-export function DutyNoticeButton({
-	duty,
-	onOpen,
-	values,
-}: {
-	duty: DailyDuty;
-	onOpen: () => void;
-	values: TunableValues;
-}) {
-	return (
-		<button
-			className="dd-notice"
-			data-sound="item-paper"
-			onClick={() => {
-				onOpen();
-				// Before Contracts scrolls, so it lands on the card.
-				window.history.replaceState(null, "", "/contracts#daily-duty");
-				requestAnimationFrame(() =>
-					document
-						.getElementById("daily-duty")
-						?.scrollIntoView({ behavior: "smooth", block: "start" })
-				);
-			}}
-			type="button"
-		>
-			<span aria-hidden="true" className="dd-notice__card">
-				<i />
-				<i />
-				<i />
-			</span>
-			<span>
-				<b>
-					{duty.streak > 0
-						? `Day ${duty.streak + 1} of your streak`
-						: "Report for duty"}
-				</b>
-				<DutyNoticePay day={duty.streak + 1} values={values} />
-			</span>
-			<span className="dd-notice__go">Punch in</span>
-		</button>
 	);
 }

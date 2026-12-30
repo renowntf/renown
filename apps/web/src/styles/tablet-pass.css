@@ -100,7 +100,7 @@
 	.rn-picks .rc-pick,
 	.tf-drop__box,
 	:root .tf-drop--sm .tf-drop__box,
-	.sh-btn,
+	:root .sh-btn,
 	.sh-tab,
 	.mc-class,
 	.mm-line,

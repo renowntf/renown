@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { pageMeta } from "@/lib/site";
 
+// The PAID stamp that slams down on arrival.
+import "../../styles/purchase.css";
+
 export const metadata: Metadata = pageMeta({
 	description: "Your Mann Co. receipt.",
 	noIndex: true,

@@ -20,7 +20,7 @@ import { LoadFailed, LoadWait } from "./admin-wait";
 import { readStaff } from "./staff-api";
 import { StaffSheet } from "./staff-sheet";
 
-import "../../styles/chat.css";
+import "../../styles/chat-panel.css";
 import "../../styles/chat-admin.css";
 import "../../styles/staff-admin.css";
 

@@ -33,6 +33,8 @@ import { tauntClassLine, tauntReachLabel } from "./taunt-classes";
 import { type TauntOffer, tauntOffers } from "./taunt-offers";
 import { useTauntBar } from "./use-taunt-bar";
 
+import "../../styles/taunt-shop.css";
+
 /** The short word at the end of a taunt's row. */
 function rowNote(offer: TauntOffer, slot: number): string {
 	switch (offer.state) {

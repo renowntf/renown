@@ -21,7 +21,7 @@ import { adminRead, adminWrite } from "./admin-api";
 import { RotationWindowRow } from "./admin-rotation-window";
 import { LoadFailed, LoadWait } from "./admin-wait";
 
-import "../../styles/chat.css";
+import "../../styles/chat-panel.css";
 import "../../styles/chat-admin.css";
 import "../../styles/staff-admin.css";
 import "../../styles/rotations-admin.css";

@@ -4,17 +4,20 @@ import { DEFAULT_TUNABLES } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as DailyDutyModule from "./daily-duty";
+import type * as DutyNoticeModule from "./duty-notice";
 
 // The daily duty card and the Play reminder print a day's bars as the API
 // credits them: the punch's bar and a bar star's together. Day 3 pays 4,
 // day 21 pays 19.
 
 let view: typeof DailyDutyModule;
+let notice: typeof DutyNoticeModule;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	view = await import("./daily-duty");
+	notice = await import("./duty-notice");
 }, 30_000);
 
 function card(streak: number): DailyDuty {
@@ -44,7 +47,7 @@ function cardHtml(streak: number): string {
 }
 
 function noticeHtml(streak: number): string {
-	const { DutyNoticeButton } = view;
+	const { DutyNoticeButton } = notice;
 	return renderToStaticMarkup(
 		<DutyNoticeButton
 			duty={card(streak)}

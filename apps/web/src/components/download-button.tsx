@@ -17,6 +17,10 @@ import {
 
 import { playSound } from "./sound";
 
+// The share button first: the download button is laid over its look.
+import "../styles/share.css";
+import "../styles/download-button.css";
+
 type Phase = "idle" | "working" | "done";
 
 /** The badge holds this long before it opens back into the button. */

@@ -27,6 +27,8 @@ import { jolt } from "./purchase-page";
 import { Amount, useCountDown } from "./ticking-balance";
 import { useIconFlight } from "./use-icon-flight";
 
+import "../../styles/purchase.css";
+
 function Price({
 	amount,
 	currency,

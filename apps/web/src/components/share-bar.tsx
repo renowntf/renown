@@ -29,6 +29,8 @@ import { SITE_URL } from "@/lib/site";
 import { DownloadButton } from "./download-button";
 import { playSound } from "./sound";
 
+import "../styles/share.css";
+
 type Props = {
 	/** The words of a post, without the link. */
 	text: string;

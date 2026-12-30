@@ -24,16 +24,25 @@ const SCREEN_SHEETS: Readonly<Record<string, readonly string[]>> = {
 	"birthday/balloon.css": ["portal/records-player"],
 	"birthday/play-notice.css": ["portal/birthday-notice"],
 	"book.css": ["portal/collector-book"],
+	"chat-panel.css": [
+		"admin/admin-rotations",
+		"admin/admin-staff",
+		"chat/chat-panel",
+	],
 	"contracker.css": ["portal/contract-boards"],
 	"debrief.css": [
 		"portal/run-debrief",
 		"portal/run-debrief-heads",
 		"portal/run-debrief-wait",
 	],
+	"download-button.css": ["download-button"],
 	"live.css": ["portal/live-screen"],
 	"mann-co.css": ["portal/store-dialog", "portal/store-view"],
 	"map-profile.css": ["portal/records-view"],
+	"mode-plan.css": ["portal/mode-help-body"],
 	"punch-card.css": ["portal/daily-duty", "punch-card"],
+	"punch-card/notice.css": ["portal/duty-notice"],
+	"purchase.css": ["purchase/receipt-slip"],
 	"robots.css": [
 		"portal/contracts-view-class-clears",
 		"portal/contracts-view-robots",
@@ -41,8 +50,11 @@ const SCREEN_SHEETS: Readonly<Record<string, readonly string[]>> = {
 	],
 	"robots/head.css": ["robot-head"],
 	"robots/plates.css": ["portal/collector-book"],
+	"share.css": ["download-button", "share-bar"],
+	"shell/queue-bar.css": ["shell/queue-status-bar"],
 	"showcase.css": ["showcase"],
 	"stats-screen.css": ["portal/stats-leaderboards"],
+	"taunt-shop.css": ["lobby/taunt-shop"],
 	"timer.css": ["portal/records-view"],
 	"trade.css": ["portal/items-view"],
 	"unbox.css": ["unbox/unbox-reveal"],
@@ -53,6 +65,18 @@ const SHARED_PARTS: Readonly<Record<string, string>> = {
 	"book/service-medals.css": "book.css",
 	"live/lamp.css": "live.css",
 	"map-profile/link.css": "map-profile.css",
+	"purchase/shared-names.css": "purchase.css",
+};
+
+/** Files the lobby or the frame draws with at once, and the module of the
+ * part each opens on demand: brought in with import(), never at the top, or
+ * the first view waits for that part's sheet again. */
+const ON_DEMAND: Readonly<Record<string, string>> = {
+	"chat/chat-dock.tsx": "./chat-panel",
+	"lobby/lobby-orders.tsx": "../portal/daily-duty",
+	"lobby/lobby-view.tsx": "./taunt-shop",
+	"portal/mode-help.tsx": "./mode-help-body",
+	"renown-portal.tsx": "./shell/queue-status-bar",
 };
 
 const layout = importsOf("../app/layout.tsx");
@@ -85,6 +109,19 @@ describe("the layout's stylesheets", () => {
 			expect(layout).toContain(part);
 			expect(importsOf(screen)).not.toContain(part);
 		}
+	});
+
+	test("the first view does not take in a part that opens on demand", () => {
+		for (const [file, part] of Object.entries(ON_DEMAND)) {
+			expect(read(`../components/${file}`)).not.toContain(`from "${part}"`);
+		}
+	});
+
+	test("the download button's look comes after the share button's", () => {
+		const sheets = importsOf("../components/download-button.tsx");
+		expect(sheets.indexOf("download-button.css")).toBeGreaterThan(
+			sheets.indexOf("share.css")
+		);
 	});
 
 	test("the book's plates come after the book they lie on", () => {

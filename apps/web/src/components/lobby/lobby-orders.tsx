@@ -30,7 +30,7 @@ import { formatMultiplier } from "../playlist-data";
 import { AotTags } from "../portal/aot-tags";
 import { BirthdayNotice } from "../portal/birthday-notice";
 import { BoardContracts } from "../portal/board-contracts";
-import { DailyDutyNotice } from "../portal/daily-duty";
+import { DailyDutyNotice } from "../portal/duty-notice";
 import { XpromoBanner } from "../xpromo";
 import { LobbyRecord } from "./lobby-record";
 import { TodaySeason } from "./today-season";

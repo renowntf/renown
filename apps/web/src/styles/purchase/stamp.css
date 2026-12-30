@@ -1,17 +1,4 @@
-/* ---------- The stamp ---------- */
-
-.pfx-stamp {
-	position: absolute;
-	right: 14px;
-	bottom: 34px;
-	padding: 6px 14px 2px;
-	font-size: 34px;
-	background: rgba(243, 233, 207, 0.25);
-	border-width: 4px;
-	mix-blend-mode: multiply;
-	opacity: 0;
-	transform: rotate(-11deg) scale(2.4);
-}
+/* ---------- The stamp comes down (its look: shared-names.css) ---------- */
 
 .pfx[data-phase="stamp"] .pfx-stamp,
 .pfx[data-phase="fly"] .pfx-stamp,

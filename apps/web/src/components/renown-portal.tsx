@@ -44,7 +44,6 @@ import { LoadingScreen } from "./shell/loading-screen";
 import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
-import { QueueStatusBar } from "./shell/queue-status-bar";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
 import { SystemMenuButton } from "./shell/system-menu-button";
 import { TabMarks } from "./shell/tab-marks-watch";
@@ -313,17 +312,21 @@ export default function RenownPortal({
 		</>
 	);
 	// The match bar, and on every screen but the lobby the queue bar too.
-	const statusBar = (show: "all" | "live") => (
-		<QueueStatusBar
-			live={live}
-			onBack={openHome}
-			onOpenLive={openLive}
-			party={party}
-			playlists={playlists}
-			queue={queue}
-			show={show}
-		/>
-	);
+	// Its code comes once there is a match or a queue to show.
+	const underWay =
+		live !== null || queue.ticket !== null || Boolean(party.status?.queue);
+	const statusBar = (show: "all" | "live") =>
+		underWay ? (
+			<Lazy.QueueStatusBar
+				live={live}
+				onBack={openHome}
+				onOpenLive={openLive}
+				party={party}
+				playlists={playlists}
+				queue={queue}
+				show={show}
+			/>
+		) : null;
 	const frame = (
 		<main
 			className="rn-app rn-frame"

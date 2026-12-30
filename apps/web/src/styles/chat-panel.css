@@ -1,0 +1,83 @@
+/* ==========================================================================
+ * The chat panel (components/chat/chat-panel.tsx): the head and its room
+ * tabs, the lines and the message box, with the chat's own small controls and
+ * forms. Built from the site's own parts (dark timber plate, tan controls).
+ * It comes with the panel, which opens on demand; the staff pages use its
+ * forms too. The button and the counts in the frame are chat.css.
+ * ========================================================================== */
+
+@import "./chat/panel.css";
+@import "./chat/lines.css";
+@import "./chat/compose.css";
+
+/* A small control of the chat: tan, as the site's buttons are. */
+.ch-btn {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	justify-content: center;
+	min-height: 32px;
+	padding: 6px 12px 4px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel-drop);
+}
+
+.ch-btn:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+
+.ch-btn:disabled {
+	color: #8a8274;
+	cursor: default;
+	background: #57504a;
+	box-shadow: var(--rn-drop-2-45);
+}
+
+.ch-btn--go {
+	color: #fff9e6;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-green);
+}
+
+.ch-btn--red {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+/* The round close button. */
+.ch-x {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	color: var(--rn-tan);
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.28);
+	border: 0;
+	border-radius: 50%;
+}
+
+.ch-x:hover {
+	color: #fff3e2;
+	background: #a0503a;
+}
+
+.ch-x svg {
+	width: 14px;
+	height: 14px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
