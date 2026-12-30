@@ -64,6 +64,8 @@ const buckets = new Map<string, { at: number; tokens: number }>();
 const hatches = new Map<string, { mapId: string; spot: RadarSpot }>();
 const publicServers = new Map<string, boolean>();
 const listKeys = new Map<string, string>();
+/** Goes up with every change of the public list. */
+let listChanges = 0;
 
 /** Whether the server is public, as its last live report found it. */
 export function radarPublic(serverId: string): boolean {
@@ -132,6 +134,7 @@ export function clearRadars(): void {
 	buckets.clear();
 	publicServers.clear();
 	listKeys.clear();
+	listChanges += 1;
 }
 
 /** Takes one token of the server's bucket, or false past the limit. */
@@ -249,6 +252,14 @@ export function takeRadar(report: LiveRadarReport, now: number): boolean {
 }
 
 /**
+ * How often the public list changed since the API started. What is kept for
+ * that list (live-watch.ts) is good only while this stays the same.
+ */
+export function watchListChanges(): number {
+	return listChanges;
+}
+
+/**
  * Says `watch.list` on the public topic `watch` when what the list shows of
  * a server changed (live-watch.ts). `summary` is null when its match ended.
  */
@@ -262,6 +273,7 @@ export function noteWatchList(serverId: string, summary: string | null): void {
 	} else {
 		listKeys.set(serverId, summary);
 	}
+	listChanges += 1;
 	publishEvent(WATCH_LIST_TOPIC, WATCH_LIST_EVENT, { serverId });
 }
 

@@ -17,6 +17,12 @@ const READ_INDEXES: readonly (readonly [
 	// A player's own latest runs (the friends list's runs together).
 	["renown_run_sessions", { steamId: 1, syncedAt: -1 }],
 	["renown_server_heartbeats", { syncedAt: -1 }],
+	// One row per game server. The heartbeat route makes sure of it too,
+	// before its first write (game-server-heartbeat.ts).
+	["renown_server_heartbeats", { serverId: 1 }, { unique: true }],
+	// The live match of a merc. An ended one goes by itself.
+	["renown_live_matches", { steamIds: 1, syncedAt: -1 }],
+	["renown_live_matches", { expiresAt: 1 }, { expireAfterSeconds: 0 }],
 	["renown_server_progress", { syncedAt: -1 }],
 	["renown_server_progress", { steamId: 1, syncedAt: -1 }],
 	// What a game server sync writes once per key: made here at start, not on

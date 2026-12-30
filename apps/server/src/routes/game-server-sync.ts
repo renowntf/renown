@@ -34,7 +34,6 @@ import {
 	renownSyncPayloadSchema,
 	validateRenownSyncSemantics,
 } from "../renown-sync-schema";
-import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
 import { syncCheckContracts } from "../smissmas-store";
 import { readRenownConfig } from "../store";
@@ -61,7 +60,6 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 		"/api/renown/server-sync",
 		route(
 			Effect.fn("POST /api/renown/server-sync")(function* (c) {
-				const cache = yield* BootstrapCache;
 				const gameServers = yield* requireGameServer(
 					c,
 					"Sync endpoint is not configured"
@@ -260,7 +258,6 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					new Date(now)
 				);
 
-				yield* cache.invalidate;
 				return c.json(
 					{
 						accepted: true,

@@ -11,6 +11,7 @@ import type { Db, Document } from "mongodb";
 
 import type { StoredServerHeartbeat } from "../domain";
 import { type AppEnv, decode, orUnavailable, route } from "../http";
+import { isFresh } from "../lib/fresh";
 import { liveAvatars } from "../live-avatars";
 import { shortIdSchema } from "../schema-fields";
 import { privateServers } from "../server-access-store";
@@ -22,7 +23,7 @@ import {
 	missionOf,
 	type StoredLiveMatch,
 } from "./live";
-import { publicRadarOf } from "./live-radar";
+import { publicRadarOf, watchListChanges } from "./live-radar";
 
 // The public watch page (game-data live-watch.ts): the running matches on
 // public servers, and one of them as the live board draws it, for anyone.
@@ -39,6 +40,23 @@ const RECENT_MAX = 6;
 const RECENT_DAYS = 14;
 /** Run rows read to find them: a run has a row per merc. */
 const RECENT_ROWS = 400;
+/** All the list needs of a run row, which also holds the merc's whole run. */
+const RECENT_FIELDS = {
+	aotSide: 1,
+	completed: 1,
+	map: 1,
+	missionId: 1,
+	mode: 1,
+	private: 1,
+	runId: 1,
+	serverId: 1,
+	squadCompleted: 1,
+	steamId: 1,
+	syncedAt: 1,
+	wave: 1,
+} as const;
+/** Visitors who ask within this time share one read of the run rows. */
+const RECENT_SHARE_MS = 3000;
 
 const MODES: readonly LiveMatch["mode"][] = ["rift", "expedition", "aot"];
 
@@ -134,6 +152,47 @@ export async function readWatchMatches(
 		);
 }
 
+/** The last read of the run rows, which later visitors join or reuse. */
+let sharedRows: {
+	at: number;
+	changes: number;
+	rows: Promise<Document[]>;
+} | null = null;
+
+/**
+ * The newest run rows. Every open page asks at the same moment when the list
+ * changes, so they share one read for a few seconds; a change of the list
+ * starts a new one. Only the rows are shared, before anything is left out:
+ * which servers are private and what still runs is read for each answer. A
+ * read that fails is not kept.
+ */
+function recentRows(db: Db, now: number): Promise<Document[]> {
+	const changes = watchListChanges();
+	if (
+		sharedRows?.changes === changes &&
+		isFresh(sharedRows.at, now, RECENT_SHARE_MS)
+	) {
+		return sharedRows.rows;
+	}
+	const rows: Promise<Document[]> = db
+		.collection("renown_run_sessions")
+		.find(
+			{ syncedAt: { $gte: new Date(now - RECENT_DAYS * 86_400_000) } },
+			{ projection: { _id: 0, ...RECENT_FIELDS } }
+		)
+		.sort({ syncedAt: -1 })
+		.limit(RECENT_ROWS)
+		.toArray();
+	const shared = { at: now, changes, rows };
+	sharedRows = shared;
+	rows.catch(() => {
+		if (sharedRows === shared) {
+			sharedRows = null;
+		}
+	});
+	return rows;
+}
+
 /** The last finished matches on public servers, newest first. A match still
  * live on its server is not one of them. */
 export async function readWatchRecent(
@@ -141,14 +200,7 @@ export async function readWatchRecent(
 	now: number
 ): Promise<WatchRecentMatch[]> {
 	const [rows, hidden, running] = await Promise.all([
-		db
-			.collection("renown_run_sessions")
-			.find({
-				syncedAt: { $gte: new Date(now - RECENT_DAYS * 86_400_000) },
-			})
-			.sort({ syncedAt: -1 })
-			.limit(RECENT_ROWS)
-			.toArray(),
+		recentRows(db, now),
 		privateServers(db),
 		db
 			.collection<StoredLiveMatch>("renown_live_matches")
@@ -222,12 +274,12 @@ export async function readWatchRecent(
 		ids.length > 0
 			? db
 					.collection<{ _id: string }>(TIMED_RUNS)
-					.find({ _id: { $in: ids } })
+					.find({ _id: { $in: ids } }, { projection: { _id: 1 } })
 					.toArray()
 			: Promise.resolve([]),
 		db
 			.collection(TIMER_PBS)
-			.findOne({})
+			.findOne({}, { projection: { _id: 1 } })
 			.catch(() => null),
 	]);
 	const pages = new Set(timerOpen ? timed.map((run) => String(run._id)) : []);

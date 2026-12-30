@@ -54,6 +54,13 @@ test("a signed-in request finds its session and Steam account by index", async (
 	expect(made).toContain("account userId:1 providerId:1");
 });
 
+test("the live matches and the servers' heartbeats have theirs from the start", async () => {
+	const made = await madeIndexes();
+	expect(made).toContain("renown_live_matches steamIds:1 syncedAt:-1");
+	expect(made).toContain("renown_live_matches expiresAt:1");
+	expect(made).toContain("renown_server_heartbeats serverId:1");
+});
+
 test("every ranked board has an index in its own order", async () => {
 	const made = await madeIndexes();
 	// The highest value first, and on the Mission board the lowest time; the

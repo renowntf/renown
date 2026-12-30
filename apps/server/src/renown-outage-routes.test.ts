@@ -194,6 +194,58 @@ describe("Renown route invariants", () => {
 		expect(collectionReads.get("renown_game_config")).toBe(1);
 	});
 
+	test("keeps the public bootstrap when a game server reports, and drops it when staff close a server", async () => {
+		const gameServer = { authorization: `Bearer ${syncToken}` };
+		const beat = (sequence: number) =>
+			postJson(
+				"/api/renown/server-heartbeat",
+				{
+					connectAddress: "203.0.113.10:27015",
+					label: "Missions 01",
+					map: "mvm_rottenburg",
+					maxPlayers: 10,
+					missionId: "mvm-rottenburg-mission-1",
+					mode: "rift",
+					players: 3,
+					sequence,
+					serverId: "teufort-01",
+					status: "live",
+					syncedAt: new Date().toISOString(),
+				},
+				gameServer
+			);
+		const listed = async () => {
+			const response = await request("/api/renown/bootstrap");
+			const { snapshot } = (await response.json()) as {
+				snapshot: { activity: { id: string }[] };
+			};
+			return snapshot.activity.map((server) => server.id);
+		};
+		expect((await beat(1)).status).toBe(202);
+		expect(await listed()).toEqual(["teufort-01"]);
+
+		expect((await beat(2)).status).toBe(202);
+		const synced = await postJson(
+			"/api/renown/server-sync",
+			makePayload(),
+			gameServer
+		);
+		expect(synced.status).toBe(202);
+		collectionReads.clear();
+		expect(await listed()).toEqual(["teufort-01"]);
+		expect(collectionReads.get("renown_leaderboard_entries")).toBeUndefined();
+
+		// The sync's own row would list the server without its heartbeat.
+		database.clear("renown_server_progress");
+		setSession({ user: { id: "admin-1", name: "Admin", role: "admin" } });
+		const closed = await postJson(
+			"/api/renown/admin/servers/teufort-01/access",
+			{ allow: [], private: true }
+		);
+		expect(closed.status).toBe(200);
+		expect(await listed()).toEqual([]);
+	});
+
 	test("refuses a game server without the sync token or outside the allow-list", async () => {
 		const refused: Record<string, string>[] = [
 			{},

@@ -400,17 +400,11 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						steamIds,
 						syncedAt: new Date(syncedAt),
 					};
-					yield* database.run(async (db) => {
-						const collection = db.collection<StoredLiveMatch>(COLLECTION);
-						await collection.createIndex({ steamIds: 1, syncedAt: -1 });
-						await collection.createIndex(
-							{ expiresAt: 1 },
-							{ expireAfterSeconds: 0 }
-						);
-						await collection.replaceOne({ _id: serverId }, stored, {
-							upsert: true,
-						});
-					});
+					yield* database.run((db) =>
+						db
+							.collection<StoredLiveMatch>(COLLECTION)
+							.replaceOne({ _id: serverId }, stored, { upsert: true })
+					);
 					noteWatchList(serverId, isPublic ? watchSummary(report) : null);
 					pushPresence(serverId, existing?.steamIds, steamIds);
 					pushWaveChange(existing, stored);

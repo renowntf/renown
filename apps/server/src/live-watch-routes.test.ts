@@ -1,10 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import {
-	MVM_MISSIONS,
-	parseLiveRadar,
-	parseWatchList,
-	WATCH_LIST_TOPIC,
-} from "@renown/game-data";
+import { parseLiveRadar, WATCH_LIST_TOPIC } from "@renown/game-data";
 
 import {
 	database,
@@ -12,10 +7,20 @@ import {
 	postJson,
 	request,
 	setSession,
-	syncToken,
 	useRenownRoutes,
 } from "./renown-routes-harness";
 import { eventBus } from "./events";
+import {
+	headers,
+	list,
+	merc,
+	mission,
+	ranRow,
+	recentIds,
+	report,
+	steamA,
+	steamB,
+} from "./live-watch-harness";
 import { clearRadars } from "./routes/live-radar";
 
 useRenownRoutes();
@@ -24,64 +29,6 @@ useRenownRoutes();
 // anyone, and the last finished ones. Example data only.
 
 describe("Watch page answers", () => {
-	const headers = { authorization: `Bearer ${syncToken}` };
-	const mission = (() => {
-		const [first] = MVM_MISSIONS;
-		if (!first) {
-			throw new Error("The mission list is empty");
-		}
-		return first;
-	})();
-	const steamA = "76561198000000041";
-	const steamB = "76561198000000042";
-
-	function merc(uid: number, steamId: string, bot = false, ping?: number) {
-		return {
-			alive: true,
-			bot,
-			classId: "soldier",
-			contracts: [{ id: "not-a-real-contract", progress: 3, startProgress: 0 }],
-			credits: 100,
-			damage: 900,
-			healing: 0,
-			name: bot ? "Bot Soldier" : `Merc ${uid}`,
-			...(ping === undefined ? {} : { ping }),
-			...(bot ? {} : { steamId }),
-			support: 0,
-			tankDamage: 0,
-			uid,
-			xpEarned: 300,
-		};
-	}
-
-	function report(serverId: string, players: ReturnType<typeof merc>[]) {
-		return {
-			connectAddress: "203.0.113.10:27015",
-			ducksEarned: 1,
-			label: `Server ${serverId}`,
-			map: mission.mapId,
-			maxPlayers: 6,
-			missionId: mission.id,
-			mode: "rift",
-			phase: "wave",
-			players,
-			runId: `run-${serverId}`,
-			serverId,
-			startedAt: new Date(Date.now() - 60_000).toISOString(),
-			syncedAt: new Date().toISOString(),
-			wave: 2,
-			waveStars: [3],
-		};
-	}
-
-	async function list() {
-		const response = await request("/api/renown/watch");
-		expect(response.status).toBe(200);
-		expect(response.headers.get("cache-control")).toBe("public, max-age=2");
-		const text = await response.text();
-		return { answer: parseWatchList(JSON.parse(text)), text };
-	}
-
 	beforeEach(() => {
 		database.clear();
 		downCollections.clear();
@@ -221,25 +168,6 @@ describe("Watch page answers", () => {
 		expect(text).not.toContain(steamB);
 	});
 
-	/** One merc's row of a finished run. */
-	function ranRow(runId: string, minutesAgo: number, over: object = {}) {
-		return {
-			map: mission.mapId,
-			missionId: mission.id,
-			mode: "rift",
-			runId,
-			serverId: "expeditions-01",
-			steamId: steamA,
-			syncedAt: new Date(Date.now() - minutesAgo * 60_000),
-			wave: 2,
-			...over,
-		};
-	}
-
-	async function recentIds() {
-		return (await list()).answer?.recent.map((run) => run.id);
-	}
-
 	test("a match still live is not a finished one; an earlier one on that server is", async () => {
 		await postJson(
 			"/api/renown/server-live",
@@ -257,6 +185,7 @@ describe("Watch page answers", () => {
 		]);
 		// The server went quiet: its last match is over.
 		database.clear();
+		clearRadars();
 		database.seed("renown_live_matches", [
 			{
 				_id: "expeditions-01",

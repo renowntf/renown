@@ -12,7 +12,11 @@ import { Database } from "./database";
 export class BootstrapCache extends Context.Service<
 	BootstrapCache,
 	{
-		/** Drops the cached payload after a write that changes it. */
+		/**
+		 * Drops the cached payload after a write that must show at once: what
+		 * staff save, or a server a player took. A game server's reports come
+		 * in all the time, so they wait for the next copy.
+		 */
 		readonly invalidate: Effect.Effect<void>;
 		readonly read: Effect.Effect<PortalBootstrap>;
 	}

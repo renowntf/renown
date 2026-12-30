@@ -20,7 +20,6 @@ import { serverHeartbeatSchema } from "../schemas";
 import type { ServerAccess } from "../server-access-store";
 import { heartbeatBuildFields } from "../server-builds";
 import { holdsSlot } from "../server-orders";
-import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
 import { Fleet } from "../services/fleet";
 import { Queue, type ServerRoster } from "../services/queue";
@@ -73,12 +72,13 @@ interface SettledAccess {
  * plays. The answer carries its access list and the live announcements.
  */
 export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
+	/** Whether the unique index stands. A failed build is tried again. */
+	let indexed = false;
 	app.post(
 		"/api/renown/server-heartbeat",
 		route(
 			Effect.fn("POST /api/renown/server-heartbeat")(function* (c) {
 				const database = yield* Database;
-				const cache = yield* BootstrapCache;
 				const gameServers = yield* requireGameServer(
 					c,
 					"Heartbeat endpoint is not configured"
@@ -95,11 +95,16 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				}
 
 				const settled = yield* Effect.gen(function* () {
-					yield* database.run((db) =>
-						db
-							.collection("renown_server_heartbeats")
-							.createIndex({ serverId: 1 }, { unique: true })
-					);
+					// One row per server, before the first write: the build at
+					// start (read-indexes.ts) may still run, or have failed.
+					if (!indexed) {
+						yield* database.run((db) =>
+							db
+								.collection("renown_server_heartbeats")
+								.createIndex({ serverId: 1 }, { unique: true })
+						);
+						indexed = true;
+					}
 					const now = yield* Clock.currentTimeMillis;
 					const syncedAt = Date.parse(heartbeat.syncedAt);
 					if (
@@ -226,7 +231,6 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				}).pipe(orUnavailable("Could not persist heartbeat"));
 				const { access, claimed, workshop } = settled;
 
-				yield* cache.invalidate;
 				// The admin's live game announcements (notifications.inc).
 				const announcements = yield* heartbeatAnnouncements(
 					new Date(yield* Clock.currentTimeMillis)

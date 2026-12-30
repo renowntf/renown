@@ -18,6 +18,7 @@ import {
 	syncToken,
 	usePartyRoutes,
 } from "./party-routes-harness";
+import { listenTo } from "./test-helpers/listen-mongo";
 
 usePartyRoutes();
 
@@ -302,6 +303,56 @@ describe("A queue for chosen missions", () => {
 		await post("/queue/leave");
 		await post("/selection", { entryIds: [cleared.id], pick: "uncompleted" });
 		expect((await post("/queue")).data.queue?.entryIds).toEqual([cleared.id]);
+	});
+
+	test("a look at the party reads every merc's runs side by side, and the settings once", async () => {
+		const [cleared] = (await missions()) as [PlaylistEntry];
+		await partyUp(second);
+		database.seed(
+			"renown_run_sessions",
+			[leader, second].map(({ steamId }) => ({
+				completed: true,
+				map: cleared.mapId,
+				missionId: (cleared.popfile ?? "").replace(/[^A-Za-z0-9_-]/g, "-"),
+				mode: "rift",
+				playlistId: "missions",
+				runId: `${steamId}-run`,
+				stars: 3,
+				stats: { kills: 42 },
+				steamId,
+				syncedAt: new Date(),
+			}))
+		);
+		const asked = listenTo(database);
+		try {
+			const shown = await status();
+			// Still right with only the fields that were asked for.
+			expect(shown.party?.members.map((member) => member.cleared)).toEqual([
+				[cleared.id],
+				[cleared.id],
+			]);
+			const fields = [
+				"completed",
+				"map",
+				"missionId",
+				"mode",
+				"playlistId",
+				"stars",
+				"syncedAt",
+			];
+			expect(asked.finds("renown_run_sessions")).toEqual([
+				{ collection: "renown_run_sessions", fields },
+				{ collection: "renown_run_sessions", fields },
+			]);
+			expect(asked.atOnce("renown_run_sessions")).toBe(2);
+			// Each read of the settings also reads staff's rotation edits: one
+			// for the party, one for the queue.
+			expect(
+				asked.finds("renown_playlist_overrides").length
+			).toBeLessThanOrEqual(2);
+		} finally {
+			asked.stop();
+		}
 	});
 
 	test("a mission back in rotation is open again, marked as cleared before", async () => {

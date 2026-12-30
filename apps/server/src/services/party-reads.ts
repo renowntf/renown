@@ -1,7 +1,9 @@
 import type {
 	PartyStatus,
 	PlaylistEntry,
+	PlaylistState,
 	QueueSelection,
+	RenownAdminConfig,
 	TfClassId,
 } from "@renown/game-data";
 import {
@@ -39,6 +41,25 @@ import type { PartyStore } from "./party-store";
 import type { QueueDetail } from "./queue";
 import { readInWave, waveLine } from "./queue-wave";
 
+/** All a clear needs of a run: its row also holds the merc's whole run. */
+const CLEAR_FIELDS: Readonly<Record<keyof ClearRow, 1>> = {
+	completed: 1,
+	map: 1,
+	missionId: 1,
+	mode: 1,
+	playlistId: 1,
+	stars: 1,
+	syncedAt: 1,
+};
+
+/** The current window of every playlist, as admin's settings have it. */
+const statesOf = (config: RenownAdminConfig, now: number) =>
+	getPlaylistStates(new Date(now), config);
+
+/** Every mission of these windows, in display order. */
+const entriesOf = (states: readonly PlaylistState[]) =>
+	states.flatMap((state) => state.current.entries);
+
 /** The cleared entries as a map of player to entry ids of this round. */
 function clearedOnly(clears: ReadonlyMap<string, EntryClears>) {
 	return new Map<string, readonly string[]>(
@@ -65,17 +86,21 @@ export function makePartyReads(
 		{ at: number; clears: EntryClears; schedule: string }
 	>();
 
+	/**
+	 * Admin's settings as they are now. Each call reads them again, so a staff
+	 * change shows at once: read them once per answer and pass them on.
+	 */
+	const readConfig = readRenownConfig.pipe(
+		Effect.provideService(Database, database)
+	);
+
 	/** The current window of every playlist, for the team size rules. */
 	const currentStates = (now: number) =>
-		Effect.map(readRenownConfig, (config) =>
-			getPlaylistStates(new Date(now), config)
-		).pipe(Effect.provideService(Database, database));
+		Effect.map(readConfig, (config) => statesOf(config, now));
 
 	/** Every mission that can be queued now, in display order. */
 	const currentEntries = (now: number) =>
-		Effect.map(currentStates(now), (states) =>
-			states.flatMap((state) => state.current.entries)
-		);
+		Effect.map(currentStates(now), entriesOf);
 
 	/**
 	 * The matchmaking settings of these players. A read that fails counts as
@@ -88,40 +113,40 @@ export function makePartyReads(
 
 	/** Admin's party size and invite caps (tunables `party`). */
 	const partyCaps = Effect.map(
-		readRenownConfig,
+		readConfig,
 		(config) => effectiveTunables(config).party
-	).pipe(Effect.provideService(Database, database));
+	);
 
 	/**
 	 * The most mercs a party that queues for `selection` can hold now: the
 	 * team of what it queues for, never past the admin's cap (party-size.ts).
 	 */
 	const capacityOf = (selection: QueueSelection, now: number) =>
-		Effect.gen(function* () {
-			const caps = yield* partyCaps;
-			return partyCapacity(
-				yield* currentStates(now),
+		Effect.map(readConfig, (config) =>
+			partyCapacity(
+				statesOf(config, now),
 				selection,
-				caps.maxMembers
-			);
-		});
+				effectiveTunables(config).party.maxMembers
+			)
+		);
 
 	/**
 	 * The entries each of these players has cleared in each entry's current
 	 * round, and those only cleared in an earlier round (rotation-clears.ts).
+	 * The players are read side by side: a party waits for one of them.
 	 */
 	const clearsFor = (
 		steamIds: readonly string[],
 		entries: readonly PlaylistEntry[],
+		states: readonly PlaylistState[],
 		now: number
 	) =>
 		Effect.gen(function* () {
-			const starts = roundStarts(yield* currentStates(now));
+			const starts = roundStarts(states);
 			const schedule = entries
 				.map((entry) => `${entry.id}@${starts.get(entry.id) ?? ""}`)
 				.join();
-			const result = new Map<string, EntryClears>();
-			for (const steamId of steamIds) {
+			const clearsOf = Effect.fnUntraced(function* (steamId: string) {
 				const known = clearedOf.get(steamId);
 				const age = known ? now - known.at : -1;
 				if (
@@ -130,8 +155,7 @@ export function makePartyReads(
 					age >= 0 &&
 					age < partyTuning.clearedMs
 				) {
-					result.set(steamId, known.clears);
-					continue;
+					return [steamId, known.clears] as const;
 				}
 				// A read that fails shows the mission as not cleared: it must
 				// not take the party screen down.
@@ -139,7 +163,7 @@ export function makePartyReads(
 					.run((db) =>
 						db
 							.collection<ClearRow>("renown_run_sessions")
-							.find({ steamId })
+							.find({ steamId }, { projection: { _id: 0, ...CLEAR_FIELDS } })
 							.sort({ syncedAt: -1 })
 							.limit(2000)
 							.toArray()
@@ -150,9 +174,13 @@ export function makePartyReads(
 					clearedOf.clear();
 				}
 				clearedOf.set(steamId, { at: now, clears, schedule });
-				result.set(steamId, clears);
-			}
-			return result;
+				return [steamId, clears] as const;
+			});
+			return new Map<string, EntryClears>(
+				yield* Effect.forEach(steamIds, clearsOf, {
+					concurrency: "unbounded",
+				})
+			);
 		});
 
 	/** The entries each of these players has cleared in this round. */
@@ -160,7 +188,11 @@ export function makePartyReads(
 		steamIds: readonly string[],
 		entries: readonly PlaylistEntry[],
 		now: number
-	) => Effect.map(clearsFor(steamIds, entries, now), clearedOnly);
+	) =>
+		Effect.gen(function* () {
+			const states = yield* currentStates(now);
+			return clearedOnly(yield* clearsFor(steamIds, entries, states, now));
+		});
 
 	/**
 	 * When each member of this party joined the server of its current match
@@ -194,9 +226,11 @@ export function makePartyReads(
 			const invited = yield* store.parties((collection) =>
 				collection.find({ inviteIds: player.steamId }).limit(10).toArray()
 			);
-			const entries = yield* currentEntries(now);
+			// Read once for the whole answer (#780).
+			const config = yield* readConfig;
+			const states = statesOf(config, now);
 			const shownIds = party ? party.memberIds : [player.steamId];
-			const clears = yield* clearsFor(shownIds, entries, now);
+			const clears = yield* clearsFor(shownIds, entriesOf(states), states, now);
 			const cleared = clearedOnly(clears);
 			// A read that fails names no classes: it must not take the
 			// party screen down.
@@ -234,7 +268,11 @@ export function makePartyReads(
 						.run((db) => readInWave(db, shownIds, now))
 						.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()));
 			return {
-				capacity: yield* capacityOf(party?.selection ?? ANY_MISSION, now),
+				capacity: partyCapacity(
+					states,
+					party?.selection ?? ANY_MISSION,
+					effectiveTunables(config).party.maxMembers
+				),
 				conduct: detail.conduct,
 				generatedAt: new Date(now).toISOString(),
 				invites: invited.flatMap(

@@ -1,14 +1,20 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { Hono } from "hono";
 
 import {
 	activityResponseSchema,
 	database,
+	downCollections,
 	postJson,
 	request,
 	resetRouteInvariants,
 	syncToken,
 	useRenownRoutes,
 } from "./renown-routes-harness";
+import type { AppEnv } from "./http";
+import { registerHeartbeatRoute } from "./routes/game-server-heartbeat";
+import { listenTo } from "./test-helpers/listen-mongo";
+import { createRequests } from "./test-helpers/route-app";
 
 // Route invariants of game server heartbeats and the playlist schedule.
 
@@ -171,6 +177,51 @@ describe("Renown route invariants", () => {
 		expect(late.status).toBe(409);
 		expect(database.documents("renown_server_heartbeats")).toMatchObject([
 			{ map: "mvm_decoy", sequence: 1 },
+		]);
+	});
+
+	test("makes sure of one row per server before the first write, and only then", async () => {
+		// An API that just started: no heartbeat came in yet.
+		const app = new Hono<AppEnv>();
+		registerHeartbeatRoute(app);
+		const started = createRequests(app);
+		const beat = (sequence: number) =>
+			started.postJson(
+				"/api/renown/server-heartbeat",
+				{
+					connectAddress: "missions.example.test:27015",
+					label: "Missions · Chicago",
+					map: "mvm_rottenburg",
+					maxPlayers: 6,
+					missionId: "rottenburg-advanced",
+					mode: "rift",
+					players: 0,
+					sequence,
+					serverId: "teufort-01",
+					status: "quiet",
+					syncedAt: new Date().toISOString(),
+				},
+				{ authorization: `Bearer ${syncToken}` }
+			);
+		const asked = listenTo(database);
+		const built = () =>
+			asked.indexes.filter((name) => name === "renown_server_heartbeats");
+		try {
+			// Without its index nothing is written, and the next one tries again.
+			downCollections.add("renown_server_heartbeats");
+			expect((await beat(1)).status).toBe(503);
+			downCollections.clear();
+			expect(database.documents("renown_server_heartbeats")).toHaveLength(0);
+
+			expect((await beat(2)).status).toBe(202);
+			expect(built()).toHaveLength(1);
+			expect((await beat(3)).status).toBe(202);
+			expect(built()).toHaveLength(1);
+		} finally {
+			asked.stop();
+		}
+		expect(database.documents("renown_server_heartbeats")).toMatchObject([
+			{ sequence: 3, serverId: "teufort-01" },
 		]);
 	});
 
