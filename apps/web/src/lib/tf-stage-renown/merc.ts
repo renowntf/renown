@@ -14,6 +14,7 @@ import {
 } from "../tf-stage/merc-build";
 import { mercOutfit, TF_ASSET_URL, tfCatalog, tfStances } from "./catalog";
 import { heldSheen, wearHeldSheen } from "./held-sheen";
+import { wearEffects, wornEffects } from "./unusual/wear";
 
 export interface RenownMercSpec {
 	classId: string;
@@ -75,10 +76,14 @@ export async function buildRenownMerc({
 		skin: null,
 		stances,
 	});
-	// The killstreak sheen on the weapon in his hands (held-sheen.ts).
 	if (catalog && !spec.paintless) {
+		// The killstreak sheen on the weapon in his hands (held-sheen.ts).
 		const sheen = heldSheen(catalog, spec.loadout, outfit.held);
 		wearHeldSheen(kit.THREE, merc.root, sheen, reducedMotion);
+		// The Unusual effects of his hats (unusual/wear.ts) come when their files
+		// are here; he does not wait for them.
+		const effects = wornEffects(catalog, spec.loadout);
+		wearEffects(kit.THREE, merc, effects, reducedMotion).catch(console.warn);
 	}
 	return merc;
 }
