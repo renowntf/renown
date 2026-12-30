@@ -72,6 +72,12 @@ async function escape(page: Page) {
 	await page.waitForTimeout(SETTLE_MS);
 }
 
+/** Whether the map's picture is on the page now, without waiting for it. */
+const hasPicture = (page: Page) =>
+	page
+		.locator(".lv-radar__plot img")
+		.evaluate((map: HTMLImageElement) => map.complete && map.naturalWidth > 0);
+
 async function look(where: string, screen: typeof DESKTOP) {
 	const context = await openScreen(browser, screen, "dark");
 	context.setDefaultTimeout(PAGE_MS);
@@ -87,7 +93,12 @@ async function look(where: string, screen: typeof DESKTOP) {
 		`${where}: Escape on the scoreboard closes it and the page is ${pathOf(page)}`
 	);
 
+	const before = await hasPicture(page);
 	await page.getByTestId("live-radar-grow").click();
+	check(
+		before && (await hasPicture(page)),
+		`${where}: the map keeps its picture when it grows`
+	);
 	await page.locator(".lv-radar.is-big").waitFor();
 	await page.screenshot({ path: join(folder, `${where}-1-big.png`) });
 	await escape(page);

@@ -92,11 +92,14 @@ export async function hasRerollRoom(
 
 /**
  * Puts Contract Rerolls in the merc's pocket, the one the star days fill (the
- * season pass pays them too). False, and none added, when they do not all fit.
+ * season pass pays them too), once per `key`: the key is kept in the write
+ * that adds them. True when they are in, now or before. False, and none added,
+ * when they do not all fit.
  */
 export async function addDutyRerolls(
 	db: Db,
 	steamId: string,
+	key: string,
 	amount: number,
 	now: Date,
 	values: TunableValues = DEFAULT_TUNABLES
@@ -105,10 +108,21 @@ export async function addDutyRerolls(
 	const { _id, ...empty } = emptyDuty(steamId, now);
 	await insertOnce(duties, steamId, empty);
 	const added = await duties.updateOne(
-		{ _id: steamId, rerolls: { $lte: values.dailyDuty.maxRerolls - amount } },
-		{ $inc: { rerolls: amount }, $set: { updatedAt: now } }
+		{
+			_id: steamId,
+			rerolls: { $lte: values.dailyDuty.maxRerolls - amount },
+			rerollsPaid: { $ne: key },
+		},
+		{
+			$addToSet: { rerollsPaid: key },
+			$inc: { rerolls: amount },
+			$set: { updatedAt: now },
+		}
 	);
-	return added.modifiedCount === 1;
+	return (
+		added.modifiedCount === 1 ||
+		Boolean(await duties.findOne({ _id: steamId, rerollsPaid: key }))
+	);
 }
 
 /**

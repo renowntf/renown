@@ -41,6 +41,9 @@ export interface StoredDailyDuty {
 	 *  back, one per attempt (contract-rotation-reroll.ts). */
 	rerollHolds?: string[];
 	rerolls: number;
+	/** The keys of rerolls paid into the pocket from elsewhere (the season
+	 *  pass), so each is added once (addDutyRerolls). */
+	rerollsPaid?: string[];
 	slips: number;
 	/** Days in a row ending on `lastDay`. */
 	streak: number;

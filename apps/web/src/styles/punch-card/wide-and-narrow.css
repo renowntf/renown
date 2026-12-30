@@ -3,7 +3,6 @@
 	.pc-card {
 		--pc-ring: 38px;
 		--pc-num: 16px;
-		--pc-mark: 10px;
 	}
 
 	.pc-grid li {
@@ -47,7 +46,13 @@
 	/* A label wraps to two lines here, so the slots are taller and a
 	 * labelled slot's punch sits higher. */
 	.pc-grid li {
-		aspect-ratio: 1 / 1.2;
+		aspect-ratio: 1 / 1.3;
+	}
+
+	/* The whole slot for the words: only the longest take two lines. */
+	.pc-mark {
+		padding: 0;
+		letter-spacing: 0;
 	}
 
 	.pc-grid li:has(.pc-mark) {

@@ -15,6 +15,12 @@
 		height: 116%;
 	}
 
+	/* One word a line: side by side the name ran over the boss, cream on a
+	 * white gun drum. */
+	.cf-plate__name {
+		max-width: 48%;
+	}
+
 	.cf .cf-phase {
 		min-height: 44px;
 		margin: -8px 0;

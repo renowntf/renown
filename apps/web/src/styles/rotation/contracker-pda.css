@@ -218,6 +218,22 @@
 	left: 80.47%;
 }
 
+/* The frame has a bracket printed under Map and Store, 96.6% of the way
+ * down. A phone draws the device so small that the words lie on it, so
+ * there a strip of the frame's own bare metal covers it: the clean row of
+ * the art just above the line, pulled tall, so it matches every plating. */
+@media (max-width: 767px) {
+	.ct-dev__label--map,
+	.ct-dev__label--store {
+		min-height: 3.7%;
+		background: var(--ct-metal) 11.36% 95% / 100cqw 760cqw;
+	}
+
+	.ct-dev__label--store {
+		background-position-x: 27.27%;
+	}
+}
+
 /* The meter's scale: x 386 to 650, y 518 to 570 of the frame. */
 .ct-dev__meter {
 	position: absolute;

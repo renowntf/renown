@@ -31,6 +31,7 @@ import type { PortalSnapshot } from "@renown/game-data";
 import { Credenza } from "@renown/ui/components/credenza";
 import Link from "next/link";
 import {
+	type CSSProperties,
 	type Dispatch,
 	type MouseEvent,
 	type ReactNode,
@@ -79,6 +80,12 @@ function frame(tier: Tier, old = false) {
 	);
 }
 
+/** The plating's own metal, for the strip behind the keys' words on a phone
+ * (contracker-pda.css). */
+function metal(tier: Tier): CSSProperties {
+	return { "--ct-metal": `url(${frameOf(tier)})` } as CSSProperties;
+}
+
 /** The frame, and while a new plating comes in the old one fading off it
  * under a sweep of light. */
 function Plating({ rise, tier }: { rise: Tier | null; tier: Tier }) {
@@ -107,7 +114,12 @@ function Plating({ rise, tier }: { rise: Tier | null; tier: Tier }) {
  * same section and frame carry on when the screen comes on. */
 function offDevice(tier: Tier) {
 	return (
-		<section aria-hidden="true" className="ct-dev is-off" id="contracker">
+		<section
+			aria-hidden="true"
+			className="ct-dev is-off"
+			id="contracker"
+			style={metal(tier)}
+		>
 			<div className="ct-dev__body">
 				<div className="ct-dev__screen">
 					<div className="ct-tv">
@@ -285,6 +297,7 @@ export function ConTracker({
 				data-card={open ? "open" : undefined}
 				id="contracker"
 				ref={powerOn}
+				style={metal(tier)}
 			>
 				<div className="ct-dev__body">
 					<div className="ct-dev__screen" inert={!on} ref={listenForPings}>

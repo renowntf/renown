@@ -323,6 +323,15 @@
 		padding: 20px 18px;
 	}
 
+	/* "Australium" inside its tile, down to a 360px screen. */
+	.ac-tiers li {
+		padding-inline: 0;
+	}
+
+	.ac-tiers span {
+		font-size: clamp(11px, 3.1vw, 13px);
+	}
+
 	.ac-grid {
 		grid-template-columns: 1fr;
 	}

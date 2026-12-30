@@ -49,6 +49,11 @@ import { RadarSide } from "./live-radar-side";
 import { teamRows } from "./live-team";
 import { Rule } from "./shared";
 
+// Room for the big map, which is as tall as the window. The same for both
+// looks: a browser drops the picture at once when `sizes` changes, and the map
+// stays empty until the other size is there.
+const MAP_SIZES = "(max-width: 760px) 100vw, min(100vw, 100vh)";
+
 function spotStyle(spot: RadarSpotPercent, extra?: object): CSSProperties {
 	return {
 		left: `${spot.left}%`,
@@ -184,7 +189,7 @@ export function RadarBoard({
 						<Image
 							alt={`${label} seen from above`}
 							height={overview?.height ?? map.height}
-							sizes={big ? "100vw" : "(max-width: 760px) 100vw, 900px"}
+							sizes={MAP_SIZES}
 							src={
 								overview
 									? `/assets/maps/overview/${match.mapId}.webp`

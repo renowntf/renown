@@ -46,8 +46,8 @@ import { seasonInForce } from "./tunables-store";
 //   keyed steamId:rewardId (also a unique index), so a reward is claimed
 //   once. Claiming again answers the same state and pays nothing.
 // - Payouts go the existing ways: bars to the bar ledger (keyed
-//   season-pass:<rewardId>), a Contract Reroll to the daily duty pocket, and
-//   every item to `renown_reward_grants` (keyed the same), with the items
+//   season-pass:<rewardId>), a Contract Reroll to the daily duty pocket (its
+//   card keeps the same key), and every item to `renown_reward_grants` (keyed the same), with the items
 //   that have a Locker slot added to the merc's wallet.
 // - A Contract Reroll that does not fit in the pocket is refused before the
 //   claim is written, so it stays on the track for later.
@@ -282,7 +282,8 @@ function pocketFull(
 
 /**
  * Pays one claimed reward. Every write is keyed, so a retry pays nothing twice.
- * False when a Contract Reroll no longer fits: the claim is owed again.
+ * The claim is marked paid last, so one that fails on the way is still owed.
+ * False when a Contract Reroll no longer fits: nothing is paid.
  */
 async function payClaim(
 	db: Db,
@@ -294,6 +295,20 @@ async function payClaim(
 ): Promise<boolean> {
 	const key = `season-pass:${reward.id}`;
 	const reason = `${pass.label}, pass level ${reward.level}: ${reward.label}`;
+	if (
+		reward.kind === "contractReroll" &&
+		!(await addDutyRerolls(
+			db,
+			steamId,
+			key,
+			reward.amount ?? 1,
+			now,
+			effectiveTunables(config)
+		))
+	) {
+		// A star day filled the pocket since it was looked at.
+		return false;
+	}
 	if (reward.kind === "bars") {
 		await creditBars(db, steamId, reward.amount ?? 0, reason, key, now);
 	} else {
@@ -324,31 +339,13 @@ async function payClaim(
 				);
 		}
 	}
-	// Only the call that marks the claim paid adds what is not keyed.
-	const claims = db.collection<StoredSeasonPassClaim>(SEASON_PASS_CLAIMS);
-	const id = `${steamId}:${reward.id}`;
-	const marked = await claims.updateOne(
-		{ _id: id, paidAt: null },
-		{ $set: { paidAt: now } }
-	);
-	if (marked.modifiedCount !== 1 || reward.kind !== "contractReroll") {
-		return true;
-	}
-	const added = await addDutyRerolls(
-		db,
-		steamId,
-		reward.amount ?? 1,
-		now,
-		effectiveTunables(config)
-	);
-	if (!added) {
-		// A star day filled the pocket since it was looked at.
-		await claims.updateOne({ _id: id }, { $set: { paidAt: null } });
-		await db
-			.collection<StoredRewardGrant>(REWARD_GRANTS)
-			.deleteOne({ _id: `${steamId}:${key}` });
-	}
-	return added;
+	await db
+		.collection<StoredSeasonPassClaim>(SEASON_PASS_CLAIMS)
+		.updateOne(
+			{ _id: `${steamId}:${reward.id}`, paidAt: null },
+			{ $set: { paidAt: now } }
+		);
+	return true;
 }
 
 /**
@@ -387,7 +384,9 @@ export async function claimSeasonPassReward(
 			return { error: `Reach level ${reward.level} first`, status: 409 };
 		}
 	}
+	// An owed claim goes on: its reroll may be in the pocket already.
 	if (
+		!claim &&
 		reward.kind === "contractReroll" &&
 		!(await hasRerollRoom(
 			db,

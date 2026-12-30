@@ -12,7 +12,7 @@ import {
 	setSession,
 	sync,
 } from "./season-pass-routes-harness";
-import { interruptedDb } from "./test-helpers/interrupted-db";
+import { crash, interruptedDb } from "./test-helpers/interrupted-db";
 import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 
 // A Contract Reroll from the pass when the daily duty pocket is full: it is
@@ -45,6 +45,17 @@ function passGrants() {
 	return database
 		.documents("renown_reward_grants")
 		.filter((grant) => grant.source === "season-pass");
+}
+
+/** The claim as the route makes it, on a database that is interrupted. */
+function claimOn(db: Db, rewardId: string) {
+	return claimSeasonPassReward(
+		db,
+		merc.steamId,
+		{ ...DEFAULT_ADMIN_CONFIG, season: MONTHLY_FROM_AUGUST },
+		rewardId,
+		new Date(clock)
+	);
 }
 
 describe("A Contract Reroll and a full pocket", () => {
@@ -84,24 +95,64 @@ describe("A Contract Reroll and a full pocket", () => {
 		await sync(12_430, 3);
 		setSession({ user: merc });
 		const reroll = rewardAt(clock, 15, "contractReroll");
-		const claimOn = (db: Db) =>
-			claimSeasonPassReward(
-				db,
-				merc.steamId,
-				{ ...DEFAULT_ADMIN_CONFIG, season: MONTHLY_FROM_AUGUST },
-				reroll.id,
-				new Date(clock)
-			);
-		// The second write marks the claim paid.
-		const overtaken = interruptedDb(database, SEASON_PASS_CLAIMS, 2, () =>
+		// After the look at the pocket: the first write keeps the claim.
+		const overtaken = interruptedDb(database, SEASON_PASS_CLAIMS, 1, () =>
 			fillPocket(DUTY_MAX_REROLLS)
 		);
-		expect(await claimOn(overtaken)).toEqual({ error: FULL, status: 409 });
+		expect(await claimOn(overtaken, reroll.id)).toEqual({
+			error: FULL,
+			status: 409,
+		});
 		expect((await pass()).claimed).not.toContain(reroll.id);
 		expect(passGrants()).toHaveLength(0);
 
 		fillPocket(0);
 		expect((await claim(reroll.id)).data.claimed).toContain(reroll.id);
 		expect(pocket()).toBe(1);
+	});
+
+	// Every write a claim makes, each lost once: the reroll is never lost
+	// with it, and never paid twice.
+	for (const [name, nth] of [
+		[SEASON_PASS_CLAIMS, 1],
+		["renown_daily_duty", 1],
+		["renown_daily_duty", 2],
+		["renown_reward_grants", 1],
+		[SEASON_PASS_CLAIMS, 2],
+	] as const) {
+		for (const start of [0, DUTY_MAX_REROLLS - 1]) {
+			test(`with ${start} held, a claim cut off at write ${nth} to ${name} pays on the next try, once`, async () => {
+				await sync(12_430, 3);
+				setSession({ user: merc });
+				fillPocket(start);
+				const reroll = rewardAt(clock, 15, "contractReroll");
+				let cut = false;
+				const lost = interruptedDb(database, name, nth, () => {
+					cut = true;
+					crash();
+				});
+				await expect(claimOn(lost, reroll.id)).rejects.toThrow();
+				expect(cut).toBe(true);
+				expect((await pass()).claimed).not.toContain(reroll.id);
+
+				for (let tries = 0; tries < 2; tries++) {
+					const again = await claim(reroll.id);
+					expect(again.status).toBe(200);
+					expect(again.data.claimed).toContain(reroll.id);
+					expect(pocket()).toBe(start + 1);
+				}
+				expect(passGrants()).toHaveLength(1);
+			});
+		}
+	}
+
+	test("two claims at once pay one reroll", async () => {
+		await sync(12_430, 3);
+		setSession({ user: merc });
+		const reroll = rewardAt(clock, 15, "contractReroll");
+		const both = await Promise.all([claim(reroll.id), claim(reroll.id)]);
+		expect(both.map((answer) => answer.status)).toEqual([200, 200]);
+		expect(pocket()).toBe(1);
+		expect(passGrants()).toHaveLength(1);
 	});
 });
