@@ -105,7 +105,7 @@
 /* A phone has one row for a notice, as tall as the Titan.TF strip it takes
    the place of, so the page under it does not move when the notice arrives.
    The arrow opens the whole text and "Read more". */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
 	.rn-page__scroll > .nt-banner > .nt-banner__strip:not([data-open]) {
 		flex-wrap: nowrap;
 		gap: 8px;
@@ -146,7 +146,7 @@
 /* Open on a phone, with the stepper, there is no room beside the words. The
    tag, the stepper, the arrow and the cross take the first row; the words go
    under them, with "Read more" at their side. */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
 	/* The strip is as tall as the longest one waiting. A shorter one keeps
 	   its two rows together in the middle; stretched, they stood apart with
 	   an empty row between the tag and its words. */

@@ -74,7 +74,14 @@ export function PassHead({
 				</ul>
 			</div>
 			<div className="bp-head__level">
-				<span>{authenticated ? "Your level" : "Not signed in"}</span>
+				{/* While the sign-in check runs, a merc who was here before reads
+				    "Your level" (season-pass/header.css, lib/merc-mark.ts). */}
+				{authenticated ? null : (
+					<span className="bp-head__guest">Not signed in</span>
+				)}
+				<span className={authenticated ? undefined : "bp-head__yours"}>
+					Your level
+				</span>
 				<b>
 					{level === null ? "?" : level}
 					<small> of {pass.levels}</small>

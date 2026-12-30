@@ -50,6 +50,7 @@ import {
 	cosmeticGoods,
 	featuredGoods,
 	type GoodType,
+	goodsInSeason,
 	ownsGood,
 	type StoreGood,
 	storeWeekOf,
@@ -264,9 +265,11 @@ export function StoreView({
 	// drawn on the server counts from the time it was drawn (ServerNow).
 	const serverNow = useContext(ServerNow);
 	const [week] = useState(() => storeWeekOf(serverNow ?? Date.now()));
+	const theme = snapshot.seasonalTheme?.id;
 	const featured = useMemo(
-		() => featuredGoods(goods, week, FRONT_WINDOW, owned),
-		[goods, owned, week]
+		() =>
+			featuredGoods(goodsInSeason(goods, theme), week, FRONT_WINDOW, owned),
+		[goods, owned, theme, week]
 	);
 
 	const catalogState =

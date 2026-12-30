@@ -198,7 +198,11 @@ export function CollectorBook({
 		));
 
 	return (
-		<section aria-label="Collector's Book" className="cb">
+		<section
+			aria-label="Collector's Book"
+			className="cb"
+			data-guest={authenticated ? undefined : ""}
+		>
 			<header className="cb-top">
 				<div>
 					<p className="rn-eyebrow">Mann Co. Collector's Book</p>

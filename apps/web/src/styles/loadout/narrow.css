@@ -1,6 +1,11 @@
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 1100px) {
+	/* Clear of the shelf row, which sits right above the title. */
+	.ld-screen .ld-top {
+		margin-top: 12px;
+	}
+
 	.ld-body {
 		grid-template-areas:
 			"stage stage"
@@ -38,11 +43,6 @@
 
 	.ld-top {
 		padding-bottom: 14px;
-	}
-
-	/* Clear of the shelf row, which sits right above the title on a phone. */
-	.ld-screen .ld-top {
-		margin-top: 12px;
 	}
 
 	.ld-classes {

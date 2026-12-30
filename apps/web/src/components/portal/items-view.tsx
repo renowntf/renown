@@ -271,7 +271,12 @@ export function ItemsView({
 		<div className="rn-view">
 			{authenticated ? null : <AuthStrip what={AUTH_WORDS[page]} />}
 
-			<div aria-label="Items" className="it-switch" role="tablist">
+			<div
+				aria-label="Items"
+				className="it-switch"
+				data-guest={authenticated ? undefined : ""}
+				role="tablist"
+			>
 				<button
 					aria-selected={page === "backpack"}
 					className={page === "backpack" ? "is-on" : ""}

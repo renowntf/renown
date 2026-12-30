@@ -137,6 +137,13 @@
 	min-height: 122px;
 }
 
+/* Until the site knows them, the box says "Your level" to that merc and "Not
+   signed in" to everyone else. */
+:root[data-merc] .bp-head__guest,
+:root:not([data-merc]) .bp-head__yours {
+	display: none;
+}
+
 .bp-head__level > span {
 	font-family: var(--rn-label);
 	font-size: 16px;

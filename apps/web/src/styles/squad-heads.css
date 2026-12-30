@@ -166,6 +166,12 @@
 	filter: grayscale(0.8);
 }
 
+/* "Your merc, Sign in to enlist" is the guest's tag. A merc who was signed in
+   here last does not see it while the sign-in check runs (lib/merc-mark.ts). */
+:root[data-merc] :is(.sq-tag, .sq-plate).is-guest {
+	visibility: hidden;
+}
+
 /* Away or in the queue, a ping limit in the way: a line on
  * the tan under the name, only when there is something to say. */
 .sq-tag__line {

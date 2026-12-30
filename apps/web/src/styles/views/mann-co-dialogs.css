@@ -105,6 +105,9 @@
 }
 
 .mc-stage-weapon > .lk-art--sheen {
+	/* Without 3D the inked gun stands in, large. */
+	--gun: 180px;
+
 	width: 100%;
 	height: 240px;
 	background: radial-gradient(
@@ -113,16 +116,6 @@
 		color-mix(in srgb, var(--sheen-2) 10%, transparent) 55%,
 		transparent 76%
 	);
-}
-
-/* Without 3D the inked gun stands in, large, with its glint on the barrel. */
-.mc-stage-weapon .lk-art__gun {
-	width: 180px;
-	height: 90px;
-}
-
-.mc-stage-weapon .lk-art__glint {
-	inset: calc(50% - 26px) calc(50% - 86px);
 }
 
 .mc-stage-weapon > p {

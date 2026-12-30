@@ -214,6 +214,13 @@
 	color: rgba(255, 255, 255, 0.55);
 }
 
+/* A merc who was signed in here last (lib/merc-mark.ts), while the sign-in
+   check runs: no plating that is not theirs and no line that asks to sign in.
+   The plate keeps its height. */
+:root[data-merc] .ct-plate--out > * {
+	visibility: hidden;
+}
+
 /* The level-up moment: the name lights with the new plating. */
 .ct-plate.is-rising .ct-plate__name b,
 .ct-plate.is-rising .ct-plate__rung.is-here i {

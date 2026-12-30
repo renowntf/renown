@@ -60,6 +60,7 @@ export function MercTag({
 			className={[
 				"sq-tag",
 				merc.you ? "is-you" : "",
+				merc.key === "guest" ? "is-guest" : "",
 				ready ? "is-ready" : "",
 				status?.tone === "away" ? "is-away" : "",
 				// Readied up: the tag stands raised, in green, like an arrival's.

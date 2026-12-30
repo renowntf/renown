@@ -54,3 +54,13 @@
 	padding: 3px 7px 1px;
 	font-size: 15px;
 }
+
+/* A merc who was signed in here last (lib/merc-mark.ts), while the sign-in check
+   runs: the counts are not known yet, so no zeros and no line that asks to sign
+   in. Their room is kept, so nothing moves when the real ones come. */
+:root[data-merc] .it-switch[data-guest] i,
+:root[data-merc]
+	.cb[data-guest]
+	:is(.cl-card, .cb-tabs i, .cb-count, .cb-contents b, .cb-owner) {
+	visibility: hidden;
+}

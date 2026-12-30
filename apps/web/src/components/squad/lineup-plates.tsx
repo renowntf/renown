@@ -143,6 +143,7 @@ export function MercPlate({
 			className={[
 				"sq-plate",
 				merc.you ? "is-you" : "",
+				merc.key === "guest" ? "is-guest" : "",
 				merc.mvp ? "is-mvp" : "",
 				merc.status?.tone === "away" ? "is-away" : "",
 				// Readied up or in the server: the plate stands raised, in green.

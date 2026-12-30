@@ -183,7 +183,9 @@ function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 			<HeadlineShow
 				busy={busy}
 				claimable={claimsOpen}
-				displayName={snapshot.profile.displayName || "Your name"}
+				displayName={
+					(authenticated && snapshot.profile.displayName) || "Your name"
+				}
 				headline={headline}
 				headlineState={cellState(headline.map(stateOf))}
 				onClaim={() => claimRewards(headline)}

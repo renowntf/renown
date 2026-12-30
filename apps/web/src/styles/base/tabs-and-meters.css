@@ -177,6 +177,12 @@
 	padding: 8px 0;
 }
 
+/* Straight on the page's dark wall a dark well is lost: light bars there. */
+.rn-view > .rn-skel-lines {
+	--rn-skel-fill: rgba(236, 226, 200, 0.13);
+	--rn-skel-inset: none;
+}
+
 @keyframes rn-skel {
 	from {
 		opacity: 1;

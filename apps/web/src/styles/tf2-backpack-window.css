@@ -89,8 +89,18 @@
  * slot stays about square. */
 
 .rn-page__body:has(> .rn-view > .bp--pack:not([hidden])) {
+	--pack-side: clamp(12px, 1.6vw, 28px);
+
 	max-width: none;
-	padding-inline: clamp(12px, 1.6vw, 28px);
+	padding-inline: var(--pack-side);
+}
+
+/* The row of tabs, the heading and the slots start on one line, the page's own
+ * gutter, where the Collector's Book and Gifts start too: the row stays put
+ * from tab to tab. */
+.rn-view:has(> .bp--pack:not([hidden])) > .it-switch,
+.rn-view > .bp.bp--pack {
+	padding-inline: calc(var(--rn-gutter) - var(--pack-side, 0px));
 }
 
 /* The backpack's page is the wall of the whole Items tab, edge to edge and

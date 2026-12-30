@@ -158,6 +158,9 @@
 }
 
 .mc-art .lk-art--sheen {
+	/* The inked gun, until the model is there, about as long as the model. */
+	--gun: clamp(96px, calc(100px * var(--mc-zoom, 1.3)), 150px);
+
 	width: 100%;
 	height: clamp(88px, calc(80px * var(--mc-zoom, 1.3)), 170px);
 }

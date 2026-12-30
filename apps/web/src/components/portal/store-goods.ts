@@ -4,6 +4,8 @@
 // Pure helpers only: the filters, the sort orders, the pages of the grid and
 // this week's featured goods.
 
+import type { SeasonalThemeId } from "@renown/game-data";
+
 import type {
 	CosmeticItem,
 	CosmeticKind,
@@ -187,6 +189,19 @@ function weekRank(week: number, id: string): number {
 /** True for a good with a picture of its own, fit for the front window. */
 function hasPicture(good: StoreGood): boolean {
 	return good.taunt !== null || Boolean(good.item?.image);
+}
+
+/**
+ * The goods the front window picks from. Smissmas goods stand in it only while
+ * the site wears winter; the rest of the year they stay on their shelf.
+ */
+export function goodsInSeason(
+	goods: readonly StoreGood[],
+	theme: SeasonalThemeId | undefined
+): readonly StoreGood[] {
+	return theme === "winter"
+		? goods
+		: goods.filter((good) => !good.id.includes("smissmas"));
 }
 
 /**
