@@ -109,6 +109,8 @@ export interface StaffAdmin {
 	role: ServerStaffRole;
 	/** ["*"] for every server, or server ids. */
 	servers: string[];
+	/** An account with the site's admin role: only an owner changes its row. */
+	siteAdmin?: boolean;
 	/** "site": an account with the site's admin role, an owner until put on the list. */
 	source: "list" | "site";
 	steamId: string;
@@ -224,18 +226,22 @@ export function staffMay(
 
 /**
  * Whether the viewer may add, change or remove this admin: owners anyone,
- * admins everyone but owners and root (flag z).
+ * admins everyone but owners, root (flag z) and site admins.
  */
 export function staffMayChange(
 	viewer: Pick<StaffViewer, "flags" | "role">,
-	target: Pick<StaffAdmin, "flags" | "role">
+	target: Pick<StaffAdmin, "flags" | "role" | "siteAdmin">
 ): boolean {
 	if (!staffMay(viewer, "manage")) {
 		return false;
 	}
 	return (
 		viewer.role === "owner" ||
-		!(target.role === "owner" || target.flags.includes("z"))
+		!(
+			target.role === "owner" ||
+			target.flags.includes("z") ||
+			target.siteAdmin === true
+		)
 	);
 }
 
@@ -318,6 +324,7 @@ function parseAdmin(value: unknown): StaffAdmin | null {
 		name: playerNameText(name) ?? steamId,
 		role,
 		servers,
+		siteAdmin: value.siteAdmin === true,
 		source: value.source,
 		steamId,
 		updatedAt: text(value.updatedAt),

@@ -146,6 +146,8 @@ export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 		.find({})
 		.limit(LIST_MAX)
 		.toArray();
+	const sites = await siteAdmins(db);
+	const siteIds = new Set(sites.map((site) => site.steamId));
 	const admins: StaffAdmin[] = rows.map((row) => ({
 		addedBy: row.addedBy.name,
 		flags: row.flags,
@@ -153,12 +155,13 @@ export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 		name: row.name,
 		role: row.role,
 		servers: row.servers,
+		siteAdmin: siteIds.has(row.steamId),
 		source: "list",
 		steamId: row.steamId,
 		updatedAt: row.updatedAt.toISOString(),
 	}));
 	const listed = new Set(rows.map((row) => row.steamId));
-	for (const site of await siteAdmins(db)) {
+	for (const site of sites) {
 		if (!listed.has(site.steamId)) {
 			admins.push({
 				addedBy: null,
@@ -167,6 +170,7 @@ export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 				name: site.name,
 				role: "owner",
 				servers: [STAFF_ALL_SERVERS],
+				siteAdmin: true,
 				source: "site",
 				steamId: site.steamId,
 				updatedAt: null,

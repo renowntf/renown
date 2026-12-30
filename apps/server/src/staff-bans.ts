@@ -17,6 +17,7 @@ import {
 import { LOG, type StoredLog } from "./staff-store";
 import { type StoredUser, userName, userOfSteamId } from "./staff-users";
 import { nameOfSteamId, serversDetail, writeLog } from "./staff-writes";
+import { storedUserIds } from "./steam-account";
 
 // Bans and unbans of a Steam ID, an IP or both: from the staff page, typed in
 // game, or made by StAC. Each is written to the log, which also wakes the game
@@ -119,6 +120,9 @@ async function banAccount(
 				},
 			}
 		);
+		await db
+			.collection("session")
+			.deleteMany({ userId: { $in: storedUserIds(String(user._id)) } });
 	}
 }
 
@@ -130,7 +134,7 @@ function lengthWords(expiresAt: Date | null, now: Date): string {
 
 /**
  * Bans a Steam ID, an IP or both. A ban of a Steam ID on every server also
- * bans its site account.
+ * bans its site account and signs it out.
  */
 export async function banStaff(
 	db: Db,

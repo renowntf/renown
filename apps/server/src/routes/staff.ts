@@ -155,13 +155,19 @@ const findAdmin = Effect.fnUntraced(function* (steamId: string) {
 	return admins.find((admin) => admin.steamId === steamId);
 });
 
-/** A 403 unless the admin may change this one: owners only for owners and root. */
+/**
+ * A 403 unless the admin may change this one: only owners change owners, root
+ * and site admins.
+ */
 const requireMayChange = Effect.fnUntraced(function* (
 	staff: Staff,
 	steamId: string,
 	asked?: Pick<StaffAdmin, "flags" | "role">
 ) {
 	const target = yield* findAdmin(steamId);
+	if (target?.siteAdmin && staff.you.role !== "owner") {
+		return yield* refuse(403, "Only an owner changes a site admin", PRIVATE);
+	}
 	if (![target, asked].every((row) => !row || staffMayChange(staff.you, row))) {
 		return yield* refuse(403, "Only an owner changes an owner", PRIVATE);
 	}

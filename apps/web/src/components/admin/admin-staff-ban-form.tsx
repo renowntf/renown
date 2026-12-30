@@ -198,8 +198,8 @@ export function StaffBanForm({
 			<ServerChoice onChange={setChosen} servers={servers} value={chosen} />
 			{target !== "ip" && chosen.includes(STAFF_ALL_SERVERS) ? (
 				<p className="admin-chat__note">
-					A ban on every server also stops their Renown account signing in until
-					it ends.
+					A ban on every server also signs their Renown account out and stops it
+					signing in until it ends.
 				</p>
 			) : null}
 			<div className="ch-form__row">
