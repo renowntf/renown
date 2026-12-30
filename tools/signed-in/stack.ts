@@ -26,7 +26,7 @@ export const API = `https://${API_HOST}`;
 const ROOT = join(import.meta.dir, "..", "..");
 const API_PORT = 8787;
 export const TLS_PORT = 8443;
-const SERVER_ID = "teufort-01";
+export const SERVER_ID = "teufort-01";
 const START_TRIES = 120;
 const START_PAUSE_MS = 500;
 
@@ -49,6 +49,9 @@ export interface Stack {
 	close: () => void;
 	/** How often a browser has called this run's API so far. */
 	calls: () => number;
+	/** The game server's report of its running match, as the plugin sends it.
+	 *  Answers with the status: an old report is refused. */
+	live: (report: object) => Promise<number>;
 	/** Makes a made-up account with a Steam ID nobody has. */
 	merc: (number: number, name: string) => Merc;
 	/** The game server's report that it is up, as the plugin sends it. A full
@@ -196,6 +199,20 @@ export async function startStack(): Promise<Stack> {
 		close() {
 			front.close();
 			api.kill("SIGTERM");
+		},
+		async live(report) {
+			const { status } = await fetch(
+				`http://127.0.0.1:${API_PORT}/api/renown/server-live`,
+				{
+					body: JSON.stringify({ serverId: SERVER_ID, ...report }),
+					headers: {
+						authorization: `Bearer ${syncToken}`,
+						"content-type": "application/json",
+					},
+					method: "POST",
+				}
+			);
+			return status;
 		},
 		merc(number, name) {
 			const email = `merc-${number}@example.com`;

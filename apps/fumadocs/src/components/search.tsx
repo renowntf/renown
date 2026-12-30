@@ -68,11 +68,7 @@ function NoAnswer({ onRetry }: { onRetry: () => void }) {
 			role="alert"
 		>
 			<p>The search did not answer. Check your connection and try again.</p>
-			<button
-				className="rounded-md border px-3 py-1.5 font-medium"
-				onClick={onRetry}
-				type="button"
-			>
+			<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
 				Try again
 			</button>
 		</div>
