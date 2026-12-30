@@ -105,6 +105,12 @@ function Emblem({ emblem }: { emblem: AchievementEmblem }) {
 	);
 }
 
+/** TF2's own achievement and upgrade pictures fill their square, so their
+ * shadow is a plain block: they go grey and stay a picture. */
+function fillsItsSquare(emblem: AchievementEmblem): boolean {
+	return emblem.kind === "art" && emblem.src.includes("/upgrades/");
+}
+
 /** One achievement's coin, in the metal of its tier. tier -1 is unstruck:
  * a blank of tan card with the emblem as a shadow. */
 export function AchievementCoin({
@@ -214,8 +220,12 @@ export function AchievementCoin({
 					/>
 					<g
 						clipPath={`url(#${id}-clip)`}
-						opacity="0.22"
-						style={{ filter: "brightness(0)" }}
+						opacity={fillsItsSquare(definition.emblem) ? "0.5" : "0.22"}
+						style={{
+							filter: fillsItsSquare(definition.emblem)
+								? "grayscale(1)"
+								: "brightness(0)",
+						}}
 					>
 						<Emblem emblem={definition.emblem} />
 					</g>

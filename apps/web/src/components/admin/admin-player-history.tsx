@@ -23,11 +23,13 @@ export function AdminPlayerHistoryPage() {
 			: undefined;
 	return (
 		<section className="rn-panel admin-section">
-			<h2>{name ? `History of ${name}` : "History"}</h2>
+			<div className="admin-section__heading">
+				<h2>{name ? `History of ${name}` : "History"}</h2>
+			</div>
 			<p className="admin-section__note">
-				{steamId ? `${steamId}, ` : null}
+				{steamId ? `${steamId} · ` : null}
 				<Link href={`/admin/players${steamId && `?q=${steamId}`}` as Route}>
-					back to Players
+					Back to Players
 				</Link>
 			</p>
 			{steamId ? (

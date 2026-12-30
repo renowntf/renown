@@ -181,9 +181,12 @@
 
 .rt-admin th,
 .rt-admin td {
-	padding: 5px 6px;
+	padding: 6px 8px;
 	text-align: left;
-	border-bottom: 1px solid var(--rn-line);
+}
+
+.rt-admin tbody tr:nth-child(odd) {
+	background: rgba(0, 0, 0, 0.18);
 }
 
 .rt-admin th {
@@ -198,4 +201,53 @@
 .rt-admin td:not(:first-child),
 .rt-admin th:not(:first-child) {
 	text-align: right;
+}
+
+/* A name has a line of its own, with the rating and its three numbers under
+ * it, so nothing runs past the edge of a phone or a short table. */
+.rt-admin :is(table, caption, thead, tbody) {
+	display: block;
+}
+
+.rt-admin tr {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) repeat(3, 52px);
+	align-items: end;
+}
+
+.rt-admin th:first-child {
+	display: none;
+}
+
+.rt-admin td:first-child {
+	grid-column: 1 / -1;
+	padding-bottom: 0;
+}
+
+.rt-admin :is(th, td):last-child {
+	grid-row: 2;
+	grid-column: 1;
+	text-align: left;
+}
+
+.rt-admin th:last-child {
+	grid-row: 1;
+}
+
+/* The missions have room for one line each beside a mouse. */
+@media (min-width: 1101px) {
+	.rt-admin__groups > table:first-child tr {
+		grid-template-columns: minmax(0, 1fr) repeat(3, 96px) 230px;
+		align-items: center;
+	}
+
+	.rt-admin__groups > table:first-child :is(th, td) {
+		display: block;
+		grid-area: auto;
+		padding-block: 6px;
+	}
+
+	.rt-admin__groups > table:first-child :is(th, td):last-child {
+		text-align: right;
+	}
 }

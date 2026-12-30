@@ -54,6 +54,8 @@ function RecordRow({
 	const mine =
 		mySteamId !== null && row.squad.some((merc) => merc.steamId === mySteamId);
 	const byMap = MODE_RECORD_STAT_RULES[stat].per === "map";
+	// "492,179 damage": the number, then what it counts. A time has no words.
+	const [amount, ...words] = formatModeRecordValue(stat, row.value).split(" ");
 	return (
 		<div className={`rn-row mdr-row ${mine ? "is-you" : ""}`}>
 			<PlaceCoin place={place} />
@@ -81,7 +83,10 @@ function RecordRow({
 				</small>
 			</span>
 			<span className="rn-row__value mdr-row__value">
-				<b>{formatModeRecordValue(stat, row.value)}</b>
+				<b>
+					{amount}
+					{words.length > 0 ? <small> {words.join(" ")}</small> : null}
+				</b>
 			</span>
 		</div>
 	);

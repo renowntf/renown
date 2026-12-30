@@ -64,10 +64,13 @@
 	min-width: 0;
 }
 
+/* The squad takes two lines before it cuts. */
 .gb-run__squad {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	-webkit-line-clamp: 2;
+	white-space: normal;
 }
 
 .gb-run .rn-row__name small {
@@ -107,8 +110,9 @@
 	fill: rgb(0 0 0 / 18%);
 }
 
+/* Dark gold: a run's row is tan, and plain gold fades into it. */
 .gb-stars .is-on svg {
-	fill: var(--rn-gold);
+	fill: var(--rn-gold-dark);
 }
 
 /* Your own runs are gold rows: their stars go dark to stay readable. */
@@ -119,14 +123,6 @@
 @media (max-width: 900px) {
 	.gb-boards {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	/* A phone row is narrow: the squad takes two lines before it cuts. */
-	.gb-run__squad {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		white-space: normal;
 	}
 
 	.gb-head h2 {

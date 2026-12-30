@@ -39,7 +39,7 @@ import { NotificationCardFace } from "./notification-cards";
 import "../../styles/notifications-admin.css";
 
 const AUDIENCE_LABELS: Readonly<Record<AnnouncementAudience, string>> = {
-	everyone: "Everyone (site and game)",
+	everyone: "Site and game",
 	game: "Game servers only",
 	site: "Site only",
 };

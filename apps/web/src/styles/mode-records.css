@@ -87,7 +87,7 @@
 	flex-wrap: wrap;
 	gap: 4px 14px;
 	margin-bottom: 4px;
-	font-size: 22px;
+	font-size: 20px;
 }
 
 .mdr-row.is-you {
@@ -105,14 +105,19 @@
 	font-weight: 700;
 }
 
+/* The squad takes two lines before it cuts. */
 .mdr-row__squad {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	-webkit-line-clamp: 2;
+	white-space: normal;
 }
 
+/* The map and the time take a second line before they cut. */
 .mdr-row .rn-row__name small {
 	color: var(--rn-ink-soft);
+	white-space: normal;
 }
 
 .mdr-row__value {
@@ -128,22 +133,16 @@
 	white-space: nowrap;
 }
 
+.mdr-row__value b small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
 @media (max-width: 900px) {
 	.mdr-boards {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	/* A phone row is narrow: the squad takes two lines before it cuts. */
-	.mdr-row__squad {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		white-space: normal;
-	}
-
-	/* The map and the time take a second line before they cut. */
-	.mdr-row .rn-row__name small {
-		white-space: normal;
 	}
 
 	/* The note is under its heading here: no line between the two. */

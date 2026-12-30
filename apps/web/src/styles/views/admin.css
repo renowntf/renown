@@ -49,6 +49,7 @@
 	font-size: 14px;
 	line-height: 1.5;
 	color: var(--rn-ink);
+	color-scheme: light;
 	text-transform: none;
 	background: var(--rn-paper);
 	background-origin: border-box;

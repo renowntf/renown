@@ -33,6 +33,12 @@ describe("a run's mission as players read it", () => {
 		expect(runMissionLabel({ mission: "run" }, "Decoy")).toBe("Decoy");
 	});
 
+	test("a map straight from the Workshop never shows its file name", () => {
+		const mission = "workshop-mvm_area_52-ugc512422248";
+		expect(runMissionLabel({ mission }, "Area 52")).toBe("Area 52");
+		expect(runMissionLabel({ mission }, null)).toBe("Workshop mission");
+	});
+
 	test("with no map known either, no file name shows", () => {
 		expect(runMissionLabel({ mission: "mvm_nowhere_adv_x" }, null)).toBe(
 			"this map"

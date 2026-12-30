@@ -176,9 +176,11 @@ function placesOf(
 	mySteamId: string | null
 ): PodiumPlace[] {
 	return podium.map((row) => {
-		const map = row.mapId
-			? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
-			: "";
+		// A board over every map calls its map "global": no map to name.
+		const map =
+			row.mapId && row.mapId !== "global"
+				? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
+				: "";
 		return {
 			classId: row.classId ?? undefined,
 			detail: map || undefined,

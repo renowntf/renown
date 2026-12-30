@@ -104,6 +104,7 @@
 	padding: 8px 10px;
 	font: inherit;
 	color: var(--rn-ink);
+	color-scheme: light;
 	background: var(--rn-paper);
 	border: 0;
 	border-radius: var(--rn-r-control);

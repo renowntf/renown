@@ -1,7 +1,7 @@
 "use client";
 
 // Keeps the open tab of a sideways scrolling tab row in view, whichever way
-// it was opened: also when the row gets its tabs, its font or its width only
+// it was opened: also when the row gets a tab, its font or its width only
 // after the first paint. Only the row moves, never the page. The cut edge
 // fades by itself (lib/scroll-fade.ts).
 
@@ -27,13 +27,23 @@ export function useOpenTab(value: string) {
 				el.scrollLeft + offset - (el.clientWidth - here.offsetWidth) / 2;
 			el.scrollTo({ left: Math.max(0, left) });
 		};
-		show();
 		const sizes = new ResizeObserver(show);
-		sizes.observe(el);
-		for (const tab of el.children) {
-			sizes.observe(tab);
-		}
-		return () => sizes.disconnect();
+		const watch = () => {
+			sizes.disconnect();
+			sizes.observe(el);
+			for (const tab of el.children) {
+				sizes.observe(tab);
+			}
+			show();
+		};
+		watch();
+		// A tab that joins late moves the open one along the row.
+		const tabs = new MutationObserver(watch);
+		tabs.observe(el, { childList: true });
+		return () => {
+			tabs.disconnect();
+			sizes.disconnect();
+		};
 	}, [value]);
 	return row;
 }

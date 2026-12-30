@@ -15,6 +15,9 @@ import { timerMissionId } from "../records-routes";
 /** A mission id that is a file name, not words: no space, an underscore. */
 const FILE_NAME = /^[a-z0-9]+(?:_[a-z0-9]+)+$/i;
 
+/** A map straight from the Workshop: workshop-mvm_area_52-ugc512422248. */
+const WORKSHOP_FILE = /^workshop[-/].*ugc\d+$/i;
+
 /**
  * The mission's name from the game data: an MvM, Workshop or Attack on
  * Teufort mission, by id or popfile. Null for one the site does not know.
@@ -47,6 +50,9 @@ export function runMissionLabel(
 	const known = knownMissionName(run.mission);
 	if (known) {
 		return known;
+	}
+	if (WORKSHOP_FILE.test(run.mission)) {
+		return mapLabel || "Workshop mission";
 	}
 	if (mapLabel && (FILE_NAME.test(run.mission) || run.mission === "run")) {
 		return mapLabel;

@@ -5,10 +5,13 @@
 // apart, each by mission, playlist, modifier and outcome. A rating from when
 // there was one question counts on both boards.
 
+import { isPlaylistId, playlistById } from "@renown/game-data";
+
 import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { useAdminRead } from "../admin/use-admin-read";
 import type { CrowdRating } from "../use-mission-ratings";
 import { RatingStars } from "./rating-stars";
+import { knownMissionName } from "./run-mission-label";
 
 interface Tally {
 	bad: number;
@@ -139,9 +142,9 @@ function GroupTable({
 				{rows.map((row) => (
 					<tr key={row.key}>
 						<td>{label(row.key)}</td>
-						<td>{row.tally.very_good}</td>
-						<td>{row.tally.good}</td>
-						<td>{row.tally.bad}</td>
+						<td>{shown(row.tally.very_good)}</td>
+						<td>{shown(row.tally.good)}</td>
+						<td>{shown(row.tally.bad)}</td>
 						<td>
 							<RatingStars rating={asRating(row.key, row.tally)} size="sm" />
 						</td>
@@ -152,8 +155,20 @@ function GroupTable({
 	);
 }
 
-function plain(key: string): string {
-	return key === "none" ? "None" : key;
+/** The mission's own name; one the site does not know keeps its id. */
+function missionLabel(key: string): string {
+	return key === "none" ? "None" : (knownMissionName(key) ?? key);
+}
+
+function playlistLabel(key: string): string {
+	if (key === "none") {
+		return "None";
+	}
+	return isPlaylistId(key) ? playlistById(key).label : key;
+}
+
+function shown(count: number): string {
+	return count.toLocaleString("en-US");
 }
 
 function RatingBoard({
@@ -175,16 +190,16 @@ function RatingBoard({
 			</div>
 			<ul className="rt-admin__totals">
 				<li>
-					<b>{total.count}</b>Ratings
+					<b>{shown(total.count)}</b>Ratings
 				</li>
 				<li>
-					<b>{total.very_good}</b>Very good
+					<b>{shown(total.very_good)}</b>Very good
 				</li>
 				<li>
-					<b>{total.good}</b>Good
+					<b>{shown(total.good)}</b>Good
 				</li>
 				<li>
-					<b>{total.bad}</b>Bad
+					<b>{shown(total.bad)}</b>Bad
 				</li>
 				<li>
 					<RatingStars
@@ -195,8 +210,16 @@ function RatingBoard({
 				</li>
 			</ul>
 			<div className="rt-admin__groups">
-				<GroupTable caption="Missions" label={plain} rows={side.byMission} />
-				<GroupTable caption="Playlists" label={plain} rows={side.byPlaylist} />
+				<GroupTable
+					caption="Missions"
+					label={missionLabel}
+					rows={side.byMission}
+				/>
+				<GroupTable
+					caption="Playlists"
+					label={playlistLabel}
+					rows={side.byPlaylist}
+				/>
 				<GroupTable
 					caption="Modifiers"
 					label={modifierLabel}
