@@ -98,10 +98,16 @@ describe("Admin config: a save that is refused says why", () => {
 
 	test("the field that is not right, as the page calls it", async () => {
 		// An emptied number field is sent as 0.
-		expect(await refused(rules({ weeklyMissionCount: 0 }))).toStartWith(
-			"Weekly Missions is not right."
+		expect(await refused(rules({ weeklyMissionCount: 0 }))).toBe(
+			"Weekly Missions is not right. Use 1 or more."
 		);
-		expect(await refused({ enabledMapIds: "none" })).toStartWith(
+		expect(await refused(rules({ weeklyMissionCount: 9 }))).toBe(
+			"Weekly Missions is not right. Use 5 or less."
+		);
+		expect(await refused(rules({ dailyExpeditionCount: 1.5 }))).toBe(
+			"Daily Expeditions is not right. Use a whole number."
+		);
+		expect(await refused({ enabledMapIds: "none" })).toBe(
 			"enabledMapIds is not right."
 		);
 		expect(await refused(rules({ luck: 1 }))).toBe(

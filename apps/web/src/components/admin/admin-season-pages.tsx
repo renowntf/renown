@@ -193,7 +193,13 @@ export function AdminMapsPage() {
 							<div>
 								<h2>Maps in rotation</h2>
 							</div>
-							<span>{config.enabledMapIds.length} enabled</span>
+							<span>
+								{
+									MAPS.filter(({ id }) => config.enabledMapIds.includes(id))
+										.length
+								}{" "}
+								enabled
+							</span>
 						</div>
 						<EmptyPool config={config} pool="enabledMapIds" />
 						<div className="admin-choice-grid">

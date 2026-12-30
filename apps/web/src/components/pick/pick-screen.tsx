@@ -195,11 +195,16 @@ export function PickScreen() {
 					</p>
 					<h1>{chosen ? "Locked in" : timeUp ? "Time's up" : "Pick a perk"}</h1>
 					<p className="pk-sub">
-						{chosen
-							? "Yours for the rest of the run. The game closes this window."
-							: timeUp
-								? "The server is picking for you."
-								: "Yours for the rest of the run. Click one or press its number."}
+						{chosen ? (
+							"Yours for the rest of the run. The game closes this window."
+						) : timeUp ? (
+							"The server is picking for you."
+						) : (
+							<>
+								Yours for the rest of the run. Choose one
+								<span className="pk-sub__key"> or press its number</span>.
+							</>
+						)}
 					</p>
 				</div>
 				{chosen ? null : (

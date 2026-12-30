@@ -20,6 +20,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { scrollScreenTop } from "../shell/scroll";
+import { siteNow } from "../site-clock";
 import { playSound } from "../sound";
 import { notificationActions } from "../use-notifications";
 import {
@@ -30,7 +31,6 @@ import {
 } from "../use-trades";
 import { type DeskYou, LiveDesk, OfferDesk } from "./trade-desk";
 import { problemOf } from "./trade-desk-rules";
-import { countLine } from "./trade-parts";
 import { TradeFinder } from "./trading-finder";
 import {
 	useAskedCounter,
@@ -39,6 +39,7 @@ import {
 	useTradePartners,
 } from "./trading-hooks";
 import {
+	acceptOutcome,
 	type Desk,
 	type OfferBox,
 	offerBoxes,
@@ -170,16 +171,19 @@ export function TradingPost({
 	async function answer(offer: TradeOffer, action: OfferAnswer) {
 		setBusy(offer.id);
 		try {
-			await answerTradeOffer(offer, action);
+			const answered = await answerTradeOffer(offer, action);
 			if (action === "accept") {
-				onTraded();
-				playSound("bought");
-				toast.success(
-					offer.theirItems.length > 0
-						? `Trade complete. You got ${countLine(offer.theirItems)} from ${offer.partner.displayName}.`
-						: `Trade complete. ${offer.partner.displayName} got your gift.`
-				);
-				setBox("history");
+				const { traded, words } = acceptOutcome(offer, answered, siteNow());
+				if (traded) {
+					onTraded();
+					playSound("bought");
+					toast.success(words);
+					setBox("history");
+				} else {
+					// Its wait has begun: the slip stays where it is and says so.
+					playSound("item-paper");
+					toast.info(words);
+				}
 			} else {
 				toast.success(
 					action === "cancel" ? "Offer cancelled" : "Offer declined"

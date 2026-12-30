@@ -124,7 +124,7 @@ describe("Contract points and bonus objectives", () => {
 			],
 			[
 				[{ ...contractRow, points: "2" }],
-				"contracts.0.points is not right. Invalid input: expected number, received string.",
+				"contracts.0.points is not right. Use a number.",
 			],
 		];
 		for (const [contracts, error] of refused) {

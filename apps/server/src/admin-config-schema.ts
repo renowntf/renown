@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 
 import { communityGoalListSchema } from "./community-goal-schema";
+import { whatFieldNeeds } from "./config-issue-words";
 import {
 	CONTRACT_LISTS,
 	contractDefinitionSchema,
@@ -268,5 +269,5 @@ export function adminConfigProblem(
 	}
 	const field = path.join(".");
 	const name = FIELD_NAMES[field] ?? (field || "The configuration");
-	return `${name} is not right. ${first.message}.`;
+	return `${name} is not right. ${whatFieldNeeds(first)}`.trimEnd();
 }
