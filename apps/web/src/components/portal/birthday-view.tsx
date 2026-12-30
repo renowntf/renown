@@ -59,9 +59,11 @@ export function GiftsPage({
 								busy={birthday.busy}
 								name={name}
 								now={now}
-								onOpen={() =>
-									toast.success("Happy birthday! Double XP is on for a day.")
-								}
+								onOpen={() => {
+									// The boost counts from now, not from the last tick.
+									setNow(new Date());
+									toast.success("Happy birthday! Double XP is on for a day.");
+								}}
 								status={status}
 							/>
 						) : (

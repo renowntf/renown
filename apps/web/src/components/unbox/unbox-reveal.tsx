@@ -64,8 +64,6 @@ export interface UnboxRevealProps {
 	note?: ReactNode;
 	/** "Open another": the parent remounts the reveal (a new `key`). */
 	onAgain?: () => void;
-	/** Once every card is out. */
-	onDone?: () => void;
 	/** Keep, Escape, or the backdrop once it is done. Closes the reveal. */
 	onKeep: () => void;
 	/** The heading once the items are out. */
@@ -85,7 +83,6 @@ export function UnboxReveal({
 	keepLabel = "Keep",
 	note,
 	onAgain,
-	onDone,
 	onKeep,
 	title = "You unboxed:",
 }: UnboxRevealProps) {
@@ -96,12 +93,11 @@ export function UnboxReveal({
 	const best = bestOf(items);
 	const rare = best ? isRare(best) : false;
 	const flash = best ? toneOf(best) : "var(--q-unique)";
-	const callbacks = useRef({ onDone, onKeep });
-	callbacks.current = { onDone, onKeep };
+	const callbacks = useRef({ onKeep });
+	callbacks.current = { onKeep };
 
 	useEffect(() => {
 		if (phase === "done") {
-			callbacks.current.onDone?.();
 			keep.current?.focus({ preventScroll: true });
 		}
 	}, [phase]);

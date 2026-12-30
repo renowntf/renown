@@ -210,8 +210,10 @@ export function GiftCrate({
 					eyebrow={`Happy birthday, ${name}`}
 					holding={unboxing.holding}
 					items={unboxing.items}
-					onDone={onOpen}
-					onKeep={() => setUnboxing(null)}
+					onKeep={() => {
+						setUnboxing(null);
+						onOpen();
+					}}
 				/>
 			) : null}
 		</section>
