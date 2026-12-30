@@ -13,6 +13,8 @@
 //                         no last wave, and the Teleporter open.
 //   MOCK_LIVE=payload     the same squad on a payload map: the cart, its
 //                         track and the checkpoints.
+//   MOCK_LIVE=workshop    the same squad on a Workshop map, mercs and robots
+//                         still in their spawn rooms.
 //   Otherwise the route is left to the rest of the mock.
 
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
@@ -290,10 +292,51 @@ const PAYLOAD: Scene = {
 	],
 };
 
+/** Coastrock at the start of a wave: robots leave their two spawn rooms and
+ * half the squad is still in its own. */
+const WORKSHOP: Scene = {
+	bot: { x: 1722, y: -306, yaw: 180 },
+	match: {
+		difficulty: "intermediate",
+		extraction: null,
+		haul: 0,
+		mapId: "mvm_coastrock_rc3",
+		missionTitle: "Example Mission",
+		mode: "rift",
+		playlistId: "missions",
+		robotsLeft: 41,
+		robotsTotal: 48,
+		serverLabel: "Example Missions | Singapore",
+		wave: 2,
+		waveStars: [5],
+		waves: 6,
+	},
+	mercs: [
+		{ x: 3462, y: 1296, yaw: 200 },
+		{ x: 3552, y: 924, yaw: 180 },
+		{ x: 3354, y: 474, yaw: 170 },
+		{ x: 2502, y: 1194, yaw: 230 },
+		{ x: 2592, y: 54, yaw: 180 },
+	],
+	objective: { bomb: { carrierId: "robot-0", x: -438, y: 1434 } },
+	robots: [
+		["heavy", true, "heavy_deflector", -438, 1434, 4400, 5000],
+		["scout", false, "scout_bonk", -366, 654, 125, 125],
+		["soldier", false, "soldier_buff", -1416, 1674, 200, 200],
+		["soldier", false, "soldier", -1038, 1434, 200, 200],
+		["pyro", false, "pyro_flare", -1422, 912, 175, 175],
+		["demoman", false, "demoknight", -978, 1062, 200, 200],
+		["scout", false, "scout", -390, 114, 90, 125],
+		["medic", false, "medic_uber", -558, 1314, 150, 150],
+		["sniper", false, "sniper_bow", 522, -456, 125, 125],
+	],
+};
+
 const SCENES: Readonly<Record<string, Scene | undefined>> = {
 	1: MISSION,
 	expedition: EXPEDITION,
 	payload: PAYLOAD,
+	workshop: WORKSHOP,
 };
 const scene = SCENES[process.env.MOCK_LIVE ?? ""];
 
