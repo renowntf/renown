@@ -348,9 +348,11 @@
 	width: calc(100% - 6px);
 }
 
-/* With an empty place on both sides nobody's plate is in the way: this one is
- * as wide as a name and a title need. */
-.sq[data-size="wide"] .sq-plate.is-empty
+/* With an empty place on both sides, or nobody else at all, nobody's plate is
+ * in the way: this one is as wide as a name and a title need. */
+.sq[data-size="wide"] .sq-plate:only-child,
+.sq[data-size="wide"]
+	.sq-plate.is-empty
 	+ .sq-plate:not(.is-open):has(+ .sq-plate.is-empty) {
 	width: max(calc(100% - 6px), 146px);
 }

@@ -50,16 +50,21 @@ const COMPACT_UNDER_PX = 124;
 /** The floor in front of each row, in pixels. With the names over the heads
  * (overhead), only the room the painted spots need. Else the plates stand
  * there: the usual band, or more, so the tallest plate never covers a merc's
- * legs. */
-function floorBand(
+ * legs. A low lobby with everyone in one row has no height to spare: there
+ * the mercs stand right behind the tallest plate, so their heads show. */
+export function floorBand(
 	overhead: boolean,
 	debrief: boolean,
 	compact: boolean,
-	tallest: number
+	tallest: number,
+	oneRow = false
 ): number {
 	const size = compact ? "compact" : "full";
 	if (overhead) {
 		return HEAD_TAG_FLOOR[size];
+	}
+	if (oneRow && tallest > 0) {
+		return tallest + PLATE_CLEARANCE;
 	}
 	const usual = (debrief ? PLATE_BAND.debrief : PLATE_BAND.party)[size];
 	return Math.max(usual, tallest > 0 ? tallest + PLATE_CLEARANCE : 0);
@@ -151,7 +156,7 @@ export function useLineupSizes({
 		width > 0 ? Math.min(width / (perRow + 0.6), maxColumnPx) : maxColumnPx;
 	const columnPx = hero ? fitPx : Math.max(LINEUP_MIN_COLUMN, fitPx);
 	const compact = columnPx < COMPACT_UNDER_PX;
-	const band = floorBand(overhead, debrief, compact, tallest);
+	const band = floorBand(overhead, debrief, compact, tallest, oneRow);
 	return {
 		band,
 		columnPx,
