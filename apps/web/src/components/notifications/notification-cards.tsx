@@ -57,6 +57,7 @@ export function useSecondsLeft(expiresAt: string | null): number | null {
 		if (!Number.isFinite(end)) {
 			return;
 		}
+		setNow(siteNow());
 		const timer = window.setInterval(() => setNow(siteNow()), 1000);
 		return () => window.clearInterval(timer);
 	}, [end]);
@@ -129,10 +130,13 @@ export function NotificationCardFace({
 }
 
 function Card({
+	cardKey,
 	item,
 	onAction,
 	waits,
 }: {
+	/** This card, whichever copy of its notice it shows. */
+	cardKey: string;
 	item: RenownNotification;
 	onAction: NotificationActionHandler;
 	/** Unseen behind a toast: its clock does not run. */
@@ -143,15 +147,23 @@ function Card({
 	const [held, setHeld] = useState(false);
 	const left = useRef(CARD_SHOW_MS);
 	const secondsLeft = useSecondsLeft(item.expiresAt);
-	const [fuseMs] = useState(() =>
-		item.expiresAt ? Math.max(1000, Date.parse(item.expiresAt) - siteNow()) : 0
+	// The API's copy of an invite brings its end, the site's own has none.
+	const fuseMs = useMemo(
+		() =>
+			item.expiresAt
+				? Math.max(1000, Date.parse(item.expiresAt) - siteNow())
+				: 0,
+		[item.expiresAt]
 	);
+	// The API's copy can take over while the card slides away.
+	const shown = useRef(item.id);
+	shown.current = item.id;
 
 	function leave(after?: () => void) {
 		setLeaving(true);
 		window.setTimeout(() => {
 			if (sticky) {
-				notificationActions.closeCard(item.id);
+				notificationActions.closeCard(shown.current);
 			} else {
 				notificationActions.putNewsAway();
 			}
@@ -160,14 +172,14 @@ function Card({
 	}
 
 	useEffect(() => {
-		if (!sounded.has(item.id)) {
-			sounded.add(item.id);
+		if (!sounded.has(cardKey)) {
+			sounded.add(cardKey);
 			// A found match rings in a hidden tab too: the merc waits elsewhere.
 			playSound(notificationSound(item.kind), {
 				background: item.kind === "queue_ready",
 			});
 		}
-	}, [item.id, item.kind]);
+	}, [cardKey, item.kind]);
 
 	// Not sticky: slides away after a while, the clock held while hovered.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: leave is stable enough
@@ -281,7 +293,7 @@ export function NotificationCards({
 	lead?: ReactNode;
 	onAction: NotificationActionHandler;
 }) {
-	const { cards, listOpen } = useNotifications();
+	const { cardKeys, cards, listOpen } = useNotifications();
 	const lift = useSonnerLift();
 	const [leadState, setLeadState] = useState<LeadState>(null);
 	const { item, waiting } = frontCard(cards, leadState);
@@ -293,6 +305,7 @@ export function NotificationCards({
 	if (!(item || lead)) {
 		return null;
 	}
+	const cardKey = item ? (cardKeys[item.id] ?? item.id) : "";
 	const urgent = item
 		? notificationKindInfo(item.kind).sticky
 		: leadState === "clock";
@@ -319,8 +332,9 @@ export function NotificationCards({
 				<LeadSlotContext value={slot}>{lead}</LeadSlotContext>
 				{item ? (
 					<Card
+						cardKey={cardKey}
 						item={item}
-						key={item.id}
+						key={cardKey}
 						onAction={onAction}
 						waits={behindToast}
 					/>

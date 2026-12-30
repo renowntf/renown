@@ -20,6 +20,8 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { answerPushes, clearDonePushes } from "@/lib/push/push-shown";
 import {
+	carryKeys,
+	inviteCopies,
 	joinCopies,
 	lateMarks,
 	missedMarks,
@@ -27,6 +29,12 @@ import {
 	withoutOldMarks,
 } from "./notifications/notification-copies";
 import { readMarks, writeMarks } from "./notifications/notification-marks";
+import {
+	type CardKeys,
+	cardKeysOf,
+	itemsToPop,
+	popKeys,
+} from "./notifications/notification-pops";
 import {
 	askNotifications,
 	sendMarks,
@@ -37,13 +45,11 @@ import {
 	EMPTY_LEDGER,
 	endedInviteNotices,
 	isLocalNotification,
-	itemsToPop,
 	keepFirstSeen,
 	liveCards,
 	markedAllRead,
 	mergeNotifications,
 	type NotificationLedger,
-	popKeys,
 	remember,
 	unreadCount,
 	withoutNews,
@@ -74,6 +80,7 @@ export type NotificationsStatus =
 
 interface StoreState {
 	answer: NotificationsAnswer | null;
+	cardKeys: CardKeys;
 	cards: readonly string[];
 	/** Live trades whose invite is over: the notices of it go. */
 	endedInvites: readonly string[];
@@ -90,6 +97,7 @@ interface StoreState {
 
 const INITIAL: StoreState = {
 	answer: null,
+	cardKeys: {},
 	cards: [],
 	endedInvites: [],
 	events: [],
@@ -197,13 +205,18 @@ function update(change: (current: StoreState) => StoreState) {
 	next = {
 		...next,
 		ledger: late.ledger,
-		popped: remember(next.popped, joinCopies(server, new Set(next.popped))),
+		popped: remember(next.popped, [
+			...joinCopies(server, new Set(next.popped)),
+			...inviteCopies(server, new Set(next.popped)),
+		]),
 	};
 	const items = allItems(next);
 	// A card whose notice the API's copy replaced stays, under the new id.
+	const carried = carryCards(next.cards, known(next), items);
 	next = {
 		...next,
-		cards: carryCards(next.cards, known(next), items),
+		cardKeys: carryKeys(next.cardKeys, next.cards, known(next), items),
+		cards: carried,
 	};
 	const fresh = itemsToPop(items, new Set(next.popped), next.ledger, now);
 	if (fresh.length > 0) {
@@ -216,6 +229,10 @@ function update(change: (current: StoreState) => StoreState) {
 			popped: remember(next.popped, fresh.flatMap(popKeys)),
 		};
 	}
+	next = {
+		...next,
+		cardKeys: cardKeysOf(next.cardKeys, carried, next.cards, fresh),
+	};
 	state = next;
 	persist();
 	for (const listener of listeners) {
@@ -430,6 +447,8 @@ export function useNotificationsPoll(merc: string | null) {
 
 export interface NotificationsView {
 	announcements: NotificationsAnswer["announcements"];
+	/** Which card shows a notice: the same for both copies of one event. */
+	cardKeys: CardKeys;
 	/** The cards waiting, oldest first; one is on screen (`frontCard`). */
 	cards: RenownNotification[];
 	items: RenownNotification[];
@@ -457,6 +476,7 @@ export function useNotifications(): NotificationsView {
 						`${ANNOUNCEMENT_ID_PREFIX}${announcement.id}`
 					)
 			),
+			cardKeys: current.cardKeys,
 			cards: liveCards(current.cards, items, current.ledger, current.now),
 			items,
 			ledger: current.ledger,

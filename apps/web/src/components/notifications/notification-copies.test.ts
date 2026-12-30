@@ -3,6 +3,8 @@ import { describe, expect, test } from "bun:test";
 import type { NotificationKind, RenownNotification } from "@renown/game-data";
 
 import {
+	carryKeys,
+	inviteCopies,
 	joinCopies,
 	lateCopies,
 	lateMarks,
@@ -10,10 +12,10 @@ import {
 	withCopies,
 	withoutOldMarks,
 } from "./notification-copies";
+import { cardKeysOf, itemsToPop, popKeys } from "./notification-pops";
 import {
 	EMPTY_LEDGER,
 	isRead,
-	itemsToPop,
 	mergeNotifications,
 	unreadCount,
 } from "./notification-view";
@@ -173,6 +175,74 @@ describe("one merc's join, told by the site and by the API", () => {
 		const next = seen(joinedAt + 40_000);
 		const both = lateMarks([api], [], [next, own], late.ledger);
 		expect(both.ledger.dismissed.has(next.id)).toBe(false);
+	});
+});
+
+describe("one event rings once", () => {
+	const at = Date.parse(AT);
+	const made = (item: RenownNotification, ms: number) => ({
+		...item,
+		createdAt: new Date(at + ms).toISOString(),
+	});
+	/** The API's notices that pop once the site popped its `own`. */
+	const pops = (own: RenownNotification, server: RenownNotification[]) => {
+		const told = new Set(popKeys(own));
+		return itemsToPop(
+			server,
+			new Set([...told, ...inviteCopies(server, told)]),
+			EMPTY_LEDGER,
+			at + 60_000
+		).map((item) => item.id);
+	};
+
+	test("the API's copy of an offer, its answer or a live invite", () => {
+		const offer = { offerId: "o1" };
+		const invite = { inviteId: "t1", tradeId: "t1" };
+		for (const [kind, data] of [
+			["trade_offer", offer],
+			["trade_countered", offer],
+			["trade_accepted", offer],
+			["trade_declined", offer],
+			["trade_invite", invite],
+		] as const) {
+			const own = note(`local:${kind}:x`, kind, data);
+			expect(pops(own, [note("n2", kind, data)])).toEqual([]);
+		}
+	});
+
+	test("later news about the same offer still pops", () => {
+		const own = note("local:trade_offer:o1", "trade_offer", { offerId: "o1" });
+		const waits = made(note("n3", "trade_offer", { offerId: "o1" }), 9000);
+		const declined = note("n4", "trade_declined", { offerId: "o1" });
+		expect(pops(own, [waits, declined])).toEqual(["n4", "n3"]);
+	});
+
+	test("a party invite, but not the next one to the same party", () => {
+		const own = made(fromSite, 3000);
+		expect(pops(own, [fromApi])).toEqual([]);
+		const next = made({ ...fromApi, id: "n2" }, 40_000);
+		expect(pops(own, [next, fromApi])).toEqual(["n2"]);
+		const other = { ...fromApi, data: { partyId: "p2" }, id: "n3" };
+		expect(pops(own, [other])).toEqual(["n3"]);
+	});
+
+	test("the card on screen stays the same card under the API's id", () => {
+		const cards = [fromSite.id];
+		const keys = cardKeysOf({}, [], cards, [fromSite]);
+		const key = keys[fromSite.id];
+		expect(key).toBe(`party_invite:p1@${at}`);
+		const carried = carryKeys(keys, cards, [fromApi, fromSite], [fromApi]);
+		expect(cardKeysOf(carried, ["n1"], ["n1"], [])).toEqual({ n1: key ?? "" });
+	});
+
+	test("an offer that was answered is a new card", () => {
+		const own = note("local:trade_offer:o1", "trade_offer", { offerId: "o1" });
+		const declined = note("n4", "trade_declined", { offerId: "o1" });
+		const keys = cardKeysOf({}, [], [own.id], [own]);
+		const carried = carryKeys(keys, [own.id], [own, declined], [declined]);
+		expect(cardKeysOf(carried, ["n4"], ["n4"], [declined])).toEqual({
+			n4: "n4",
+		});
 	});
 });
 

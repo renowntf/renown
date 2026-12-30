@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { NotificationKind, RenownNotification } from "@renown/game-data";
 
+import { itemsToPop, popKeys } from "./notification-pops";
 import {
 	carryCards,
 	EMPTY_LEDGER,
@@ -12,14 +13,12 @@ import {
 	frontCard,
 	fuseTime,
 	isRead,
-	itemsToPop,
 	keepFirstSeen,
 	liveCards,
 	mergeNotifications,
 	type NotificationLedger,
 	notificationSound,
 	POP_FRESH_MS,
-	popKeys,
 	REMEMBERED_MAX,
 	remember,
 	safeLink,

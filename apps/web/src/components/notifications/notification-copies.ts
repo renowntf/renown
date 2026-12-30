@@ -9,7 +9,9 @@ import type {
 	RenownNotification,
 } from "@renown/game-data";
 
+import type { CardKeys } from "./notification-pops";
 import {
+	carryCards,
 	eventKeys,
 	isLocalNotification,
 	isRead,
@@ -109,6 +111,54 @@ export function joinCopies(
 		return newest && !marked.has(newest.id) ? [newest.id] : [];
 	});
 	return [...new Set(copies)];
+}
+
+/** The mark of a party invite that the site told: party_invite:<party>@<time>. */
+const INVITE_MARK = /^party_invite:(.+)@(\d+)$/;
+
+/**
+ * The API's notices of party invites that the site told first (`popped`). The
+ * mark says which party and when, so a later invite to it is told again.
+ */
+export function inviteCopies(
+	server: readonly RenownNotification[],
+	popped: ReadonlySet<string>
+): string[] {
+	const copies = [...popped].flatMap((mark) => {
+		const [, partyId, at] = INVITE_MARK.exec(mark) ?? [];
+		const until = Number(at) + CLOCK_SLACK_MS;
+		return server
+			.filter(
+				(item) =>
+					item.kind === "party_invite" &&
+					item.data.partyId === partyId &&
+					Date.parse(item.createdAt) <= until &&
+					!popped.has(item.id)
+			)
+			.map((item) => item.id);
+	});
+	return [...new Set(copies)];
+}
+
+/**
+ * The card keys once the API's copies took over (`carryCards`): a card goes on
+ * as it was under the new id. Other news about the same thing (your offer was
+ * declined) is a new card.
+ */
+export function carryKeys(
+	keys: CardKeys,
+	cards: readonly string[],
+	known: readonly RenownNotification[],
+	items: readonly RenownNotification[]
+): CardKeys {
+	const kinds = new Map(known.map((item) => [item.id, news(item.kind)]));
+	const carried = cards.flatMap((id) => {
+		const [to = id] = carryCards([id], known, items);
+		return to !== id && !cards.includes(to) && kinds.get(to) === kinds.get(id)
+			? [[to, keys[id] ?? id] as const]
+			: [];
+	});
+	return { ...keys, ...Object.fromEntries(carried) };
 }
 
 /** The site's own notices of joins whose API notice was put away before the

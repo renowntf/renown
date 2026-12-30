@@ -3,10 +3,10 @@ import type { NotificationKind, RenownNotification } from "@renown/game-data";
 
 import { withoutOldMarks } from "./notification-copies";
 import { NO_MARKS, readMarks, writeMarks } from "./notification-marks";
+import { itemsToPop } from "./notification-pops";
 import {
 	EMPTY_LEDGER,
 	isRead,
-	itemsToPop,
 	LOCAL_ID_PREFIX,
 	markedAllRead,
 	unreadCount,

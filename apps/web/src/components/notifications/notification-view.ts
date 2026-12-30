@@ -275,41 +275,6 @@ export function unreadCount(
 }
 
 /**
- * What a notice that popped a card is remembered by. A ready match is told
- * twice, by the site's own poll and by the API, under two ids; the hold's end
- * ties the two, so the second copy never pops the card again (after "Later").
- */
-export function popKeys(item: RenownNotification): string[] {
-	const ends = item.expiresAt ? Date.parse(item.expiresAt) : Number.NaN;
-	return item.kind === "queue_ready" && !Number.isNaN(ends)
-		? [`queue_ready@${ends}`]
-		: [item.id];
-}
-
-/**
- * The notices that should pop a card now: unread, not dismissed or expired,
- * not popped before on this device, and new (or waiting for an answer).
- */
-export function itemsToPop(
-	items: readonly RenownNotification[],
-	popped: ReadonlySet<string>,
-	ledger: NotificationLedger,
-	now: number
-): RenownNotification[] {
-	return items
-		.filter(
-			(item) =>
-				!popKeys(item).some((key) => popped.has(key)) &&
-				!ledger.dismissed.has(item.id) &&
-				!isRead(item, ledger) &&
-				!isExpired(item, now) &&
-				(notificationKindInfo(item.kind).sticky ||
-					now - Date.parse(item.createdAt) <= POP_FRESH_MS)
-		)
-		.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-}
-
-/**
  * The cards waiting, oldest first, with the ones that are gone (answered,
  * dismissed, expired) taken out. `frontCard` says which one is on screen.
  */
