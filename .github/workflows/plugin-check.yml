@@ -40,6 +40,7 @@ on:
           - botshop
           - gauntlet
           - story
+          - demos
           - unit
           - selftest
       patch:

@@ -15,6 +15,9 @@
 // The story prototype, played by a stand-in merc.
 #include "renown/story_live_tests.inc"
 
+// SourceTV's seat at the door and one recorded run.
+#include "renown/demos_live_tests.inc"
+
 // From InitRenownTests.
 void InitRenownLiveTests()
 {
@@ -25,6 +28,7 @@ void InitRenownLiveTests()
     InitRenownMenuLiveTests();
     InitRenownGauntletMissionLiveTests();
     InitRenownStoryLiveTests();
+    InitRenownDemosLiveTests();
 }
 
 // Seconds a live check may run before the server quits.
@@ -34,7 +38,7 @@ float GetRenownLiveBackstop(const char[] live)
     {
         return 180.0;
     }
-    if (StrEqual(live, "sm_renown_test_roster") || StrEqual(live, "sm_renown_test_gauntlet") || StrEqual(live, "sm_renown_test_story"))
+    if (StrEqual(live, "sm_renown_test_roster") || StrEqual(live, "sm_renown_test_gauntlet") || StrEqual(live, "sm_renown_test_story") || StrEqual(live, "sm_renown_test_demos"))
     {
         return 120.0;
     }

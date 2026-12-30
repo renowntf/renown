@@ -162,6 +162,20 @@ bool IsRenownSourceTvHere()
     return false;
 }
 
+// The mercs on. The test build's stand-ins count: they play a recorded run in
+// sm_renown_test_demos.
+int CountRenownDemoMercs()
+{
+    int mercs = CountRenownPlaylistHumans();
+#if defined RENOWN_TESTS
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        mercs += IsRenownTestMerc(client) ? 1 : 0;
+    }
+#endif
+    return mercs;
+}
+
 // What to do this second. `inWave`: a wave of a live run is being played.
 // `endedFor`: seconds since the recorded run ended, -1 while it goes on.
 RenownDemoStep RenownDemoNextStep(bool wanted, bool recording, int humans, bool inWave, bool otherRun, int endedFor, char[] reason, int maxlen)
@@ -206,7 +220,7 @@ void TickRenownDemo()
     bool inWave = g_RunActive && g_RunWaveTimed;
 
     char reason[32];
-    RenownDemoStep step = RenownDemoNextStep(g_CvarDemos.BoolValue, recording, CountRenownPlaylistHumans(), inWave, otherRun, endedFor, reason, sizeof(reason));
+    RenownDemoStep step = RenownDemoNextStep(g_CvarDemos.BoolValue, recording, CountRenownDemoMercs(), inWave, otherRun, endedFor, reason, sizeof(reason));
     if (step == RenownDemo_Stop)
     {
         StopRenownDemo(reason);

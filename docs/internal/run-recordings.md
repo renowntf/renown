@@ -1,6 +1,6 @@
 # Run recordings
 
-Every run can be recorded with SourceTV (#290): one file per run, packed and kept on the game server's own disk. It is off by default (`renown_demos 0`).
+Every run can be recorded with SourceTV (#290): one file per run, packed and kept on the game server's own disk. It is off by default (`renown_demos 0`) and on for the missions server (`renown.missions.cfg`).
 
 ## What is recorded
 
@@ -48,6 +48,8 @@ sudo bash install-demos.sh
 To watch one, copy it, run `zstd -d <file>.dem.zst`, put the `.dem` in your own `tf` folder and type `playdemo <file>` in the TF2 console.
 
 ## Turn it on
+
+`gh workflow run plugin-check.yml -f check=demos` checks the recording and the sixth merc's seat on a real TF2 server without players.
 
 1. Install the clean-up.
 2. Set `renown_demos "1"` in the server's cfg and change the map. After a server start the first map has no SourceTV, because the start line has `+tv_enable 0`; with `+tv_enable 1` there it has.

@@ -228,7 +228,10 @@ export function runServer(
 		"tf",
 		"-console",
 		"-condebug",
-		"-nohltv",
+		// SourceTV only for the check of the run recordings.
+		...(options.live === "sm_renown_test_demos"
+			? ["+tv_enable", "1"]
+			: ["-nohltv"]),
 		"-port",
 		String(options.port),
 		"+ip",
