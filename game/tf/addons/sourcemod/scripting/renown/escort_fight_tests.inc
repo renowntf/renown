@@ -3,7 +3,8 @@
 #endif
 #define _RENOWN_ESCORT_FIGHT_TESTS_INCLUDED
 
-// Unit tests: the Civilian's marker, reload and walk rules (escort_fight.inc).
+// Unit tests: the Civilian's marker, reload and walk rules (escort_fight.inc)
+// and when the Courier sets off (escort_flow.inc).
 // Included from tests.inc.
 
 void AssertRenownVipWalk(const char[] name, float moveYaw, float aimYaw, int forwardSpeed, int rightSpeed, int buttons)
@@ -35,8 +36,21 @@ float RenownVipStandsFor(int health, int maxHealth)
     return float(hits) * 0.1;
 }
 
+void RenownTest_CourierTurn()
+{
+    AssertEq("no Courier before its wave", RenownCourierTurn(2, 3, false, false), RENOWN_COURIER_NOT_DUE);
+    AssertEq("a side quest changes nothing before that", RenownCourierTurn(2, 3, false, true), RENOWN_COURIER_NOT_DUE);
+    AssertEq("the Courier sets off on its wave", RenownCourierTurn(3, 3, false, false), RENOWN_COURIER_GO);
+    AssertEq("and on a later one", RenownCourierTurn(5, 3, false, false), RENOWN_COURIER_GO);
+    AssertEq("a running side quest holds it", RenownCourierTurn(3, 3, false, true), RENOWN_COURIER_HELD);
+    AssertEq("the Teleporter has the whole wave", RenownCourierTurn(3, 3, true, false), RENOWN_COURIER_NOT_DUE);
+    AssertEq("with a side quest too", RenownCourierTurn(3, 3, true, true), RENOWN_COURIER_NOT_DUE);
+}
+
 public void RenownTest_EscortFight()
 {
+    RenownTest_CourierTurn();
+
     AssertTrue("the robots come for a standing Civilian", RenownPressureFollowsCivilian(true, true, true, false, true));
     AssertFalse("not while it is down", RenownPressureFollowsCivilian(true, true, true, true, true));
     AssertFalse("not before it is placed", RenownPressureFollowsCivilian(true, false, true, false, true));

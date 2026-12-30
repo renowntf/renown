@@ -6,6 +6,26 @@
 // Escort: when an escort starts and stops with the waves, the Courier's
 // death, and the admin command. Included from escort.inc.
 
+// What a Courier does that waits for its wave (RenownCourierTurn).
+#define RENOWN_COURIER_NOT_DUE 0
+#define RENOWN_COURIER_HELD 1
+#define RENOWN_COURIER_GO 2
+
+// Seconds between two looks at the side quest that holds the Courier.
+#define RENOWN_ESCORT_HELD_CHECK 3.0
+
+// The pure rule: the Teleporter has its whole wave, so the Courier comes with
+// the next one. A side quest only holds the Courier until it is over: one
+// merc cannot do both, and the Courier's line hides the side quest's clock.
+int RenownCourierTurn(int waves, int every, bool teleporterOpen, bool sideQuest)
+{
+    if (waves < every || teleporterOpen)
+    {
+        return RENOWN_COURIER_NOT_DUE;
+    }
+    return sideQuest ? RENOWN_COURIER_HELD : RENOWN_COURIER_GO;
+}
+
 // ---- Wave flow ---------------------------------------------------------------
 
 public void Event_RenownEscortWaveBegin(Event event, const char[] name, bool dontBroadcast)
@@ -54,12 +74,29 @@ void OnRenownEscortWaveStarted()
         }
         return;
     }
-    if (g_EscortWavesSince < GetConVarInt(g_CvarEscortEvery))
+    StartDueRenownCourier();
+}
+
+public Action Timer_RenownCourierHeld(Handle timer, any wave)
+{
+    // A later wave looks for itself. With no wave running, the next one does.
+    if (g_RunActive && g_EscortCountedWave == wave && !g_EscortActive && IsRenownEscortWanted() && SqWaveRunning())
     {
-        return;
+        StartDueRenownCourier();
     }
-    // The Teleporter has this wave. The Courier comes with the next one.
-    if (IsRenownExtractionOpen())
+    return Plugin_Stop;
+}
+
+// Sends the Courier off when enough waves went by, or looks again shortly
+// while a side quest runs.
+void StartDueRenownCourier()
+{
+    int turn = RenownCourierTurn(g_EscortWavesSince, GetConVarInt(g_CvarEscortEvery), IsRenownExtractionOpen(), IsSideQuestRunning());
+    if (turn == RENOWN_COURIER_HELD)
+    {
+        CreateTimer(RENOWN_ESCORT_HELD_CHECK, Timer_RenownCourierHeld, g_EscortCountedWave, TIMER_FLAG_NO_MAPCHANGE);
+    }
+    if (turn != RENOWN_COURIER_GO)
     {
         return;
     }

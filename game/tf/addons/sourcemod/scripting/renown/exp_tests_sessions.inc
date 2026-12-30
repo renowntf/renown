@@ -18,8 +18,38 @@ bool RenownExpWaveFilterFits(int slot, int merc, const char[] value)
     return RenownContractFitsMercWave(slot, merc);
 }
 
+// It uses the last player slot, which TF2 never gives a client.
+void RenownTest_SessionClock()
+{
+    int client = MAXPLAYERS;
+    int savedStart = g_ExpSessionStartedAt[client], savedCheck = g_ExpSessionCheckedAt[client];
+    int got[4];
+    g_ExpSessionStartedAt[client] = 1000;
+    g_ExpSessionCheckedAt[client] = 1000;
+    StepRenownSessionClock(client, 1060, true);
+    got[0] = 1060 - g_ExpSessionStartedAt[client];
+    // An hour in spectator, or AFK.
+    for (int now = 1061; now <= 4660; now++)
+    {
+        StepRenownSessionClock(client, now, false);
+    }
+    got[1] = 4660 - g_ExpSessionStartedAt[client];
+    StepRenownSessionClock(client, 4660, false);
+    got[2] = 4660 - g_ExpSessionStartedAt[client];
+    StepRenownSessionClock(client, 4700, true);
+    got[3] = 4700 - g_ExpSessionStartedAt[client];
+    g_ExpSessionStartedAt[client] = savedStart;
+    g_ExpSessionCheckedAt[client] = savedCheck;
+
+    AssertEq("a minute in the fight counts", got[0], 60);
+    AssertEq("an hour away does not", got[1], 60);
+    AssertEq("looked at twice, taken off once", got[2], 60);
+    AssertEq("back in the fight it goes on", got[3], 100);
+}
+
 public void RenownTest_ExpeditionSessions()
 {
+    RenownTest_SessionClock();
     RenownMode savedMode = g_Mode;
     bool savedRunActive = g_RunActive;
     int savedWave = g_Wave;

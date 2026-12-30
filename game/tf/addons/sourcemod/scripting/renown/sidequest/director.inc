@@ -12,7 +12,8 @@
 // (renown_sidequest_<kind>_seconds) and an XP reward for every merc
 // (renown_sidequest_<kind>_xp, at most renown_sidequest_xp_max). Failing one
 // costs only its reward; the run goes on. None starts while Renown's own Courier escort walks or its
-// extraction is open, and a lost wave stops the one running.
+// extraction is open, and a lost wave stops the one running. A Courier that
+// is due waits until the one running is over (escort_flow.inc).
 
 ConVar g_SqCvarEnabled;
 ConVar g_SqCvarFirst;
@@ -139,6 +140,11 @@ void TickSqDirector()
         return;
     }
     g_SqSkipBits = 0;
+}
+
+bool IsSideQuestRunning()
+{
+    return g_SqKind != SQ_KIND_NONE;
 }
 
 // Starts kind now. False when the map cannot host it.

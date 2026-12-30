@@ -8,7 +8,8 @@
 // they did not play. A session starts when the merc is first on RED in the
 // run and holds:
 //   waves    the waves they survived on RED (wave credit, wave_credit.inc)
-//   time     seconds since they joined
+//   time     seconds since they joined; in endless survival without those off
+//            RED or AFK, as "Longest run" is a record (mode-records.ts)
 // Stars, ducks, best wave, contracts and the run rows read these, never the
 // server's wave. It is saved after every cleared wave (a crash loses at most
 // one), and closed when the merc leaves, the map changes or the run ends. A
@@ -16,7 +17,10 @@
 // where they left (gauntlet_return.inc).
 
 int g_ExpSessionUserId[MAXPLAYERS + 1];
+// Moves on while a merc's time does not count, so the time stands still.
 int g_ExpSessionStartedAt[MAXPLAYERS + 1];
+// When StepRenownSessionClock last looked.
+int g_ExpSessionCheckedAt[MAXPLAYERS + 1];
 int g_ExpSessionWaves[MAXPLAYERS + 1];
 int g_ExpSessionDucksPaid[MAXPLAYERS + 1];
 char g_ExpSessionRunId[MAXPLAYERS + 1][64];
@@ -38,6 +42,7 @@ void ClearRenownSession(int client)
 {
     g_ExpSessionUserId[client] = 0;
     g_ExpSessionStartedAt[client] = 0;
+    g_ExpSessionCheckedAt[client] = 0;
     g_ExpSessionWaves[client] = 0;
     g_ExpSessionDucksPaid[client] = 0;
     g_ExpSessionRunId[client][0] = '\0';
@@ -85,6 +90,7 @@ void BeginRenownSession(int client)
     ClearRenownSession(client);
     g_ExpSessionUserId[client] = GetClientUserId(client);
     g_ExpSessionStartedAt[client] = GetTime();
+    g_ExpSessionCheckedAt[client] = g_ExpSessionStartedAt[client];
     FormatRenownSessionRunId(g_ExpSessionRunId[client], sizeof(g_ExpSessionRunId[]), g_CurrentMap, g_ExpSessionStartedAt[client]);
     if (IsRenownGauntletRun())
     {
@@ -108,10 +114,35 @@ void BeginRenownSession(int client)
     }
 }
 
-// Every rules tick: mercs on RED without a session get one.
+// One look at a session's clock. `counts`: the merc is on RED and not AFK.
+void StepRenownSessionClock(int client, int now, bool counts)
+{
+    int passed = now - g_ExpSessionCheckedAt[client];
+    g_ExpSessionCheckedAt[client] = now;
+    if (!counts && passed > 0)
+    {
+        g_ExpSessionStartedAt[client] += passed;
+    }
+}
+
+// Every rules tick: the time of the sessions, and mercs on RED without a
+// session get one.
 void TickRenownSessions()
 {
-    if (!IsRenownExpeditionMode() || !g_RunActive)
+    if (!IsRenownExpeditionMode())
+    {
+        return;
+    }
+    // A Gauntlet, a Raid and the like have a clock of their own.
+    bool survival = GetRenownRunObjective() == RenownObjective_None;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (HasRenownSession(client))
+        {
+            StepRenownSessionClock(client, GetTime(), !survival || (IsRenownRobotMerc(client) && !IsRenownMercIdle(client)));
+        }
+    }
+    if (!g_RunActive)
     {
         return;
     }
