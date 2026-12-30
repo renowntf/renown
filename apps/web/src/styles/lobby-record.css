@@ -47,13 +47,22 @@
 	justify-self: start;
 }
 
-.lb-record .pl-tally > div {
-	min-width: 0;
-	padding: 8px 0 7px 8px;
+/* One fill, no lines: each column is as wide as its words, so "Missions
+ * cleared" keeps clear of the next one. */
+.lb-record .pl-tally {
+	grid-template-columns: repeat(3, auto);
+	gap: 8px;
+	justify-content: space-between;
+	padding: 10px;
+	background: var(--rn-fill-timber);
+	border: 0;
+	border-radius: 6px;
 }
 
-.lb-record .pl-tally > div:first-child {
-	padding-left: 0;
+.lb-record .pl-tally > div {
+	min-width: 0;
+	padding: 0;
+	border: 0;
 }
 
 .lb-record .pl-tally dt {
