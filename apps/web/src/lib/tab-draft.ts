@@ -1,0 +1,38 @@
+// What a merc typed but has not sent yet. The tab keeps it, so Back and a
+// refresh do not lose it, and it is gone once the tab closes. Without a key
+// nothing is kept.
+
+export function readDraft(key: string | undefined): string {
+	try {
+		return key ? (window.sessionStorage.getItem(key) ?? "") : "";
+	} catch {
+		return "";
+	}
+}
+
+/** Keeps `text` under `key`; no text takes the draft away. */
+export function saveDraft(key: string | undefined, text: string) {
+	if (!key) {
+		return;
+	}
+	try {
+		if (text) {
+			window.sessionStorage.setItem(key, text);
+		} else {
+			window.sessionStorage.removeItem(key);
+		}
+	} catch {
+		// Storage refused: the draft lives only on the page.
+	}
+}
+
+/** The chat draft's key: each account and each room has its own, so words for
+ * the party never turn up in the global chat. */
+export function chatDraftKey(
+	steamId: string | null | undefined,
+	partyId: string | null
+): string | undefined {
+	return steamId
+		? `rn-chat-draft:${steamId}:${partyId ?? "global"}`
+		: undefined;
+}

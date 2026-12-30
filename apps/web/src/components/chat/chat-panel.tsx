@@ -27,6 +27,7 @@ import {
 	useState,
 } from "react";
 
+import { chatDraftKey } from "@/lib/tab-draft";
 import { RecordsNav } from "../portal/records-parts";
 import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
@@ -131,6 +132,10 @@ export function ChatPanel({
 	const [now, setNow] = useState(() => Date.now());
 	const { me } = chat;
 	const room = party.partyId ? party.room : "global";
+	const draftKey = chatDraftKey(
+		me?.steamId,
+		room === "party" ? party.partyId : null
+	);
 	/** The room on screen: its lines and how far they are read. */
 	const view = room === "party" ? party : chat;
 	const { lines } = view;
@@ -249,6 +254,8 @@ export function ChatPanel({
 				className="ch-panel"
 				footer={
 					<ChatComposer
+						draftKey={draftKey}
+						key={draftKey}
 						me={me}
 						ready={chat.status === "ready" && view.status === "ready"}
 						replyTo={room === "global" ? chat.replyTo : null}

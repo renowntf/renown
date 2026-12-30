@@ -9,33 +9,11 @@
 import { TICKET_TEXT_MAX } from "@renown/game-data";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 
+import { readDraft, saveDraft } from "@/lib/tab-draft";
 import type { OutgoingMessage } from "./support-api";
 
 /** The counter shows once this few characters are left. */
 const COUNTER_FROM = 200;
-
-function readDraft(key: string | undefined): string {
-	try {
-		return key ? (window.sessionStorage.getItem(key) ?? "") : "";
-	} catch {
-		return "";
-	}
-}
-
-function saveDraft(key: string | undefined, text: string) {
-	if (!key) {
-		return;
-	}
-	try {
-		if (text) {
-			window.sessionStorage.setItem(key, text);
-		} else {
-			window.sessionStorage.removeItem(key);
-		}
-	} catch {
-		// Storage refused: the draft lives only on the page.
-	}
-}
 
 export function MessageComposer({
 	closeLabel,

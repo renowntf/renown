@@ -4,6 +4,7 @@
 // standing from the API: a guest gets the Steam sign-in, an account with no
 // Steam ID the link-Steam panel, a muted merc the reason and how long, everyone else the
 // field. The API enforces all of it again: the length, the rate and the mute.
+// What a merc has written so far stays in the tab until it is sent.
 
 import {
 	CHAT_TEXT_MAX,
@@ -22,6 +23,7 @@ import {
 	useState,
 } from "react";
 
+import { readDraft, saveDraft } from "@/lib/tab-draft";
 import { LinkSteamPanel } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { composerState, pickerGroups, secondsLeft } from "./chat-view";
@@ -109,18 +111,22 @@ function EmotePicker({
 }
 
 export function ChatComposer({
+	draftKey,
 	me,
 	ready,
 	replyTo,
 	room,
 }: {
+	/** The tab keeps the words under this name. Give the field the same React
+	 * key: another account or room is another field. */
+	draftKey?: string;
 	me: ChatMe | null;
 	ready: boolean;
 	replyTo: ChatLine | null;
 	/** Where the line goes: the global chat or the party's. */
 	room: ChatRoom;
 }) {
-	const [text, setText] = useState("");
+	const [text, setText] = useState(() => readDraft(draftKey));
 	const [sending, setSending] = useState(false);
 	const [problem, setProblem] = useState("");
 	/** When the rate limit lets the merc write again, in ms. */
@@ -140,6 +146,11 @@ export function ChatComposer({
 		}
 	}, [replyTo]);
 
+	function write(words: string) {
+		setText(words);
+		saveDraft(draftKey, words);
+	}
+
 	async function send() {
 		if (sending || wait > 0 || length === 0 || left < 0) {
 			return;
@@ -151,7 +162,7 @@ export function ChatComposer({
 			: chatActions.send(text));
 		setSending(false);
 		if (!refusal) {
-			setText("");
+			write("");
 			setPicking(false);
 			field.current?.focus();
 			return;
@@ -181,10 +192,8 @@ export function ChatComposer({
 	}
 
 	function pick(name: string) {
-		setText((current) => {
-			const gap = current === "" || current.endsWith(" ") ? "" : " ";
-			return `${current}${gap}:${name}: `;
-		});
+		const gap = text === "" || text.endsWith(" ") ? "" : " ";
+		write(`${text}${gap}:${name}: `);
 		field.current?.focus();
 	}
 
@@ -271,7 +280,7 @@ export function ChatComposer({
 					enterKeyHint="send"
 					maxLength={CHAT_TEXT_MAX * 2}
 					onChange={(event) => {
-						setText(event.target.value);
+						write(event.target.value);
 						setProblem("");
 					}}
 					onKeyDown={onKeyDown}
