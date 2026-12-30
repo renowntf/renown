@@ -184,6 +184,13 @@
 	}
 }
 
+/* Below that: the card and the stats as wide as the rest of the page. */
+@media (max-width: 1079px) {
+	.ph-face :is(.cos-card--hero, .ph) {
+		max-width: none;
+	}
+}
+
 /* A wide screen: the card on the left and the stats beside it, as tall as
  * the card. A merc with no stat keeps the card alone in the middle. */
 @media (min-width: 1080px) {

@@ -106,6 +106,12 @@ export function RecordsMapStats({
 		stats.competitive?.missions ?? [],
 		stats.totals?.missions ?? []
 	);
+	// Nobody has cleared the map: the two columns of clear times stay out.
+	const cleared = rows.some(
+		({ line }) =>
+			clearTime(line?.averageClearSeconds ?? null) !== null ||
+			clearTime(line?.bestClearSeconds ?? null) !== null
+	);
 	const mine = steamId
 		? (stats.mine?.maps.find((line) => line.key === mapId) ?? null)
 		: null;
@@ -190,13 +196,20 @@ export function RecordsMapStats({
 			) : null}
 
 			{rows.length > 0 ? (
-				<div className="mp-sheet ms-sheet">
+				<div
+					className="mp-sheet ms-sheet"
+					data-cleared={cleared ? "" : undefined}
+				>
 					<p aria-hidden="true" className="ms-sheet__head">
 						<span>Mission</span>
 						<span>Runs</span>
 						<span>Win ratio</span>
-						<span>Average clear</span>
-						<span>Best clear</span>
+						{cleared ? (
+							<>
+								<span>Average clear</span>
+								<span>Best clear</span>
+							</>
+						) : null}
 						<span>Robots scrapped</span>
 					</p>
 					<ol className="ms-ledger">
@@ -228,16 +241,20 @@ export function RecordsMapStats({
 											</>
 										) : null}
 									</span>
-									<span className="ms-row__cell" data-label="Average clear">
-										{clearTime(row.line?.averageClearSeconds ?? null)}
-									</span>
-									<span
-										className="ms-row__cell"
-										data-best="true"
-										data-label="Best clear"
-									>
-										{clearTime(row.line?.bestClearSeconds ?? null)}
-									</span>
+									{cleared ? (
+										<>
+											<span className="ms-row__cell" data-label="Average clear">
+												{clearTime(row.line?.averageClearSeconds ?? null)}
+											</span>
+											<span
+												className="ms-row__cell"
+												data-best="true"
+												data-label="Best clear"
+											>
+												{clearTime(row.line?.bestClearSeconds ?? null)}
+											</span>
+										</>
+									) : null}
 									<span className="ms-row__cell" data-label="Robots scrapped">
 										{row.totals
 											? formatNumber(row.totals.robotsDestroyed)

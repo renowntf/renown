@@ -27,6 +27,11 @@
 	color: #ef7d70;
 }
 
+/* Words that never part over two lines. */
+.rc-whole {
+	white-space: nowrap;
+}
+
 .rc-gold {
 	display: block;
 	font-family: var(--rn-label);

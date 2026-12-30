@@ -223,7 +223,12 @@ export function SquadNames({
 				</span>
 			))}
 			{finishers.length === 0 ? "Unknown squad" : null}
-			{late > 0 ? <em> +{late} joined late</em> : null}
+			{late > 0 ? (
+				<>
+					{" "}
+					<em className="rc-whole">+{late} joined late</em>
+				</>
+			) : null}
 			{afk > 0 ? <em> +{afk} AFK</em> : null}
 		</span>
 	);

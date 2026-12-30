@@ -28,6 +28,13 @@
 		font-size: 15px;
 	}
 
+	/* The words reach the right side of the picture here. */
+	.rc-head__photo::after {
+		background:
+			linear-gradient(90deg, rgba(20, 13, 9, 0.85), rgba(20, 13, 9, 0.55)),
+			linear-gradient(0deg, rgba(20, 13, 9, 0.8), rgba(20, 13, 9, 0) 60%);
+	}
+
 	.rc-brief {
 		flex-direction: column;
 		align-items: stretch;
@@ -85,6 +92,11 @@
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 		-webkit-line-clamp: 2;
+	}
+
+	/* The faces of the splits list take the first of its lines. */
+	.rc-splitrow .rc-run .rc-squad {
+		-webkit-line-clamp: 3;
 	}
 
 	.rc-run .rn-row__name small,
@@ -168,6 +180,10 @@
 	.rc-ledger th,
 	.rc-ledger td {
 		padding: 8px 5px 6px;
+	}
+
+	.rc-ledger tr > :last-child {
+		padding-left: 14px;
 	}
 
 	.rc-ledger td {

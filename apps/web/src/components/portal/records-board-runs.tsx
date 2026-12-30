@@ -57,7 +57,12 @@ function RecordGap({ row }: { row: TimerBoardRow }) {
 /** " · 2 lost tries" after the date of a run that lost waves. */
 function LostTries({ row }: { row: TimerBoardRow }) {
 	const label = lostTriesLabel(row.lostTries);
-	return label ? ` · ${label}` : null;
+	return label ? (
+		<>
+			{" · "}
+			<span className="rc-whole">{label}</span>
+		</>
+	) : null;
 }
 
 /** The three fastest runs of a board, on the podium. Every name opens its

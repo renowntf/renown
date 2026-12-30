@@ -5,14 +5,13 @@ import {
 	WORKSHOP_CREATORS,
 } from "@renown/game-data";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { CreatorsPaper } from "@/components/creators/creators-paper";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { readApi } from "@/lib/server-api";
 import { pageMeta } from "@/lib/site";
-
-export const revalidate = 60;
 
 const TITLE = "Workshop creators";
 
@@ -34,7 +33,11 @@ const fromCatalog = (): CreatorCount[] =>
 		steamId,
 	}));
 
+// Drawn on each request, as the portal pages are: a copy made while the site
+// is built has no pictures, and the first visitor after a release got it. The
+// API's answer itself is kept for a minute.
 export default async function CreatorsPage() {
+	await connection();
 	const answer = await readApi("/api/renown/creators", parseCreatorsAnswer, {
 		revalidateSeconds: 60,
 	});

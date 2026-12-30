@@ -175,6 +175,10 @@
 	align-content: space-between;
 }
 
+.mv-class__grid > div:only-child {
+	grid-column: 1 / -1;
+}
+
 .mv-class__grid dt {
 	white-space: normal;
 }

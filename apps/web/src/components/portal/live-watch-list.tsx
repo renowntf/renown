@@ -136,9 +136,9 @@ function RecentCard({ match, now }: { match: WatchRecentMatch; now: number }) {
 						match.missionTitle ? map : null,
 						MODE_LABELS[match.mode],
 						match.completed
-							? "Cleared"
+							? "cleared"
 							: match.wave > 0
-								? `Reached wave ${match.wave}`
+								? `reached wave ${match.wave}`
 								: null,
 						`${match.players} ${match.players === 1 ? "merc" : "mercs"}`,
 					]

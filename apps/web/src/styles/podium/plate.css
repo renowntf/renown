@@ -137,13 +137,11 @@ a.pd__card:focus-visible {
 }
 
 .pd__detail {
-	overflow: hidden;
-	text-overflow: ellipsis;
 	font-family: var(--rn-label);
 	font-size: 15px;
 	line-height: 1.1;
 	color: var(--rn-ink-soft);
-	white-space: nowrap;
+	text-wrap: balance;
 }
 
 .pd__value {

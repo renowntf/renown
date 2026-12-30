@@ -202,4 +202,13 @@
 	.ml-prestige {
 		padding: 10px;
 	}
+
+	.ml-stars svg {
+		width: 17px;
+		height: 17px;
+	}
+
+	.ml-stars i {
+		margin-left: 4px;
+	}
 }

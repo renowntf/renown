@@ -19,11 +19,12 @@
 .rc-top__sob {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 0 8px;
 	align-items: baseline;
 	margin: 6px 0 0;
 	font-family: var(--rn-label);
 	font-size: 15px;
+	line-height: 1.3;
 	color: var(--rn-ink-soft);
 }
 

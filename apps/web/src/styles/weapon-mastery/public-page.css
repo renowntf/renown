@@ -79,6 +79,19 @@
 	font-size: 13px;
 }
 
+/* A tablet: more than one row of weapons fills the board. */
+@media (min-width: 681px) and (max-width: 900px) {
+	.wm-shelf__grid:has(> :nth-child(5)) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+		width: auto;
+	}
+
+	.wm-shelf__grid:has(> :nth-child(5)) .wm-item {
+		width: auto;
+	}
+}
+
 @media (max-width: 680px) {
 	.wm-panel {
 		padding: 14px 12px 14px;
