@@ -112,9 +112,22 @@ export function body(value: string): string {
 	return kept.join("").trim().slice(0, TEXT_MAX);
 }
 
-/** The subject staff see in the list: the first line of the report. */
+/**
+ * The subject staff see in the list: the first line of the report. A long line
+ * ends after a whole word, with three dots.
+ */
 export function subjectOf(text: string): string {
-	return line(text.split("\n")[0] ?? "", SHORT_MAX) ?? "(no text)";
+	const first = line(text.split("\n")[0] ?? "", TEXT_MAX);
+	if (!first) {
+		return "(no text)";
+	}
+	if (first.length <= SHORT_MAX) {
+		return first;
+	}
+	const kept = first.slice(0, SHORT_MAX - 2);
+	const space = kept.lastIndexOf(" ");
+	const words = space > SHORT_MAX / 2 ? kept.slice(0, space) : kept.slice(0, -1);
+	return `${words}...`;
 }
 
 /**
