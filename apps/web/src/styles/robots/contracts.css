@@ -366,8 +366,9 @@
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 	}
 
-	/* "Demoman" whole, down to a 360px screen. */
+	/* "Demoman" whole, down to a 360px screen, with room over the letters. */
 	.ct-classes__name {
+		padding-top: 2px;
 		font-size: clamp(10.5px, 3vw, 12px);
 	}
 }
