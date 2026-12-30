@@ -21,6 +21,17 @@
 	list-style: none;
 }
 
+/* A print far down the wall is laid out, and its lettering and photograph
+   fetched, only as it comes near: there are over 150 prints and 23 typefaces
+   here. Such a box also cuts off what sticks out of it, so it reaches into
+   the gap around it: a print's shadow, tilt and focus ring fit in there. */
+.mw-prints > li {
+	padding: 14px;
+	margin: -14px;
+	content-visibility: auto;
+	contain-intrinsic-size: auto 240px;
+}
+
 .mw-print {
 	display: grid;
 	grid-template-rows: auto 1fr;
@@ -62,9 +73,6 @@
 	aspect-ratio: 16 / 10;
 	container-type: inline-size;
 	overflow: hidden;
-	/* A print far down the wall is drawn, and its lettering and photograph
-	   fetched, only as it comes near: there are 23 typefaces here. */
-	content-visibility: auto;
 	background: var(--map-deep);
 	border-radius: 6px;
 }
@@ -205,6 +213,10 @@
 	.mw-prints {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
+	}
+
+	.mw-prints > li {
+		contain-intrinsic-size: auto 208px;
 	}
 
 	.mw-print {
