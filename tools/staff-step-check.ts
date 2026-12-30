@@ -116,6 +116,16 @@ const APP_CODE = `document.querySelector('[data-testid="admin-step"] input[name=
 const APP_KEY = `document.querySelector('[data-testid="admin-step"] .rn-sec__secret code')`;
 const TEAM = `document.querySelector('[data-testid="admin-team"]')`;
 
+let capTurn: Promise<unknown> = Promise.resolve();
+
+/** The server cap is one number for every screen, and a change from an old
+ * one is refused: the screens take turns with it. */
+function onCapTurn(work: () => Promise<void>): Promise<void> {
+	const mine = capTurn.then(work);
+	capTurn = mine.catch(() => undefined);
+	return mine;
+}
+
 /** One call from the page, as the person signed in there. */
 async function call(phone: Phone, method: string, path: string, body?: object) {
 	return await phone.read<{ body: Record<string, unknown>; status: number }>(
@@ -289,26 +299,28 @@ async function walk(name: string, screen: Screen) {
 			const { body } = await call(phone, "GET", FLEET);
 			return call(phone, "POST", FLEET, { from: body.maxActive, maxActive });
 		};
-		same((await cap(3)).status, 200, `${name}: a critical action is quiet`);
-		await db.collection("session").updateMany(mine, {
-			$set: { secondStepAt: new Date(Date.now() - HALF_HOUR - 1000) },
+		await onCapTurn(async () => {
+			same((await cap(3)).status, 200, `${name}: a critical action is quiet`);
+			await db.collection("session").updateMany(mine, {
+				$set: { secondStepAt: new Date(Date.now() - HALF_HOUR - 1000) },
+			});
+			const late = await cap(2);
+			same(
+				[late.status, late.body.code],
+				[403, "confirm_it_is_you"],
+				`${name}: after 30 minutes it asks`
+			);
+			await phone.open(`${SITE}/admin/servers`);
+			await phone.tap(button("Set cap"), "Set cap");
+			await phone.until(CODE, "the confirm sheet of a critical action");
+			await shot("4-critical-asks");
+			await typeCode(secret);
+			await phone.until(
+				`document.querySelector(".admin-cap__message")?.textContent.startsWith("Saved.")`,
+				"the critical action, sent again by itself"
+			);
+			same((await cap(4)).status, 200, `${name}: then it is quiet again`);
 		});
-		const late = await cap(2);
-		same(
-			[late.status, late.body.code],
-			[403, "confirm_it_is_you"],
-			`${name}: after 30 minutes it asks`
-		);
-		await phone.open(`${SITE}/admin/servers`);
-		await phone.tap(button("Set cap"), "Set cap");
-		await phone.until(CODE, "the confirm sheet of a critical action");
-		await shot("4-critical-asks");
-		await typeCode(secret);
-		await phone.until(
-			`document.querySelector(".admin-cap__message")?.textContent.startsWith("Saved.")`,
-			"the critical action, sent again by itself"
-		);
-		same((await cap(4)).status, 200, `${name}: then it is quiet again`);
 		await walkTimeZones({
 			call: (method, path, body) => call(phone, method, path, body),
 			name,
@@ -352,7 +364,8 @@ async function main() {
 	let failed = 0;
 	try {
 		await Promise.all([up(`${API}/health`), up(`${SITE}/login`)]);
-		// Each screen has its own people, so they walk at the same time.
+		// Each screen has its own people, so they walk at the same time. Only
+		// the server cap is shared (onCapTurn).
 		await Promise.all(
 			Object.entries(SCREENS).map(async ([name, screen]) => {
 				try {
