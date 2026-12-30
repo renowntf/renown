@@ -1,11 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 
 import {
 	type ContractRotation,
+	parseRotation,
 	parseRotationContract,
 	type RotationContract,
 	withReroll,
 } from "./contract-rotation";
+import { askSiteTime } from "./site-clock";
 
 // Example data only.
 function contract(id: string): RotationContract {
@@ -64,5 +66,21 @@ describe("the boards after a reroll", () => {
 		});
 		expect(second.daily.rerollItems).toBe(1);
 		expect(second.daily.rerollsLeft).toBe(1);
+	});
+});
+
+describe("the reset times", () => {
+	test("a device clock ahead of the API does not skip a reset", () => {
+		// Ten to midnight for the API, ten past on the device.
+		setSystemTime(new Date("2026-12-03T00:10:00.000Z"));
+		try {
+			askSiteTime()("2026-12-02T23:50:00.000Z");
+			const board = parseRotation(BOARD);
+			expect(board?.daily.resetsAt).toBe("2026-12-03T00:00:00.000Z");
+			expect(board?.weekly.resetsAt).toBe("2026-12-08T00:00:00.000Z");
+		} finally {
+			askSiteTime()(new Date().toISOString());
+			setSystemTime();
+		}
 	});
 });

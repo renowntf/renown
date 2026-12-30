@@ -23,6 +23,11 @@ import {
 } from "./offline";
 import type { ActivityStatus } from "./playlist-data";
 import { fetchLeaderboards } from "./portal/leaderboard-entries";
+import {
+	isWholePortal,
+	useRecordRefresh,
+	withFreshRecord,
+} from "./record-refresh";
 import { useServerActivity } from "./use-server-activity";
 
 interface PortalDataOptions {
@@ -157,12 +162,7 @@ export function usePortalData({
 					return;
 				}
 				const answer = (await response.json()) as PublicPortalSnapshot;
-				if (
-					answer.featuredModes &&
-					answer.today &&
-					answer.week &&
-					answer.progression
-				) {
+				if (isWholePortal(answer)) {
 					// A visitor's answer has no progress on its contracts and a
 					// signed-in one the merc's own: nothing here adds a count.
 					const next = withReportedProgress(answer);
@@ -226,6 +226,20 @@ export function usePortalData({
 	}, [sessionUserId, networkUp, apiDown, tries]);
 
 	useServerActivity({ networkUp, setActivityStatus, setApiDown, setSnapshot });
+	useRecordRefresh({
+		enabled: online && !authPending && recordFor === sessionUserId,
+		onFresh(record) {
+			fresh.current = true;
+			setFailed(false);
+			setDataAt(Date.now());
+			setSnapshot((current) => withFreshRecord(current, record));
+			if (record.profile) {
+				setOwnedSpellItems(new Set(record.profile.ownedSpellItems));
+			}
+		},
+		season: snapshot.season,
+		signedIn: sessionUserId !== null,
+	});
 
 	/** Asks for the record again after a load that brought none. */
 	function retry() {

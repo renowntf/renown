@@ -30,3 +30,20 @@ export function onTabReturn(tell: () => void): () => void {
 		}
 	};
 }
+
+/**
+ * Calls `ask` when the tab is back in view, at most once every `everyMs`: a
+ * page that was just asked for is not asked for again. Returns the way to
+ * stop.
+ */
+export function askOnTabReturn(ask: () => void, everyMs: number): () => void {
+	let last = Date.now();
+	return onTabReturn(() => {
+		const now = Date.now();
+		// Also when the device's clock was set back.
+		if (Math.abs(now - last) >= everyMs) {
+			last = now;
+			ask();
+		}
+	});
+}

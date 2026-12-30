@@ -11,6 +11,7 @@ import type {
 import {
 	ACHIEVEMENTS,
 	achievementState,
+	isSmissmasContract,
 	MVM_MISSIONS,
 	MVM_ROBOTS,
 } from "@renown/game-data";
@@ -33,15 +34,25 @@ interface Counts {
 	spells: number;
 }
 
+/** Season medals, as the API counts them: those of earlier seasons too, and
+ * no Smissmas stamps. An answer without the list has this season's only. */
+function medalCount(snapshot: PortalSnapshot): number {
+	return (
+		snapshot.seasonMedals ??
+		snapshot.seasonContracts.filter(
+			(contract) =>
+				contract.progress >= contract.goal && !isSmissmasContract(contract)
+		)
+	).length;
+}
+
 function bookCounts(snapshot: PortalSnapshot, log: RobotLogMap | null): Counts {
 	const cleared = clearedMissionIds(snapshot);
 	const stock = MVM_MISSIONS.filter((mission) => cleared.has(mission.id));
 	return {
 		careerLevel: snapshot.progression.careerLevel,
 		mapStamps: new Set(stock.map((mission) => mission.mapId)).size,
-		medals: snapshot.seasonContracts.filter(
-			(contract) => contract.progress >= contract.goal
-		).length,
+		medals: medalCount(snapshot),
 		missionsCleared: stock.length,
 		// Spotted: seen on a wave, from the game's robot log only.
 		robotsLogged: MVM_ROBOTS.filter((robot) => log?.has(robot.id)).length,

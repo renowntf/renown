@@ -1,7 +1,8 @@
 // One round of season pass claims, a single one or "Claim all": each reward in
 // turn. A reward the API refuses with a reason (409, such as a full pocket for
 // Contract Rerolls) stays on the track and the round goes on past it. Any other
-// failure ends the round.
+// failure ends the round, and the pass is asked for again: the season may be
+// over, and the new one's rewards have other names.
 
 import { isRecord } from "@/lib/api-read";
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
@@ -36,7 +37,8 @@ async function refusedReason(response: Response): Promise<string | null> {
 export async function claimInTurn(
 	rewardIds: readonly string[],
 	send: (rewardId: string) => Promise<Response>,
-	onState: (state: SeasonPassState) => void
+	onState: (state: SeasonPassState) => void,
+	readPass: () => Promise<SeasonPassState | null>
 ): Promise<SeasonPassClaim> {
 	const round: SeasonPassClaim = { done: 0, kept: [], steam: null };
 	try {
@@ -55,6 +57,10 @@ export async function claimInTurn(
 				? parseSeasonPassState(await response.json())
 				: null;
 			if (!next) {
+				const now = await readPass();
+				if (now) {
+					onState(now);
+				}
 				break;
 			}
 			onState(next);

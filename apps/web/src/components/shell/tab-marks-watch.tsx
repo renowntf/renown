@@ -71,7 +71,7 @@ export function TabMarksWatch({
 	authenticated: boolean;
 	snapshot: PortalSnapshot;
 }) {
-	const pass = useSeasonPass(authenticated);
+	const pass = useSeasonPass(authenticated, snapshot.season.id);
 	const { status } = useBirthday(authenticated);
 	const passWaiting = authenticated && passWaits(snapshot, pass);
 	const now = new Date();

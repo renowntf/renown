@@ -10,9 +10,10 @@
 // round of claims goes on is in season-pass-claims.ts.
 
 import { env } from "@renown/env/web";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { SteamFeature } from "@/lib/steam-required";
+import { askOnTabReturn } from "@/lib/tab-return";
 
 import { claimInTurn, type SeasonPassClaim } from "./season-pass-claims";
 import {
@@ -22,6 +23,18 @@ import {
 } from "./season-pass-view";
 
 const PATH = "/api/renown/season-pass";
+/** Coming back to the tab asks for the pass at most this often. */
+const RETURN_EVERY_MS = 60_000;
+
+/** The pass as the API has it now, or null when it did not answer one. */
+async function readPass(signal?: AbortSignal): Promise<SeasonPassState | null> {
+	const response = await fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
+		cache: "no-store",
+		credentials: "include",
+		signal,
+	});
+	return response.ok ? parseSeasonPassState(await response.json()) : null;
+}
 
 export type SeasonPassSource =
 	/** Asking. */
@@ -33,7 +46,12 @@ export type SeasonPassSource =
 	/** Not signed in. */
 	| "signed-out";
 
-export function useSeasonPass(authenticated: boolean): {
+/** @param seasonId The season of the page: the pass is asked for again when it
+ *   turns to the next one. */
+export function useSeasonPass(
+	authenticated: boolean,
+	seasonId?: string
+): {
 	/** Asks for the pass once more, after it did not load. */
 	again: () => void;
 	busy: boolean;
@@ -65,14 +83,8 @@ export function useSeasonPass(authenticated: boolean): {
 		}
 		setSource("loading");
 		const controller = new AbortController();
-		fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
-			cache: "no-store",
-			credentials: "include",
-			signal: controller.signal,
-		})
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => {
-				const parsed = parseSeasonPassState(answer);
+		readPass(controller.signal)
+			.then((parsed) => {
 				setState(parsed);
 				// An account without Steam is told so up front: no claim is
 				// offered, so none is sent to come back STEAM_REQUIRED.
@@ -87,6 +99,41 @@ export function useSeasonPass(authenticated: boolean): {
 		return () => controller.abort();
 	}, [authenticated, asked]);
 
+	// The level goes up in the game and the season turns over while the page
+	// stays open. The pass on screen stays until the new answer is in, and an
+	// answer from before a claim is old.
+	const claims = useRef(0);
+	const live = source === "api";
+	useEffect(() => {
+		if (!live) {
+			return;
+		}
+		const controller = new AbortController();
+		const stop = askOnTabReturn(() => {
+			const before = claims.current;
+			readPass(controller.signal)
+				.then((parsed) => {
+					if (parsed && claims.current === before) {
+						setState(parsed);
+						setSteam(passSteamFeature(parsed));
+					}
+				})
+				// No answer: the pass on screen stays.
+				.catch(() => undefined);
+		}, RETURN_EVERY_MS);
+		return () => {
+			controller.abort();
+			stop();
+		};
+	}, [live]);
+	const season = useRef(seasonId);
+	useEffect(() => {
+		if (season.current !== seasonId) {
+			season.current = seasonId;
+			setAsked((times) => times + 1);
+		}
+	}, [seasonId]);
+
 	const again = useCallback(() => setAsked((times) => times + 1), []);
 
 	const claim = useCallback(
@@ -98,6 +145,7 @@ export function useSeasonPass(authenticated: boolean): {
 				return { done: 0, kept: [], steam: null };
 			}
 			setBusy(true);
+			claims.current += 1;
 			const round = await claimInTurn(
 				rewardIds,
 				(rewardId) =>
@@ -107,8 +155,10 @@ export function useSeasonPass(authenticated: boolean): {
 						headers: { "Content-Type": "application/json" },
 						method: "POST",
 					}),
-				setState
+				setState,
+				readPass
 			);
+			claims.current += 1;
 			if (round.steam) {
 				setSteam(round.steam);
 			}

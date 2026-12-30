@@ -105,7 +105,8 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 	return await app.request(new Request(`http://renown.test${path}`, init));
 }
 
-/** A game server's report in the season of the clock: these are complete. */
+/** A game server's report in the season of the clock: these are complete.
+ * Answers with the tiers of the Decorated coins it hands out. */
 async function finish(ids: readonly string[], serverId = "teufort-01") {
 	sequence += 1;
 	setClock(clock + 60_000);
@@ -133,9 +134,15 @@ async function finish(ids: readonly string[], serverId = "teufort-01") {
 		},
 		method: "POST",
 	});
-	const data = (await response.json()) as { error?: string };
+	const data = (await response.json()) as {
+		achievements?: { id: string; tier: number }[];
+		error?: string;
+	};
 	expect(data.error).toBeUndefined();
 	expect(response.status).toBe(202);
+	return (data.achievements ?? [])
+		.filter(({ id }) => id === "decorated")
+		.map(({ tier }) => tier);
 }
 
 /** The points of the merc's medals in their Collector level. */
@@ -145,6 +152,22 @@ async function medalPoints(): Promise<number> {
 	);
 	expect(response.status).toBe(200);
 	return ((await response.json()) as CollectorStanding).breakdown.medals;
+}
+
+/** The merc's Decorated achievement: its coins and season medals so far. */
+async function decorated() {
+	const response = await request(
+		`/api/renown/achievements/player/${merc.steamId}`
+	);
+	expect(response.status).toBe(200);
+	const { achievements } = (await response.json()) as {
+		achievements: { id: string; tier: number; value: number }[];
+	};
+	const { tier, value } = achievements.find(({ id }) => id === "decorated") ?? {
+		tier: -1,
+		value: 0,
+	};
+	return { tier, value };
 }
 
 /** The medals the portal gives the Book. */
@@ -203,6 +226,24 @@ describe("Season medals", () => {
 		setClock(SEASON_2);
 		await finish([]);
 		expect(await medalPoints()).toBe(ONE);
+	});
+
+	test("Decorated counts the medals of every season", async () => {
+		const five = SEASON_CONTRACTS.slice(0, 5).map(({ id }) => id);
+		expect(await finish(five.slice(0, 4))).toEqual([0]);
+		expect(await decorated()).toEqual({ tier: 0, value: 4 });
+
+		// The next season starts its contracts over: the four medals stay, and
+		// the first one again is the fifth.
+		setClock(SEASON_2);
+		expect(await finish([])).toEqual([]);
+		expect(await decorated()).toEqual({ tier: 0, value: 4 });
+		expect(await finish(five.slice(0, 1))).toEqual([1]);
+		expect(await decorated()).toEqual({ tier: 1, value: 5 });
+
+		// Every coin is handed out once, however often the report comes.
+		expect(await finish(five.slice(0, 1))).toEqual([]);
+		expect(await finish(five.slice(0, 1), "expeditions-01")).toEqual([]);
 	});
 
 	test("a medal from before this list was read counts", async () => {

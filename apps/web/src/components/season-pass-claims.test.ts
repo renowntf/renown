@@ -1,18 +1,20 @@
 import { describe, expect, test } from "bun:test";
 
 import { claimInTurn } from "./season-pass-claims";
-import type { SeasonPassState } from "./season-pass-view";
+import { parseSeasonPassState, type SeasonPassState } from "./season-pass-view";
 
 const FULL = "Your pocket for Contract Rerolls is full.";
 
 /** Claims `ids` from a pass that answers `refusals` for some of them. */
 async function claimAll(
 	ids: readonly string[],
-	refusals: Readonly<Record<string, () => Response>>
+	refusals: Readonly<Record<string, () => Response>>,
+	now: SeasonPassState | null = null
 ) {
 	const claimed: string[] = [];
 	const sent: string[] = [];
 	const states: SeasonPassState[] = [];
+	let reads = 0;
 	const round = await claimInTurn(
 		ids,
 		(rewardId) => {
@@ -26,16 +28,22 @@ async function claimAll(
 				Response.json({ claimed, level: 40, seasonId: "season-1", xp: 0 })
 			);
 		},
-		(state) => states.push(state)
+		(state) => states.push(state),
+		() => {
+			reads += 1;
+			return Promise.resolve(now);
+		}
 	);
-	return { last: states.at(-1), round, sent };
+	return { last: states.at(-1), reads, round, sent };
 }
 
 describe("a round of season pass claims", () => {
 	test("goes on past a refused reward and says which one stays", async () => {
-		const { last, round, sent } = await claimAll(["hat", "reroll", "bars"], {
-			reroll: () => Response.json({ error: FULL }, { status: 409 }),
-		});
+		const { last, reads, round, sent } = await claimAll(
+			["hat", "reroll", "bars"],
+			{ reroll: () => Response.json({ error: FULL }, { status: 409 }) }
+		);
+		expect(reads).toBe(0);
 		expect(sent).toEqual(["hat", "reroll", "bars"]);
 		expect(round).toEqual({
 			done: 2,
@@ -51,6 +59,30 @@ describe("a round of season pass claims", () => {
 		});
 		expect(sent).toEqual(["hat", "bars"]);
 		expect(round).toEqual({ done: 1, kept: [], steam: null });
+	});
+
+	test("a season that is over shows the pass of the new one", async () => {
+		const next = parseSeasonPassState({
+			claimed: [],
+			level: 1,
+			seasonId: "season-2",
+			xp: 0,
+		});
+		const { last, reads, round, sent } = await claimAll(
+			["hat", "bars"],
+			{
+				hat: () =>
+					Response.json(
+						{ error: "No such reward this season" },
+						{ status: 400 }
+					),
+			},
+			next
+		);
+		expect(sent).toEqual(["hat"]);
+		expect(reads).toBe(1);
+		expect(last?.seasonId).toBe("season-2");
+		expect(round).toEqual({ done: 0, kept: [], steam: null });
 	});
 
 	test("ends when the account needs Steam", async () => {

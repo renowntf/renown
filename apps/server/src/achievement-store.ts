@@ -35,6 +35,11 @@ import { isRecord } from "./lib/stored-values";
 import { readLevels } from "./levels-store";
 import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
+import {
+	completedContracts,
+	readPaidSeasonContracts,
+	seasonMedals,
+} from "./season-medals";
 import { Database } from "./services/database";
 import { readCareerStats } from "./stat-totals-store";
 import { seasonInForce } from "./tunables-store";
@@ -53,7 +58,7 @@ import { seasonInForce } from "./tunables-store";
 //   so a class coin comes with the sync after the one that reached its goal.
 // - missions cleared from the completed runs in `renown_run_sessions` and
 //   from completed mission-clear contracts.
-// - season medals from completed season contracts.
+// - season medals, those of earlier seasons too (season-medals.ts).
 // - robots spotted from `renown_robot_log`: seen on the merc's waves.
 //   Clearing a mission spots nothing by itself.
 //
@@ -142,28 +147,13 @@ export function achievementReading(
 	};
 }
 
-/** The ids of the contracts one progress row reports as completed. */
-function completedContracts(row: unknown): string[] {
-	const contracts = isRecord(row) ? row.contracts : undefined;
-	if (!Array.isArray(contracts)) {
-		return [];
-	}
-	return contracts.flatMap((contract) =>
-		isRecord(contract) &&
-		contract.completed === true &&
-		typeof contract.id === "string"
-			? [contract.id]
-			: []
-	);
-}
-
 /** The numbers a merc's achievements are judged on, from what is stored. */
 export async function readAchievementNumbers(
 	db: Db,
 	steamId: string,
 	{ rules, seasonNumber, values }: AchievementReading
 ): Promise<AchievementNumbers> {
-	const [rows, clearedRuns, robotDocs, progress] = await Promise.all([
+	const [rows, clearedRuns, robotDocs, progress, paid] = await Promise.all([
 		db
 			.collection<StoredServerProgress>("renown_server_progress")
 			.find({ steamId })
@@ -174,6 +164,7 @@ export async function readAchievementNumbers(
 			.distinct("missionId", { completed: true, steamId }),
 		db.collection(ROBOT_LOG).find({ steamId }).limit(ROBOT_LIMIT).toArray(),
 		latestServerProgress(db, steamId),
+		readPaidSeasonContracts(db, steamId),
 	]);
 	if (!progress && clearedRuns.length === 0 && robotDocs.length === 0) {
 		return EMPTY_ACHIEVEMENT_NUMBERS;
@@ -208,14 +199,10 @@ export async function readAchievementNumbers(
 			cleared.add(missionId);
 		}
 	}
-	let medals = 0;
 	for (const id of completed) {
 		const mission = rules.missionOf.get(id);
 		if (mission !== undefined) {
 			cleared.add(mission);
-		}
-		if (rules.seasonIds.has(id)) {
-			medals += 1;
 		}
 	}
 
@@ -223,7 +210,7 @@ export async function readAchievementNumbers(
 		...levelCoinNumbers(levels),
 		careerLevel,
 		...stockMissionCounts(cleared),
-		medals,
+		medals: seasonMedals(paid, rows, rules.seasonIds).length,
 		robotsLogged: robotsLoggedCount(logged),
 		spells: spells.size,
 		stats,

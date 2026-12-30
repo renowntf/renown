@@ -19,6 +19,8 @@
 
 import { rotationResets } from "@renown/game-data";
 
+import { siteNow } from "./site-clock";
+
 /** What an order pays: XP and Australium bars, each a whole number. */
 export interface RotationReward {
 	bars: number;
@@ -199,7 +201,7 @@ function contractList(value: unknown, max: number): RotationContract[] {
  */
 export function parseRotation(
 	value: unknown,
-	now: number = Date.now()
+	now: number = siteNow()
 ): ContractRotation | null {
 	const answer = bag(value);
 	if (!answer) {

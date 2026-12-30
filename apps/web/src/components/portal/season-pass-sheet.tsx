@@ -66,8 +66,10 @@ export function SeasonPassSheet(props: SeasonPassProps) {
 function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 	const clock = useClock();
 	const reduced = useReducedMotion();
-	const { again, busy, claim, source, state, steam } =
-		useSeasonPass(authenticated);
+	const { again, busy, claim, source, state, steam } = useSeasonPass(
+		authenticated,
+		snapshot.season.id
+	);
 	const claimsOpen = source === "api" && steam === null;
 	const closed = claimsClosedLine(source);
 
