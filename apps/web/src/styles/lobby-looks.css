@@ -43,6 +43,7 @@
 	position: sticky;
 	top: 12px;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 12px;
 	padding: 12px;
 	margin: 0;
@@ -99,6 +100,12 @@
 
 .lk-show__tags {
 	margin-top: 4px;
+}
+
+/* A long way to get it takes a second line on a phone. */
+.lk-show__tags .rn-tag {
+	line-height: 1.15;
+	white-space: normal;
 }
 
 /* How a locked one is got, where the Equip button would be. */
