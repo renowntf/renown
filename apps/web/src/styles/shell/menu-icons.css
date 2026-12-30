@@ -32,8 +32,12 @@
 }
 
 /* Alone in the row of icons, it keeps room on its right for the corner's
- * dot or count, which would else sit on the level. */
-.rn-tabs__icon[data-level] {
+ * dot or count, which would else sit on the level. An icon with a count keeps
+ * the same room. */
+.rn-tabs__icon[data-level],
+.rn-tabs
+	a:not([aria-current="page"]):has(.rn-count:not(.rn-new))
+	.rn-tabs__icon {
 	margin-right: var(--rn-tab-level-room, 0);
 }
 

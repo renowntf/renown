@@ -76,6 +76,8 @@
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
 	gap: 16px;
+	/* A name on two lines keeps its field level with the others. */
+	align-items: end;
 }
 
 .admin-choice-grid {

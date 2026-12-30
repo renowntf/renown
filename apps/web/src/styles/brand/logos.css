@@ -13,9 +13,20 @@
 }
 
 /* Five squares fit one row on a wide screen; the header has a row of its
- * own. */
+ * own. On a smaller one the last squares share their row's whole width, so no
+ * place stays empty. */
 .bk-grid--badges {
-	grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr));
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.bk-grid--badges > .bk-logo {
+	flex: 1 1 196px;
+	min-width: 0;
+}
+
+.bk-grid--badges > .bk-logo[data-wide="true"] {
+	flex-basis: 100%;
 }
 
 .bk-grid--lockups {
@@ -52,6 +63,12 @@
 	--bk-pad-y: 20%;
 	--bk-pad-x: 10%;
 	aspect-ratio: 16 / 7;
+}
+
+/* One height for all five, however wide each is. */
+.bk-grid--badges > .bk-logo:not([data-wide="true"]) .bk-logo__stage {
+	aspect-ratio: auto;
+	height: 160px;
 }
 
 .bk-logo[data-wide="true"] .bk-logo__stage {

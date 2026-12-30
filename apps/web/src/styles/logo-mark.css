@@ -123,6 +123,18 @@
 
 	.rn-solo:not(:has(.db-scene)) .rn-solo__logo .rn-logo__word {
 		-webkit-text-stroke-width: 6px;
+		text-shadow:
+			0 2px 0 #26170e,
+			0 4px 0 #26170e,
+			0 7px 0 rgba(0, 0, 0, 0.45);
+	}
+
+	/* The plate has its size in the top bar, or it covers the small word. */
+	.rn-solo:not(:has(.db-scene)) .rn-solo__logo .rn-logo__kicker {
+		padding: 3px 7px 1px;
+		margin: 0 0 -2px 3px;
+		font-size: 11px;
+		border-radius: 4px;
 	}
 
 	.rn-solo:not(:has(.db-scene)) .rn-solo__logo .rn-logo__mark {

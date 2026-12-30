@@ -56,8 +56,7 @@ html[data-season="winter"] .rn-tabs a[data-event-tab]:hover::after {
 
 /* On its own screen it stays wrapped, taller like every tab you are on, and
    stands on a snow-white foot, where the others turn tan. */
-html[data-season="winter"] .rn-tabs
-	button[data-event-tab][aria-current="page"] {
+html[data-season="winter"] .rn-tabs a[data-event-tab][aria-current="page"] {
 	color: #fff;
 	text-shadow:
 		0 2px 0 rgba(13, 30, 48, 0.7),
@@ -170,7 +169,7 @@ html[data-season="winter"]
 
 html[data-season="winter"]
 	.rn-tabs
-	button[data-event-tab][aria-current="page"]
+	a[data-event-tab][aria-current="page"]
 	.rn-tabs__icon
 	svg {
 	filter: drop-shadow(0 2px 0 rgba(13, 30, 48, 0.6));

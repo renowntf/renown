@@ -14,6 +14,13 @@
 	border: 0;
 }
 
+/* A sheet opened by a link takes the focus itself: the frame is for the
+ * buttons and fields in it, not for the whole window. */
+body .pt-sheet:focus-visible,
+body .pt-sheet__body:focus-visible {
+	outline: none;
+}
+
 .pt-sheet::backdrop {
 	background: rgba(23, 19, 17, 0.74);
 }

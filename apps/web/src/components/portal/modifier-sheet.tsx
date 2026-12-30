@@ -14,6 +14,8 @@ import {
 import { ModifierGlyph, modifierLook } from "./modifier-tag";
 import { PartySheet, SheetHead } from "./party-parts";
 
+import "../../styles/modifier-sheet.css";
+
 function isOn(state: PlaylistState | undefined, id: string): boolean {
 	return Boolean(
 		state && (state.current.modifiers as readonly string[]).includes(id)
@@ -82,7 +84,11 @@ export function ModifierSheet({
 		playlists.map((state) => [state.playlist.id as string, state])
 	);
 	return (
-		<PartySheet className="mpick mpm" label="Possible modifiers" onClose={onClose}>
+		<PartySheet
+			className="mpick mpm"
+			label="Possible modifiers"
+			onClose={onClose}
+		>
 			<SheetHead label="Find a game" onClose={onClose}>
 				Modifiers
 			</SheetHead>
