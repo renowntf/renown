@@ -47,6 +47,12 @@ function runSessionFields(
 	displayName: string,
 	syncedAt: Date
 ) {
+	// A won Raid, Escort, Civilian or Defend the Fort run (#948). `completed`
+	// stays false: the merc cleared no mission.
+	const objectiveWin =
+		sync.playlistId && isObjectivePlaylistId(sync.playlistId) && !run.invalid
+			? run.objectiveWin
+			: undefined;
 	return {
 		// The merc's part in the run, for the squad on the end screen. A plugin
 		// older than the fields leaves what an earlier report set in place.
@@ -64,7 +70,8 @@ function runSessionFields(
 		// squad's result. An older plugin's report has no completedRun, and the
 		// squad's result stands.
 		completed: mercCompletedRun(run),
-		squadCompleted: run.completed,
+		squadCompleted: run.completed || objectiveWin !== undefined,
+		...(objectiveWin ? { objectiveWin } : {}),
 		// A cheat was used (#485). Always written: a mission started over under
 		// the same run id counts again.
 		invalid: run.invalid ?? false,

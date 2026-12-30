@@ -75,7 +75,9 @@ function storedRunBasics(row: Document) {
 	return {
 		...(afk ? { afk } : {}),
 		...(isAotSide(row.aotSide) ? { aotSide: row.aotSide } : {}),
-		completed: row.completed === true,
+		// A won Raid or Escort is a win of the merc too, though it cleared no
+		// mission (#948).
+		completed: row.completed === true || Boolean(row.objectiveWin),
 		ducksEarned: countOf(row.ducksEarned),
 		durationSeconds: countOf(row.durationSeconds),
 		mapId: textOr(row.map, "unknown"),

@@ -124,6 +124,31 @@ describe("mode records", () => {
 		]);
 	});
 
+	test("a won Raid is a clear with the squad's run and time, not the session's", () => {
+		const win = { runId: "mvm_decoy-1", seconds: 310 };
+		const won = (steamId: string, durationSeconds: number) =>
+			row({
+				completed: false,
+				durationSeconds,
+				objectiveWin: win,
+				runId: `session-${steamId}`,
+				steamId,
+			});
+		const rows = [
+			won("a", 700),
+			won("b", 420),
+			// There at the end only: their own session, no win.
+			row({ completed: false, durationSeconds: 60, steamId: "c" }),
+		];
+		expect(
+			board(rows, "raid", "clear")?.map((entry) => [
+				entry.key,
+				entry.value,
+				entry.squad.map((merc) => merc.steamId),
+			])
+		).toEqual([["fra-1:mvm_decoy-1", 310, ["a", "b"]]]);
+	});
+
 	test("Invasion keeps a robots board; Expeditions keep survival records", () => {
 		const rows = [
 			row({ damage: 900, playlistId: "invasion", robots: 9 }),
@@ -165,9 +190,13 @@ describe("mode records", () => {
 		expect(formatModeRecordValue("waves", 12)).toBe("12 waves");
 	});
 
-	test("the gate's sources hold one filter per stat", () => {
+	test("the gate's sources hold one filter per stat, and one for won objectives", () => {
 		const sources = modeRecordSources();
-		expect(sources).toHaveLength(5);
+		expect(sources).toHaveLength(6);
+		expect(sources).toContainEqual({
+			"objectiveWin.seconds": { $gt: 0 },
+			playlistId: { $in: ["raid", "escort"] },
+		});
 		expect(sources).toContainEqual({
 			completed: true,
 			durationSeconds: { $gt: 0 },

@@ -12,6 +12,7 @@
 // A merc board lists each merc once, at their best. Every number is a
 // stored report; a board with no row is left out.
 
+import { isObjectivePlaylistId } from "./objective-playlists";
 import type { PlaylistId } from "./playlist-ids";
 
 export const MODE_RECORD_PLAYLISTS = [
@@ -158,6 +159,9 @@ export interface ModeRunRow {
 	displayName?: string | null;
 	durationSeconds?: number | null;
 	map: string;
+	/** A won Raid, Escort, Civilian or Defend the Fort run: the squad's run and
+	 *  its time. Its row is not `completed`, as it cleared no mission (#948). */
+	objectiveWin?: { runId: string; seconds: number } | null;
 	playlistId?: string | null;
 	robots?: number | null;
 	runId: string;
@@ -175,6 +179,7 @@ export const MODE_RUN_FIELDS = [
 	"displayName",
 	"durationSeconds",
 	"map",
+	"objectiveWin",
 	"playlistId",
 	"robots",
 	"runId",
@@ -223,7 +228,16 @@ export interface ModeRecordsAnswer {
  */
 export function modeRecordSources(): Record<string, unknown>[] {
 	const stats = Object.values(MODE_RECORD_STAT_RULES);
-	return stats.flatMap((rule) => {
+	const won = {
+		"objectiveWin.seconds": { $gt: 0 },
+		playlistId: {
+			$in: MODE_RECORD_PLAYLISTS.filter(
+				(id) =>
+					isObjectivePlaylistId(id) && MODE_RECORD_BOARDS[id].includes("clear")
+			),
+		},
+	};
+	const sources: Record<string, unknown>[] = stats.flatMap((rule) => {
 		const modes = MODE_RECORD_PLAYLISTS.filter((id) =>
 			MODE_RECORD_BOARDS[id].includes(rule.id)
 		);
@@ -237,6 +251,21 @@ export function modeRecordSources(): Record<string, unknown>[] {
 					},
 				];
 	});
+	return [...sources, won];
+}
+
+/** The row as the clear board reads it: a won objective run counts with the
+ *  squad's run and time, not the merc's own session. */
+function clearOf(row: ModeRunRow): ModeRunRow {
+	const win = row.objectiveWin;
+	return win
+		? {
+				...row,
+				completed: true,
+				durationSeconds: win.seconds,
+				runId: win.runId,
+			}
+		: row;
 }
 
 function whole(value: unknown): number {
@@ -303,7 +332,7 @@ function mapBoard(
 	limit: number
 ): ModeRecordRow[] {
 	const runs = new Map<string, { run: ModeRecordRow; squad: ModeRunRow[] }>();
-	for (const row of rows) {
+	for (const row of rows.map(clearOf)) {
 		if (!counts(rule, row)) {
 			continue;
 		}

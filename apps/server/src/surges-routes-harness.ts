@@ -140,6 +140,7 @@ export async function sync(
 	options: {
 		mode?: "expedition" | "rift";
 		playlistId?: string;
+		run?: RenownSyncPayload["run"];
 		serverId?: string;
 	} = {}
 ): Promise<SurgeSyncAnswer> {
@@ -151,6 +152,7 @@ export async function sync(
 			map: mode === "expedition" ? "mvm_mannworks" : "mvm_decoy",
 			mode,
 			...(options.playlistId ? { playlistId: options.playlistId } : {}),
+			...(options.run ? { run: options.run } : {}),
 			sequence,
 			serverId: options.serverId ?? "teufort-01",
 			stats: {},

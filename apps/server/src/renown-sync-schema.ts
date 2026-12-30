@@ -151,6 +151,17 @@ export const renownSyncPayloadSchema = z
 				// (short-handed.ts). Optional, like `shortHanded`.
 				lowestTeamSize: z.number().int().min(0).max(10).optional(),
 				missionId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+				// A won Raid, Escort, Civilian or Defend the Fort run, for a
+				// merc there from its start: the squad's run and its time. It is
+				// apart from `completed`, as the run plays one wave of a mission
+				// and clears none (#948). Optional: only sent for such a win.
+				objectiveWin: z
+					.object({
+						runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+						seconds: z.number().int().positive().max(31_536_000),
+					})
+					.strict()
+					.optional(),
 				// An older plugin still sends it. Taken, never kept (#147).
 				peakThreat: z.number().optional(),
 				robots: z.number().int().nonnegative().max(1_000_000).optional(),

@@ -5,6 +5,7 @@ import { getPlaylistState, OBJECTIVE_CONTRACTS } from "@renown/game-data";
 import {
 	database,
 	json,
+	merc,
 	request,
 	setClock,
 	signIn,
@@ -42,8 +43,7 @@ async function serverAnswer(path: string): Promise<ServerAnswer> {
 describe("objective playlists on the API", () => {
 	test("the playlist server answer carries the objective", async () => {
 		setClock(ODD_DAY);
-		const entries = getPlaylistState("raid", new Date(ODD_DAY)).current
-			.entries;
+		const entries = getPlaylistState("raid", new Date(ODD_DAY)).current.entries;
 		const first = entries[0];
 		const raid = await serverAnswer(
 			`/api/renown/playlists/raid/server?map=${first?.mapId}&popfile=${first?.popfile}`
@@ -150,6 +150,55 @@ describe("objective playlists on the API", () => {
 		// The current plugin sends no objective and an older playlist id.
 		await sync(undefined, { mode: "expedition", playlistId: "expeditions" });
 		await sync(undefined);
+	});
+
+	test("a won Raid is a win with the squad's time, but clears no mission", async () => {
+		const objectiveWin = { runId: "mvm_mannworks-1764500001", seconds: 420 };
+		const report = async (playlistId: string, runId: string) => {
+			await sync(undefined, {
+				mode: "expedition",
+				playlistId,
+				run: {
+					completed: false,
+					ducksEarned: 0,
+					durationSeconds: 600,
+					missionId: "objective-win-test",
+					objectiveWin,
+					runId,
+					stars: 0,
+					wave: 1,
+					waveStars: [0],
+				},
+			});
+			return database
+				.documents("renown_run_sessions")
+				.find((row) => row.runId === runId);
+		};
+		expect(await report("raid", "session-raid")).toMatchObject({
+			completed: false,
+			durationSeconds: 600,
+			objectiveWin,
+			squadCompleted: true,
+		});
+		// An endless Expedition has no win, whatever its server says.
+		const endless = await report("expeditions", "session-endless");
+		expect(endless).toMatchObject({ completed: false, squadCompleted: false });
+		expect(endless?.objectiveWin).toBeUndefined();
+
+		expect(
+			await database
+				.collection("renown_run_sessions")
+				.distinct("missionId", { completed: true, steamId: merc.steamId })
+		).toEqual([]);
+		const scopes = database
+			.documents("renown_leaderboard_entries")
+			.map((row) => row.scope);
+		expect(scopes).not.toContain("mission");
+		const { sessions } = (await (await request("/api/renown/runs")).json()) as {
+			sessions: { completed: boolean; id: string }[];
+		};
+		const won = sessions.filter((row) => row.completed).map((row) => row.id);
+		expect(won).toEqual([`session-raid-${merc.steamId}`]);
 	});
 
 	test("the queue takes the new playlist ids", async () => {
