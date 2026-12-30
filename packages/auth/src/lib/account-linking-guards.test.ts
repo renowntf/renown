@@ -143,6 +143,7 @@ test("accounts stay apart when the API cannot move their records", async () => {
 	expect(await userIdOf(emailCookie)).not.toBeNull();
 
 	setAccountDataHandler({
+		carryBan: () => Promise.resolve(),
 		join: () => Promise.reject(new Error("database is down")),
 		steamLinked: () => Promise.resolve(),
 	});

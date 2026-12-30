@@ -53,7 +53,7 @@ const GOODS: Readonly<Record<string, Record<string, number>>> = {
 	"example-pyro": { [headGood("robot", 5)]: 4, [TRADE_BARS_ID]: 12 },
 	"example-scout": {
 		[headGood("robot", 1)]: 7,
-		[itemGood("noisemaker")]: 1,
+		[itemGood("banner")]: 1,
 		[TRADE_BARS_ID]: 40,
 	},
 	"example-sniper": { [itemGood("pose")]: 1, [TRADE_BARS_ID]: 60 },

@@ -14,6 +14,7 @@ import {
 	RECRUIT_DRIVES,
 	type StoredRecruitDrive,
 } from "./recruit-drive-model";
+import { carryStaffBan } from "./staff-bans";
 import { joinTickets } from "./tickets/ticket-join";
 
 // What follows an account when its owner connects Steam, or when an
@@ -198,6 +199,7 @@ export async function noteSteamLinked(
 /** What the sign-in package calls when accounts connect or join. */
 export function accountDataHandler(db: Db): AccountDataHandler {
 	return {
+		carryBan: (input) => carryStaffBan(db, input, new Date()),
 		join: (join) => joinAccountData(db, join),
 		steamLinked: (input) => noteSteamLinked(db, input),
 	};

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	COSMETIC_CATALOG,
+	cosmeticItem,
 	DEFAULT_ADMIN_CONFIG,
 	DEFAULT_SEASON,
 	getPortalSnapshot,
@@ -290,6 +292,19 @@ describe("Smissmas rewards follow the money rule", () => {
 		);
 		expect(contract?.reward.cosmetic).toBe(SANTA_HAT.id);
 		expect(contract?.statKey).toBe("giantsKilled");
+	});
+
+	test("Smissmas Spirit paints a name in both of its colours (#674)", () => {
+		const reward = SMISSMAS_REWARDS.find(
+			(entry) => entry.id === "smissmas-paint-spirit"
+		);
+		const item = cosmeticItem("smissmas-paint-spirit");
+		expect(reward?.colors).toEqual(["#b8383b", "#4c6b22"]);
+		expect([item?.color, item?.color2]).toEqual([...(reward?.colors ?? [])]);
+		// Every other item keeps its one colour.
+		expect(
+			COSMETIC_CATALOG.filter((entry) => entry.color2).map((entry) => entry.id)
+		).toEqual(["smissmas-paint-spirit"]);
 	});
 
 	test("nothing is for sale and nothing makes a merc stronger", () => {

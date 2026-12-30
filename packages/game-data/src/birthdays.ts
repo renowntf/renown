@@ -222,7 +222,7 @@ export const BIRTHDAY_KEEPSAKES: readonly BirthdayGift[] = [
 		kind: "sound",
 		label: "Noise Maker: Birthday",
 		quality: "unique",
-		what: "A party horn your squad hears when you join the lobby.",
+		what: "A party horn from your birthday crate. It makes no sound yet.",
 	},
 	{
 		id: "effect-birthday-balloons",

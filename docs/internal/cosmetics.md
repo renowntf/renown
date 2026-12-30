@@ -59,11 +59,11 @@ Every item carries a TF2 quality. The quality colours the item's name everywhere
 
 ## Avatar hats
 
-**Your avatar wears the hat you actually wear.** Like Titan's cosmetics, what you equip on the site is what you wear in the server. On the profile page your picture can be your merc in 3D, in your pose, wearing that hat in its paint (see Models, poses and animated avatars). Everywhere else a player shows (leaderboards, squad lists, chat), the hat sits on their Steam picture. With nothing equipped, the avatar is the Steam picture in your Casual badge frame.
+**Your avatar wears the hat you equip.** It shows on the site only: the plugin does not put a hat on the merc in the server. On the profile page your picture can be your merc in 3D, in your pose, wearing that hat in its paint (see Models, poses and animated avatars). Everywhere else a player shows (leaderboards, squad lists, chat), the hat sits on their Steam picture. With nothing equipped, the avatar is the Steam picture in your Casual badge frame.
 
 Hats are the real TF2 models, taken from the game files with the same pipeline as the 3D loadout, so the hat on your avatar matches the in-game hat exactly.
 
-In the server, the plugin equips the same hat on your merc, with the same paint and the same unusual particle. Titan's server already does this (its loadout plugin equips wearables, and its cosmetics list holds TF2's own unusual particle names), so Renown can reuse that work.
+Not built: the same hat on your merc in the server, with its paint and unusual particle. The API already answers it in TF2's numbers (`inGame` in `GET /api/renown/cosmetics/player/:steamId`), and no plugin reads it. Until one does, no text may say a hat or an unusual effect is worn in the server.
 
 | Class | Hats (18 bars each) |
 | --- | --- |
@@ -111,7 +111,7 @@ In an API answer the look is the item's `effect` - `gravel`, `red-rays`, `blu-ra
 
 ## Unusual effects
 
-An unusual effect belongs to a hat, as in TF2: it plays behind the hat on your avatar and above your merc's head in the server, using TF2's own particle systems. On the site it is drawn in the browser to match the in-game particle. They are never sold: each one comes from a hard feat, so seeing one means something.
+An unusual effect belongs to a hat, as in TF2: it plays behind the hat on your avatar, on the site only. It is drawn in the browser to match TF2's own particle. They are never sold: each one comes from a hard feat, so seeing one means something.
 
 MvM has its own robot-themed effects in TF2, and they fit Renown best: the robot holo glows (green, orange), the binary orbits, radioactive and time warp. Titan's particle list already names them (`unusual_robot_holo_glow_green`, `unusual_robot_orbit_binary`, `unusual_robot_radioactive`, `unusual_robot_time_warp` and their variants). They become the top tier, earned from Elite Ops.
 
@@ -176,7 +176,7 @@ Tanks Destroyed, Giants Destroyed, Sentry Busters Destroyed, Robots Headshot, Ba
 
 ## Sound items
 
-- **Noisemakers:** a sound that plays for your squad when you join the lobby queue and when you connect to the server. Black Cat, Gremlin, Werewolf, Witch, Banshee, Crazy Laugh, Stabby, Bell, Gong, Koto, Fireworks. 9 bars each.
+- **Noisemakers:** meant as a sound that plays for your squad when you join the lobby queue and when you connect to the server. Black Cat, Gremlin, Werewolf, Witch, Banshee, Crazy Laugh, Stabby, Bell, Gong, Koto, Fireworks. 9 bars each. Not built: none has a sound, so none is sold or traded (`silentNoisemaker` in game-data `cosmetics/types.ts`). Who owns one keeps it, and the season pass still gives them. A catalog item that gets its `sound` can be bought and traded again; set `sold: true` for its shelf in the site's `shelves.ts` in the same change, and give the texts back their promise only when the sound plays.
 - **Voice line stickers:** quick reactions in the lobby and squad chat, using the class voice lines already on the site: "Thanks!", "Nice shot!", "Medic!", "Incoming!", "Battle cry". Free set of 3, more for 3 bars each.
 
 ## Models, poses and animated avatars
@@ -267,7 +267,7 @@ These follow you into TF2, through the game plugin.
 - **Title** over the merc's head (plugin `renown/title_text.inc`, see below).
 - **Killstreak sheen** on every weapon, and **Australium weapons** in gold (plugin `renown/weapon_looks.inc`, see below).
 - **Trails and auras** from the pass (already in the game through Trails Chroma).
-- **Noisemaker** on connect.
+- **Noisemaker** on connect (not built).
 
 How the title over the head works:
 
@@ -314,7 +314,7 @@ None of these touch combat.
 | Profile card | Avatar (your merc in 3D on the public profile and in the Loadout), hat, frame, avatar background, unusual effect, profile effect, banner, name colour, title, medal shelf, counters, bio |
 | Leaderboards and Stats | Nameplate, name colour, title, small avatar with hat, frame and avatar background |
 | Live board squad | Nameplate, name colour, title |
-| Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |
+| Lobby queue | Avatar with hat, avatar background and effect |
 | In-game chat | Name colour, title |
 | In the server | Title over the head, killstreak sheen on every weapon, worn Australium weapons in gold |
 

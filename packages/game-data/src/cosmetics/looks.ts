@@ -77,8 +77,8 @@ const ALL_CLASS_HATS = [
 
 const hat = (name: string, classes: string[], price: number): CosmeticItem => ({
 	blurb: classes.length
-		? `A ${classes[0]} hat. Worn on your avatar and in the server.`
-		: "Any class. Worn on your avatar and in the server.",
+		? `A ${classes[0]} hat. Worn on your avatar and by your merc on the site.`
+		: "Any class. Worn on your avatar and by your merc on the site.",
 	classes,
 	id: `hat-${kebab(name)}`,
 	image: `${ICONS}/hats/${kebab(name)}.webp`,
@@ -201,7 +201,7 @@ const UNUSUALS: [string, string, string, CosmeticEarnRule][] = [
 
 export const unusuals: CosmeticItem[] = UNUSUALS.map(
 	([name, effect, how, rule]) => ({
-		blurb: "Plays behind your hat, on the site and in the server. Never sold.",
+		blurb: "Plays behind your hat on the site. Never sold.",
 		effect,
 		id: `unusual-${kebab(name)}`,
 		kind: "unusual",

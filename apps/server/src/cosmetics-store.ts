@@ -11,6 +11,7 @@ import {
 	FREE_COSMETIC_IDS,
 	isCosmeticSlot,
 	publicLook,
+	silentNoisemaker,
 	unsoldBackground,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -218,6 +219,12 @@ export async function buyCosmetic(
 	if (item.source.kind === "free") {
 		// Every merc owns it already; the answer shows it owned.
 		return null;
+	}
+	if (silentNoisemaker(item)) {
+		return {
+			error: "Noise Makers are not for sale until they make a sound",
+			status: 409,
+		};
 	}
 	if (item.consumable) {
 		return { error: "Not in the catalog yet", status: 409 };

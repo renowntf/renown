@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 import { type ClassCatalog, tfCatalog } from "@/lib/tf-stage-renown/catalog";
 
+import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
 import { type LastRun, parseLastRun } from "./loadout-upgrades";
 import { type PaintKits, warPaintName } from "./use-paint-kits";
 
@@ -187,6 +188,34 @@ export function parseTfLoadout(value: unknown): TfLoadout | null {
 }
 
 /**
+ * Asks the API for a loadout: the signed-in merc's, or a merc's by Steam id.
+ * With `refresh` Steam is read again. The merc's own TF2 taunts come from that
+ * read too, with their cosmetics, so those are asked for again after it.
+ */
+export async function askTfLoadout(
+	steamId: string | undefined,
+	refresh: boolean,
+	signal?: AbortSignal
+): Promise<Response> {
+	const path = steamId
+		? `/api/renown/loadout/player/${encodeURIComponent(steamId)}`
+		: "/api/renown/loadout/me";
+	const url = new URL(path, env.NEXT_PUBLIC_SERVER_URL);
+	if (refresh) {
+		url.searchParams.set("refresh", "1");
+	}
+	const response = await fetch(url, {
+		cache: "no-store",
+		credentials: "include",
+		signal,
+	});
+	if (refresh && !steamId && response.ok) {
+		reloadMyCosmetics();
+	}
+	return response;
+}
+
+/**
  * The loadout of the signed-in merc (steamId omitted) or of a merc by Steam
  * id. refresh() reads it again; what is on the screen stays until the new
  * answer is there, and `check` says how that goes.
@@ -228,18 +257,7 @@ export function useTfLoadout(
 			}
 		};
 		const controller = new AbortController();
-		const path = steamId
-			? `/api/renown/loadout/player/${encodeURIComponent(steamId)}`
-			: "/api/renown/loadout/me";
-		const url = new URL(path, env.NEXT_PUBLIC_SERVER_URL);
-		if (round > 0) {
-			url.searchParams.set("refresh", "1");
-		}
-		fetch(url, {
-			cache: "no-store",
-			credentials: "include",
-			signal: controller.signal,
-		})
+		askTfLoadout(steamId, round > 0, controller.signal)
 			.then(async (response) => {
 				const feature = await steamRequiredIn(response);
 				if (feature) {

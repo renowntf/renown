@@ -66,6 +66,14 @@
 	mask: url("/assets/tf2/paint/can-paint.webp") center / contain no-repeat;
 }
 
+/* A two-colour paint: one can, its coat half and half, as the name is. */
+.tf-can[data-two="true"] .tf-can__coat {
+	background-image:
+		url("/assets/tf2/paint/can-paint.webp"),
+		linear-gradient(90deg, var(--paint) 50%, var(--paint-2) 50%);
+	background-blend-mode: multiply, normal;
+}
+
 /* Team Spirit: the RED can and the BLU can, each with its own drip. */
 .tf-can[data-team="true"] {
 	aspect-ratio: 192 / 132;

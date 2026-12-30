@@ -35,6 +35,8 @@ import type {
 
 // Items ---------------------------------------------------------------------
 
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
 /** One catalog item, or null when it has no id, kind or name. */
 export function parseItem(value: unknown): CosmeticItem | null {
 	const raw = record(value);
@@ -67,6 +69,10 @@ export function parseItem(value: unknown): CosmeticItem | null {
 				: /^[0-9a-f]{6}$/i.test(color)
 					? `#${color}`
 					: color;
+	}
+	const color2 = text(raw.color2);
+	if (color && color2 && HEX_COLOR.test(color2)) {
+		item.color2 = color2;
 	}
 	if (raw.shine === true || raw.australium === true) {
 		item.shine = true;

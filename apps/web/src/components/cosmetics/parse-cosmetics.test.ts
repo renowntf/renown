@@ -160,6 +160,21 @@ describe("season pass looks in the catalog", () => {
 	});
 });
 
+describe("a two-colour paint", () => {
+	const paint = { color: "#b8383b", id: "paint-x", kind: "paint", name: "X" };
+
+	test("its second colour is read; an answer without one has none", () => {
+		expect(parseItem({ ...paint, color2: "#4c6b22" })?.color2).toBe("#4c6b22");
+		expect(parseItem(paint)).not.toHaveProperty("color2");
+	});
+
+	test("anything but a hex colour is left out", () => {
+		for (const color2 of ["team", "4c6b22", "green", "", null, 5]) {
+			expect(parseItem({ ...paint, color2 })).not.toHaveProperty("color2");
+		}
+	});
+});
+
 describe("a loadout has no Australium slot", () => {
 	test("an australium key in a loadout is left out; the sheen stays", () => {
 		const loadout = parseLoadout({

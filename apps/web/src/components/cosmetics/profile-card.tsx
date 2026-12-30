@@ -34,6 +34,7 @@ import { optimizedImage } from "@/lib/optimized-image";
 
 import { useNameFit } from "../squad/lineup-name-fit";
 import { FrameBack, FrameFront } from "./frame-parts";
+import { NameInPaint } from "./name-in-paint";
 import { ProfileEffectLayer } from "./profile-effects";
 import {
 	type CardLook,
@@ -351,7 +352,7 @@ export function CosmeticName({ look }: { look: CardLook }) {
 				data-light={color && isLightPaint(color) ? true : undefined}
 				style={color ? { color } : undefined}
 			>
-				{look.displayName}
+				<NameInPaint look={look} name={look.displayName} />
 			</span>
 			{look.title ? (
 				<span className="cos-name__title">{look.title}</span>

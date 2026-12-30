@@ -66,7 +66,7 @@ describe("the Mann Co. Store's address", () => {
 	});
 
 	test("every kind sold has a tab", () => {
-		expect(itemsTabOf("noisemaker")).toBe("cosmetics");
+		expect(itemsTabOf("pose")).toBe("cosmetics");
 		expect(itemsTabOf("australium")).toBe("weapons");
 		expect(itemsTabOf("profileEffect")).toBe("card");
 		expect(itemsTabOf("loading")).toBe("backgrounds");

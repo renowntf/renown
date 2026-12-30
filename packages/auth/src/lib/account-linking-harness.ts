@@ -66,6 +66,21 @@ export const joins: {
 	steamId: string;
 }[] = [];
 export const steamLinks: { steamId: string; userId: string }[] = [];
+/** Steam IDs banned on every server. */
+export const bannedSteamIds = new Set<string>();
+
+/** What the API does with such a ban (apps/server/src/staff-bans.ts). */
+function carryBan(input: { steamId: string; userId: string }): Promise<void> {
+	const user = database.user.find((row) => row.id === input.userId);
+	if (user && bannedSteamIds.has(input.steamId)) {
+		user.banned = true;
+		const others = database.session.filter(
+			(session) => session.userId !== input.userId
+		);
+		database.session.splice(0, database.session.length, ...others);
+	}
+	return Promise.resolve();
+}
 
 function installSteamStub() {
 	// Steam confirms every answer and has no public profile to read.
@@ -81,6 +96,7 @@ function installSteamStub() {
 		{ preconnect: originalFetch.preconnect }
 	);
 	setAccountDataHandler({
+		carryBan,
 		join: (input) => {
 			joins.push(input);
 			return Promise.resolve();
@@ -97,6 +113,7 @@ function resetAll() {
 	setAccountDataHandler(null);
 	joins.length = 0;
 	steamLinks.length = 0;
+	bannedSteamIds.clear();
 	for (const rows of Object.values(database)) {
 		rows.length = 0;
 	}

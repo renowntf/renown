@@ -9,10 +9,10 @@ import {
 	COSMETIC_CATALOG,
 	type CosmeticItem,
 	DEFAULT_TRADE_RULES,
-	isTradableCosmetic,
 	ROBOT_HEAD_KINDS,
 	type TradeRules,
 	type TradeStack,
+	tradableToday,
 	tradeHeadOf,
 	tradeItemOf,
 } from "@renown/game-data";
@@ -70,7 +70,9 @@ export function barsOf({ source }: CosmeticItem): number {
 	return source.kind === "bars" ? source.bars : 0;
 }
 
-const SOLD = COSMETIC_CATALOG.filter(isTradableCosmetic);
+const SOLD = COSMETIC_CATALOG.filter(({ id }) =>
+	tradableToday(KIT_RULES, tradeItemOf(id))
+);
 
 /** An item that trades, by its place among them. */
 function sold(index: number): CosmeticItem {

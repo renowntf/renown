@@ -50,7 +50,8 @@ interface ClipLoader {
 /** What a clip is chosen by: a merc of this stage, or of the loadout's. */
 export type TauntMerc = Pick<Built, "classId" | "clips" | "holdsAsStock">;
 
-/** Finds a taunt's clip for a merc; files are loaded once and kept. */
+/** Finds a taunt's clip for a merc; files are loaded once and kept. One that
+ * did not load is asked for again the next time. */
 export function tauntClips(loader: ClipLoader) {
 	const files = new Map<string, Promise<Three.AnimationClip | null>>();
 	return async (
@@ -72,11 +73,34 @@ export function tauntClips(loader: ClipLoader) {
 			pending = loader
 				.loadAsync(url)
 				.then((gltf) => gltf.animations[0] ?? null)
-				.catch(() => null);
+				.catch(() => {
+					files.delete(url);
+					return null;
+				});
 			files.set(url, pending);
 		}
 		const clip = await pending;
 		return clip ? { clip, keepsWeapon } : null;
+	};
+}
+
+/** The same, for taunts about to play: null too for one whose file came after
+ * a taunt the same merc was given later, so it never cuts that one off. */
+export function latestTaunt(clipOf: ReturnType<typeof tauntClips>) {
+	let asked = 0;
+	const played = new WeakMap<TauntMerc, number>();
+	return async (
+		built: TauntMerc,
+		taunt: StageTaunt
+	): Promise<TauntClip | null> => {
+		asked += 1;
+		const turn = asked;
+		const found = await clipOf(built, taunt);
+		if (!found || (played.get(built) ?? 0) > turn) {
+			return null;
+		}
+		played.set(built, turn);
+		return found;
 	};
 }
 

@@ -163,6 +163,8 @@ export interface CosmeticItem {
 	classes?: readonly string[];
 	/** paint and sheen: the colour; "team" follows RED/BLU. */
 	color?: string;
+	/** paint: a second colour, "#rrggbb": the second half of the name. */
+	color2?: string;
 	/** useful: a consumable, used up (many can be held). */
 	consumable?: boolean;
 	/** unusual / profileEffect / frame / nameplate / backdrop: the look drawn. */
@@ -186,13 +188,22 @@ export interface CosmeticItem {
 	sheen?: number;
 	/** paint: a slow shine, as Australium. */
 	shine?: boolean;
-	/** noisemaker: a sound id on the site. */
+	/** noisemaker: a sound id on the site; without one it is not sold
+	 * (silentNoisemaker). */
 	sound?: string;
 	source: CosmeticSource;
 	/** useful group "counter": the career stat it shows. */
 	stat?: string;
 	/** australium: the weapon it turns gold, by its roster id. */
 	weapon?: string;
+}
+
+/** A Noise Maker without a sound. It is not sold and not traded until it has
+ * one; who owns it keeps it. */
+export function silentNoisemaker(
+	item: Pick<CosmeticItem, "kind" | "sound">
+): boolean {
+	return item.kind === "noisemaker" && !item.sound;
 }
 
 /** One item id in each slot, or nothing. The lobby and loading slots also

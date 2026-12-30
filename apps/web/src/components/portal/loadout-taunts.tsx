@@ -6,12 +6,14 @@
 // the victory pose, played when a run is won. Taunts earned in play show how
 // they are earned; the ones Mann Co. sells are in the Store, and the shelf
 // ends with a tile to them. Taunts in your TF2 backpack are yours here too,
-// while Steam shows it. The taunts you have live on your Steam account:
+// while Steam shows it. Until your taunts are in, the bar cannot be changed,
+// and the shelf says why. The taunts you have live on your Steam account:
 // an email account sees the link-Steam panel in place of the shelf (R-07).
 
 import { useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
+import type { Answer } from "../cosmetics/cosmetics-answer";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { tauntsOwned } from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
@@ -33,6 +35,22 @@ import { TauntArt } from "./store-taunts";
 
 import "../../styles/loadout-taunts.css";
 
+/** Why the bar cannot be changed now; null once the merc's taunts are in. */
+export function barClosedLine(
+	authenticated: boolean,
+	status: Answer<unknown>["status"]
+): string | null {
+	if (!authenticated) {
+		return "Sign in with Steam to change your bar.";
+	}
+	if (status === "ready") {
+		return null;
+	}
+	return status === "loading"
+		? "Loading your taunts..."
+		: "Your taunts did not load. Reload the page to try again.";
+}
+
 export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 	const { answer: mine } = useMyCosmetics(authenticated);
 	const sources = useTauntSources();
@@ -50,6 +68,7 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 	const inStore = all.filter((offer) => offer.state === "sale").length;
 	const ids = tauntBarIds(owned, save);
 	const victory = victoryTaunt(owned, save);
+	const closed = barClosedLine(authenticated, mine.status);
 
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const [note, setNote] = useState<string | null>(null);
@@ -203,9 +222,10 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 							<h3>{picked.taunt.name}</h3>
 							<p>{picked.taunt.line}</p>
 							<span className="lt-detail__where">
-								{pickedSlot >= 0
-									? `On your bar, slot ${pickedSlot + 1}. Pick another slot to move it, or its own to take it off.`
-									: "Not on your bar. Pick a slot for it."}
+								{closed ??
+									(pickedSlot >= 0
+										? `On your bar, slot ${pickedSlot + 1}. Pick another slot to move it, or its own to take it off.`
+										: "Not on your bar. Pick a slot for it.")}
 							</span>
 							<ol className="lt-slots">
 								{ids.map((id, slot) => {
@@ -217,6 +237,7 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 												aria-label={`Slot ${slot + 1}: ${there ? there.name : "empty"}`}
 												aria-pressed={slot === pickedSlot}
 												data-taken={there ? "" : undefined}
+												disabled={closed !== null}
 												onClick={() => place(picked.taunt.id, slot)}
 												title={there ? there.name : "Empty"}
 												type="button"
@@ -230,7 +251,7 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 							<button
 								aria-pressed={picked.taunt.id === victory.id}
 								className="rn-btn rn-btn--sm"
-								disabled={picked.taunt.id === victory.id}
+								disabled={closed !== null || picked.taunt.id === victory.id}
 								onClick={() => {
 									const who = tauntClassNames(picked.taunt);
 									void keep(

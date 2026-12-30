@@ -110,6 +110,41 @@ async function liftListedSiteBan(db: Db, steamId: string): Promise<void> {
 	}
 }
 
+/** Bans a site account and signs it out. */
+async function banSiteAccount(
+	db: Db,
+	userId: string,
+	{ expiresAt, reason }: Pick<BanFields, "expiresAt" | "reason">
+): Promise<void> {
+	const ids = storedUserIds(userId);
+	await db
+		.collection<StoredUser>("user")
+		.updateOne(
+			{ _id: { $in: ids } },
+			{ $set: { banExpires: expiresAt, banReason: reason, banned: true } }
+		);
+	await db.collection("session").deleteMany({ userId: { $in: ids } });
+}
+
+/**
+ * Puts a Steam ID's ban on every server on the site account that is about to
+ * get that Steam ID: a new account, or one that connects it. The reason and
+ * the end are the ban's own, so lifting the ban lifts it here too.
+ */
+export async function carryStaffBan(
+	db: Db,
+	{ steamId, userId }: { steamId: string; userId: string },
+	now: Date
+): Promise<void> {
+	const ban = await db.collection<StoredBan>(BANS).findOne({ _id: steamId });
+	if (
+		ban?.servers.includes(STAFF_ALL_SERVERS) &&
+		inForce(ban.expiresAt, now)
+	) {
+		await banSiteAccount(db, userId, ban);
+	}
+}
+
 async function banAccount(
 	db: Db,
 	steamId: string,
@@ -137,19 +172,7 @@ async function banAccount(
 	}
 	const user = await userOfSteamId(db, steamId);
 	if (user) {
-		await db.collection<StoredUser>("user").updateOne(
-			{ _id: user._id },
-			{
-				$set: {
-					banExpires: fields.expiresAt,
-					banReason: fields.reason,
-					banned: true,
-				},
-			}
-		);
-		await db
-			.collection("session")
-			.deleteMany({ userId: { $in: storedUserIds(String(user._id)) } });
+		await banSiteAccount(db, String(user._id), fields);
 	}
 }
 
@@ -161,7 +184,8 @@ function lengthWords(expiresAt: Date | null, now: Date): string {
 
 /**
  * Bans a Steam ID, an IP or both. A ban of a Steam ID on every server also
- * bans its site account and signs it out.
+ * bans its site account and signs it out; an account that gets the Steam ID
+ * later is banned then (carryStaffBan).
  */
 export async function banStaff(
 	db: Db,

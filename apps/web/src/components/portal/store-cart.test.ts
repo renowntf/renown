@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
-import { CART_LIMIT, cartFor, parseCart } from "./store-cart";
+import type { CosmeticItem } from "../cosmetics/types";
+import {
+	CART_LIMIT,
+	cartFor,
+	cartGoods,
+	cartTotal,
+	parseCart,
+} from "./store-cart";
+import { cosmeticGoods } from "./store-goods";
 
 // The cart one browser keeps: whose it is, and what a stored text reads as.
 // Made-up ids only.
@@ -42,5 +50,36 @@ describe("whose cart it is", () => {
 	test("a cart filled before signing in comes along", () => {
 		expect(cartFor({ ids, owner: null }, null)).toEqual(ids);
 		expect(cartFor({ ids, owner: null }, ONE)).toEqual(ids);
+	});
+});
+
+describe("what a cart buys", () => {
+	const item = (id: string, kind: CosmeticItem["kind"], sound?: string) =>
+		({
+			blurb: "",
+			id,
+			kind,
+			name: id,
+			quality: "unique",
+			sound,
+			source: { bars: 9, kind: "bars" },
+		}) satisfies CosmeticItem;
+
+	test("a Noise Maker kept from before is not in it, nor in its price (renown#672)", () => {
+		const goods = cosmeticGoods(
+			[item("hat-a", "hat"), item("noisemaker-a", "noisemaker")],
+			"season-1"
+		);
+		const inCart = cartGoods(["noisemaker-a", "hat-a"], goods);
+		expect(inCart.map((good) => good.id)).toEqual(["hat-a"]);
+		expect(cartTotal(inCart)).toBe(9);
+	});
+
+	test("one with a sound is sold like any item", () => {
+		const goods = cosmeticGoods(
+			[item("noisemaker-b", "noisemaker", "example-sound")],
+			"season-1"
+		);
+		expect(cartTotal(cartGoods(["noisemaker-b"], goods))).toBe(9);
 	});
 });

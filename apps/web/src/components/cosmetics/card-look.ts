@@ -46,6 +46,9 @@ export function lookOf(
 	const paint = itemOf(equipped, "paint", catalog);
 	if (paint?.item?.color) {
 		look.nameColor = paint.item.color;
+		if (paint.item.color2) {
+			look.nameColor2 = paint.item.color2;
+		}
 		if (paint.item.shine) {
 			look.nameShine = true;
 		}

@@ -33,7 +33,7 @@ import { usePassStamps } from "./use-pass-stamps";
 const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
 	{
 		blurb:
-			"Real TF2 hats for your avatar and your merc, bought with the Australium bars you earn. Every class has its own shelf, and a few hats fit everyone.",
+			"Real TF2 hats for your avatar and your merc on the site, bought with the Australium bars you earn. Every class has its own shelf, and a few hats fit everyone.",
 		id: "hats",
 		kind: "hat",
 		label: "Hats",
@@ -150,14 +150,16 @@ function paintShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
 
 const DRAWN_EFFECTS = new Set<string>(UNUSUAL_EFFECT_IDS);
 
-/** Whether the site draws an unusual effect, or only the server plays it. */
+/** Whether the site draws an unusual effect. */
 function drawnOnSite(item: CosmeticItem): boolean {
 	return Boolean(item.effect && DRAWN_EFFECTS.has(item.effect));
 }
 
-/** Unusual effects: the ones the site draws, then the ones that so far only
- *  play in the server. */
-function unusualShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
+/** Unusual effects: the ones the site draws, then the ones it has no drawing
+ *  of yet. */
+export function unusualShelves(
+	items: readonly CosmeticItem[]
+): CosmeticShelf[] {
 	return [
 		{
 			id: "unusuals-site",
@@ -165,9 +167,9 @@ function unusualShelves(items: readonly CosmeticItem[]): CosmeticShelf[] {
 			title: "Drawn on the site",
 		},
 		{
-			id: "unusuals-server",
+			id: "unusuals-undrawn",
 			items: items.filter((item) => !drawnOnSite(item)),
-			title: "Seen in the server",
+			title: "Not drawn yet",
 		},
 	];
 }
@@ -241,19 +243,20 @@ function cosmeticChapter(
 					classes.length < CLASS_ORDER.length
 						? classes.find(Boolean)
 						: undefined;
-				const serverOnly = spec.kind === "unusual" && !drawnOnSite(item);
+				const undrawn = spec.kind === "unusual" && !drawnOnSite(item);
 				return {
 					cosmetic: {
 						classId:
 							spec.kind === "hat" ? firstClass?.toLowerCase() : undefined,
 						color: item.color,
+						color2: item.color2,
 						effect: item.effect,
 						kind: spec.kind,
 						shine: item.shine,
 					},
 					cost: barsCost(item),
-					detail: serverOnly
-						? `${item.blurb} The effect plays above your merc in game; this page shows the item without it.`
+					detail: undrawn
+						? `${item.blurb} The site does not draw this effect yet.`
 						: item.blurb,
 					how: cosmeticHow(item),
 					id: `cosmetic-${item.id}`,

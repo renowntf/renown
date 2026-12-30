@@ -26,6 +26,7 @@ import {
 } from "react";
 
 import { useWayIn } from "../board-gate";
+import { NameInPaint } from "../cosmetics/name-in-paint";
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { type CardLook, isLightPaint, paintColorOf } from "../cosmetics/types";
 import { eliteXpWords, recordsHref, tierById, tierInk } from "../timer-view";
@@ -193,6 +194,14 @@ export function SquadNames({
 			? { "data-light": isLightPaint(color) || undefined, style: { color } }
 			: undefined;
 	};
+	const painted = (member: TimerSquadMember) => (
+		<span {...paint(member.steamId)}>
+			<NameInPaint
+				look={looks?.get(member.steamId)}
+				name={member.displayName}
+			/>
+		</span>
+	);
 	// A light name stands on a dark tag: no comma hangs beside one.
 	const tagged = (member: TimerSquadMember | undefined) =>
 		Boolean(member && paint(member.steamId)?.["data-light"]);
@@ -226,10 +235,10 @@ export function SquadNames({
 						<RecordsLink
 							href={recordsHref({ kind: "player", steamId: member.steamId })}
 						>
-							<span {...paint(member.steamId)}>{member.displayName}</span>
+							{painted(member)}
 						</RecordsLink>
 					) : (
-						<span {...paint(member.steamId)}>{member.displayName}</span>
+						painted(member)
 					)}
 				</span>
 			))}

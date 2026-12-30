@@ -87,29 +87,34 @@ const PLAIN = "#7c6c57";
 
 /**
  * TF2's paint can in a paint's colour. `color` is a CSS colour, or "team"
- * for Team Spirit's RED and BLU pair. `shine` adds a slow gold glint, for the
- * Australium paint.
+ * for Team Spirit's RED and BLU pair. `color2` is the second colour of a
+ * two-colour paint: its coat is half and half. `shine` adds a slow gold
+ * glint, for the Australium paint.
  */
 export function TfPaintCan({
 	className,
 	color,
+	color2,
 	shine = false,
 }: {
 	className?: string;
 	color?: string;
+	color2?: string;
 	shine?: boolean;
 }) {
 	const team = color === "team";
+	const second = team ? undefined : color2;
 	return (
 		<span
 			aria-hidden="true"
 			className={`tf-can${className ? ` ${className}` : ""}`}
 			data-shine={shine}
 			data-team={team}
+			data-two={second ? true : undefined}
 			style={
 				{
 					"--paint": team ? TEAM_SPIRIT_RED : (color ?? PLAIN),
-					"--paint-2": TEAM_SPIRIT_BLU,
+					"--paint-2": second ?? TEAM_SPIRIT_BLU,
 				} as CSSProperties
 			}
 		>

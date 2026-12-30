@@ -21,7 +21,8 @@ import { RankBadge } from "../badge-3d/rank-badge";
 import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
-import { paintColorOf } from "../cosmetics/types";
+import { NameInPaint } from "../cosmetics/name-in-paint";
+import { type CardLook, paintColorOf } from "../cosmetics/types";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
 import SteamSignInButton from "../steam-sign-in-button";
@@ -51,17 +52,15 @@ interface PortalMastProps {
 	tabCounts: TabCounts;
 }
 
-/** The signed-in merc's paint colour, for their name on the chip. */
-function useChipPaint(enabled: boolean): string | undefined {
+/** The signed-in merc's look, for the paint of their name on the chip. */
+function useChipLook(enabled: boolean): CardLook | undefined {
 	const cosmeticCatalog = useCosmeticCatalog();
 	const { answer: myCosmetics } = useMyCosmetics(enabled);
 	return myCosmetics.status === "ready" && cosmeticCatalog.status === "ready"
-		? paintColorOf(
-				lookOf(
-					{ displayName: "" },
-					myCosmetics.data.equipped,
-					cosmeticCatalog.data
-				)
+		? lookOf(
+				{ displayName: "" },
+				myCosmetics.data.equipped,
+				cosmeticCatalog.data
 			)
 		: undefined;
 }
@@ -98,7 +97,8 @@ export function PortalMast({
 	const seasonBadge = getSeasonLevelBadge(progress.seasonLevel);
 	// Your cosmetics: the chip shows your name in its paint. Online, the merc
 	// on the chip is the signed-in one (offline it is the saved one).
-	const chipPaint = useChipPaint(isAuthenticated && online);
+	const chipLook = useChipLook(isAuthenticated && online);
+	const chipPaint = chipLook && paintColorOf(chipLook);
 	// The same session atom the portal reads authPending from.
 	const session = useSession();
 	useAccountTimeZone(session);
@@ -184,7 +184,10 @@ export function PortalMast({
 					</span>
 					<span>
 						<b style={chipPaint ? { color: chipPaint } : undefined}>
-							{(player.name || "Mercenary").replace("Mercenary ", "")}
+							<NameInPaint
+								look={chipLook}
+								name={(player.name || "Mercenary").replace("Mercenary ", "")}
+							/>
 						</b>
 						<small
 							title={`Level ${progress.seasonLevel} this season, level ${progress.careerLevel} over your whole career`}

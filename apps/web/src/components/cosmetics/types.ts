@@ -161,6 +161,8 @@ export interface CosmeticItem {
 	classes?: readonly string[];
 	/** paint and sheen: the colour; "team" follows RED/BLU. */
 	color?: string;
+	/** paint: a second colour, "#rrggbb": the second half of the name. */
+	color2?: string;
 	/** unusual / profileEffect / frame / nameplate / backdrop: which look to draw. */
 	effect?:
 		| UnusualEffectId
@@ -277,6 +279,8 @@ export interface CardLook {
 	merc?: MercLook;
 	/** A CSS colour, or "team" for Team Spirit. */
 	nameColor?: string;
+	/** A two-colour paint: the colour of the name's second half. */
+	nameColor2?: string;
 	nameplate?: NameplateId;
 	nameShine?: boolean;
 	profileEffect?: ProfileEffectId;
@@ -344,6 +348,15 @@ export function paintColorOf(
 	return look.nameColor === "team"
 		? TEAM_PAINT[look.team ?? "red"]
 		: look.nameColor;
+}
+
+/** The colour of a name's second half, or none for a one-colour paint. */
+export function secondPaintOf(
+	look: Pick<CardLook, "nameColor" | "nameColor2" | "nameShine">
+): string | undefined {
+	return look.nameColor && look.nameColor !== "team" && !look.nameShine
+		? look.nameColor2
+		: undefined;
 }
 
 /** A paint too light to read on cream paper, "#rrggbb". */

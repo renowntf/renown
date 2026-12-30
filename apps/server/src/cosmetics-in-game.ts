@@ -11,16 +11,21 @@ import {
 	weaponById,
 } from "@renown/game-data";
 
-// What a merc's Locker look puts on their merc in game (renown/equip.inc).
+// What a merc's Locker look is as TF2 items, for a game server.
+//
+// The plugin does not put the hat on the merc: it reads the weapons below,
+// and the title and the paint for chat. The hat, its paint and the unusual
+// effect show on the site only. The answer still says what they are in TF2's
+// numbers (`inGame`).
 //
 // Only the hat slot is a TF2 item. The merc's paint colours that hat when
-// TF2 lets it be painted, and their unusual effect plays on it. The other
+// TF2 lets it be painted, and their unusual effect belongs to it. The other
 // slots (title and paint in chat, frame, backdrop, banner...) are site or
 // chat only.
 //
 // Every hat here is one of Valve's own TF2 hats. These items are earned or
-// bought with Australium bars earned in play, never sold for money,
-// cosmetic only, and shown only on Renown servers.
+// bought with Australium bars earned in play, never sold for money, and
+// cosmetic only.
 //
 // The merc's weapons wear two more looks (renown/weapon_looks.inc): the
 // killstreak sheen in the sheen slot, on every weapon (or the one picked for
@@ -32,7 +37,7 @@ import {
 // ones on the merc in 3D. Unusual effects are TF2's particle ids (attribute
 // 134).
 
-/** One wearable for the game server to put on the merc. */
+/** One wearable of the look, in TF2's numbers. */
 export interface InGameItem {
 	/** Renown class ids it is for; empty means every class. */
 	classes: readonly string[];
@@ -65,7 +70,7 @@ export const TF2_UNUSUAL_PARTICLES: Readonly<Record<string, number>> = {
 };
 
 /**
- * The wearables a look puts on a merc in game. Give it a look already
+ * The wearables of a look. No plugin puts them on yet. Give it a look already
  * checked against what the merc owns (cosmetics-store lookOf).
  */
 export function inGameItems(look: CosmeticLoadout): InGameItem[] {

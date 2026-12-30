@@ -15,6 +15,7 @@ The contract lives in `packages/game-data/src` - `chat.ts` (lines, limits, refus
 - **A private server is not named.** A line written on a private server shows "Private server" and no map, and a merc who plays on one has no in-game badge, as the site leaves a private server out of every list.
 - **Kept 14 days** (`CHAT_KEEP_DAYS`). The chat opens with the newest 200 lines (`CHAT_PAGE_SIZE`); older pages are read with `?before=<line id>`. When the site reads the newest page again, that page is the truth about its own stretch: a line that is not on it was removed. Older lines stay only when no gap opened before the page.
 - **A muted or banned merc cannot write**, on the site or from a game. The refusal says so with the reason the admin gave. The merc sees "by Admin", never the admin's name.
+- **A merc staff gagged on a game server cannot write** in the global chat from that server. The server refuses the line itself (`IsRenownGagged` in `renown/global_chat.inc`), and the API never sees it.
 - **Nothing sold, nothing in combat.** The chat only talks.
 
 ## Routes
@@ -59,7 +60,7 @@ The admin page (`/admin`, section "Chat moderation") shows the same view. In the
 
 Both routes need the sync token and a server id from the allow-list, like every game server route. Without the token they answer 503 and look at nothing.
 
-- `POST /api/renown/server-chat` with `{ serverId, steamId, name, text, classId? }` is a merc's `!g` line. It takes the same checks as a line from the site: mutes and bans, the rate limit, the length and the word filter. The answer is `{ line }` as the server prints it (`{ id, name, source, system, text }`), or the refusal.
+- `POST /api/renown/server-chat` with `{ serverId, steamId, name, text, classId? }` is a merc's `!g` line. It can also carry how the merc looks in that server's chat: `nameColor`, `nameColor2` (the second half of the name, for a two-colour paint), `title` and `titleColor`; the other servers get them back with the line. It takes the same checks as a line from the site: mutes and bans, the rate limit, the length and the word filter. The answer is `{ line }` as the server prints it (`{ id, name, source, system, text }`), or the refusal.
 - `GET /api/renown/server-chat/poll?serverId=<id>&after=<line id>` answers `{ last, lines }` - the lines written anywhere but on this server. With none to give, the request is held until a line is written or 25 seconds pass. Without `after` it answers the newest id only, so a server that just started replays nothing. One held request per server: a new one ends the one before it.
 
 The plugin side is `renown/global_chat.inc`, as below.

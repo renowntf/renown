@@ -282,6 +282,41 @@ describe("Tracing", () => {
 		expect(maps.game_report).toBe("mvm_coaltown");
 	});
 
+	test("a !report sent again with its id is one report", async () => {
+		database.seed(TICKETS, []);
+		database.seed(TICKET_MESSAGES, []);
+		database.seed(TRACE_EVENTS, []);
+		const send = async (fields: Record<string, unknown>) => {
+			const answer = await postJson(
+				"/api/renown/server-report",
+				{
+					map: "mvm_coaltown",
+					serverId: "teufort-01",
+					steamId: STEAM,
+					text: "no xp after wave 3",
+					...fields,
+				},
+				GAME
+			);
+			expect(answer.status).toBe(201);
+			return (await answer.json()) as { reportId: string; ticket: number };
+		};
+		const id = "6b3f0a1c00112233445566aa";
+		const first = await send({ id });
+		expect(await send({ id })).toEqual(first);
+		expect(database.documents(TICKETS)).toHaveLength(1);
+		expect(database.documents(TICKET_MESSAGES)).toHaveLength(1);
+		expect(await stored({ event: "game_report" })).toHaveLength(1);
+
+		// Another merc's report is their own, whatever its id.
+		const other = await send({ id, steamId: "76561197960287931" });
+		expect(other.ticket).not.toBe(first.ticket);
+		// An older plugin sends no id: each send is a report.
+		const plain = await send({});
+		expect((await send({})).ticket).not.toBe(plain.ticket);
+		expect(database.documents(TICKETS)).toHaveLength(4);
+	});
+
 	test("what waited past a map change keeps its own map and no other run", async () => {
 		const run = "mvm_example-1765700500";
 		const batch = await postJson(

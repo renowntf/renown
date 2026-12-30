@@ -13,6 +13,13 @@ import { isSteamUser, type SteamUser } from "./steam-profile";
 /** What the API keeps per site account outside of the sign-in tables. */
 export type AccountDataHandler = {
 	/**
+	 * A ban of a Steam ID on every server also bans the site account that gets
+	 * that Steam ID, and signs it out. Does nothing without such a ban. Called
+	 * before the account has the Steam ID, so an account never has it without
+	 * its ban.
+	 */
+	carryBan(input: { steamId: string; userId: string }): Promise<void>;
+	/**
 	 * Moves the records of one account to another. It must be safe to run
 	 * twice, because a join that stopped half way is started again.
 	 */

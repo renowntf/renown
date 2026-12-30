@@ -38,7 +38,11 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 		// TF2's own paint can, tinted in the paint (tf-backpack-art.tsx).
 		return (
 			<span aria-hidden="true" className="lk-art lk-can">
-				<TfPaintCan color={item.color} shine={item.shine === true} />
+				<TfPaintCan
+					color={item.color}
+					color2={item.color2}
+					shine={item.shine === true}
+				/>
 			</span>
 		);
 	}

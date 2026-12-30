@@ -100,13 +100,12 @@ export function Detail({
 					<p className="lk-detail__blurb lk-detail__limit">{item.limit}</p>
 				) : null}
 				<p className="lk-detail__source">
-					{item.source.kind === "bars" ? (
-						<>
-							Mann Co. Catalog{" "}
-							<BarAmount amount={item.source.bars} className="lk-bars" />
-						</>
-					) : (
+					{price === null ? (
 						sourceLine(item)
+					) : (
+						<>
+							Mann Co. Catalog <BarAmount amount={price} className="lk-bars" />
+						</>
 					)}
 				</p>
 				{alsoEarnedLine(item) ? (
@@ -200,7 +199,7 @@ export function Detail({
 /**
  * An item that is not yours: nothing while the screen's one ask stands in
  * (itemActionsShown, the link-Steam rule), else the buy button and why it
- * is off, or the sign-in line for an item with no price.
+ * is off, or the sign-in line for a free item.
  */
 function BuyControl({
 	busy,
@@ -221,9 +220,9 @@ function BuyControl({
 		return null;
 	}
 	if (price === null) {
-		return item.source.kind === "earned" ? null : (
+		return item.source.kind === "free" ? (
 			<small className="lk-detail__why">Sign in to equip it</small>
-		);
+		) : null;
 	}
 	return (
 		<>

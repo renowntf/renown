@@ -21,6 +21,7 @@ export const smissmasContractItems: CosmeticItem[] = [
 	{
 		blurb: "A RED and green name paint for your profile and the live board.",
 		color: "#b8383b",
+		color2: "#4c6b22",
 		id: "smissmas-paint-spirit",
 		kind: "paint",
 		name: "Smissmas Spirit",

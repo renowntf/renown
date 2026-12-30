@@ -58,6 +58,8 @@ function paidByPass(item: CosmeticItem, pass: FreePassItem): CosmeticItem {
 /** The pass's own item. */
 function passItem(pass: FreePassItem, kind: CosmeticSlot): CosmeticItem {
 	const { reward } = pass;
+	// The first colour only: a reward's second one can be the shade of its
+	// picture (Ectoplasm). A two-colour name paint is listed with `color2`.
 	const color = kind === "paint" ? reward.colors?.[0] : undefined;
 	return {
 		blurb: reward.detail,

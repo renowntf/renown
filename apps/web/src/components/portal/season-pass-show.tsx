@@ -1,7 +1,11 @@
 // The season pass sheet's headline reward: the items of the last level worn on a
 // profile card, listed beside it with a claim button once earned.
 
-import type { BattlePassDefinition, BattlePassReward } from "@renown/game-data";
+import {
+	type BattlePassDefinition,
+	type BattlePassReward,
+	cosmeticItem,
+} from "@renown/game-data";
 
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
@@ -20,7 +24,7 @@ function isProfileEffect(look: string | undefined): look is ProfileEffectId {
 }
 
 /** A card look wearing the headline items, for the showcase. */
-function headlineLook(
+export function headlineLook(
 	headline: readonly BattlePassReward[],
 	displayName: string,
 	banner: string
@@ -36,6 +40,9 @@ function headlineLook(
 			look.profileEffect = reward.look;
 		} else if (reward.kind === "paint" && reward.colors?.[0]) {
 			look.nameColor = reward.colors[0];
+			// As it is worn: a reward's own second colour can be only the shade
+			// of its picture.
+			look.nameColor2 = cosmeticItem(reward.cosmeticId)?.color2;
 		} else if (reward.kind === "title") {
 			look.title = reward.label;
 		}

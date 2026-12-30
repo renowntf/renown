@@ -12,6 +12,7 @@ mock.module("@renown/env/server", () => ({
 const { isDuplicateKey, registerSteamPlayer, steamStandInEmail } = await import(
 	"./steam-user"
 );
+const { setAccountDataHandler } = await import("./account-join");
 type SteamAccounts = import("./steam-user").SteamAccounts;
 
 // A merc's first join makes their account from two places at once. These
@@ -104,6 +105,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	globalThis.fetch = originalFetch;
+	setAccountDataHandler(null);
 });
 
 test("two makers at once leave one user and one account", async () => {
@@ -180,6 +182,55 @@ test("a slow maker keeps the user the other maker finished for it", async () => 
 	expect([...users.keys()]).toEqual(["user-1"]);
 	expect(accounts).toEqual([
 		expect.objectContaining({ accountId: STEAM_ID, userId: "user-1" }),
+	]);
+});
+
+/** Notes each ban the maker asks to carry; the first `failures` calls fail. */
+function noteCarriedBans(accounts: readonly StoredAccount[], failures = 0) {
+	const carried: { accountRows: number; steamId: string; userId: string }[] =
+		[];
+	let left = failures;
+	setAccountDataHandler({
+		carryBan: (input) => {
+			carried.push({ ...input, accountRows: accounts.length });
+			left -= 1;
+			return left >= 0
+				? Promise.reject(new Error("database is down"))
+				: Promise.resolve();
+		},
+		join: () => Promise.resolve(),
+		steamLinked: () => Promise.resolve(),
+	});
+	return carried;
+}
+
+test("a new account gets its Steam ID's ban before the Steam ID", async () => {
+	const { accounts, fake } = makeAccounts();
+	const carried = noteCarriedBans(accounts);
+	const first = await registerSteamPlayer(fake, STEAM_ID);
+	const again = await registerSteamPlayer(fake, STEAM_ID);
+	expect([first.created, again.created]).toEqual([true, false]);
+	// Once: an account that has the Steam ID already is not looked at again.
+	expect(carried).toEqual([
+		{ accountRows: 0, steamId: STEAM_ID, userId: "user-1" },
+	]);
+});
+
+test("a ban that could not be carried leaves no account, and the next try carries it", async () => {
+	const { accounts, fake, users } = makeAccounts();
+	const carried = noteCarriedBans(accounts, 1);
+	await expect(registerSteamPlayer(fake, STEAM_ID)).rejects.toThrow(
+		"database is down"
+	);
+	expect(accounts).toHaveLength(0);
+
+	const { user } = await registerSteamPlayer(fake, STEAM_ID);
+	expect(user.id).toBe("user-1");
+	expect(users.size).toBe(1);
+	expect(accounts).toHaveLength(1);
+	expect(carried).toEqual([
+		{ accountRows: 0, steamId: STEAM_ID, userId: "user-1" },
+		{ accountRows: 0, steamId: STEAM_ID, userId: "user-1" },
 	]);
 });
 

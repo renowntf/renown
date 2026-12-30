@@ -5,6 +5,7 @@ import {
 	cosmeticItem,
 	FREE_PASS_ITEMS,
 	isTradableCosmetic,
+	silentNoisemaker,
 	weaponRankKey,
 } from "@renown/game-data";
 
@@ -139,7 +140,10 @@ describe("stays with the merc", () => {
 	test("season pass: every item of a pass the Store sells too", async () => {
 		const shared = FREE_PASS_ITEMS.flatMap((pass) => {
 			const sold = cosmeticItem(pass.reward.cosmeticId);
-			return sold && isTradableCosmetic(sold) ? [{ pass, sold }] : [];
+			// A Noise Maker without a sound goes in no offer at all.
+			return sold && isTradableCosmetic(sold) && !silentNoisemaker(sold)
+				? [{ pass, sold }]
+				: [];
 		});
 		expect(shared.length).toBeGreaterThan(0);
 		for (const { pass, sold } of shared) {

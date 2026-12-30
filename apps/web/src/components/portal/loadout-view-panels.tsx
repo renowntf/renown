@@ -204,7 +204,9 @@ export function LockerPanel({
 										background:
 											worn.color === "team"
 												? "linear-gradient(135deg, #b8383b 50%, #5885a2 50%)"
-												: worn.color,
+												: worn.color2
+													? `linear-gradient(135deg, ${worn.color} 50%, ${worn.color2} 50%)`
+													: worn.color,
 									}}
 								/>
 							) : null}

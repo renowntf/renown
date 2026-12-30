@@ -4,7 +4,7 @@
 // tab at the right type, and the bare address opens the store's front page.
 //
 // The item tabs are the groups of the shelves (shelves.ts):
-//   Cosmetics   on your merc: hats, paint, poses, noisemakers
+//   Cosmetics   on your merc: hats, paint, poses
 //   Weapons     on your weapons: Australiums, sheens
 //   Card        on your card: frames, nameplates, banners, backgrounds,
 //               profile effects

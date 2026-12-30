@@ -73,6 +73,8 @@ export async function linkSteam(
 	if (orphan) {
 		await ctx.context.internalAdapter.deleteAccount(orphan.id);
 	}
+	// First, so the account never has the Steam ID without its ban.
+	await accountDataHandler()?.carryBan({ steamId, userId: current.id });
 	await ctx.context.internalAdapter.linkAccount({
 		accountId: steamId,
 		providerId: "steam",

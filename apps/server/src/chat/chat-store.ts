@@ -29,6 +29,8 @@ const KEEP_MS = CHAT_KEEP_DAYS * 86_400_000;
  */
 export interface ChatLook {
 	nameColor?: string | undefined;
+	/** The second half of the name, for a two-colour paint. */
+	nameColor2?: string | undefined;
 	title?: string | undefined;
 	titleColor?: string | undefined;
 }

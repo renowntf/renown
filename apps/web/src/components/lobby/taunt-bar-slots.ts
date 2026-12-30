@@ -52,7 +52,8 @@ export function cleanTauntBar(value: unknown): TauntBarSave {
 /**
  * The taunt id in each of the eight slots for a merc who owns `owned`. Saved
  * places are kept; a taunt the merc owns that is neither placed nor taken
- * off (the free one, one just bought) takes the first empty slot. The merc's
+ * off (the free one, one just bought) takes the first empty slot, before one
+ * saved for a taunt that is away (a TF2 backpack gone private). The merc's
  * class changes nothing here: a taunt of one class holds its place whatever
  * the merc plays (lobbyTauntSlots says what the bar shows).
  */
@@ -83,7 +84,8 @@ export function tauntBarIds(
 		if (placed.has(taunt.id) || save.off.includes(taunt.id)) {
 			continue;
 		}
-		const free = slots.indexOf(null);
+		const empty = slots.findIndex((id, at) => id === null && !save.slots[at]);
+		const free = empty < 0 ? slots.indexOf(null) : empty;
 		if (free < 0) {
 			break;
 		}
@@ -126,6 +128,28 @@ export function shownTauntSlots(
 }
 
 /**
+ * The places to save with `tauntId` in none: the taunts the bar shows (`ids`),
+ * and the saved ones it cannot show now, which keep their slots. Those are
+ * taunts from a TF2 backpack that is private for now, say.
+ */
+function placesWithout(
+	ids: readonly (string | null)[],
+	save: TauntBarSave,
+	tauntId: string
+): (string | null)[] {
+	return Array.from({ length: TAUNT_SLOTS }, (_, at) => {
+		const saved = save.slots[at] ?? null;
+		const away =
+			saved !== null &&
+			saved !== tauntId &&
+			!ids.includes(saved) &&
+			save.slots.indexOf(saved) === at;
+		const id = away ? saved : (ids[at] ?? null);
+		return id === tauntId ? null : id;
+	});
+}
+
+/**
  * The bar with a taunt put in a slot. The taunt that stood there moves to
  * the slot the new one came from, or comes off the bar if it came from none.
  */
@@ -138,13 +162,13 @@ export function withTauntAt(
 	if (slot < 0 || slot >= TAUNT_SLOTS || !BY_ID.has(tauntId)) {
 		return save;
 	}
-	const slots = Array.from({ length: TAUNT_SLOTS }, (_, at) => ids[at] ?? null);
-	const from = slots.indexOf(tauntId);
-	const moved = slots[slot] ?? null;
+	const slots = placesWithout(ids, save, tauntId);
+	const from = ids.indexOf(tauntId);
+	const moved = ids[slot] ?? null;
 	const off = new Set(save.off);
 	off.delete(tauntId);
-	if (from >= 0) {
-		slots[from] = moved === tauntId ? null : moved;
+	if (moved !== null && from >= 0) {
+		slots[from] = moved;
 	} else if (moved !== null) {
 		off.add(moved);
 	}
@@ -161,9 +185,7 @@ export function withoutTaunt(
 	return {
 		...save,
 		off: [...new Set([...save.off, tauntId])],
-		slots: Array.from({ length: TAUNT_SLOTS }, (_, at) =>
-			ids[at] === tauntId ? null : (ids[at] ?? null)
-		),
+		slots: placesWithout(ids, save, tauntId),
 	};
 }
 

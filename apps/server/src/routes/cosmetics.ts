@@ -50,13 +50,13 @@ import { requireOwnSite } from "./queue";
 //   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, picture, weapons }
 //   GET  /api/renown/cosmetics/players?ids=a,b  { pictures: { [steamId]: url }, players: { [steamId]: equipped } }
 //
-// A look is only items the merc owns (or free ones). `inGame` is what the
-// game server puts on the merc (cosmetics-in-game.ts, plugin equip.inc) and
-// `weapons` what it puts on their weapons: the equipped killstreak sheen,
-// the sheens picked for single weapons and the Australium weapons owned and
-// not taken off (plugin weapon_looks.inc). The site ignores both. Buy,
-// equip, weapon, weapon-sheen and title-text answer the whole `me` answer,
-// or 503 while the bar wallets are held for the bars migration
+// A look is only items the merc owns (or free ones). `inGame` is the hat as a
+// TF2 item (cosmetics-in-game.ts); no plugin puts it on the merc yet.
+// `weapons` is what the game server puts on their weapons: the equipped
+// killstreak sheen, the sheens picked for single weapons and the Australium
+// weapons owned and not taken off (plugin weapon_looks.inc). The site ignores
+// both. Buy, equip, weapon, weapon-sheen and title-text answer the whole `me`
+// answer, or 503 while the bar wallets are held for the bars migration
 // (bars-ready.ts).
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };

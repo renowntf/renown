@@ -199,6 +199,12 @@
 	filter: brightness(1.12);
 }
 
+.lt-slots button:disabled {
+	cursor: default;
+	filter: none;
+	opacity: 0.55;
+}
+
 .lt-slots button[aria-pressed="true"] {
 	color: #fff3e2;
 	background: var(--rn-fill-red);

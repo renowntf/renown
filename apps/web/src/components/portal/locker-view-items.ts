@@ -1,7 +1,7 @@
 // The Locker's words, filters and pure helpers: quality and slot names, the
 // hat class filter, prices and the card a signed-out visitor tries items on.
 
-import { formatBars } from "@renown/game-data";
+import { formatBars, silentNoisemaker } from "@renown/game-data";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
@@ -89,11 +89,18 @@ export const VISITOR_BASE = {
 	team: "red",
 } as const;
 
+/** What Mann Co. asks for it in Australium bars, or null when it is not for
+ * sale: earned, free, or a Noise Maker without a sound. */
 export function priceOf(item: CosmeticItem): number | null {
-	return item.source.kind === "bars" ? item.source.bars : null;
+	return item.source.kind === "bars" && !silentNoisemaker(item)
+		? item.source.bars
+		: null;
 }
 
 export function sourceLine(item: CosmeticItem): string {
+	if (silentNoisemaker(item)) {
+		return "Not for sale until it makes a sound";
+	}
 	if (item.source.kind === "bars") {
 		return `Mann Co. Catalog: ${formatBars(item.source.bars)}`;
 	}
@@ -105,7 +112,11 @@ export function sourceLine(item: CosmeticItem): string {
 
 /** For a sold item that play pays too: how to get it without bars. */
 export function alsoEarnedLine(item: CosmeticItem): string | null {
-	return item.alsoEarned ? `Or earn it: ${item.alsoEarned.how}` : null;
+	if (!item.alsoEarned) {
+		return null;
+	}
+	const { how } = item.alsoEarned;
+	return silentNoisemaker(item) ? `Earned by: ${how}` : `Or earn it: ${how}`;
 }
 
 export function wornBy(item: CosmeticItem): string {

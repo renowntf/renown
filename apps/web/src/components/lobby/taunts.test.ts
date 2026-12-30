@@ -6,6 +6,7 @@ import {
 	cleanTauntBar,
 	EMPTY_TAUNT_BAR,
 	lobbyTauntSlots,
+	type TauntBarSave,
 	tauntBarIds,
 	tauntSlotOfKey,
 	victoryTaunt,
@@ -146,6 +147,58 @@ describe("the bar", () => {
 			4
 		);
 		expect(tauntBarIds([], save)[4]).toBeNull();
+	});
+
+	// A TF2 backpack that is private for now, or taunts still on their way.
+	describe("with a saved taunt that cannot be shown now", () => {
+		const CONGA = ["taunt-conga"];
+		const BOTH = ["taunt-conga", "taunt-schadenfreude"];
+		const save: TauntBarSave = { off: [], slots: ["weapon", null, "conga"] };
+
+		test("moving another taunt keeps its slot", () => {
+			const moved = withTauntAt(tauntBarIds([], save), save, "weapon", 5);
+			const after = tauntBarIds(CONGA, moved);
+			expect(after[2]).toBe("conga");
+			expect(after[5]).toBe("weapon");
+			expect(after[0]).toBeNull();
+		});
+
+		test("taking another one off keeps its slot, and that one stays off", () => {
+			const off = withoutTaunt(tauntBarIds([], save), save, "weapon");
+			const after = tauntBarIds(CONGA, off);
+			expect(after[2]).toBe("conga");
+			expect(after.includes("weapon")).toBe(false);
+		});
+
+		test("a taunt put in its slot takes it, and it is still on the bar", () => {
+			const moved = withTauntAt(tauntBarIds([], save), save, "weapon", 2);
+			const after = tauntBarIds(CONGA, moved);
+			expect(after[2]).toBe("weapon");
+			expect(after.filter((id) => id === "conga")).toHaveLength(1);
+		});
+
+		test("a new taunt takes an empty slot before the saved one", () => {
+			const full: TauntBarSave = { off: [], slots: ["conga", "weapon"] };
+			const owned = ["taunt-schadenfreude"];
+			const ids = tauntBarIds(owned, full);
+			expect(ids.slice(0, 3)).toEqual([null, "weapon", "schadenfreude"]);
+			// So nothing else moves with a change, or when the taunt is back.
+			const moved = withTauntAt(ids, full, "weapon", 4);
+			expect(tauntBarIds(owned, moved)[2]).toBe("schadenfreude");
+			expect(tauntBarIds(BOTH, moved).slice(0, 5)).toEqual([
+				"conga",
+				null,
+				"schadenfreude",
+				null,
+				"weapon",
+			]);
+		});
+
+		test("one taken off on purpose does not come back", () => {
+			const off = withoutTaunt(tauntBarIds(CONGA, save), save, "conga");
+			const moved = withTauntAt(tauntBarIds([], off), off, "weapon", 5);
+			expect(tauntBarIds(CONGA, moved).includes("conga")).toBe(false);
+		});
 	});
 
 	test("a save that is not ours is dropped", () => {

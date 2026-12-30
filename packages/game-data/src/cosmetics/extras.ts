@@ -29,8 +29,10 @@ const NOISEMAKERS = [
 	"Fireworks",
 ];
 
+// None has a `sound` yet, so none is sold or traded (silentNoisemaker). The
+// price is the one each has again once it gets its sound.
 export const noisemakers: CosmeticItem[] = NOISEMAKERS.map((name) => ({
-	blurb: "Plays for your squad when you join the queue and the server.",
+	blurb: "TF2's own noise maker, for your Loadout. It makes no sound yet.",
 	id: `noisemaker-${kebab(name)}`,
 	image: `${ICONS}/noisemakers/${kebab(name)}.webp`,
 	kind: "noisemaker",

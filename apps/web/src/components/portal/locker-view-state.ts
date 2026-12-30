@@ -58,7 +58,7 @@ export type LockerMode = "locker" | "shop";
 
 /** True for an item Mann Co. sells for Australium bars. */
 export function forSale(item: CosmeticItem): boolean {
-	return item.source.kind === "bars";
+	return priceOf(item) !== null;
 }
 
 export function useLocker({

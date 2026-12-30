@@ -105,6 +105,12 @@ export const gameTraceSchema = z.object({
 /** A player's !report from in game. */
 export const gameReportSchema = z.object({
 	build: buildSchema,
+	/** The report's own id: sent again, it is the same report. Older plugins
+	 * send none. */
+	id: z
+		.string()
+		.regex(/^[0-9a-z]{8,64}$/)
+		.optional(),
 	map: short(64).optional(),
 	matchId: z.string().regex(MATCH_ID).optional(),
 	name: short(64).optional(),

@@ -1,6 +1,6 @@
 // The rules Admin sets for trading, with the defaults a new Renown starts on.
 
-import { cosmeticItem } from "../cosmetics";
+import { cosmeticItem, silentNoisemaker } from "../cosmetics";
 import { isRecord } from "../lib/numbers";
 import { HEAD_SIZE_RULES, robotHeadKind } from "../robot-heads";
 import { isTradableCosmetic, parseTradeGoods, type TradeGoods } from "./goods";
@@ -109,13 +109,18 @@ export function parseTradeRules(value: unknown): TradeRules {
 	};
 }
 
-/** Whether the rules let these goods trade. */
+/** Whether the rules let these goods trade. A Noise Maker without a sound does
+ * not: nobody pays for one, in the Store or in a trade. */
 export function rulesAllow(rules: TradeRules, goods: TradeGoods): boolean {
 	switch (goods.kind) {
 		case "bars":
 			return rules.bars && rules.dailyBars > 0;
 		case "item":
-			return rules.items && !rules.blockedItems.includes(goods.item.id);
+			return (
+				rules.items &&
+				!rules.blockedItems.includes(goods.item.id) &&
+				!silentNoisemaker(goods.item)
+			);
 		default:
 			return rules.heads;
 	}

@@ -1,4 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test";
+import { STAFF_ALL_SERVERS } from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
@@ -9,7 +10,9 @@ const database = createFakeMongoClient();
 mock.module("@renown/db", () => ({
 	client: { collection: (name: string) => database.collection(name) },
 }));
-const { joinAccountData, noteSteamLinked } = await import("./account-data");
+const { accountDataHandler, joinAccountData, noteSteamLinked } = await import(
+	"./account-data"
+);
 // The fake covers the calls the join makes.
 const db = database as unknown as Db;
 const NOW = new Date("2026-12-10T00:00:00.000Z");
@@ -43,6 +46,63 @@ function stored(collection: string, _id: string) {
 
 beforeEach(() => {
 	database.clear();
+});
+
+/** A Steam ID's row on the ban list, with a site account about to get it. */
+function seedBan(fields: Record<string, unknown>) {
+	database.seed("renown_staff_bans", [
+		{
+			_id: join.steamId,
+			at: EARLY,
+			expiresAt: null,
+			name: "Example Merc",
+			reason: "Cheating",
+			servers: [STAFF_ALL_SERVERS],
+			steamId: join.steamId,
+			...fields,
+		},
+	]);
+	database.seed("user", [{ _id: "new-account" }, { _id: "someone-else" }]);
+	database.seed("session", [
+		{ _id: "s1", userId: "new-account" },
+		{ _id: "s2", userId: "someone-else" },
+	]);
+}
+
+test("a ban on every server covers the account that gets the Steam ID", async () => {
+	const ends = new Date(Date.now() + 60_000);
+	seedBan({ expiresAt: ends });
+
+	await accountDataHandler(db).carryBan({
+		steamId: join.steamId,
+		userId: "new-account",
+	});
+
+	expect(stored("user", "new-account")).toEqual({
+		_id: "new-account",
+		banExpires: ends,
+		banReason: "Cheating",
+		banned: true,
+	});
+	expect(stored("user", "someone-else")).toEqual({ _id: "someone-else" });
+	expect(database.documents("session").map((doc) => doc._id)).toEqual(["s2"]);
+});
+
+test("a ban that ended, a ban on one server and no ban leave the account alone", async () => {
+	const leaves = async () => {
+		await accountDataHandler(db).carryBan({
+			steamId: join.steamId,
+			userId: "new-account",
+		});
+		expect(stored("user", "new-account")).toEqual({ _id: "new-account" });
+		expect(database.documents("session")).toHaveLength(2);
+	};
+	seedBan({ expiresAt: new Date(Date.now() - 60_000) });
+	await leaves();
+	seedBan({ servers: ["teufort-01"] });
+	await leaves();
+	database.seed("renown_staff_bans", []);
+	await leaves();
 });
 
 test("an email account's place on the list moves to the Steam account", async () => {

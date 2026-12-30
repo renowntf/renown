@@ -44,12 +44,21 @@ describe("the Store shows a shelf only while it has stock", () => {
 		expect(tabs[0]?.count).toBe(2);
 	});
 
+	test("a Noise Maker without a sound is no stock (renown#672)", () => {
+		const stock = cosmeticStock([
+			item("noisemaker-a", "noisemaker", { bars: 9, kind: "bars" }),
+		]);
+		expect(stock.size).toBe(0);
+		expect(ids({ ...NOTHING, cosmetics: stock })).toEqual([]);
+	});
+
 	test("until the Catalog answers every sold kind stands, never an earned one", () => {
 		const shown = ids({ ...NOTHING, cosmetics: null });
 		expect(shown).toContain("hat");
 		expect(shown).toContain("paint");
 		expect(shown).toContain("title");
 		expect(shown).not.toContain("unusual");
+		expect(shown).not.toContain("noisemaker");
 		expect(shown).not.toContain("taunts");
 	});
 

@@ -22,8 +22,8 @@ export interface Shelf {
 	group: ShelfGroup;
 	id: ShelfId;
 	label: string;
-	/** False for what is only ever earned (unusual effects) or free
-	 * (pictures): the Store has no shelf for it. */
+	/** False for what is only ever earned (unusual effects), free (pictures)
+	 * or has no sound yet (noisemakers): the Store has no shelf for it. */
 	sold: boolean;
 }
 
@@ -33,7 +33,7 @@ export const SHELVES: readonly Shelf[] = [
 	{ group: "merc", id: "unusual", label: "Unusuals", sold: false },
 	{ group: "merc", id: "taunts", label: "Taunts", sold: true },
 	{ group: "merc", id: "pose", label: "Poses", sold: true },
-	{ group: "merc", id: "noisemaker", label: "Noisemakers", sold: true },
+	{ group: "merc", id: "noisemaker", label: "Noisemakers", sold: false },
 	{ group: "weapons", id: "spells", label: "Spells", sold: true },
 	{ group: "weapons", id: "australium", label: "Australiums", sold: true },
 	{ group: "weapons", id: "sheen", label: "Sheens", sold: true },

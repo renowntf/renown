@@ -4,6 +4,7 @@ import {
 	COSMETIC_CATALOG,
 	DEFAULT_SEASON,
 	LAUNCH_UPDATE,
+	silentNoisemaker,
 } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -104,6 +105,28 @@ describe("an Australium weapon says which copies do not turn gold", () => {
 		expect(detailHtml(item)).toContain(
 			"Does not turn gold: the plain stock one, the Festive one"
 		);
+	});
+});
+
+describe("a Noise Maker without a sound (renown#672)", () => {
+	const silent = () => {
+		const item = parseItem(COSMETIC_CATALOG.find(silentNoisemaker));
+		if (!item) {
+			throw new Error("Every Noise Maker has a sound: this test can go");
+		}
+		return item;
+	};
+
+	test("has no price and nothing to buy, and promises nothing", () => {
+		const html = detailHtml(silent());
+		expect(html).toContain("Not for sale until it makes a sound");
+		expect(html).not.toContain("Buy");
+		expect(html).not.toContain("Mann Co. Catalog");
+		expect(html).not.toContain("Sign in to equip it");
+	});
+
+	test("who owns one still equips it", () => {
+		expect(ownedHtml(silent(), false, "locker")).toContain(">Equip</button>");
 	});
 });
 

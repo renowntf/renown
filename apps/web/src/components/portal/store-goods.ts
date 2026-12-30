@@ -17,7 +17,7 @@ import {
 	ownedSet,
 	ownsTaunt,
 } from "../lobby/taunts";
-import type { HatFilter } from "./locker-view-items";
+import { type HatFilter, priceOf } from "./locker-view-items";
 
 /** A shelf of goods: a cosmetic kind, or the taunts. */
 export type GoodType = CosmeticKind | "taunts";
@@ -47,11 +47,13 @@ export function cosmeticGoods(
 	catalog: readonly CosmeticItem[],
 	seasonId: string
 ): StoreGood[] {
-	return catalog.flatMap((item, order): StoreGood[] =>
-		item.source.kind === "bars"
-			? [
+	return catalog.flatMap((item, order): StoreGood[] => {
+		const price = priceOf(item);
+		return price === null
+			? []
+			: [
 					{
-						bars: item.source.bars,
+						bars: price,
 						blurb: item.blurb,
 						classes: (item.classes ?? []).map((entry) => entry.toLowerCase()),
 						id: item.id,
@@ -63,9 +65,8 @@ export function cosmeticGoods(
 						taunt: null,
 						type: item.kind,
 					},
-				]
-			: []
-	);
+				];
+	});
 }
 
 /** Every taunt the Catalog sells for Australium bars. */

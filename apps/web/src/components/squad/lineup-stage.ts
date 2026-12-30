@@ -51,6 +51,7 @@ import {
 } from "./lineup-stage-sizes";
 import {
 	endTaunt,
+	latestTaunt,
 	type StageTaunt,
 	startTaunt,
 	stepTaunt,
@@ -180,6 +181,7 @@ export async function createLineupStage(
 	let columns = new Map<number, Built>();
 
 	const clipOf = tauntClips(files);
+	const tauntOf = latestTaunt(clipOf);
 	/** The pose each merc equipped, under any taunt he plays. */
 	const poses = stagePoses({
 		THREE,
@@ -196,7 +198,7 @@ export async function createLineupStage(
 		if (!built || disposed) {
 			return false;
 		}
-		const clip = await clipOf(built, taunt);
+		const clip = await tauntOf(built, taunt);
 		// The squad may have changed while the file loaded.
 		if (!clip || disposed || columns.get(column) !== built) {
 			return false;

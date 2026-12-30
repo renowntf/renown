@@ -5,6 +5,7 @@ import type { GenericEndpointContext } from "better-auth";
 import { APIError } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 
+import { accountDataHandler } from "./account-join";
 import { invalidSteamResponse } from "./steam-openid-verify";
 import {
 	fetchSteamProfile,
@@ -181,6 +182,7 @@ async function createSteamUser(
 			status: 500,
 		});
 	}
+	await carryBan(steamId, createdUser.id);
 	try {
 		await addSteamAccount(accounts, steamId, createdUser.id);
 	} catch (error) {
@@ -201,6 +203,15 @@ async function createSteamUser(
 		return owner;
 	}
 	return createdUser;
+}
+
+/**
+ * Puts a ban of the Steam ID on every server on its new account. When this
+ * fails the sign-in fails before the account row, and the next one goes
+ * through takeOverStandInUser and tries again.
+ */
+async function carryBan(steamId: string, userId: string): Promise<void> {
+	await accountDataHandler()?.carryBan({ steamId, userId });
 }
 
 async function addSteamAccount(
@@ -250,6 +261,7 @@ async function takeOverStandInUser(
 	if (!(holder && isSteamUser(holder.user))) {
 		throw refused;
 	}
+	await carryBan(steamId, holder.user.id);
 	try {
 		await addSteamAccount(accounts, steamId, holder.user.id);
 	} catch (error) {

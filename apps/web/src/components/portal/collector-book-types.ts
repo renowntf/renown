@@ -122,6 +122,8 @@ export interface CosmeticFace {
 	classId?: string;
 	/** paint: the colour, or "team" for Team Spirit. */
 	color?: string;
+	/** paint: the second colour of a two-colour one. */
+	color2?: string;
 	/** unusual: which effect. */
 	effect?: string;
 	kind: CosmeticChapterKind;

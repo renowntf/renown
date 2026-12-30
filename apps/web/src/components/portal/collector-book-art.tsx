@@ -103,6 +103,7 @@ export function ItemArt({ item }: { item: BookItem }) {
 			<TfPaintCan
 				className="cb-cos-can"
 				color={item.cosmetic.color}
+				color2={item.cosmetic.color2}
 				shine={item.cosmetic.shine === true}
 			/>
 		);

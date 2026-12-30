@@ -57,6 +57,8 @@ const gameLineSchema = z
 		// The merc's look in their own server's chat: their name paint or team
 		// colour, and the title they wear. Older plugins send none of it.
 		nameColor: chatColorSchema.optional(),
+		/** A two-colour paint: the colour of the name's second half. */
+		nameColor2: chatColorSchema.optional(),
 		serverId: shortIdSchema,
 		steamId: steamId64Schema,
 		text: z.string().max(CHAT_TEXT_MAX * 4),
@@ -78,6 +80,9 @@ function sentLook(sent: z.infer<typeof gameLineSchema>): ChatLook | undefined {
 	}
 	return {
 		...(sent.nameColor ? { nameColor: sent.nameColor } : {}),
+		...(sent.nameColor && sent.nameColor2
+			? { nameColor2: sent.nameColor2 }
+			: {}),
 		...(sent.title ? { title: sent.title } : {}),
 		...(sent.title && sent.titleColor ? { titleColor: sent.titleColor } : {}),
 	};
