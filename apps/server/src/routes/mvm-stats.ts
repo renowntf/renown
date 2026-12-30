@@ -58,7 +58,14 @@ const boardQuerySchema = z
 	})
 	.strict();
 
-const boardCache = new TtlCache<StatBoardAnswer>(TTL_MS, 500);
+const keepBoards = () => new TtlCache<StatBoardAnswer>(TTL_MS, 500);
+let boardCache = keepBoards();
+
+/** Empties the kept boards, for tests. */
+export function forgetStatBoards(): void {
+	boardCache = keepBoards();
+}
+
 const classStatCache = new TtlCache<Record<StatScope, ClassStatTotals[]>>(
 	TTL_MS,
 	1
@@ -85,9 +92,7 @@ const classStatField = Effect.fn("classStatField")(function* (
 	const database = yield* Database;
 	const field = yield* database
 		.run((db) => readClassStatTotals(db, seasonNumber))
-		.pipe(
-			softly("Renown could not read the class stat standings", () => null)
-		);
+		.pipe(softly("Renown could not read the class stat standings", () => null));
 	if (field) {
 		classStatCache.set(key, field, now);
 	}

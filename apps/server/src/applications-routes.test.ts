@@ -28,6 +28,7 @@ const DAY = 86_400_000;
 const OWN = "/api/renown/applications";
 const QUEUE = "/api/renown/admin/applications";
 const ORIGIN = { origin: "http://localhost:3000" };
+const FOREIGN = { origin: "https://example.test" };
 const TEXT = "I am online most evenings and I moderated a chat for two years.";
 const MOD = { role: "mod", text: TEXT };
 const CREATOR = {
@@ -80,7 +81,8 @@ const stateOf = async (role: string) =>
 
 describe("a merc's own applications", () => {
 	test("need a sign-in, a Steam account and Renown's own page", async () => {
-		expect((await send("POST", OWN, MOD)).response.status).toBe(403);
+		const foreign = await send("POST", OWN, MOD, FOREIGN);
+		expect(foreign.response.status).toBe(403);
 		signIn(noSteam);
 		expect((await request(OWN)).status).toBe(409);
 		signIn(null);
@@ -139,9 +141,9 @@ describe("a merc's own applications", () => {
 		expect((await apply({ role: "mod", text: "me" })).response.status).toBe(
 			400
 		);
-		expect(
-			(await apply({ role: "creator", text: TEXT })).response.status
-		).toBe(400);
+		expect((await apply({ role: "creator", text: TEXT })).response.status).toBe(
+			400
+		);
 	});
 
 	test("two sent at once are one application", async () => {
@@ -223,10 +225,7 @@ describe("staff's answer", () => {
 		expect((await apply()).response.status).toBe(409);
 		advance(DEFAULT_APPLICATION_LIMITS.mod.waitDays * DAY);
 		expect((await apply()).response.status).toBe(201);
-		expect(stored().map((each) => each._id)).toEqual([
-			ID,
-			`${ada.steamId}-2`,
-		]);
+		expect(stored().map((each) => each._id)).toEqual([ID, `${ada.steamId}-2`]);
 	});
 
 	test("a mod answers a creator, not a moderator", async () => {

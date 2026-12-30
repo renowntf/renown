@@ -34,6 +34,7 @@ mockModules();
 // the real MongoDB driver in a test.
 export const { forgetCountryChecks, PLAYER_COUNTRIES, refreshSteamCountries } =
 	await import("./country-store");
+const { forgetStatBoards } = await import("./routes/mvm-stats");
 const { default: app } = await import("./index");
 const { getJson, request } = createRequests(app);
 export { request };
@@ -101,6 +102,7 @@ export function useCountryRoutes(): void {
 		database.clear();
 		authSession = null;
 		forgetCountryChecks();
+		forgetStatBoards();
 		setSystemTime(new Date(START));
 		database.seed("account", [
 			{ accountId: sid(1), providerId: "steam", userId: me.id },

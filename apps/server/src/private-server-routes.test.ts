@@ -140,9 +140,14 @@ describe("Private servers: who may open one", () => {
 
 	test("another site cannot open one for the merc", async () => {
 		await idlePool();
-		const { response } = await send("POST", `${ROUTE}/open`, {}, {
-			origin: "https://evil.example",
-		});
+		const { response } = await send(
+			"POST",
+			`${ROUTE}/open`,
+			{},
+			{
+				origin: "https://evil.example",
+			}
+		);
 		expect(response.status).toBe(403);
 		expect(claims()).toHaveLength(0);
 	});
@@ -177,7 +182,8 @@ describe("Private servers: which server is taken", () => {
 	});
 
 	test("an empty one, which a game server reports as quiet", async () => {
-		seedSpare({ status: "quiet" });
+		// The plugin sets a run up before anyone joins (server-pool.ts).
+		seedSpare({ runInProgress: true, status: "quiet" });
 		seedSpare({ serverId: "zz-spare-2", status: "quiet" });
 		givePass(ada);
 		signIn(ada);
@@ -210,7 +216,6 @@ describe("Private servers: which server is taken", () => {
 		["with a merc on", { players: 1 }],
 		["held by an admin", { adminHeld: true }],
 		["still starting", { status: "starting" }],
-		["with a run in progress", { runInProgress: true }],
 		[
 			"with a slot held for a merc who dropped out",
 			{

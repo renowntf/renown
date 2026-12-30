@@ -32,6 +32,7 @@ const OWN = "/api/renown/creators/submissions";
 const PUBLIC = "/api/renown/creators";
 const QUEUE = "/api/renown/admin/creators";
 const ORIGIN = { origin: "http://localhost:3000" };
+const FOREIGN = { origin: "https://example.test" };
 const PICTURE = "https://images.steamusercontent.com/ugc/1/example/";
 const REASON = "The bomb gets stuck at the second gate.";
 const TEN_MINUTES = 600_000;
@@ -79,7 +80,10 @@ beforeEach(() => {
 	forgetSubmitRate();
 	steamItems.clear();
 	steamDown = false;
-	globalThis.fetch = (async (input: Request | URL | string, init?: RequestInit) => {
+	globalThis.fetch = (async (
+		input: Request | URL | string,
+		init?: RequestInit
+	) => {
 		const url = String(input instanceof Request ? input.url : input);
 		// Names and pictures are not part of these tests: Steam names nobody.
 		if (steamDown || !url.includes("GetPublishedFileDetails")) {
@@ -110,7 +114,8 @@ async function read<T>(path: string): Promise<T> {
 describe("a creator sends a Workshop item", () => {
 	test("needs a sign-in, a Steam account and Renown's own page", async () => {
 		steamItems.set("9100000001", {});
-		const foreign = await send("POST", OWN, { link: linkOf("9100000001") });
+		const link = linkOf("9100000001");
+		const foreign = await send("POST", OWN, { link }, FOREIGN);
 		expect(foreign.response.status).toBe(403);
 		signIn(noSteam);
 		expect((await request(OWN)).status).toBe(409);
@@ -244,13 +249,16 @@ describe("staff answer an item", () => {
 	test("only staff read the queue and answer", async () => {
 		expect((await request(QUEUE)).status).toBe(403);
 		expect((await answer("9100000001-1", true)).response.status).toBe(403);
+		// A guest gets the merc's answer, as on every staff route.
 		signIn(null);
-		expect((await request(QUEUE)).status).toBe(401);
+		expect((await request(QUEUE)).status).toBe(403);
 		signIn(admin, "admin");
-		const foreign = await send("POST", `${QUEUE}/9100000001-1/answer`, {
-			accept: true,
-			reason: "",
-		});
+		const foreign = await send(
+			"POST",
+			`${QUEUE}/9100000001-1/answer`,
+			{ accept: true, reason: "" },
+			FOREIGN
+		);
 		expect(foreign.response.status).toBe(403);
 		expect(stored()[0]?.status).toBe("open");
 	});
@@ -313,9 +321,9 @@ describe("the public creator pages", () => {
 		steamItems.set("9100000001", {});
 		await submit("9100000001", { missions: "https://example.test/missions" });
 		signIn(null);
-		expect(
-			await read<CreatorAnswer>(`${PUBLIC}/${ada.steamId}`)
-		).toEqual({ creator: null });
+		expect(await read<CreatorAnswer>(`${PUBLIC}/${ada.steamId}`)).toEqual({
+			creator: null,
+		});
 		signIn(admin, "admin");
 		await answer("9100000001-1", true, "Welcome.");
 		signIn(null);
@@ -335,9 +343,9 @@ describe("the public creator pages", () => {
 			steamId: ada.steamId,
 		});
 		const { creators } = await read<CreatorsAnswer>(PUBLIC);
-		expect(
-			creators.find((each) => each.steamId === ada.steamId)
-		).toMatchObject({ items: 1, maps: 0, missions: 0 });
+		expect(creators.find((each) => each.steamId === ada.steamId)).toMatchObject(
+			{ items: 1, maps: 0, missions: 0 }
+		);
 		expect(creators).toHaveLength(WORKSHOP_CREATORS.length + 1);
 		const text = JSON.stringify({ creator, creators });
 		for (const secret of ["Welcome.", "example.test", ada.id, admin.name]) {

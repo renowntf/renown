@@ -309,6 +309,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 						"missionId",
 						"offset",
 						"period",
+						"region",
 						"track",
 					]),
 					400,
@@ -367,7 +368,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 				const database = yield* Database;
 				const query = yield* decode(
 					rankingQuerySchema,
-					queryOf(c, ["country", "limit", "offset", "period"]),
+					queryOf(c, ["country", "limit", "offset", "period", "region"]),
 					400,
 					"Invalid timer ranking"
 				);
