@@ -1595,7 +1595,10 @@ void PurchaseAffordableCanteens(int client, int count = 3)
 	
 	if (bottle == -1)
 	{
-		LogError("PurchaseAffordableCanteens: %N (%d) tried to upgrade canteen, but he don't have a powerup bottle!", client, client);
+		//Bots have no bottle of their own, only the one Renown gives them, so this is no error
+		if (redbots_manager_debug.BoolValue)
+			PrintToChatAll("[PurchaseAffordableCanteens] %N has no canteen to fill", client);
+		
 		return;
 	}
 	
