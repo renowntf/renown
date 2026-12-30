@@ -242,7 +242,7 @@ export function LoadoutView({
 											<FinishButton
 												box={box}
 												finishes={weaponFinishes.finishes(box)}
-												onOpen={weaponFinishes.setOpenBox}
+												onOpen={weaponFinishes.open}
 												sheen={weaponFinishes.sheen}
 												sheenBox={weaponFinishes.sheenBox(box)}
 											/>
@@ -321,19 +321,20 @@ export function LoadoutView({
 					<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
 				</section>
 
-				{weaponFinishes.openBox ? (
+				{weaponFinishes.sheet ? (
 					<FinishDialog
-						box={weaponFinishes.openBox}
+						box={weaponFinishes.sheet.of}
 						classLabel={merc.label}
-						finishes={weaponFinishes.finishes(weaponFinishes.openBox)}
-						onClose={() => weaponFinishes.setOpenBox(null)}
+						finishes={weaponFinishes.finishes(weaponFinishes.sheet.of)}
+						key={weaponFinishes.sheet.key}
+						onClose={weaponFinishes.sheet.close}
 						onOpenSheens={() => {
-							weaponFinishes.setOpenBox(null);
+							weaponFinishes.shut();
 							openPage("sheen");
 						}}
 						setSheen={weaponFinishes.setSheen}
 						sheen={weaponFinishes.sheen}
-						sheenBox={weaponFinishes.sheenBox(weaponFinishes.openBox)}
+						sheenBox={weaponFinishes.sheenBox(weaponFinishes.sheet.of)}
 						wear={weaponFinishes.wear}
 					/>
 				) : null}

@@ -11,10 +11,10 @@ import {
 	robotHeadStill,
 	robotLoadoutOn,
 } from "@renown/game-data";
-import { useState } from "react";
 
 import { playerFacing } from "../playlist-data";
 import { RobotHead } from "../robot-head";
+import { useOneSheet } from "../use-one-sheet";
 import { useRobotLog } from "../use-robot-log";
 import { FestiveWeapon } from "./festive-weapon";
 import { MercStage } from "./merc-stage";
@@ -42,7 +42,7 @@ export function MissionRobots({
 	missionId: string;
 	snapshot: PortalSnapshot;
 }) {
-	const [file, setFile] = useState<RobotFile | null>(null);
+	const { open: openFile, sheet } = useOneSheet<RobotFile>();
 	const log = useRobotLog(authenticated);
 	const tiles = waveBar(missionId);
 	const main = tiles.filter((tile) => tile.kind !== "support");
@@ -76,7 +76,7 @@ export function MissionRobots({
 			cleared.has(m.missionId)
 		).length;
 		const line = log?.get(robot.id);
-		setFile({
+		openFile({
 			log: line,
 			missionId,
 			number,
@@ -224,7 +224,9 @@ export function MissionRobots({
 					</article>
 				);
 			})}
-			{file ? <RobotDossier file={file} onClose={() => setFile(null)} /> : null}
+			{sheet ? (
+				<RobotDossier file={sheet.of} key={sheet.key} onClose={sheet.close} />
+			) : null}
 		</div>
 	);
 }

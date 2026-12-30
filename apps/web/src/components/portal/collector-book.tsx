@@ -14,6 +14,7 @@ import { useState } from "react";
 import { ClassMark } from "../class-mark";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
+import { useOneSheet } from "../use-one-sheet";
 import type { RobotLogMap } from "../use-robot-log";
 import { ItemArt } from "./collector-book-art";
 import { useBookChapters } from "./collector-book-cosmetics";
@@ -143,7 +144,7 @@ export function CollectorBook({
 	const [turn, setTurn] = useState<"back" | "next">("next");
 	const tips = useSlotTip(250);
 	const { hide, show, tip } = tips;
-	const [file, setFile] = useState<RobotFile | null>(null);
+	const { open: openFile, sheet } = useOneSheet<RobotFile>();
 	// The Map stamps and Enemies chapters read one game mode at a time.
 	const [mode, setMode] = useState<BookMode | null>(null);
 
@@ -189,7 +190,7 @@ export function CollectorBook({
 				item={item}
 				key={item.id}
 				onHide={hide}
-				onOpen={(entry) => entry.robot && setFile(entry.robot)}
+				onOpen={(entry) => entry.robot && openFile(entry.robot)}
 				onShow={show}
 				thing={bookThing(item.id)}
 				tipId={tip?.id ?? null}
@@ -378,7 +379,9 @@ export function CollectorBook({
 				</div>
 			</div>
 
-			{file ? <RobotDossier file={file} onClose={() => setFile(null)} /> : null}
+			{sheet ? (
+				<RobotDossier file={sheet.of} key={sheet.key} onClose={sheet.close} />
+			) : null}
 
 			{tip && tipped ? (
 				<MountTip authenticated={authenticated} item={tipped} tips={tips} />

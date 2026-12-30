@@ -40,6 +40,7 @@ import { ownedSet } from "../lobby/taunts";
 import { ServerNow } from "../playlist-data";
 import { NewMark } from "../shell/new-mark";
 import { useMarks, usePublishScope } from "../shell/new-marks";
+import { useOneSheet } from "../use-one-sheet";
 import type { LockerYou } from "./locker-view-state";
 import { storeThing } from "./new-things";
 import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
@@ -255,10 +256,8 @@ export function StoreView({
 	);
 	const cartIds = useMemo(() => inCart.map((good) => good.id), [inCart]);
 	const [cartOpen, setCartOpen] = useState(false);
-	const [previewId, setPreviewId] = useState<string | null>(null);
-	const preview = previewId
-		? (goods.find((good) => good.id === previewId) ?? null)
-		: null;
+	const { sheet, ...previews } = useOneSheet<string>();
+	const preview = sheet && goods.find((good) => good.id === sheet.of);
 
 	// This week's front window, the same for everyone until Monday. A page
 	// drawn on the server counts from the time it was drawn (ServerNow).
@@ -275,14 +274,14 @@ export function StoreView({
 			: "down";
 	const shelfProps = {
 		cartIds,
-		onOpen: (good: StoreGood) => setPreviewId(good.id),
+		onOpen: (good: StoreGood) => previews.open(good.id),
 		owned,
 		state: catalogState,
 	} as const;
 	const shop = firstShelf ? () => go({ tab: firstShelf, type: null }) : null;
 
 	function openCart() {
-		setPreviewId(null);
+		previews.shut();
 		setCartOpen(true);
 	}
 
@@ -456,17 +455,18 @@ export function StoreView({
 				) : null}
 			</div>
 
-			{preview ? (
+			{sheet && preview ? (
 				<StorePreview
 					authenticated={authenticated}
 					catalog={catalog}
 					good={preview}
 					inCart={cartIds.includes(preview.id)}
+					key={sheet.key}
 					me={me}
 					meState={meState}
 					onAdd={(good) => cart.add(good.id)}
 					onCheckout={openCart}
-					onClose={() => setPreviewId(null)}
+					onClose={sheet.close}
 					onRemove={(good) => cart.remove(good.id)}
 					owned={ownsGood(preview, owned)}
 					season={snapshot.season}

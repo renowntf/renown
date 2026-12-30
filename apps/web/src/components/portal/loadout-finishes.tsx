@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { type CosmeticItem, wornId } from "../cosmetics/types";
 import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
+import { useOneSheet } from "../use-one-sheet";
 import {
 	finishesFor,
 	finishWord,
@@ -41,11 +42,12 @@ export function useWeaponFinishes(
 ) {
 	const catalogAnswer = useCosmeticCatalog();
 	const { answer, setSheen, wear } = useMyCosmetics(authenticated);
-	const [openBox, setOpenBox] = useState<WeaponBox | null>(null);
+	const boxes = useOneSheet<WeaponBox>();
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : null;
 	const me = answer.status === "ready" ? answer.data : null;
 	const sheenId = me ? wornId(me.equipped, "sheen") : undefined;
 	return {
+		...boxes,
 		/** The class's items with the merc's Renown sheens on, for the merc in
 		 * 3D. The boxes keep the TF2 items as they are. */
 		dress: (items: TfClassLoadout): TfClassLoadout =>
@@ -57,8 +59,6 @@ export function useWeaponFinishes(
 				: items,
 		finishes: (box: WeaponBox) =>
 			catalog && me ? finishesFor(catalog, me, classId, box) : NONE,
-		openBox,
-		setOpenBox,
 		setSheen,
 		sheen: catalog?.find((item) => item.id === sheenId),
 		sheenBox: (box: WeaponBox) =>

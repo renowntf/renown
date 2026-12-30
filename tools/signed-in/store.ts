@@ -91,11 +91,33 @@ async function openVisit(size: Screen) {
 	return context;
 }
 
+/** A second good tapped while the first one's sheet is still closing. */
+async function quickTaps(page: Page, where: string) {
+	const tiles = page.locator(".mc-tile[data-state='sale']");
+	await tiles.first().click();
+	const name = (
+		await tiles.nth(1).locator(".mc-tile__name").innerText()
+	).trim();
+	await page
+		.getByRole("button", { exact: true, name: "Back to the shelf" })
+		.first()
+		.click();
+	await tiles.nth(1).click();
+	await page.waitForTimeout(SETTLE_MS);
+	const sheets = await page.getByRole("dialog").allInnerTexts();
+	await picture(page, `${where}-7-second-tap`);
+	check(
+		sheets.length === 1 && sameWords(sheets[0] ?? "", name),
+		`${where}: ${name} tapped while the last sheet closes, and ${sheets.length} sheet is open`
+	);
+}
+
 /** Checkouts: a slow one, and one whose answer gets lost. */
 async function shopping(where: string, size: Screen, one: Merc) {
 	const context = await openVisit(size);
 	const page = await signIn(context, one);
 	await openStore(page);
+	await quickTaps(page, where);
 	await records.pay(one.steamId, 800);
 
 	// A slow checkout keeps the order on screen until it is done.
