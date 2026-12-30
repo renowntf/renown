@@ -16,7 +16,9 @@
 // for, so the same visits are also made on a line and a processor that really
 // are that slow: "LCP seen" is when the largest thing was drawn there.
 // Lighthouse taps nothing, so the answer to a tap
-// (INP) comes from real taps in a Chrome slowed down four times; the log and
+// (INP) comes from real taps in a Chrome slowed down four times: one as soon
+// as the menu button is there, while the page still loads ("Early tap"), and
+// two on the loaded page. The log and
 // <page>-taps.json say what each tap waited for. TAPS_ONLY=1 measures only
 // the taps, in a minute or two.
 
@@ -24,7 +26,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { sleep } from "bun";
-import { PHONE, startPhone } from "./phone-browser";
+import { PHONE, type Phone, startPhone } from "./phone-browser";
 
 const LIGHTHOUSE = "lighthouse@12.8.2";
 const site = (process.env.SITE_URL ?? "https://renown.tf").replace(/\/$/, "");
@@ -43,8 +45,11 @@ const PAGES = [
 	"/stats",
 ];
 const MENU = `document.querySelector('[data-testid="system-menu-button"]')`;
+const MENU_OPEN = `document.querySelector(".pt-sheet.sm")`;
 /** Time for an answer to a tap to be drawn and written down. */
 const ANSWER_MS = 1500;
+/** A menu that is not open by then never got the tap. */
+const LOST_MS = 6000;
 /** How much slower than the runner a mid-range phone is, as in Lighthouse. */
 const PHONE_SLOWER = 4;
 const TAPS_ONLY = process.env.TAPS_ONLY === "1";
@@ -139,7 +144,7 @@ function bytes(report: Report, type: string): number {
 const nameOf = (page: string) => page.slice(1).replaceAll("/", "-") || "home";
 const rowFile = (page: string) => join(folder, `${nameOf(page)}.row.md`);
 const notMeasured = (page: string) =>
-	`| \`${page}\` | not measured | | | | | | | | | |`;
+	`| \`${page}\` | not measured | | | | | | | | | | |`;
 
 /** One visit to `page` with nothing in the browser's cache. `slowed`: on a
  * line and a processor held as slow as the phone's, not worked out after. */
@@ -201,9 +206,34 @@ function tellTaps(page: string, seen: Taps) {
 	}
 }
 
-/** The slowest answer to a tap on `page`: the menu opens and goes away
- * again, twice. Null when the page could not be tapped. */
-async function slowestTap(page: string): Promise<number | null> {
+/** One tap on the menu button, and Back once the menu is open. False when
+ * the tap came to nothing. */
+async function tapMenu(phone: Phone): Promise<boolean> {
+	await phone.tap(MENU, "Menu");
+	for (let waited = 0; waited < LOST_MS; waited += ANSWER_MS) {
+		// biome-ignore lint/performance/noAwaitInLoops: polls until the menu is open.
+		await sleep(ANSWER_MS);
+		if (await phone.read<boolean>(`Boolean(${MENU_OPEN})`)) {
+			// Only an open menu takes Back; without one it would leave the site.
+			await phone.back();
+			await sleep(ANSWER_MS);
+			return true;
+		}
+	}
+	return false;
+}
+
+const LOST = "nothing opened";
+interface Answers {
+	/** The tap while the page still loads: its answer in ms, or LOST. */
+	early: number | typeof LOST;
+	/** The slowest answer on the loaded page. */
+	loaded: number;
+}
+
+/** The slowest answers to a tap on `page`: the menu opens and goes away
+ * again. Null when the page could not be tapped. */
+async function slowestTaps(page: string): Promise<Answers | null> {
 	const phone = await startPhone({
 		...PHONE,
 		mobile: true,
@@ -213,17 +243,25 @@ async function slowestTap(page: string): Promise<number | null> {
 		await phone.open(`${site}${page}`);
 		await phone.until(MENU, "the menu button");
 		await phone.read(WATCH_TAPS);
+		const opened = await tapMenu(phone);
+		const loadedAt = await phone.read<number>("performance.now()");
 		for (let i = 0; i < 2; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one finger, one tap at a time.
-			await phone.tap(MENU, "Menu");
-			await sleep(ANSWER_MS);
-			await phone.back();
-			await sleep(ANSWER_MS);
+			if (!(await tapMenu(phone))) {
+				throw new Error("the menu never opened on the loaded page");
+			}
 		}
 		const seen = await phone.read<Taps>("window.tapsSeen");
 		tellTaps(page, seen);
 		// No entry: every answer was drawn within 16 ms.
-		return Math.max(16, ...seen.taps.map((entry) => entry.total));
+		const slowest = (taps: Taps["taps"]) =>
+			Math.max(16, ...taps.map((entry) => entry.total));
+		return {
+			early: opened
+				? slowest(seen.taps.filter((entry) => entry.at < loadedAt))
+				: LOST,
+			loaded: slowest(seen.taps.filter((entry) => entry.at >= loadedAt)),
+		};
 	} catch (error) {
 		console.error(`${page}: ${String(error)}`);
 		return null;
@@ -250,14 +288,18 @@ async function measure(page: string) {
 			seen.push(slowed.lcp);
 		}
 	}
-	const tap = await slowestTap(page);
+	const taps = await slowestTaps(page);
 	const middle = (key: keyof Speed) =>
 		median(visits.map((entry) => entry[key]));
-	const answer = tap === null ? "not measured" : `${Math.round(tap)} ms`;
+	const answer = taps ? `${Math.round(taps.loaded)} ms` : "not measured";
+	const early =
+		typeof taps?.early === "number"
+			? `${Math.round(taps.early)} ms`
+			: (taps?.early ?? "not measured");
 	const row =
 		visits.length === 0
-			? `| \`${page}\` | not measured | | | | | | ${answer} | | | |`
-			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${seen.length === 0 ? "not measured" : seconds(median(seen))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${answer} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
+			? `| \`${page}\` | not measured | | | | | | ${answer} | ${early} | | | |`
+			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${seen.length === 0 ? "not measured" : seconds(median(seen))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${answer} | ${early} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
 	writeFileSync(rowFile(page), `${row}\n`);
 	console.log(row);
 }
@@ -271,8 +313,8 @@ function writeTable() {
 			: notMeasured(page)
 	);
 	const table = `${[
-		"| Page | Score | FCP | LCP | LCP seen | TBT | CLS | INP (menu) | JavaScript | Images | Everything |",
-		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+		"| Page | Score | FCP | LCP | LCP seen | TBT | CLS | INP (menu) | Early tap | JavaScript | Images | Everything |",
+		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
 		...rows,
 	].join("\n")}\n`;
 	writeFileSync(join(folder, "table.md"), table);

@@ -1,7 +1,6 @@
 import { env } from "@renown/env/web";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
-import Script from "next/script";
 
 // Only what every page draws. A screen's own sheet is imported by its
 // component, so no other page waits for it (styles/layout-sheets.test.ts).
@@ -183,12 +182,14 @@ export default function RootLayout({
 					rel="preload"
 					type="font/woff2"
 				/>
+				{/* The visit counter waits its turn behind the styles and the
+				    first picture. next/script asks for it ahead of them. */}
 				{process.env.NODE_ENV === "production" && (
-					<Script
+					<script
+						async
 						data-domain="renown.tf"
-						defer
+						fetchPriority="low"
 						src="https://data.amajor.ai/js/script.outbound-links.js"
-						strategy="afterInteractive"
 					/>
 				)}
 			</head>

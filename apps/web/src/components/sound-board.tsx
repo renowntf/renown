@@ -11,7 +11,13 @@
 
 import { useEffect } from "react";
 
-import { isSoundId, playSound, type SoundId, unlockSound } from "./sound";
+import {
+	isSoundId,
+	playSound,
+	type SoundId,
+	unlockSound,
+	unlockSoundSoon,
+} from "./sound";
 import { setSoundMuted, useSoundSettings } from "./sound-settings";
 
 const CONTROLS =
@@ -88,7 +94,7 @@ export function SoundBoard() {
 		let lastHover = 0;
 
 		function onPointerDown(event: PointerEvent) {
-			unlockSound();
+			unlockSoundSoon();
 			// Some browsers send no click for a disabled button, only this.
 			const control = controlAt(event.target);
 			if (control?.matches(DISABLED)) {
@@ -96,7 +102,7 @@ export function SoundBoard() {
 			}
 		}
 		function onKeyDown() {
-			unlockSound();
+			unlockSoundSoon();
 		}
 		function onPointerOver(event: PointerEvent) {
 			if (event.pointerType !== "mouse") {

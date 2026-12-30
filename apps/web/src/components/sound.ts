@@ -179,6 +179,36 @@ function channelOf(id: SoundId): string {
 	return id.startsWith("class-") ? "class" : id;
 }
 
+/** How long after a press the audio starts. Starting it takes a slow phone
+ * about a tenth of a second, so the page answers the press first. */
+export const SOUND_START_MS = 50;
+
+let starting = false;
+/** Asked for between the press and the start: played once the audio is up. */
+let early: Parameters<typeof playSound>[] = [];
+
+/** For a listener on every press and key: starts the audio right after the
+ * page has answered, or wakes it when it is already there. */
+export function unlockSoundSoon() {
+	if (context) {
+		unlockSound();
+		return;
+	}
+	if (starting) {
+		return;
+	}
+	starting = true;
+	window.setTimeout(() => {
+		starting = false;
+		unlockSound();
+		const waiting = early;
+		early = [];
+		for (const sound of waiting) {
+			playSound(...sound);
+		}
+	}, SOUND_START_MS);
+}
+
 /**
  * Sound is allowed from the visitor's first click or key press. Call this from
  * that event: it starts the audio and fetches the sounds.
@@ -246,6 +276,10 @@ export function playSound(
 ) {
 	const audio = context;
 	const out = effects;
+	if (!audio && starting) {
+		early.push([id, options]);
+		return;
+	}
 	if (
 		!(audio && out) ||
 		silent() ||

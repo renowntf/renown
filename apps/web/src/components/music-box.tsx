@@ -20,6 +20,7 @@ import {
 } from "./music";
 import { GESTURE_RELEASES } from "./music-holds";
 import { useSeasonTheme } from "./season-theme";
+import { SOUND_START_MS } from "./sound";
 
 /** Pages the game server opens inside TF2: the perk pick and the run report. */
 const IN_GAME_PAGES = ["/pick", "/match"];
@@ -63,7 +64,8 @@ export function MusicBox() {
 			for (const reason of GESTURE_RELEASES) {
 				holdMusic(reason, false);
 			}
-			allowMusic();
+			// After the page has answered the press, as the sounds do.
+			window.setTimeout(allowMusic, SOUND_START_MS);
 		}
 		function onVisibility() {
 			holdMusic("hidden", document.hidden);
