@@ -54,7 +54,10 @@ export async function startPhoneChrome(): Promise<Driver> {
 		"--no-first-run",
 		"--no-default-browser-check",
 		"--ignore-certificate-errors",
-		"--disable-features=LocalNetworkAccessChecks",
+		// The emulator dies on a page's 3D scenes: this check needs none.
+		"--disable-3d-apis",
+		"--disable-gpu-rasterization",
+		"--disable-features=LocalNetworkAccessChecks,Vulkan,DefaultANGLEVulkan,WebGPU",
 		`--host-resolver-rules="MAP ${API_HOST}:443 127.0.0.1:${TLS_PORT}"`,
 	].join(" ");
 	adb("shell", `echo '${flags}' > /data/local/tmp/chrome-command-line`);

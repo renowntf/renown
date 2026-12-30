@@ -47,6 +47,8 @@ export interface Stack {
 	/** The fingerprint of the API's certificate, which the browser takes. */
 	certificate: string;
 	close: () => void;
+	/** How often a browser has called this run's API so far. */
+	calls: () => number;
 	/** Makes a made-up account with a Steam ID nobody has. */
 	merc: (number: number, name: string) => Merc;
 	/** A game server's report of one merc, as the plugin sends it. */
@@ -128,7 +130,9 @@ export async function startStack(): Promise<Stack> {
 	process.once("exit", () => api.kill("SIGKILL"));
 
 	// HTTPS in front of it: bytes in, bytes out, so streams stay streams.
+	let calls = 0;
 	const front = createServer({ cert, key }, (socket) => {
+		calls += 1;
 		const inner = connect(API_PORT, "127.0.0.1");
 		socket.on("error", () => inner.destroy());
 		inner.on("error", () => socket.destroy());
@@ -173,6 +177,7 @@ export async function startStack(): Promise<Stack> {
 				.join("; ");
 			return async (path, body) => (await post(path, body, cookie)).json();
 		},
+		calls: () => calls,
 		certificate: fingerprint,
 		close() {
 			front.close();

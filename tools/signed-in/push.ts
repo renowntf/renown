@@ -25,7 +25,14 @@ import {
 } from "../push-check-worker";
 import { androidShows, phonePicture, shade, startPhoneChrome } from "./phone";
 import { openRecords } from "./records";
-import { apiFlags, type Merc, READY_FORM, SITE, startStack } from "./stack";
+import {
+	API,
+	apiFlags,
+	type Merc,
+	READY_FORM,
+	SITE,
+	startStack,
+} from "./stack";
 
 const [folder = "signed-in", where = "desktop"] = process.argv.slice(2);
 const phone = where === "phone";
@@ -62,13 +69,22 @@ async function openPage(chrome: Driver, path: string) {
 		close: () => chrome.closeTab(tab),
 		page,
 		async picture(name: string) {
-			const { data } = await chrome.send(
-				"Page.captureScreenshot",
-				{ format: "png" },
-				page,
-				PAGE_MS
-			);
-			writeFileSync(join(folder, name), Buffer.from(String(data), "base64"));
+			try {
+				const { data } = await chrome.send(
+					"Page.captureScreenshot",
+					{ format: "png" },
+					page,
+					PAGE_MS
+				);
+				writeFileSync(join(folder, name), Buffer.from(String(data), "base64"));
+			} catch (error) {
+				// A page behind another draws nothing on a phone. The picture is
+				// for people; the check goes on without it.
+				rows.push(`       no picture ${name}: ${(error as Error).message}`);
+				if (phone) {
+					phonePicture(join(folder, name));
+				}
+			}
 		},
 		async press(words: string) {
 			const pressed = await wait<boolean>(
@@ -84,6 +100,15 @@ async function openPage(chrome: Driver, path: string) {
 async function signIn(chrome: Driver, { email, password }: Merc) {
 	const site = await openPage(chrome, "/login");
 	await site.wait(READY_FORM);
+	// No made-up password may ever go to the live API.
+	const health = await site.wait<string>(
+		`fetch("${API}/health").then((one) => String(one.status), (error) => String(error))`
+	);
+	must(
+		"The browser's API is the one of this run",
+		stack.calls() > 0,
+		`${health ?? "no answer"}, ${stack.calls()} calls`
+	);
 	for (const [id, text] of [
 		["email", email],
 		["password", password],
@@ -99,7 +124,14 @@ async function signIn(chrome: Driver, { email, password }: Merc) {
 	const at = await site.wait<string>(
 		`location.pathname === "/login" ? null : location.pathname`
 	);
-	must("The merc signs in on the live site", at !== null, at ?? "still /login");
+	const said = at
+		? null
+		: await site.wait<string>(`document.querySelector("main")?.innerText`);
+	must(
+		"The merc signs in on the live site",
+		at !== null,
+		at ?? `still /login: ${said}`
+	);
 	await site.close();
 }
 
@@ -233,7 +265,11 @@ try {
 } catch (error) {
 	check("The check runs to its end", false, (error as Error).message);
 	if (phone) {
-		phonePicture(join(folder, "failed.png"));
+		try {
+			phonePicture(join(folder, "failed.png"));
+		} catch {
+			rows.push("       the phone itself is gone");
+		}
 	} else {
 		spawnSync("scrot", ["--overwrite", join(folder, "failed.png")]);
 	}
