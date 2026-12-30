@@ -12,9 +12,11 @@
 	padding: 18px 24px 0;
 	color: var(--rn-cream);
 	color-scheme: dark;
-	background: var(--rn-wall);
-	background-origin: border-box;
 	border: 2px solid transparent;
+}
+
+.pt-sheet.mpick:not([data-mode="drawer"]) {
+	background: var(--rn-wall);
 	box-shadow:
 		inset 0 0 0 1px rgba(197, 187, 165, 0.16),
 		0 10px 0 rgba(0, 0, 0, 0.5);

@@ -27,6 +27,7 @@ import { useModeRecords } from "../use-mode-records";
 import { MapLink } from "./map-link";
 import { PlaceCoin, RecordsTab } from "./records-parts";
 import { Coin, Rule } from "./shared";
+import { SquadLine } from "./squad-line";
 
 import "../../styles/mode-records.css";
 
@@ -65,14 +66,11 @@ function RecordRow({
 						<MapLink mapId={row.map} />
 					</span>
 				) : null}
-				<span className="mdr-row__squad">
-					{row.squad.map((merc, index) => (
-						<span key={merc.steamId}>
-							{index > 0 ? ", " : ""}
-							{merc.steamId === mySteamId ? <b>You</b> : merc.displayName}
-						</span>
-					))}
-				</span>
+				<SquadLine
+					className="mdr-row__squad"
+					mySteamId={mySteamId}
+					squad={row.squad}
+				/>
 				<small>
 					{byMap ? null : (
 						<>

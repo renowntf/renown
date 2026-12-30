@@ -96,7 +96,7 @@ export const SCROLL_FADE_AREAS = [
 	".s0-nav ol",
 	".mv-thumbs",
 	// Lists, sidebars and panels that scroll up and down.
-	".lsb",
+	".lsb-body",
 	".lb-shop__list",
 	".lb-orders__list",
 	".lb__side--deploy",

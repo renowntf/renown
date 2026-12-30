@@ -105,12 +105,9 @@
 	font-weight: 700;
 }
 
-/* The squad takes two lines before it cuts. */
+/* The whole squad shows, on as many lines as it needs. */
 .mdr-row__squad {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
-	-webkit-line-clamp: 2;
+	display: block;
 	white-space: normal;
 }
 

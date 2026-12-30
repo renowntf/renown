@@ -24,6 +24,7 @@ import type { StatLoad } from "../use-mvm-stats";
 import { MapLink } from "./map-link";
 import { PlaceCoin } from "./records-parts";
 import { Coin, Glyph, Rule } from "./shared";
+import { SquadLine } from "./squad-line";
 
 import "../../styles/gauntlet.css";
 
@@ -66,17 +67,19 @@ function RunRow({
 		<div className={`rn-row gb-run ${mine ? "is-you" : ""}`}>
 			<PlaceCoin place={place} />
 			<span className="rn-row__name">
-				<span className="gb-run__squad">
-					{run.squad.map((merc, index) => (
-						<span key={merc.steamId}>
-							{index > 0 ? ", " : ""}
-							{merc.steamId === mySteamId ? <b>You</b> : merc.displayName}
-						</span>
-					))}
-				</span>
+				<SquadLine
+					className="gb-run__squad"
+					mySteamId={mySteamId}
+					squad={run.squad}
+				/>
 				<small>
 					<MapLink mapId={run.map} /> · {timeAgo(run.at, now, zone)}
-					{run.seed ? <> · Seed <code>{run.seed}</code></> : null}
+					{run.seed ? (
+						<>
+							{" "}
+							· Seed <code>{run.seed}</code>
+						</>
+					) : null}
 				</small>
 			</span>
 			<span className="rn-row__value gb-run__depth">

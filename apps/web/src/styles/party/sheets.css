@@ -29,7 +29,15 @@ body .pt-sheet__body:focus-visible {
 	width: min(580px, calc(100vw - 24px));
 }
 
-.pt-sheet[open] .pt-sheet__body {
+/* On a wider screen the sheet is the paper and only its rows scroll on it,
+ * so their soft edge fades into the paper and never shows the page behind. */
+.pt-sheet:not([data-mode="drawer"]) {
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop-6-50);
+}
+
+.pt-sheet[open] {
 	animation: pl-sheet-in 260ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
 }
 
@@ -49,9 +57,9 @@ body .pt-sheet__body:focus-visible {
    paper layers of cut.css would only cover the first screenful (as on the
    pass dialog). */
 .rn-paper.pt-sheet__body {
-	background: var(--rn-fill-paper);
+	background: none;
 	border-radius: var(--rn-r-surface);
-	box-shadow: var(--rn-drop-6-50);
+	box-shadow: none;
 }
 
 .rn-paper.pt-sheet__body::before {

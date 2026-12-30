@@ -23,6 +23,11 @@
 		display: block !important;
 	}
 
+	/* A list of rows keeps the room between them. */
+	.rn-rows.rc-show-phone {
+		display: grid !important;
+	}
+
 	.rc-crumbs {
 		margin-bottom: -14px;
 		font-size: 15px;

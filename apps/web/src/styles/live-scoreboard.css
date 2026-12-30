@@ -19,8 +19,7 @@
 	max-height: calc(100dvh - 48px);
 	padding: 0;
 	margin: auto;
-	overflow: auto;
-	overscroll-behavior: contain;
+	overflow: hidden;
 	font-family: var(--rn-text);
 	color: var(--rn-cream);
 	background: var(--rn-fill-timber);
@@ -37,7 +36,11 @@
 	background: rgba(23, 19, 17, 0.74);
 }
 
+/* The strip stays; the rows scroll under it, so their soft edge fades into
+ * the board and never lets the page behind show through. */
 .lsb[open] {
+	display: flex;
+	flex-direction: column;
 	animation: lsb-in 180ms ease-out;
 }
 
@@ -50,11 +53,10 @@
 
 /* RED's strip, as on the game's board. */
 .lsb-head {
-	position: sticky;
-	top: 0;
-	left: 0;
+	position: relative;
 	z-index: 1;
 	display: flex;
+	flex: none;
 	gap: 16px;
 	align-items: center;
 	justify-content: space-between;
@@ -84,7 +86,11 @@
 }
 
 .lsb-body {
+	flex: 1 1 auto;
+	min-height: 0;
 	padding: 10px 14px 16px;
+	overflow: auto;
+	overscroll-behavior: contain;
 }
 
 /* ---------- The table ---------- */
@@ -222,6 +228,54 @@
 	text-transform: uppercase;
 }
 
+/* ---------- A tablet, or a phone held sideways: every column fits ---------- */
+
+@media (min-width: 761px) and (max-width: 1020px) {
+	.lsb-body {
+		padding: 8px 10px 14px;
+	}
+
+	.lsb-table thead th {
+		padding: 6px 5px 2px;
+		font-size: 13px;
+	}
+
+	.lsb-table thead th:first-child {
+		padding-left: 6px;
+	}
+
+	.lsb-row > * {
+		padding: 6px 5px;
+	}
+
+	.lsb-row td {
+		font-size: 14px;
+	}
+
+	.lsb-merc {
+		gap: 7px;
+		min-width: 170px;
+	}
+
+	.lsb-merc__class {
+		width: 30px;
+		height: 30px;
+	}
+
+	.lsb-merc__face {
+		width: 26px;
+		height: 26px;
+	}
+
+	/* A long name takes a second line. */
+	.lsb-merc__name {
+		max-width: 130px;
+		font-size: 14px;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+}
+
 /* ---------- Phone: a bottom sheet of small cards ---------- */
 
 @media (max-width: 760px) {
@@ -230,8 +284,6 @@
 		width: 100%;
 		max-height: var(--rn-sheet-max);
 		margin: 0;
-		overflow-x: hidden;
-		overflow-y: auto;
 		border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
 		box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
 	}

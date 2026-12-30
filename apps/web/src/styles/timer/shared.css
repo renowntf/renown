@@ -32,6 +32,13 @@
 	white-space: nowrap;
 }
 
+/* A name in a squad (squad-line.tsx): only one wider than its row breaks. */
+.rc-squadname {
+	display: inline-block;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
 .rc-gold {
 	display: block;
 	font-family: var(--rn-label);
