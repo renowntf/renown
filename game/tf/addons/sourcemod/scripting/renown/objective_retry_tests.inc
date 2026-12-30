@@ -4,12 +4,14 @@
 #define _RENOWN_OBJECTIVE_RETRY_TESTS_INCLUDED
 
 // Unit tests of a run that starts over: the Civilian's and the Fort's clock
-// after a restart vote, and a playlist that changed while nobody was on.
+// and the Raid after a restart vote, and a playlist that changed while nobody
+// was on.
 // Included from run_carry_tests.inc.
 
 void RunRenownObjectiveRetryTests()
 {
     RunRenownTestSuite("a restart vote stops the Civilian and the Fort", RenownTest_ObjectiveRetry);
+    RunRenownTestSuite("a restart vote stops the Raid", RenownTest_RaidRetry);
     RunRenownTestSuite("a playlist that changed on an empty server", RenownTest_PlaylistMoved);
 }
 
@@ -41,6 +43,23 @@ public void RenownTest_ObjectiveRetry()
     AssertFalse("its Engineers and their clock are gone", civilianOn);
     AssertTrue("a lost wave starts a Fort mission again", fortRetried);
     AssertFalse("the fort's clock is gone", fortOn);
+}
+
+public void RenownTest_RaidRetry()
+{
+    bool saved = g_RaidActive;
+    // A vote while the robots attack, then one between two batches of them.
+    g_RaidActive = true;
+    bool kept = RenownWaveLossKeepsRun(Mode_Expedition, "raid");
+    bool inWave = IsRenownRaidActive();
+    g_RaidActive = true;
+    RenownWaveLossKeepsRun(Mode_Expedition, "raid", 3, false);
+    bool between = IsRenownRaidActive();
+    g_RaidActive = saved;
+
+    AssertTrue("the run goes on", kept);
+    AssertFalse("a vote in the wave stops the raid and its clock", inWave);
+    AssertFalse("a vote between two batches too", between);
 }
 
 public void RenownTest_PlaylistMoved()

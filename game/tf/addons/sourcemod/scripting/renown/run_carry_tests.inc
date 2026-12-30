@@ -3,8 +3,8 @@
 #endif
 #define _RENOWN_RUN_CARRY_TESTS_INCLUDED
 
-// Unit tests of what a merc carries through a run: the haul through a lost
-// wave (#465), the boss damage of a slot (#467), and a playlist answer that
+// Unit tests of what a merc carries through a run: the haul and an open
+// Teleporter through a lost wave (#465), the boss damage of a slot (#467), and a playlist answer that
 // comes too late for the run (#515), and whose run a sync reports (#517).
 // Included from tests.inc.
 
@@ -25,6 +25,7 @@ int GetRenownCarryTestMerc()
 void RunRenownRunCarryTests()
 {
     RunRenownTestSuite("a lost wave keeps the haul", RenownTest_HaulWaveLost);
+    RunRenownTestSuite("a lost wave closes the Teleporter", RenownTest_ExtractionWaveLost);
     RunRenownTestSuite("no session, no run in the sync", RenownTest_RunToReport);
     RunRenownTestSuite("boss damage leaves with its merc", RenownTest_BossDamageSlot);
     KickRenownExpTestMerc(g_RenownCarryTestMerc);
@@ -73,6 +74,24 @@ public void RenownTest_HaulWaveLost()
     AssertTrue("the lost wave went through the event handler", kept);
     AssertFalse("nobody is down for the haul after a lost wave", downed);
     AssertEq("the restart leaves the haul as it was", afterLoss, 100);
+}
+
+public void RenownTest_ExtractionWaveLost()
+{
+    bool savedOpen = g_ExtractionOpen, savedPending = g_ExtractionPending;
+    g_ExtractionOpen = false;
+    g_ExtractionPending = false;
+    OnRenownHaulWaveLost();
+    bool none = g_ExtractionPending;
+    g_ExtractionOpen = true;
+    OnRenownHaulWaveLost();
+    bool open = g_ExtractionOpen, pending = g_ExtractionPending;
+    g_ExtractionOpen = savedOpen;
+    g_ExtractionPending = savedPending;
+
+    AssertFalse("without a Teleporter none is called in", none);
+    AssertFalse("nobody banks in the quiet after a lost wave", open);
+    AssertTrue("the Teleporter opens again with the wave", pending);
 }
 
 public void RenownTest_RunToReport()

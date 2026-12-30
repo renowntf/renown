@@ -102,6 +102,9 @@ void HandleRenownGameEvent(Event event, const char[] name)
         bool told = g_RenownWaveLossTold;
         g_RenownWaveLossTold = false;
         OnRenownHaulWaveLost();
+        // A restart vote ends no round, so the Raid's own round end does not
+        // stop it (run_objective.inc). It starts again with the next wave.
+        StopRenownRaid();
         EndRenownWaveCounts("lost");
         // TF2 sends this at the round restart after every reset of the
         // mission (a new run's reload in modes.inc, a popfile load, a jump to

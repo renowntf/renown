@@ -10,9 +10,10 @@
 // tests.inc.
 
 // Sends one mvm_wave_failed through Renown's event handler, as if a wave
-// were being played in this mode with this objective. True when the run is
+// were being played in this mode with this objective (waveRunning false: as
+// a mission reset with no wave being played). True when the run is
 // still going after it and the mission is not over.
-bool RenownWaveLossKeepsRun(RenownMode mode, const char[] objective = "none", int spareParts = 3)
+bool RenownWaveLossKeepsRun(RenownMode mode, const char[] objective = "none", int spareParts = 3, bool waveRunning = true)
 {
     RenownMode savedMode = g_Mode;
     bool savedRun = g_RunActive;
@@ -23,7 +24,7 @@ bool RenownWaveLossKeepsRun(RenownMode mode, const char[] objective = "none", in
     GetConVarString(g_CvarObjective, savedObjective, sizeof(savedObjective));
     g_Mode = mode;
     g_RunActive = true;
-    g_LiveWaveRunning = true;
+    g_LiveWaveRunning = waveRunning;
     g_GauntletSpareParts = spareParts;
     g_RenownObjectiveOff = RenownObjective_None;
     SetConVarString(g_CvarObjective, objective);

@@ -202,11 +202,18 @@ void OnRenownHaulRevived(int client)
 
 // The robots took the wave: it only restarts, and the restart puts everyone
 // back up. That is no respawn without a revive, so no haul is charged (#465).
+// The restart also takes the open Teleporter's model away, and nothing shoots
+// back until the wave starts: it opens again with the wave.
 void OnRenownHaulWaveLost()
 {
     for (int client = 1; client <= MaxClients; client++)
     {
         g_HaulDowned[client] = false;
+    }
+    if (g_ExtractionOpen)
+    {
+        CloseRenownExtraction(false);
+        g_ExtractionPending = true;
     }
 }
 
