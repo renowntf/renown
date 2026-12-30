@@ -129,9 +129,11 @@ export function stampsChapter(
 			owned: cleared > 0,
 			points: stampPoints(full),
 			progress: { goal: Math.max(1, missions.length), value: cleared },
-			progressText: inRotation
-				? `${cleared} of ${missionCount(missions.length)} cleared`
-				: "Not in this rotation",
+			// A stamp from an earlier rotation keeps its count.
+			progressText:
+				inRotation || cleared > 0
+					? `${cleared} of ${missionCount(missions.length)} cleared`
+					: "Not in this rotation",
 			sound: "item-paper",
 			stamp: {
 				cleared,

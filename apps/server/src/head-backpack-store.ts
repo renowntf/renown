@@ -1,5 +1,6 @@
 import {
 	bankHeads,
+	currentHeadId,
 	type HeadBanked,
 	type HeadBackpack,
 } from "@renown/game-data";
@@ -88,14 +89,16 @@ function whole(value: unknown): number {
 		: 0;
 }
 
-/** A backpack's heads by id. */
+/** A backpack's heads by id. A stack kept under an old id counts with the
+ * stack of the head it is now, so every write keeps them as one. */
 export function backpackRecord(
 	backpack: StoredBackpack | null
 ): Record<string, number> {
 	const record: Record<string, number> = {};
 	for (const stack of Array.isArray(backpack?.stacks) ? backpack.stacks : []) {
 		if (typeof stack?.headId === "string") {
-			record[stack.headId] = whole(stack.count);
+			const headId = currentHeadId(stack.headId);
+			record[headId] = (record[headId] ?? 0) + whole(stack.count);
 		}
 	}
 	return record;

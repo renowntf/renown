@@ -46,7 +46,11 @@ export function clearContractId(missionId: string): string {
 	return `mission-${missionId.replaceAll(/[^a-z0-9]+/g, "-")}-complete`;
 }
 
-/** The mission contracts by id, and whether the player cleared a mission. */
+/**
+ * The mission contracts by id, and whether the player ever cleared a mission:
+ * the API's list of cleared missions has it, or its contract is finished. The
+ * contracts start over each season, and an older API sends no list.
+ */
 export function missionClears(
 	snapshot: PortalSnapshot,
 	authenticated: boolean
@@ -54,10 +58,15 @@ export function missionClears(
 	const contracts = new Map(
 		snapshot.missionContracts.map((contract) => [contract.id, contract])
 	);
+	const kept = new Set(snapshot.clearedMissions);
 	const isCleared = (missionId: string) => {
+		if (!authenticated) {
+			return false;
+		}
 		const contract = contracts.get(clearContractId(missionId));
-		return Boolean(
-			authenticated && contract && contract.progress >= contract.goal
+		return (
+			kept.has(missionId) ||
+			(contract !== undefined && contract.progress >= contract.goal)
 		);
 	};
 	return { contracts, isCleared };

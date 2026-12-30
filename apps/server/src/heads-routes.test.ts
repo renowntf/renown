@@ -199,6 +199,40 @@ describe("robot heads", () => {
 		]);
 	});
 
+	test("the Heavy's heads under the old id are one stack with the new", async () => {
+		database.seed("renown_head_backpacks", [
+			{
+				_id: steamId,
+				banked: [],
+				collected: 55,
+				meltedBars: 0,
+				stacks: [
+					{ count: 30, headId: "heavyweapons:robot" },
+					{ count: 25, headId: "heavy" },
+				],
+				steamId,
+				version: 1,
+			},
+		]);
+		// Read before anything is written: past the cap, and all there.
+		expect((await readBackpack())?.stacks).toEqual([
+			{ count: 55, headId: "heavy" },
+		]);
+		// A game server with the old plugin still sends the old name.
+		const response = await syncHeads(
+			sack([{ count: 1, robot: "heavyweapons", size: "robot" }])
+		);
+		expect(((await response.json()) as { heads: unknown }).heads).toEqual({
+			bars: 1,
+			heads: [{ count: 1, headId: "heavy", kept: 0, melted: 1 }],
+			runId: RUN,
+		});
+		// The write keeps one stack under the new id, with no head lost.
+		expect(database.documents("renown_head_backpacks")[0]?.stacks).toEqual([
+			{ count: 55, headId: "heavy" },
+		]);
+	});
+
 	test("refuses a sack that breaks the rules", async () => {
 		const tooMany = Array.from({ length: 65 }, (_, index) => ({
 			count: 1,

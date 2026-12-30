@@ -22,6 +22,7 @@ import { positiveWhole } from "./lib/numbers";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { MVM_ROBOTS_GENERATED } from "./mvm-robots.generated";
 import type { CatalogStatKey } from "./mvm-stats";
+import { currentRobotId } from "./robot-log";
 
 /** The most coins one sync answer announces. The rest wait for the next. */
 export const ACHIEVEMENT_NEWS_MAX = 8;
@@ -153,8 +154,9 @@ const ROSTER_IDS: ReadonlySet<string> = new Set(
 export function robotsLoggedCount(logged: Iterable<LoggedRobot>): number {
 	const met = new Set<string>();
 	for (const robot of logged) {
-		const giantId = `giant-${robot.id}`;
-		met.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : robot.id);
+		const id = currentRobotId(robot.id);
+		const giantId = `giant-${id}`;
+		met.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : id);
 	}
 	let count = 0;
 	for (const robot of MVM_ROBOTS_GENERATED) {

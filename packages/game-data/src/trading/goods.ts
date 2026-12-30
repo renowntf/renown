@@ -10,6 +10,7 @@
 import { COSMETIC_CATALOG, cosmeticItem } from "../cosmetics";
 import type { CosmeticItem, CosmeticKind } from "../cosmetics/types";
 import {
+	currentHeadId,
 	parseRobotHeadId,
 	ROBOT_HEAD_KINDS,
 	robotHeadKind,
@@ -59,7 +60,8 @@ export function isTradableCosmetic(item: CosmeticItem): boolean {
 	);
 }
 
-/** Reads the id of bars, an item or a head. Null for all else, tokens too. */
+/** Reads the id of bars, an item or a head. Null for all else, tokens too. An
+ * old head id reads as the head it is now (currentHeadId). */
 export function parseTradeGoods(itemId: string): TradeGoods | null {
 	if (itemId === TRADE_BARS_ID) {
 		return { kind: "bars" };
@@ -70,7 +72,9 @@ export function parseTradeGoods(itemId: string): TradeGoods | null {
 	}
 	if (itemId.startsWith(HEAD_PREFIX)) {
 		const headId = itemId.slice(HEAD_PREFIX.length);
-		return parseRobotHeadId(headId) ? { headId, kind: "head" } : null;
+		return parseRobotHeadId(headId)
+			? { headId: currentHeadId(headId), kind: "head" }
+			: null;
 	}
 	return null;
 }

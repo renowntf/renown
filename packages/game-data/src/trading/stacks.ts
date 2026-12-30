@@ -3,7 +3,7 @@
 
 import { oneOf } from "../lib/parse";
 import { TF_CLASS_IDS } from "../live-match";
-import { parseTradeGoods, tradeGoodsOrder } from "./goods";
+import { parseTradeGoods, tradeGoodsOrder, tradeHeadOf } from "./goods";
 
 const TOKEN_KINDS = ["class", "weapon"] as const;
 const TOKEN_TIER_IDS = ["freelance", "mercenary", "commando", "elite"] as const;
@@ -55,13 +55,23 @@ export function parseTradeItemId(itemId: string): TradeTokenItem | null {
 }
 
 /** The key of an item in an inventory (TradeTokens), or null when it cannot
- * trade: a token's key in the profile, the item id itself for all else. */
+ * trade: a token's key in the profile, the item id for all else. */
 export function tradeKey(itemId: string): string | null {
 	const token = parseTradeItemId(itemId);
 	if (token) {
 		return token.tokenKey;
 	}
-	return parseTradeGoods(itemId) ? itemId : null;
+	return currentTradeId(itemId);
+}
+
+/** The item id that names these goods now: an old head id becomes the head's
+ * own, so both count as one stack. Null for goods that do not trade. */
+function currentTradeId(itemId: string): string | null {
+	const goods = parseTradeGoods(itemId);
+	if (!goods) {
+		return null;
+	}
+	return goods.kind === "head" ? tradeHeadOf(goods.headId) : itemId;
 }
 
 /**
@@ -96,7 +106,8 @@ export function normalizeStacks(
 	for (const stack of stacks) {
 		const count = Math.trunc(stack.count);
 		if (count > 0 && isTradableItem(stack.itemId)) {
-			totals.set(stack.itemId, (totals.get(stack.itemId) ?? 0) + count);
+			const itemId = currentTradeId(stack.itemId) ?? stack.itemId;
+			totals.set(itemId, (totals.get(itemId) ?? 0) + count);
 		}
 	}
 	return [...totals]

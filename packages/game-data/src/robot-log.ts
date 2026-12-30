@@ -74,6 +74,20 @@ export const ROBOT_TANK_ID = "tank";
 export const ROBOT_UNNAMED = "tfbot";
 
 /**
+ * TF2's own word for the Heavy's class. A Heavy whose population file sets no
+ * "Name" can carry it as its name. Game servers before 31 Dec 2026 logged
+ * such a robot, and banked its heads, under this word: stored ids are read
+ * through currentRobotId.
+ */
+export const ROBOT_HEAVY_WORD = "heavyweapons";
+
+/** The robot id a stored or reported id stands for now: the old id of the
+ * plain Heavy is "heavy", every other id is itself. */
+export function currentRobotId(id: string): string {
+	return id === ROBOT_HEAVY_WORD ? "heavy" : id;
+}
+
+/**
  * TF2 keeps 31 bytes of a player's name, and a robot is a player. A longer
  * "Name" in a population file is cut there in the game, so the id is made
  * from the first 31 bytes only.
@@ -95,7 +109,8 @@ function idCharacter(byte: number): string {
  * The id of a robot, from the name its population file gives it: the first
  * 31 bytes, lower case, every run of bytes other than a-z and 0-9 becomes one
  * dash. "Giant Rapid Fire Soldier" is "giant-rapid-fire-soldier". A robot
- * without a name is its class: "scout". The plugin applies the same rule,
+ * without a name, or with TF2's word for the Heavy's class as its name, is
+ * its class: "scout", "heavy". The plugin applies the same rule,
  * byte by byte, to the robot's in-game name (BuildRenownRobotId).
  */
 export function robotIdFromName(
@@ -120,7 +135,9 @@ export function robotIdFromName(
 		id += character;
 	}
 	id = id.slice(0, ROBOT_ID_MAX_LENGTH).replace(TRAILING_DASHES, "");
-	return id === "" || id === ROBOT_UNNAMED ? robotClass : id;
+	return id === "" || id === ROBOT_UNNAMED || id === ROBOT_HEAVY_WORD
+		? robotClass
+		: id;
 }
 
 /** The name shown for a robot whose population file sets none. */
@@ -129,7 +146,8 @@ export function robotDisplayName(
 	robotClass: RobotClass
 ): string {
 	const trimmed = (name ?? "").trim();
-	return trimmed === "" || trimmed.toLowerCase() === ROBOT_UNNAMED
+	const word = trimmed.toLowerCase();
+	return word === "" || word === ROBOT_UNNAMED || word === ROBOT_HEAVY_WORD
 		? ROBOT_CLASS_LABELS[robotClass]
 		: trimmed;
 }
@@ -319,7 +337,8 @@ export interface RobotReportAnswer {
  * Says what is wrong with a report entry that has the right shape, or
  * nothing. The id must be the one the name gives, so a report cannot file a
  * robot under another robot's id. A Halloween boss has its own rules, and
- * its ids are closed to robots.
+ * its ids are closed to robots. The plain Heavy's old id passes too: a game
+ * server sends it until its plugin is updated.
  */
 export function robotReportEntryProblem(
 	entry: RobotReportEntry
@@ -334,7 +353,9 @@ export function robotReportEntryProblem(
 		if (entry.id !== ROBOT_TANK_ID) {
 			return "A Tank is logged as the tank";
 		}
-	} else if (entry.id !== robotIdFromName(entry.name, entry.class)) {
+	} else if (
+		currentRobotId(entry.id) !== robotIdFromName(entry.name, entry.class)
+	) {
 		return "Robot id does not match its name";
 	}
 	if (entry.seen === 0 && entry.destroyed === 0) {

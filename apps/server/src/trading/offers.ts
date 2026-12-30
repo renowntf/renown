@@ -92,7 +92,7 @@ async function askProblem(
 		rules,
 	});
 	const counts = new Map(free.map((stack) => [stack.itemId, stack.count]));
-	const short = get.find(
+	const short = normalizeStacks(get).find(
 		(stack) =>
 			stack.itemId !== "bars" && (counts.get(stack.itemId) ?? 0) < stack.count
 	);
@@ -106,7 +106,9 @@ function asksInside(
 	get: readonly TradeStack[],
 	shown: readonly TradeStack[]
 ): boolean {
-	const counts = new Map(shown.map((stack) => [stack.itemId, stack.count]));
+	const counts = new Map(
+		normalizeStacks(shown).map((stack) => [stack.itemId, stack.count])
+	);
 	return normalizeStacks(get).every(
 		({ count, itemId }) =>
 			parseTradeGoods(itemId)?.kind === "bars" ||

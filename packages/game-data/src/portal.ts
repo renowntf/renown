@@ -89,6 +89,12 @@ export interface PortalSnapshot {
 	bountyProgress?: BountyProgress;
 	/** The signed-in merc's class mastery ranks. Absent until the API sends it. */
 	classMastery?: ClassMasterySnapshot;
+	/**
+	 * The missions the signed-in merc cleared in any season, by population
+	 * file. Their clear contracts start over each season; this list does not.
+	 * Never in an answer nobody signed in to, and absent from an older API.
+	 */
+	clearedMissions?: readonly string[];
 	dailyExpeditions: readonly DailyRotation[];
 	dailyMission: DailyRotation;
 	defaultStats: PlayerStats;

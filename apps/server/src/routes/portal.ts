@@ -11,6 +11,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { achievementContractRules } from "../achievement-store";
+import { clearedMissions, readClearedRuns } from "../cleared-missions";
 import { bestServerContracts, readServerRows } from "../contract-share";
 import {
 	playerProgressionFromProgress,
@@ -21,7 +22,7 @@ import { type AppEnv, requireSession, route } from "../http";
 import { readClassMastery } from "../mastery-store";
 import { readOwnProgress, xpSeason } from "../own-progress";
 import { mayPlay, playIsOpen, withoutConnectAddress } from "../play-gate";
-import { readSeasonMedals } from "../season-medals";
+import { completedContracts, readSeasonMedals } from "../season-medals";
 import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
@@ -44,10 +45,11 @@ import { registerRunRoutes } from "./portal-runs";
 /**
  * The signed-in merc's own reads for the portal, side by side: their progress
  * with all their XP (own-progress.ts), each contract's best count on any of
- * their game servers, their class mastery ranks, and the season medals and
- * Smissmas stamps of their Collector's Book. A failed mastery read leaves the
- * ranks out, and the site shows every class unranked. A failed read of the
- * medals or the stamps leaves those out.
+ * their game servers, their class mastery ranks, and the cleared missions,
+ * season medals and Smissmas stamps of their Collector's Book. A failed
+ * mastery read leaves the ranks out, and the site shows every class unranked.
+ * A failed read of the finished runs, the medals or the stamps leaves those
+ * out.
  */
 const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 	steamId: string | undefined,
@@ -55,8 +57,8 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 	nowMs: number
 ) {
 	const database = yield* Database;
-	const { seasonIds } = achievementContractRules(config);
-	const [latest, mastery, contracts, stamps, medals] = yield* Effect.all(
+	const { missionOf, seasonIds } = achievementContractRules(config);
+	const [latest, mastery, rows, stamps, medals, runs] = yield* Effect.all(
 		[
 			steamId
 				? readOwnProgress(steamId, config, nowMs)
@@ -70,9 +72,7 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 			// (contract-share.ts), not only the last one they played on.
 			steamId
 				? database
-						.run(async (db) =>
-							bestServerContracts(await readServerRows(db, steamId))
-						)
+						.run((db) => readServerRows(db, steamId))
 						.pipe(Effect.orElseSucceed(() => undefined))
 				: Effect.succeed(undefined),
 			steamId
@@ -85,15 +85,31 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 						.run((db) => readSeasonMedals(db, steamId, seasonIds))
 						.pipe(Effect.orElseSucceed(() => undefined))
 				: Effect.succeed(undefined),
+			steamId
+				? database
+						.run((db) => readClearedRuns(db, steamId))
+						.pipe(Effect.orElseSucceed(() => undefined))
+				: Effect.succeed(undefined),
 		],
 		{ concurrency: "unbounded" }
 	);
 	return {
 		book: {
+			...(runs
+				? {
+						clearedMissions: [
+							...clearedMissions(
+								runs,
+								(rows ?? []).flatMap((row) => completedContracts(row)),
+								missionOf
+							),
+						],
+					}
+				: {}),
 			...(medals ? { seasonMedals: medals } : {}),
 			...(stamps ? { smissmasStamps: stamps } : {}),
 		},
-		contracts,
+		contracts: rows ? bestServerContracts(rows) : undefined,
 		latest,
 		mastery: mastery ? { classMastery: mastery.classMastery } : {},
 	};

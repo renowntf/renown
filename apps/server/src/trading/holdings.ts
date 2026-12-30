@@ -8,6 +8,7 @@ import {
 	type TradeRules,
 	type TradeStack,
 	tradeItemOf,
+	tradeKey,
 	tradeWorth,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -189,8 +190,9 @@ function missing(
 	side: TradeSide
 ): TradeProblem | null {
 	const counts = new Map(free.map((stack) => [stack.itemId, stack.count]));
+	// By tradeKey: a head put down under an old id is the head that is free.
 	const short = stacks.find(
-		(stack) => (counts.get(stack.itemId) ?? 0) < stack.count
+		({ count, itemId }) => (counts.get(tradeKey(itemId) ?? itemId) ?? 0) < count
 	);
 	return short ? { code: "not-held", itemId: short.itemId, side } : null;
 }

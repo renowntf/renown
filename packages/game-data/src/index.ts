@@ -167,6 +167,7 @@ export * from "./regions";
 export * from "./renown-events";
 export * from "./robot-charge";
 export * from "./robot-events";
+export * from "./robot-head-count";
 export * from "./robot-head-stills";
 export * from "./robot-head-urls";
 export * from "./robot-heads";

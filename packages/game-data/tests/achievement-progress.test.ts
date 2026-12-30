@@ -15,6 +15,7 @@ import {
 	findAchievement,
 	isAchievementCoin,
 	MVM_MISSIONS,
+	robotsLoggedCount,
 	type StruckCoin,
 	stockMissionCounts,
 } from "../src/index";
@@ -164,6 +165,17 @@ describe("stockMissionCounts", () => {
 		expect(
 			stockMissionCounts(["mvm_example_workshop_mission", "", "run"])
 		).toEqual({ mapStamps: 0, missionsCleared: 0 });
+	});
+});
+
+describe("robotsLoggedCount", () => {
+	test("the Heavy counts once under its old id and its own", () => {
+		const old = { giant: false, id: "heavyweapons" };
+		expect(robotsLoggedCount([old])).toBe(1);
+		expect(robotsLoggedCount([old, { giant: false, id: "heavy" }])).toBe(1);
+		expect(robotsLoggedCount([old, { giant: true, id: "heavyweapons" }])).toBe(
+			2
+		);
 	});
 });
 

@@ -276,13 +276,41 @@ describe("Reporting robots", () => {
 	});
 
 	test("discovered names at most eight robots", async () => {
-		const robots = Array.from({ length: 10 }, (_, index) =>
-			robot(`Example Robot ${index}`, `example-robot-${index}`)
+		const names = [
+			"Scout",
+			"Soldier",
+			"Pyro",
+			"Medic",
+			"Crit Soldier",
+			"Blast Soldier",
+			"Buff Soldier",
+			"Black Box Soldier",
+			"Crit Pyro",
+			"Flare Pyro",
+		];
+		const answer = await report(
+			names.map((name) => robot(name, name.toLowerCase().replaceAll(" ", "-")))
 		);
-		const answer = await report(robots);
-		expect(answer.discovered).toHaveLength(8);
-		expect(answer.discovered[0]).toBe("Example Robot 0");
-		expect(database.documents("renown_robot_log")).toHaveLength(10);
+		expect(answer.discovered).toEqual(names.slice(0, 8));
+		expect(database.documents("renown_robot_log")).toHaveLength(names.length);
+	});
+
+	test("a robot with no place in the Book is counted, not discovered", async () => {
+		const frozen = robot("Frozen Heavy", "frozen-heavy", {
+			class: "heavy",
+			destroyed: 2,
+		});
+		// A giant with no name of its own is the Book's Giant Soldier, and
+		// Chrysus only comes in Attack on Teufort.
+		const giant = robot("Soldier", "soldier", { giant: true });
+		const chrysus = robot("Chrysus", "chrysus", { boss: true, giant: true });
+		const answer = await report([frozen, giant, chrysus]);
+		expect(answer.discovered).toEqual(["Soldier", "Chrysus"]);
+		expect(logRow(ada.steamId, "frozen-heavy")).toMatchObject({
+			destroyed: 2,
+			seen: 1,
+		});
+		expect(database.documents("renown_robots")).toHaveLength(3);
 	});
 
 	test("a report that could not be stored can be sent again", async () => {

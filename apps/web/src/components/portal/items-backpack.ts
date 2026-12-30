@@ -91,11 +91,12 @@ export function headItems(backpack: HeadBackpack | null): BackpackItem[] {
 		)
 		.map(({ kind, stack }) => {
 			const rule = HEAD_SIZE_RULES[kind.size];
+			// Two stacks that became one can hold more than the cap.
 			const full = stack.count >= rule.cap;
 			return {
 				count: stack.count,
 				detail: full
-					? `A full stack of ${rule.cap}. Any more you pick up melt down for bars.`
+					? `A full stack of ${stack.count}. Any more you pick up melt down for bars.`
 					: `${stack.count} of ${rule.cap} in the stack. Any more than ${rule.cap} melt down for bars.`,
 				full,
 				id: `head-${stack.headId}`,

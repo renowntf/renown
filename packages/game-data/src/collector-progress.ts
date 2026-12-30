@@ -35,6 +35,7 @@ import { halloweenBossPoints, isHalloweenBossId } from "./halloween-bosses";
 import { positiveWhole } from "./lib/numbers";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { MVM_ROBOTS_GENERATED } from "./mvm-robots.generated";
+import { currentRobotId } from "./robot-log";
 import { WORKSHOP_MISSIONS } from "./workshop";
 
 /** The season levels where a grade's badge shell is pinned in the Book. */
@@ -101,8 +102,9 @@ function collectedRobotIds(
 		if (!(robot.seen > 0 || robot.destroyed > 0)) {
 			continue;
 		}
-		const giantId = `giant-${robot.id}`;
-		collected.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : robot.id);
+		const id = currentRobotId(robot.id);
+		const giantId = `giant-${id}`;
+		collected.add(robot.giant && ROSTER_IDS.has(giantId) ? giantId : id);
 	}
 	return collected;
 }

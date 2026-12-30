@@ -10,6 +10,8 @@ import { passUntil } from "./pass-store";
 import {
 	claimsLetting,
 	hostClaim,
+	isReporting,
+	lastRow,
 	type PrivateServerClaim,
 	reportingRow,
 } from "./private-server-store";
@@ -70,7 +72,9 @@ export async function privateServerAnswer(
 				: [];
 		})
 	);
-	const row = claim ? await reportingRow(db, claim.serverId, now) : undefined;
+	// A server that is silent for a while keeps its last count (hostClaim), but
+	// has no address until it reports again.
+	const row = claim ? await lastRow(db, claim.serverId) : null;
 	return {
 		invited: invited.flat(),
 		pass: until ? { until: until.toISOString() } : null,
@@ -78,7 +82,8 @@ export async function privateServerAnswer(
 			? {
 					allow: claim.allow.map(personOf),
 					closing: claim.closedAt !== null,
-					connectAddress: addressOf(claim, row),
+					connectAddress:
+						row && isReporting(row, now) ? addressOf(claim, row) : null,
 					label: row?.label ?? claim.label,
 					maxPlayers: row?.maxPlayers ?? 0,
 					players: Math.max(0, Math.trunc(row?.players ?? 0)),

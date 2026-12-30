@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	currentRobotId,
 	ROBOT_DESTROYED_EVENT,
 	ROBOT_GAME_NAME_BYTES,
 	ROBOT_ID_PATTERN,
@@ -56,6 +57,18 @@ describe("robotIdFromName", () => {
 		expect(robotIdFromName(undefined, "spy")).toBe("spy");
 	});
 
+	test("the plain Heavy is not a robot named Heavyweapons", () => {
+		// TF2 gives an unnamed bot its class name, and the Heavy's is this one.
+		expect(robotIdFromName("Heavyweapons", "heavy")).toBe("heavy");
+		expect(robotIdFromName("HeavyWeapons", "heavy")).toBe("heavy");
+		expect(robotIdFromName("Heavyweight Champ", "heavy")).toBe(
+			"heavyweight-champ"
+		);
+		expect(currentRobotId("heavyweapons")).toBe("heavy");
+		expect(currentRobotId("heavy")).toBe("heavy");
+		expect(currentRobotId("giant-heavy")).toBe("giant-heavy");
+	});
+
 	test("reads only the bytes TF2 keeps of a name, with no trailing dash", () => {
 		expect(ROBOT_GAME_NAME_BYTES).toBe(31);
 		// The 31st byte is the space before "Soldier".
@@ -82,6 +95,7 @@ describe("robotDisplayName", () => {
 		expect(robotDisplayName("TFBot", "demoman")).toBe("Demoman");
 		expect(robotDisplayName("", "tank")).toBe("Tank");
 		expect(robotDisplayName(null, "heavy")).toBe("Heavy");
+		expect(robotDisplayName("Heavyweapons", "heavy")).toBe("Heavy");
 	});
 });
 
@@ -185,6 +199,16 @@ describe("robotReportEntryProblem", () => {
 				})
 			)
 		).toBeUndefined();
+	});
+
+	test("accepts the plain Heavy under its old id and its own", () => {
+		for (const id of ["heavyweapons", "heavy"]) {
+			for (const name of ["Heavyweapons", "Heavy"]) {
+				expect(
+					robotReportEntryProblem(entry({ class: "heavy", id, name }))
+				).toBeUndefined();
+			}
+		}
 	});
 
 	test("refuses an id another name gives", () => {

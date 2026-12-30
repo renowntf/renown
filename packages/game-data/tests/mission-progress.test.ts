@@ -8,6 +8,7 @@ import { getPortalSnapshot } from "../src/index";
 import {
 	clearedEntryIds,
 	clearedMissionIds,
+	everClearedMissionIds,
 	isEntryCleared,
 } from "../../../apps/web/src/components/mission-progress";
 
@@ -81,6 +82,37 @@ describe("clearedMissionIds", () => {
 	test("an empty or guest snapshot clears nothing", () => {
 		expect(clearedMissionIds({ missionContracts: [] }).size).toBe(0);
 		expect(clearedMissionIds(getPortalSnapshot(new Date())).size).toBe(0);
+	});
+});
+
+// The clear contracts start over each season; the API's list does not.
+describe("everClearedMissionIds", () => {
+	const missionContracts = [
+		contract({ progress: 0 }),
+		contract({
+			id: "mission-mvm-bigrock-complete",
+			mission: "mvm_bigrock",
+			progress: 1,
+		}),
+	];
+
+	test("counts a clear from the API's list or from a contract", () => {
+		const cleared = everClearedMissionIds({
+			clearedMissions: ["mvm_decoy"],
+			missionContracts,
+		});
+		expect([...cleared].sort()).toEqual(["mvm_bigrock", "mvm_decoy"]);
+	});
+
+	test("an older API sends no list: the contracts count alone", () => {
+		expect([...everClearedMissionIds({ missionContracts })]).toEqual([
+			"mvm_bigrock",
+		]);
+	});
+
+	test("the Play screen's ticks follow the contracts only", () => {
+		const snapshot = { clearedMissions: ["mvm_decoy"], missionContracts };
+		expect(clearedEntryIds([entry({})], snapshot).size).toBe(0);
 	});
 });
 

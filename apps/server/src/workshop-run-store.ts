@@ -329,6 +329,15 @@ const leavesLater = (
 	now.getTime() - (run.endedAt ?? now).getTime() <= WORKSHOP_CLOSE_MS;
 
 /**
+ * How many mercs may be on the server before it hears of the order. On the
+ * party's own server the rest of the party may walk in too (#891); the game
+ * server itself refuses the order when one of them is not in the party.
+ */
+function mercsBeforeOrder(run: WorkshopRun): number {
+	return run.here > 0 ? Math.max(run.here, run.mercs.length) : 0;
+}
+
+/**
  * Applies the rules to a server's run in its own heartbeat, whose answer
  * carries the order. Null when it has none, or none any more. Without an
  * order the answer tells the server to stop.
@@ -349,7 +358,7 @@ export async function settleWorkshopRun(
 		run.ended ??
 		reportedEnd(run, report) ??
 		(!run.toldAt &&
-		(players > run.here || (await isPromised(db, serverId, now)))
+		(players > mercsBeforeOrder(run) || (await isPromised(db, serverId, now)))
 			? "Somebody else got to the server first. Start it again."
 			: null) ??
 		timeIsUp(run, used, now);

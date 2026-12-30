@@ -7,7 +7,11 @@
 // answers, the Book falls back to the robots of the missions you cleared.
 
 import { env } from "@renown/env/web";
-import { BOOK_ROBOTS, isHalloweenBossId } from "@renown/game-data";
+import {
+	BOOK_ROBOTS,
+	currentRobotId,
+	isHalloweenBossId,
+} from "@renown/game-data";
 import { useEffect, useState } from "react";
 
 /** What the site keeps of one log entry, by the roster's robot id. */
@@ -26,13 +30,14 @@ const ROSTER_IDS = new Set(BOOK_ROBOTS.map((robot) => robot.id));
  * logged under its class ("heavy" with giant set); the Book files it with
  * the class's giant ("giant-heavy"). */
 export function rosterIdFor(entry: { giant: boolean; id: string }): string {
-	if (entry.giant && !entry.id.startsWith("giant-")) {
-		const giant = `giant-${entry.id}`;
+	const id = currentRobotId(entry.id);
+	if (entry.giant && !id.startsWith("giant-")) {
+		const giant = `giant-${id}`;
 		if (ROSTER_IDS.has(giant)) {
 			return giant;
 		}
 	}
-	return entry.id;
+	return id;
 }
 
 function count(value: unknown): number {

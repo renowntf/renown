@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
+import { AOT_ONLY_ROBOTS } from "./aot-robots";
 import { MVM_ROBOTS } from "./mvm-robots";
 import { ROBOT_CHARGE_CLASSES } from "./robot-charge";
+import { parseHeadCount } from "./robot-head-count";
+import { robotHeadStill } from "./robot-head-stills";
 import {
 	bankHeads,
+	currentHeadId,
 	HEAD_SIZE_RULES,
 	HEAD_SIZES,
 	headBackpackTotals,
@@ -11,10 +15,10 @@ import {
 	headDropChance,
 	headSizeOf,
 	parseHeadBackpack,
-	parseHeadCount,
 	parseHeadSack,
 	parseRobotHeadId,
 	ROBOT_HEAD_KINDS,
+	robotHeadArt,
 	robotHeadId,
 	robotHeadKind,
 } from "./robot-heads";
@@ -92,6 +96,42 @@ describe("robot head kinds", () => {
 		expect(parseRobotHeadId("tank")).toBeNull();
 		expect(parseRobotHeadId("not-a-book-robot")).toBeNull();
 	});
+
+	test("a robot only Attack on Teufort has goes by its entry in the Book", () => {
+		expect(robotHeadKind("chrysus:boss")).toEqual({
+			className: "Soldier",
+			icon: "soldier_burstfire",
+			id: "chrysus:boss",
+			label: "Chrysus",
+			size: "boss",
+		});
+		// Its class is not the first word of its name.
+		expect(robotHeadKind("fire-starter-heavy:robot")).toMatchObject({
+			className: "Heavy",
+			icon: "heavy_heater_giant",
+			label: "Fire Starter Heavy",
+		});
+		for (const robot of AOT_ONLY_ROBOTS) {
+			const kind = robotHeadKind(robotHeadId(robot.id, "giant"));
+			// The saved id does not move, and its size is the one it dropped at.
+			expect(kind?.id).toBe(`${robot.id}:giant`);
+			expect(kind?.size).toBe("giant");
+			expect(kind?.label).toBe(robot.name);
+			expect(kind?.className).toBe(robot.className);
+			expect(kind && robotHeadArt(kind)).toBe(robotHeadStill(robot));
+		}
+	});
+
+	test("the plain Heavy's old id is the Heavy's head", () => {
+		expect(robotHeadId("heavyweapons", "robot")).toBe("heavy");
+		expect(robotHeadId("heavyweapons", "giant")).toBe("giant-heavy");
+		expect(currentHeadId("heavyweapons:robot")).toBe("heavy");
+		expect(currentHeadId("heavyweapons:giant")).toBe("giant-heavy");
+		expect(robotHeadKind("heavyweapons:robot")).toEqual(robotHeadKind("heavy"));
+		for (const id of ["heavy", "chrysus:boss", "cyber-scout:giant", "nope"]) {
+			expect(currentHeadId(id)).toBe(id);
+		}
+	});
 });
 
 describe("banking a sack", () => {
@@ -128,7 +168,8 @@ describe("banking a sack", () => {
 			{ "captain-punch": 99 },
 			{ "captain-punch": 1, nope: 4, scout: 0, tank: 2 }
 		);
-		expect(result.backpack["captain-punch"]).toBe(HEAD_SIZE_RULES.boss.cap);
+		// Heads past the cap stay: only the new one melts.
+		expect(result.backpack["captain-punch"]).toBe(99);
 		expect(result.heads).toEqual([
 			{ count: 1, headId: "captain-punch", kept: 0, melted: 1 },
 		]);
@@ -151,7 +192,24 @@ describe("reading answers", () => {
 		expect(parseHeadSack(undefined)).toEqual([]);
 	});
 
-	test("a backpack caps each stack and counts full kinds", () => {
+	test("the Heavy's old and new id add up, in a sack and a backpack", () => {
+		expect(
+			parseHeadSack([
+				{ count: 3, headId: "heavyweapons:robot", kept: 2, melted: 1 },
+				{ count: 4, headId: "heavy", kept: 4 },
+			])
+		).toEqual([{ count: 7, headId: "heavy", kept: 6, melted: 1 }]);
+		expect(
+			parseHeadBackpack({
+				stacks: [
+					{ count: 30, headId: "heavyweapons:robot" },
+					{ count: 25, headId: "heavy" },
+				],
+			})?.stacks
+		).toEqual([{ count: 55, headId: "heavy" }]);
+	});
+
+	test("a backpack shows a stack past its cap whole, and counts it full", () => {
 		const backpack = parseHeadBackpack({
 			collected: 120,
 			meltedBars: 30,
@@ -162,7 +220,7 @@ describe("reading answers", () => {
 			],
 		});
 		expect(backpack?.stacks).toEqual([
-			{ count: headCap("scout"), headId: "scout" },
+			{ count: 400, headId: "scout" },
 			{ count: 3, headId: "captain-punch" },
 		]);
 		const totals = headBackpackTotals(backpack ?? { stacks: [] });

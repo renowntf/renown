@@ -7,6 +7,7 @@ import {
 	clock,
 	database,
 	getJson,
+	logRow,
 	rapidFire,
 	report,
 	request,
@@ -186,6 +187,84 @@ describe("Reading the robot log", () => {
 				seen: 0,
 			},
 		]);
+	});
+
+	test("the plain Heavy under its old id is the Heavy", async () => {
+		// The game server before 31 Dec 2026 named it after TF2's class name.
+		const old = robot("Heavyweapons", "heavyweapons", {
+			class: "heavy",
+			icon: "heavy",
+			seen: 2,
+		});
+		const heavy = robot("Heavy", "heavy", {
+			class: "heavy",
+			destroyed: 1,
+			icon: "heavy",
+			seen: 3,
+		});
+		expect((await report([old, heavy])).discovered).toEqual(["Heavy"]);
+		expect(database.documents("renown_robot_log")).toHaveLength(1);
+		const { data } = await getJson<RobotLog>(
+			`/api/renown/robots/player/${ada.steamId}`
+		);
+		expect(data.robots).toHaveLength(1);
+		expect(data.robots[0]).toMatchObject({
+			destroyed: 1,
+			id: "heavy",
+			name: "Heavy",
+			seen: 5,
+		});
+	});
+
+	test("a row under the Heavy's old id adds up and is not new again", async () => {
+		const at = new Date(START - 86_400_000);
+		database.seed("renown_robot_log", [
+			{
+				_id: `${ada.steamId}:heavyweapons`,
+				boss: false,
+				class: "heavy",
+				destroyed: 4,
+				firstDestroyedAt: at,
+				firstMission: "mvm_mannworks",
+				firstSeenAt: at,
+				giant: false,
+				icon: "heavy",
+				lastSeenAt: at,
+				missions: ["mvm_mannworks"],
+				name: "Heavyweapons",
+				robotId: "heavyweapons",
+				seen: 9,
+				steamId: ada.steamId,
+			},
+		]);
+		const heavy = robot("Heavy", "heavy", {
+			class: "heavy",
+			destroyed: 1,
+			icon: "heavy",
+		});
+		expect((await report([heavy])).discovered).toEqual([]);
+		const { data } = await getJson<RobotLog>(
+			`/api/renown/robots/player/${ada.steamId}`
+		);
+		expect(data.robots).toEqual([
+			{
+				boss: false,
+				class: "heavy",
+				destroyed: 5,
+				firstDestroyedAt: at.toISOString(),
+				firstMission: "mvm_mannworks",
+				firstSeenAt: at.toISOString(),
+				giant: false,
+				icon: "heavy",
+				id: "heavy",
+				lastSeenAt: new Date(clock).toISOString(),
+				missions: ["mvm_mannworks", "mvm_decoy"],
+				name: "Heavy",
+				seen: 10,
+			},
+		]);
+		// The old row is read, never rewritten.
+		expect(logRow(ada.steamId, "heavyweapons")).toMatchObject({ seen: 9 });
 	});
 
 	test("the catalog lists every robot anybody has met, by id", async () => {

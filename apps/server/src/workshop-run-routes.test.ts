@@ -58,9 +58,14 @@ describe("Workshop missions: who may start one", () => {
 	});
 
 	test("another site cannot start one for the merc", async () => {
-		const { response } = await send("POST", playPath(), {}, {
-			origin: "https://evil.example",
-		});
+		const { response } = await send(
+			"POST",
+			playPath(),
+			{},
+			{
+				origin: "https://evil.example",
+			}
+		);
 		expect(response.status).toBe(403);
 		expect(runs()).toHaveLength(0);
 	});
@@ -232,6 +237,28 @@ describe("Workshop missions: which server is taken", () => {
 		expect((await start()).response.status).toBe(200);
 		expect(runOn()?.here).toBe(2);
 		expect((await report({ players: 2 })).workshop?.id).toBe(ID);
+	});
+
+	test("the rest of the party may walk in on their own server", async () => {
+		seedParty([ada, ben]);
+		await report({ players: 1 });
+		seedLive([ada]);
+		expect((await start()).response.status).toBe(200);
+		expect(runOn()?.here).toBe(1);
+		expect((await report({ players: 2 })).workshop?.id).toBe(ID);
+		expect((await desk()).run?.ended).toBeNull();
+	});
+
+	test("more mercs than the party has keep the server", async () => {
+		seedParty([ada, ben]);
+		await report({ players: 1 });
+		seedLive([ada]);
+		expect((await start()).response.status).toBe(200);
+		expect((await report({ players: 3 })).workshop).toBeNull();
+		expect((await desk()).run).toMatchObject({
+			ended: "Somebody else got to the server first. Start it again.",
+			state: "ended",
+		});
 	});
 
 	test("a merc who walked in first keeps the server", async () => {

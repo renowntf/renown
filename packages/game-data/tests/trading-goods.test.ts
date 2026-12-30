@@ -8,6 +8,7 @@ import {
 	headCap,
 	isOneSided,
 	isTradableCosmetic,
+	normalizeStacks,
 	parseAdminTrades,
 	parseTradeGoods,
 	parseTradeReports,
@@ -19,6 +20,7 @@ import {
 	TRADE_RULE_LIMITS,
 	tradeHeadOf,
 	tradeItemOf,
+	tradeKey,
 	tradeStackWords,
 	tradeWaitHours,
 	tradeWorth,
@@ -62,6 +64,19 @@ describe("what trades", () => {
 		]) {
 			expect(parseTradeGoods(id)).toBeNull();
 		}
+	});
+
+	test("the Heavy's head trades under one id, whichever is sent", () => {
+		const old = tradeHeadOf("heavyweapons:robot");
+		const heavy = tradeHeadOf("heavy");
+		expect(parseTradeGoods(old)).toEqual({ headId: "heavy", kind: "head" });
+		expect(tradeKey(old)).toBe(heavy);
+		expect(
+			normalizeStacks([
+				{ count: 2, itemId: old },
+				{ count: 3, itemId: heavy },
+			])
+		).toEqual([{ count: 5, itemId: heavy }]);
 	});
 });
 

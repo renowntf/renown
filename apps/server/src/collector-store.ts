@@ -20,6 +20,7 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import type { AchievementContractRules } from "./achievement-store";
+import { clearedMissions, readClearedRuns } from "./cleared-missions";
 import type { StoredSpellLoadout } from "./domain";
 import {
 	inventoryFromProgress,
@@ -98,9 +99,7 @@ export async function readCollectorInputs(
 				.find({ steamId })
 				.limit(PROGRESS_LIMIT)
 				.toArray(),
-			db
-				.collection("renown_run_sessions")
-				.distinct("missionId", { completed: true, steamId }),
+			readClearedRuns(db, steamId),
 			db.collection(ROBOT_LOG).find({ steamId }).limit(ROBOT_LIMIT).toArray(),
 			db
 				.collection<StoredSpellLoadout>("renown_spell_loadouts")
@@ -110,12 +109,6 @@ export async function readCollectorInputs(
 			readPaidSeasonContracts(db, steamId),
 		]);
 
-	const cleared = new Set<string>();
-	for (const missionId of clearedRuns) {
-		if (typeof missionId === "string") {
-			cleared.add(missionId);
-		}
-	}
 	const spells = new Set<string>();
 	const tokens = new Set<string>();
 	const completed = new Set<string>();
@@ -140,10 +133,6 @@ export async function readCollectorInputs(
 	// it reports complete counts at once, as a season medal does.
 	const stamps = new Set(kept);
 	for (const id of completed) {
-		const mission = rules.missionOf.get(id);
-		if (mission !== undefined) {
-			cleared.add(mission);
-		}
 		if (SMISSMAS_IDS.has(id)) {
 			stamps.add(id);
 		}
@@ -174,7 +163,7 @@ export async function readCollectorInputs(
 
 	return {
 		bosses,
-		clearedMissionIds: cleared,
+		clearedMissionIds: clearedMissions(clearedRuns, completed, rules.missionOf),
 		imprints: imprints.size,
 		logged,
 		medals: stamps.size + seasonMedals(paid, rows, rules.seasonIds).length,

@@ -8,7 +8,7 @@
 import { clearedMissionsByMap, type PortalSnapshot } from "@renown/game-data";
 import { useEffect } from "react";
 
-import { clearedMissionIds } from "../mission-progress";
+import { everClearedMissionIds } from "../mission-progress";
 import { setMapClears } from "./use-lobby-look";
 
 export function useMapUnlocks({
@@ -20,7 +20,7 @@ export function useMapUnlocks({
 	/** True once the session is known and, when signed in, the merc's data
 	 * came from the API or the device's saved copy. */
 	ready: boolean;
-	snapshot: Pick<PortalSnapshot, "missionContracts">;
+	snapshot: Pick<PortalSnapshot, "clearedMissions" | "missionContracts">;
 }) {
 	useEffect(() => {
 		if (!ready) {
@@ -28,7 +28,7 @@ export function useMapUnlocks({
 		}
 		setMapClears(
 			authenticated
-				? clearedMissionsByMap(clearedMissionIds(snapshot))
+				? clearedMissionsByMap(everClearedMissionIds(snapshot))
 				: new Map()
 		);
 	}, [authenticated, ready, snapshot]);

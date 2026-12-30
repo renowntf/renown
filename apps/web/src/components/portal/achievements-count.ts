@@ -16,7 +16,7 @@ import {
 	MVM_ROBOTS,
 } from "@renown/game-data";
 
-import { clearedMissionIds } from "../mission-progress";
+import { everClearedMissionIds } from "../mission-progress";
 import type { RobotLogMap } from "../use-robot-log";
 
 /** One achievement as the API keeps it: its tier and value. */
@@ -47,7 +47,7 @@ function medalCount(snapshot: PortalSnapshot): number {
 }
 
 function bookCounts(snapshot: PortalSnapshot, log: RobotLogMap | null): Counts {
-	const cleared = clearedMissionIds(snapshot);
+	const cleared = everClearedMissionIds(snapshot);
 	const stock = MVM_MISSIONS.filter((mission) => cleared.has(mission.id));
 	return {
 		careerLevel: snapshot.progression.careerLevel,

@@ -46,6 +46,9 @@ import { ONLINE_WINDOW_MS } from "./store";
 export const PRIVATE_SERVERS = "renown_private_servers";
 /** An open private server nobody is on goes back after this long. */
 export const PRIVATE_IDLE_MS = PRIVATE_SERVER_IDLE_MINUTES * 60_000;
+/** A server whose last report had mercs on is kept this long without a new
+ * one: the API may have been away, not the server. */
+const PRIVATE_SILENT_MS = 10 * 60_000;
 /** A closing server goes back after this long, whatever it reports. */
 export const PRIVATE_CLOSE_MAX_MS = 3 * 3_600_000;
 /** `lastUsedAt` is written again only once it is this old. */
@@ -174,19 +177,16 @@ async function change(
 
 /**
  * Applies the rules to a claim. Null when the server went back to the pool.
- * `report` is null for a server that stopped reporting. `heard` is true in
- * the heartbeat itself, whose answer tells the game server it is private.
+ * `heard` is true in the heartbeat itself, whose answer tells the game server
+ * it is private.
  */
-export async function settleClaim(
+async function settleClaim(
 	db: Db,
 	claim: PrivateServerClaim,
-	report: ServerReport | null,
+	report: ServerReport,
 	now: Date,
 	heard = false
 ): Promise<PrivateServerClaim | null> {
-	if (!report) {
-		return release(db, claim, now);
-	}
 	let current = claim;
 	if (!current.closedAt && !(await passUntil(db, current._id, now))) {
 		current = await change(db, current, { closedAt: now });
@@ -254,18 +254,25 @@ export async function settleHeartbeat(
 	return { access: wanted, claimed: true };
 }
 
+/** The server's last report, however old it is. */
+export const lastRow = (db: Db, serverId: string) =>
+	db.collection<StoredServerHeartbeat>(HEARTBEATS).findOne({ serverId });
+
+const silentMs = (row: StoredServerHeartbeat, now: Date): number =>
+	now.getTime() - row.syncedAt.getTime();
+
+/** Whether the server still reports. */
+export const isReporting = (row: StoredServerHeartbeat, now: Date): boolean =>
+	silentMs(row, now) <= ONLINE_WINDOW_MS;
+
 /** The server's row, or undefined once it stopped reporting. */
 export async function reportingRow(
 	db: Db,
 	serverId: string,
 	now: Date
 ): Promise<StoredServerHeartbeat | undefined> {
-	const row = await db
-		.collection<StoredServerHeartbeat>(HEARTBEATS)
-		.findOne({ serverId });
-	return row && now.getTime() - row.syncedAt.getTime() <= ONLINE_WINDOW_MS
-		? row
-		: undefined;
+	const row = await lastRow(db, serverId);
+	return row && isReporting(row, now) ? row : undefined;
 }
 
 /** The host's private server after the rules ran on it, or null. */
@@ -275,14 +282,18 @@ export async function hostClaim(
 	now: Date
 ): Promise<PrivateServerClaim | null> {
 	const claim = await claims(db).findOne({ _id: host });
-	return claim
-		? settleClaim(
-				db,
-				claim,
-				(await reportingRow(db, claim.serverId, now)) ?? null,
-				now
-			)
-		: null;
+	if (!claim) {
+		return null;
+	}
+	const row = await lastRow(db, claim.serverId);
+	if (row && isReporting(row, now)) {
+		return settleClaim(db, claim, row, now);
+	}
+	return row &&
+		inUse(row, row.syncedAt) &&
+		silentMs(row, now) <= PRIVATE_SILENT_MS
+		? claim
+		: release(db, claim, now);
 }
 
 /**
@@ -451,7 +462,7 @@ export async function changePrivateList(
 	return { ok: false, reason: "busy" };
 }
 
-/** Closes the host's server: at once when idle, else after the run. */
+/** Closes the server: at once when idle or silent, else after the run. */
 export async function closePrivateServer(
 	db: Db,
 	host: string,
@@ -461,7 +472,10 @@ export async function closePrivateServer(
 		{ _id: host, closedAt: null },
 		{ $set: { closedAt: now } }
 	);
-	await hostClaim(db, host, now);
+	const claim = await hostClaim(db, host, now);
+	if (claim && !(await reportingRow(db, claim.serverId, now))) {
+		await release(db, claim, now);
+	}
 }
 
 /** An admin sets the server's access by hand: that wins over a claim. */

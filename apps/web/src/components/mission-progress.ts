@@ -25,6 +25,23 @@ export function clearedMissionIds(snapshot: Contracts): Set<string> {
 	return cleared;
 }
 
+/**
+ * The missions this player has cleared in any season: the API's list, which
+ * keeps every finished run, and the contracts of today, which start over each
+ * season. The map stamps and the lobby backgrounds count these. The Play
+ * screen's ticks do not: they follow the contracts.
+ */
+export function everClearedMissionIds(
+	snapshot: Contracts & Pick<PortalSnapshot, "clearedMissions">
+): Set<string> {
+	const cleared = clearedMissionIds(snapshot);
+	// An older API sends no list.
+	for (const mission of snapshot.clearedMissions ?? []) {
+		cleared.add(mission);
+	}
+	return cleared;
+}
+
 /** The run contracts of an Attack on Teufort route that end with every wave. */
 function aotContractIds(routeId: string): readonly string[] {
 	return [

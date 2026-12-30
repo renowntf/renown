@@ -126,6 +126,19 @@ describe("Collector points", () => {
 		);
 	});
 
+	test("the Heavy logged under its old id is the Book's Heavy", () => {
+		const met = (giant: boolean) =>
+			collectorOwned({
+				...none,
+				logged: [
+					{ destroyed: 0, giant, id: "heavyweapons", seen: 1 },
+					{ destroyed: 0, giant, id: "heavy", seen: 1 },
+				],
+			}).robots;
+		expect(met(false)).toEqual(new Set(["heavy"]));
+		expect(met(true)).toEqual(new Set(["giant-heavy"]));
+	});
+
 	test("meeting a robot again, or destroying it, pays nothing more", () => {
 		const [robot] = MVM_ROBOTS_GENERATED;
 		if (!robot) throw new Error("no example robots");

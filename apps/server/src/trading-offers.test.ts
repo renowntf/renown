@@ -469,6 +469,16 @@ describe("the rules", () => {
 		expect(refused(sent)).toContain("no room");
 	});
 
+	test("the Heavy's heads trade whichever id they are kept under", async () => {
+		startOver();
+		seedMerc(ada, { heads: { heavy: 2, "heavyweapons:robot": 3 } });
+		seedMerc(ben);
+		const offer = await offered(ada, ben, [heads("heavy", 4)], []);
+		expect(refused(await accept(offer._id, offer.hash))).toBeNull();
+		expect(holdings(ada).heads).toEqual({ heavy: 1 });
+		expect(holdings(ben).heads).toEqual({ heavy: 4 });
+	});
+
 	test("the deal used here is the one both sides see", async () => {
 		const offer = await dealOffered();
 		expect(offer.aGives).toHaveLength(ADA_GIVES.length);

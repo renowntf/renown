@@ -11,7 +11,8 @@
 // A head kind is one robot in the Collector's Book (its robot log id): a
 // Giant Rapid Fire Soldier's head is not a Giant Soldier's, and a Crit
 // Soldier's is not a Soldier's. A Workshop robot not in the Book is its own
-// kind by name and size. Tanks have no head.
+// kind by name and size. A robot only Attack on Teufort has is in the Book
+// too, but keeps an id by name and size. Tanks have no head.
 //
 // A charged robot (Overcharged, Australium, Cursed) drops its head more
 // often: it gets a second roll, by its charge class (headDropChance).
@@ -20,9 +21,16 @@
 // heads in the backpack.
 // Heads are earned in play only and are never sold (money rule).
 
-import { MVM_ROBOTS, type MvmRobotKind, robotById } from "./mvm-robots";
+import { AOT_ONLY_ROBOTS } from "./aot-robots";
+import {
+	MVM_ROBOTS,
+	type MvmRobotDefinition,
+	type MvmRobotKind,
+	robotById,
+} from "./mvm-robots";
 import { ROBOT_CHARGE_CLASSES, type RobotChargeClass } from "./robot-charge";
-import { robotHeadStill } from "./robot-head-stills";
+import { ROBOT_ICON_STAND_INS, robotHeadStill } from "./robot-head-stills";
+import { currentRobotId } from "./robot-log";
 
 export const HEAD_SIZES = ["robot", "giant", "boss", "buster"] as const;
 export type HeadSize = (typeof HEAD_SIZES)[number];
@@ -78,8 +86,9 @@ export interface RobotHeadKind {
 	className: string | null;
 	/** The robot's wave bar icon. */
 	icon: string;
-	/** The Collector's Book robot id (`giant-rapid-fire-soldier`), or
-	 * `<robot log id>:<size>` for a Workshop robot not in the Book. */
+	/** The stock roster's robot id (`giant-rapid-fire-soldier`), or
+	 * `<robot log id>:<size>` for any other robot: a Workshop one, or one
+	 * only Attack on Teufort has (`chrysus:boss`). */
 	id: string;
 	/** The robot's name, as in the Book. */
 	label: string;
@@ -110,10 +119,12 @@ const BOOK_ID_PATTERN = new RegExp(`^${ROBOT_ID}$`);
  * The head id of a robot the game server saw: its robot log id
  * (robotGameId) and the size it dropped at. A head is one robot in the
  * Collector's Book: a giant the popfile left unnamed ("soldier" at giant
- * size) is the Book's `giant-soldier`. A robot not in the Book (a Workshop
- * robot) is `<robot>:<size>`, so its cap still follows its size.
+ * size) is the Book's `giant-soldier`. A robot not in the stock roster (a
+ * Workshop robot, or one only Attack on Teufort has) is `<robot>:<size>`, so
+ * its cap still follows its size.
  */
-export function robotHeadId(robot: string, size: HeadSize): string {
+export function robotHeadId(logId: string, size: HeadSize): string {
+	const robot = currentRobotId(logId);
 	if (size !== "robot") {
 		const giant = robotById(`giant-${robot}`);
 		if (giant && headSizeOf(giant.kind, giant.icon)) {
@@ -125,6 +136,20 @@ export function robotHeadId(robot: string, size: HeadSize): string {
 		return book.id;
 	}
 	return `${robot}:${size}`;
+}
+
+/**
+ * The id a stored head goes by now. The plain Heavy's head was once kept as
+ * `heavyweapons:<size>` (currentRobotId): that is the Heavy's head of that
+ * size. Every other id is itself. Backpacks, sacks and trades read ids
+ * through this, so an old stack and a new one are one stack.
+ */
+export function currentHeadId(id: string): string {
+	const match = WORKSHOP_HEAD_PATTERN.exec(id);
+	const robot = match?.[1] as string;
+	return match && currentRobotId(robot) !== robot
+		? robotHeadId(robot, match[2] as HeadSize)
+		: id;
 }
 
 /** A head id's robot and size, or null for a malformed id or a Tank. */
@@ -146,6 +171,16 @@ export function parseRobotHeadId(
 	return size ? { robot: value, size } : null;
 }
 
+const AOT_ONLY_BY_ID = new Map(
+	AOT_ONLY_ROBOTS.map((robot) => [robot.id, robot])
+);
+
+/** The robot only Attack on Teufort has whose head this is (`chrysus:boss`),
+ * by the Book. Undefined for any other head. */
+function aotOnlyRobotOf(headId: string): MvmRobotDefinition | undefined {
+	return AOT_ONLY_BY_ID.get(WORKSHOP_HEAD_PATTERN.exec(headId)?.[1] ?? "");
+}
+
 /**
  * The art of a head: a still of the robot's own head in its own cosmetics
  * (robot-head-stills.ts). The Book knows what each of its robots wears. A
@@ -153,7 +188,7 @@ export function parseRobotHeadId(
  * its class rather than a head that is not its own.
  */
 export function robotHeadArt(kind: Pick<RobotHeadKind, "icon" | "id">): string {
-	const robot = robotById(kind.id);
+	const robot = robotById(kind.id) ?? aotOnlyRobotOf(kind.id);
 	return robot
 		? robotHeadStill(robot)
 		: `/assets/renown/robots/${kind.icon}.png`;
@@ -223,9 +258,12 @@ const HEAD_KINDS_BY_ID = new Map(
 	ROBOT_HEAD_KINDS.map((kind) => [kind.id, kind])
 );
 
-/** A head kind by id. A Workshop robot not in the Book gets a plain entry
- * from its id, so the backpack and the debrief still show it. */
-export function robotHeadKind(id: string): RobotHeadKind | null {
+/** A head kind by id, an old id too. A robot only Attack on Teufort has goes
+ * by its entry in the Book, at the size of the id. A Workshop robot not in
+ * the Book gets a plain entry from its id, so the backpack and the debrief
+ * still show it. */
+export function robotHeadKind(headId: string): RobotHeadKind | null {
+	const id = currentHeadId(headId);
 	const known = HEAD_KINDS_BY_ID.get(id);
 	if (known) {
 		return known;
@@ -236,6 +274,16 @@ export function robotHeadKind(id: string): RobotHeadKind | null {
 	}
 	const robot = match[1] as string;
 	const size = match[2] as HeadSize;
+	const aotOnly = aotOnlyRobotOf(id);
+	if (aotOnly) {
+		return {
+			className: aotOnly.className,
+			icon: ROBOT_ICON_STAND_INS[aotOnly.icon] ?? aotOnly.icon,
+			id,
+			label: aotOnly.name,
+			size,
+		};
+	}
 	const words = robot.split("-").filter(Boolean);
 	const label = words
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -354,7 +402,7 @@ export function parseHeadBanked(value: unknown): HeadBanked | null {
 	if (!(isRecord(value) && parseRobotHeadId(value.headId))) {
 		return null;
 	}
-	const headId = value.headId as string;
+	const headId = currentHeadId(value.headId as string);
 	const total = count(value.count, 9999);
 	if (total === 0) {
 		return null;
@@ -363,38 +411,50 @@ export function parseHeadBanked(value: unknown): HeadBanked | null {
 	return { count: total, headId, kept, melted: total - kept };
 }
 
-/** Reads a debrief merc's `heads`. Older servers send none: an empty list. */
+/** Reads a debrief merc's `heads`. Older servers send none: an empty list.
+ * Two entries of one head (an old id and its new one) are one. */
 export function parseHeadSack(value: unknown): readonly HeadBanked[] {
 	if (!Array.isArray(value)) {
 		return [];
 	}
-	return sortBanked(
-		value
-			.map(parseHeadBanked)
-			.filter((head): head is HeadBanked => head !== null)
-			.slice(0, HEAD_LIMITS.sack)
-	);
+	const heads = new Map<string, HeadBanked>();
+	for (const entry of value) {
+		const head = parseHeadBanked(entry);
+		if (!head) {
+			continue;
+		}
+		const before = heads.get(head.headId);
+		heads.set(head.headId, {
+			count: (before?.count ?? 0) + head.count,
+			headId: head.headId,
+			kept: (before?.kept ?? 0) + head.kept,
+			melted: (before?.melted ?? 0) + head.melted,
+		});
+	}
+	return sortBanked([...heads.values()].slice(0, HEAD_LIMITS.sack));
 }
 
-/** Reads GET /api/renown/heads. Stacks are capped to their kind's cap. */
+/** Reads GET /api/renown/heads. A stack past its kind's cap is shown whole:
+ * the cap only stops new heads, it never takes one away. */
 export function parseHeadBackpack(value: unknown): HeadBackpack | null {
 	if (!isRecord(value)) {
 		return null;
 	}
-	const stacks = (Array.isArray(value.stacks) ? value.stacks : []).flatMap(
-		(entry): HeadStack[] => {
-			if (!(isRecord(entry) && parseRobotHeadId(entry.headId))) {
-				return [];
-			}
-			const headId = entry.headId as string;
-			const have = count(entry.count, headCap(headId));
-			return have > 0 ? [{ count: have, headId }] : [];
+	const stacks = new Map<string, number>();
+	for (const entry of Array.isArray(value.stacks) ? value.stacks : []) {
+		if (!(isRecord(entry) && parseRobotHeadId(entry.headId))) {
+			continue;
 		}
-	);
+		const headId = currentHeadId(entry.headId as string);
+		const have = count(entry.count, 9999);
+		if (have > 0) {
+			stacks.set(headId, (stacks.get(headId) ?? 0) + have);
+		}
+	}
 	return {
 		collected: count(value.collected, 10_000_000),
 		meltedBars: count(value.meltedBars, 100_000_000),
-		stacks,
+		stacks: [...stacks].map(([headId, have]) => ({ count: have, headId })),
 	};
 }
 
@@ -415,61 +475,4 @@ export function headBackpackTotals(backpack: Pick<HeadBackpack, "stacks">) {
 		kinds: backpack.stacks.filter((stack) => known.has(stack.headId)).length,
 		total: ROBOT_HEAD_KINDS.length,
 	};
-}
-
-/** One merc of a run's Head count: who they are and the heads they banked.
- * A debrief merc (debrief.ts) has the same fields. */
-export interface HeadCountMerc {
-	avatarUrl: string | null;
-	classId: string | null;
-	displayName: string;
-	heads: readonly HeadBanked[];
-	playerId: string;
-	you: boolean;
-}
-
-/** Mercs in a run's Head count, as many as a squad holds. */
-const HEAD_COUNT_SQUAD_MAX = 10;
-
-function shortText(value: unknown, max: number): string | null {
-	return typeof value === "string" && value.length > 0
-		? value.slice(0, max)
-		: null;
-}
-
-/**
- * Reads `headCount` of GET /api/renown/match: the squad with the robot heads
- * each merc banked from the run. Null when it is missing, malformed or no
- * merc has a head, so the report shows no Head count.
- */
-export function parseHeadCount(
-	value: unknown
-): { squad: readonly HeadCountMerc[] } | null {
-	if (!(isRecord(value) && Array.isArray(value.squad))) {
-		return null;
-	}
-	let you = false;
-	const squad = value.squad
-		.flatMap((entry): HeadCountMerc[] => {
-			const playerId = isRecord(entry) ? shortText(entry.playerId, 64) : null;
-			if (!(isRecord(entry) && playerId)) {
-				return [];
-			}
-			const avatar = shortText(entry.avatarUrl, 400);
-			// Only the first merc marked is the reader.
-			const isYou = entry.you === true && !you;
-			you ||= isYou;
-			return [
-				{
-					avatarUrl: avatar && /^https:\/\//.test(avatar) ? avatar : null,
-					classId: shortText(entry.classId, 20),
-					displayName: shortText(entry.displayName, 32) ?? "Merc",
-					heads: parseHeadSack(entry.heads),
-					playerId,
-					you: isYou,
-				},
-			];
-		})
-		.slice(0, HEAD_COUNT_SQUAD_MAX);
-	return squad.some((merc) => merc.heads.length > 0) ? { squad } : null;
 }

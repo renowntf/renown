@@ -1,10 +1,11 @@
 import {
+	currentRobotId,
 	HALLOWEEN_BOSS_CLASS,
 	type HalloweenBossLogEntry,
 	halloweenBoss,
 	halloweenBossLogTotals,
 	isRobotClass,
-	ROBOT_CLASS_LABELS,
+	ROBOT_HEAVY_WORD,
 	ROBOT_ID_PATTERN,
 	type RobotCatalog,
 	type RobotCatalogEntry,
@@ -23,6 +24,12 @@ import type { Db } from "mongodb";
 
 import { claimOnce, upsertOnce } from "./lib/mongo-once";
 import { isRecord, whole } from "./lib/stored-values";
+import {
+	currentEntries,
+	isInBook,
+	mergedCatalog,
+	mergedLog,
+} from "./robot-log-merge";
 import { Database } from "./services/database";
 
 // The robot log: which robots each merc has met and destroyed. The rules live
@@ -37,6 +44,10 @@ import { Database } from "./services/database";
 // - `renown_robots` holds one document per robot id: every robot the game has
 //   shown to anybody. Halloween bosses are not in it: their roster is fixed
 //   (halloween-bosses.ts).
+//
+// The plain Heavy was logged as "heavyweapons" before 31 Dec 2026. Those rows
+// stay as they are and are read as "heavy" (currentRobotId); every report is
+// counted under "heavy", whichever word the game server sends.
 
 export const ROBOT_BATCHES = "renown_robot_batches";
 export const ROBOT_LOG = "renown_robot_log";
@@ -97,6 +108,21 @@ function loggedName(entry: RobotReportEntry): string {
 	return robotDisplayName(entry.name, entry.class);
 }
 
+/** Whether the merc met this robot under its old id already. */
+async function metUnderOldId(
+	db: Db,
+	steamId: string,
+	entry: RobotReportEntry
+): Promise<boolean> {
+	if (entry.id !== currentRobotId(ROBOT_HEAVY_WORD)) {
+		return false;
+	}
+	const old = await db
+		.collection<StoredRobotLogEntry>(ROBOT_LOG)
+		.findOne({ _id: `${steamId}:${ROBOT_HEAVY_WORD}` });
+	return old?.giant === entry.giant;
+}
+
 /** Counts one robot for the merc. True when it is new in the merc's log. */
 async function countRobot(
 	db: Db,
@@ -136,7 +162,10 @@ async function countRobot(
 			{ $set: { firstDestroyedAt: now } }
 		);
 	}
-	return result.upsertedCount > 0;
+	return (
+		result.upsertedCount > 0 &&
+		!(await metUnderOldId(db, report.steamId, entry))
+	);
 }
 
 /**
@@ -177,6 +206,8 @@ async function catalogRobot(
  * Counts a report of a game server in the merc's log and the catalog. A
  * report whose batch was already counted changes nothing. The report must
  * already be checked: one entry per robot id, each with a sound id.
+ * `discovered` names only robots the Collector's Book has: the game server
+ * announces them as new in the Book. All others are counted all the same.
  */
 export async function recordRobotReport(
 	db: Db,
@@ -188,17 +219,14 @@ export async function recordRobotReport(
 	if (!(await claimOnce(batches, { _id: batchId, createdAt: now }))) {
 		return { accepted: true, discovered: [], duplicate: true };
 	}
+	const robots = currentEntries(report.robots);
 	try {
 		const [added] = await Promise.all([
-			Promise.all(
-				report.robots.map((entry) => countRobot(db, report, entry, now))
-			),
-			Promise.all(
-				report.robots.map((entry) => catalogRobot(db, report, entry, now))
-			),
+			Promise.all(robots.map((entry) => countRobot(db, report, entry, now))),
+			Promise.all(robots.map((entry) => catalogRobot(db, report, entry, now))),
 		]);
-		const discovered = report.robots
-			.filter((_entry, index) => added[index])
+		const discovered = robots
+			.filter((entry, index) => added[index] && isInBook(entry))
 			.map(loggedName)
 			.slice(0, DISCOVERED_LIMIT);
 		return { accepted: true, discovered, duplicate: false };
@@ -241,7 +269,7 @@ function missionsOf(value: unknown): string[] {
 
 function robotId(value: unknown): string | null {
 	return typeof value === "string" && ROBOT_ID_PATTERN.test(value)
-		? value
+		? currentRobotId(value)
 		: null;
 }
 
@@ -272,7 +300,7 @@ function logEntryOf(doc: unknown): RobotLogEntry | null {
 		id,
 		lastSeenAt,
 		missions,
-		name: text(doc.name, ROBOT_CLASS_LABELS[robotClass]),
+		name: robotDisplayName(text(doc.name, ""), robotClass),
 		seen: whole(doc.seen),
 	};
 }
@@ -293,7 +321,7 @@ function catalogEntryOf(doc: unknown): RobotCatalogEntry | null {
 		icon: text(doc.icon, ""),
 		id,
 		missions: missionsOf(doc.missions),
-		name: text(doc.name, ROBOT_CLASS_LABELS[robotClass]),
+		name: robotDisplayName(text(doc.name, ""), robotClass),
 	};
 }
 
@@ -345,13 +373,14 @@ export async function readRobotLog(db: Db, steamId: string): Promise<RobotLog> {
 		.find({ steamId })
 		.limit(LOG_LIMIT)
 		.toArray();
-	const robots = docs
-		.map(logEntryOf)
-		.filter((entry): entry is RobotLogEntry => entry !== null)
-		.sort(
-			(a, b) =>
-				a.firstSeenAt.localeCompare(b.firstSeenAt) || a.id.localeCompare(b.id)
-		);
+	const robots = mergedLog(
+		docs
+			.map(logEntryOf)
+			.filter((entry): entry is RobotLogEntry => entry !== null)
+	).sort(
+		(a, b) =>
+			a.firstSeenAt.localeCompare(b.firstSeenAt) || a.id.localeCompare(b.id)
+	);
 	const bosses = docs
 		.map(bossEntryOf)
 		.filter((entry): entry is HalloweenBossLogEntry => entry !== null)
@@ -376,10 +405,11 @@ export async function readRobotCatalog(db: Db): Promise<RobotCatalog> {
 		.sort({ _id: 1 })
 		.limit(CATALOG_LIMIT)
 		.toArray();
-	const robots = docs
-		.map(catalogEntryOf)
-		.filter((entry): entry is RobotCatalogEntry => entry !== null)
-		.sort((a, b) => (a.id < b.id ? -1 : Number(a.id > b.id)));
+	const robots = mergedCatalog(
+		docs
+			.map(catalogEntryOf)
+			.filter((entry): entry is RobotCatalogEntry => entry !== null)
+	).sort((a, b) => (a.id < b.id ? -1 : Number(a.id > b.id)));
 	return { robots };
 }
 

@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { PortalSnapshot } from "@renown/game-data";
+import {
+	AOT_BOOK_ROUTES,
+	type PortalSnapshot,
+	WORKSHOP_MISSIONS,
+} from "@renown/game-data";
 
 import { stampsChapter } from "./collector-book-stamps";
 
@@ -57,6 +61,62 @@ describe("map stamps", () => {
 			expect(`${item.detail} ${item.progressText ?? ""}`).not.toMatch(
 				ONE_MISSIONS
 			);
+		}
+	});
+});
+
+// The clear contracts start over each season, and the stamps once went with
+// them. The API's list of cleared missions keeps them.
+describe("map stamps after a new season", () => {
+	const DECOY = "mvm_decoy";
+	const stampOf = (
+		mapId: string,
+		progress: number,
+		clearedMissions?: readonly string[],
+		authenticated = true
+	) =>
+		stampsChapter(
+			{
+				...(clearedMissions ? { clearedMissions } : {}),
+				missionContracts: [
+					{ goal: 1, id: "mission-mvm-decoy-complete", progress },
+				],
+				profile: { madeMaps: [] },
+			} as unknown as PortalSnapshot,
+			authenticated
+		)
+			.sets.flatMap((set) => set.items)
+			.find((item) => item.id === `stamp-${mapId}`);
+
+	test("a cleared mission keeps its stamp when its contract is back at 0", () => {
+		const kept = stampOf(DECOY, 0, [DECOY]);
+		expect(kept?.owned).toBe(true);
+		expect(kept?.stamp?.cleared).toBe(1);
+		// The list and the contract are one clear, not two.
+		expect(stampOf(DECOY, 1, [DECOY])).toEqual(kept);
+	});
+
+	test("the contract alone counts, with an empty list or an older API", () => {
+		expect(stampOf(DECOY, 1)?.owned).toBe(true);
+		expect(stampOf(DECOY, 1, [])?.owned).toBe(true);
+		expect(stampOf(DECOY, 0)?.owned).toBe(false);
+	});
+
+	test("a guest has no stamp", () => {
+		expect(stampOf(DECOY, 1, [DECOY], false)?.owned).toBe(false);
+	});
+
+	test("Attack on Teufort and Workshop maps keep theirs too", () => {
+		for (const mission of [AOT_BOOK_ROUTES[0], WORKSHOP_MISSIONS[0]]) {
+			expect(mission).toBeDefined();
+			if (!mission) {
+				continue;
+			}
+			const { mapId, popfile } = mission;
+			expect(stampOf(mapId, 0, [])?.owned).toBe(false);
+			const kept = stampOf(mapId, 0, [popfile]);
+			expect(kept?.owned).toBe(true);
+			expect(kept?.progressText).toStartWith("1 of ");
 		}
 	});
 });
