@@ -13,7 +13,7 @@ import type { StoredServerHeartbeat } from "../domain";
 import { type AppEnv, decode, orUnavailable, route } from "../http";
 import { liveAvatars } from "../live-avatars";
 import { shortIdSchema } from "../schema-fields";
-import { SERVER_ACCESS } from "../server-access-store";
+import { privateServers } from "../server-access-store";
 import { Database } from "../services/database";
 import { TIMED_RUNS, TIMER_PBS } from "../timer-store";
 import {
@@ -48,13 +48,35 @@ function modeOf(value: unknown): LiveMatch["mode"] {
 		: "rift";
 }
 
-/** The servers marked private now. */
-async function privateServers(db: Db): Promise<Set<string>> {
-	const rows = await db
-		.collection<{ _id: string }>(SERVER_ACCESS)
-		.find({ private: true })
-		.toArray();
-	return new Set(rows.map((row) => String(row._id)));
+/** A run id: `<map>-<unix time>`, and `<map>-s<unix time>` for one merc's own
+ * session of an Expedition. */
+const RUN_ID = /^(.+)-(s?)(\d+)$/;
+
+/** Whether a run row is of the match its server is playing now. */
+function isStillLive(
+	row: Document,
+	live: Pick<StoredLiveMatch, "runId" | "startedAt"> | undefined
+): boolean {
+	if (!live) {
+		return false;
+	}
+	if (!live.runId) {
+		return (
+			row.syncedAt instanceof Date &&
+			row.syncedAt.getTime() >= Date.parse(live.startedAt)
+		);
+	}
+	if (row.runId === live.runId) {
+		return true;
+	}
+	// An Expedition's mercs report sessions that begin during its run.
+	const session = RUN_ID.exec(String(row.runId));
+	const run = RUN_ID.exec(live.runId);
+	return (
+		session?.[2] === "s" &&
+		session[1] === run?.[1] &&
+		Number(session[3]) >= Number(run?.[3])
+	);
 }
 
 function mercsOf(stored: StoredLiveMatch): number {
@@ -103,12 +125,13 @@ export async function readWatchMatches(
 		);
 }
 
-/** The last finished matches on public servers, newest first. */
+/** The last finished matches on public servers, newest first. A match still
+ * live on its server is not one of them. */
 export async function readWatchRecent(
 	db: Db,
 	now: number
 ): Promise<WatchRecentMatch[]> {
-	const [rows, hidden] = await Promise.all([
+	const [rows, hidden, running] = await Promise.all([
 		db
 			.collection("renown_run_sessions")
 			.find({
@@ -118,7 +141,15 @@ export async function readWatchRecent(
 			.limit(RECENT_ROWS)
 			.toArray(),
 		privateServers(db),
+		db
+			.collection<StoredLiveMatch>("renown_live_matches")
+			.find(
+				{ syncedAt: { $gte: new Date(now - LIVE_KEEP_MS) } },
+				{ projection: { runId: 1, startedAt: 1 } }
+			)
+			.toArray(),
 	]);
+	const live = new Map(running.map((stored) => [stored._id, stored]));
 	const runs = new Map<
 		string,
 		{ first: Document; mercs: Set<string>; wave: number; won: boolean }
@@ -128,7 +159,9 @@ export async function readWatchRecent(
 			typeof row.runId !== "string" ||
 			!row.runId ||
 			typeof row.serverId !== "string" ||
-			hidden.has(row.serverId)
+			row.private === true ||
+			hidden.has(row.serverId) ||
+			isStillLive(row, live.get(row.serverId))
 		) {
 			continue;
 		}
@@ -258,6 +291,7 @@ export function registerLiveWatchRoutes(app: Hono<AppEnv>): void {
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 						radar: publicRadarOf(serverId, stored.map, now),
+						serverTime: new Date(now).toISOString(),
 					};
 					return view;
 				}).pipe(orUnavailable("Could not read the live match"));

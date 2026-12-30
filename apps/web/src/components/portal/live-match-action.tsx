@@ -11,6 +11,7 @@ import {
 	ENDLESS_SURVIVAL_LABEL,
 	findMapById,
 	isEndlessSurvival,
+	liveMatchNow,
 } from "@renown/game-data";
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
@@ -20,7 +21,8 @@ import { isDeployed, yourStanding } from "./live-standing";
 /** The slip's middle line: where the match is now, or, while the player is
  * in the server but not playing yet, what they are doing. */
 export function liveMatchLine(match: LiveMatch, now: number): string {
-	if (now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS) {
+	const age = liveMatchNow(match, now) - Date.parse(match.updatedAt);
+	if (age > LIVE_LOST_AFTER_MS) {
 		return "Signal lost";
 	}
 	const standing = yourStanding(match);

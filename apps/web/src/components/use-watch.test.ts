@@ -1,0 +1,135 @@
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
+
+import type * as WatchModule from "./use-watch";
+
+// #472: a game server that crashed says no change, so the list of live
+// matches is asked for on a timer too while the page is in view.
+
+let watch: typeof WatchModule;
+
+beforeAll(async () => {
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	watch = await import("./use-watch");
+}, 30_000);
+
+const page = globalThis as unknown as Record<string, unknown>;
+const before = ["document", "window"].map(
+	(name) => [name, Object.getOwnPropertyDescriptor(page, name)] as const
+);
+
+class FakePage extends EventTarget {
+	visibilityState = "visible";
+	turn(state: "hidden" | "visible") {
+		this.visibilityState = state;
+		this.dispatchEvent(new Event("visibilitychange"));
+	}
+}
+
+let tab: FakePage;
+let timers: Map<number, { ms: number; run: () => void }>;
+
+/** Fires the one timer that waits, and says how long it waited. */
+function fire(): number {
+	expect(timers.size).toBe(1);
+	const [timer] = timers.values();
+	if (!timer) {
+		throw new Error("no timer waits");
+	}
+	timers.clear();
+	timer.run();
+	return timer.ms;
+}
+
+/** Keeps a list fresh and counts the asks. */
+function start() {
+	const state = { asked: 0, changed: () => undefined as void, followed: true };
+	const stop = watch.keepListFresh(
+		() => {
+			state.asked += 1;
+		},
+		(changed) => {
+			state.changed = changed;
+			return () => {
+				state.followed = false;
+			};
+		}
+	);
+	return { state, stop };
+}
+
+beforeEach(() => {
+	tab = new FakePage();
+	timers = new Map();
+	let last = 0;
+	const put = (name: string, value: unknown) =>
+		Object.defineProperty(page, name, { configurable: true, value });
+	put("document", tab);
+	put("window", {
+		clearTimeout: (id?: number) => timers.delete(id ?? 0),
+		setTimeout: (run: () => void, ms: number) => {
+			last += 1;
+			timers.set(last, { ms, run });
+			return last;
+		},
+	});
+});
+
+afterEach(() => {
+	for (const [name, descriptor] of before) {
+		if (descriptor) {
+			Object.defineProperty(page, name, descriptor);
+		} else {
+			delete page[name];
+		}
+	}
+});
+
+describe("the list of live matches", () => {
+	test("is asked for at once and every minute, with no change said", () => {
+		const { state } = start();
+		expect(state.asked).toBe(1);
+		expect(fire()).toBe(watch.LIST_POLL_MS);
+		expect(fire()).toBe(watch.LIST_POLL_MS);
+		expect(state.asked).toBe(3);
+		expect(watch.LIST_POLL_MS).toBe(60_000);
+	});
+
+	test("several changes at once ask once, soon, on the same timer", () => {
+		const { state } = start();
+		state.changed();
+		state.changed();
+		expect(state.asked).toBe(1);
+		expect(fire()).toBeLessThanOrEqual(2000);
+		expect(state.asked).toBe(2);
+		expect(fire()).toBe(watch.LIST_POLL_MS);
+	});
+
+	test("rests while the page is hidden and asks at once when it is back", () => {
+		const { state } = start();
+		tab.turn("hidden");
+		expect(timers.size).toBe(0);
+		state.changed();
+		fire();
+		expect(state.asked).toBe(1);
+		expect(timers.size).toBe(0);
+		tab.turn("visible");
+		expect(state.asked).toBe(2);
+		expect(timers.size).toBe(1);
+	});
+
+	test("leaves no timer and no listener behind", () => {
+		const { state, stop } = start();
+		stop();
+		expect(timers.size).toBe(0);
+		expect(state.followed).toBe(false);
+		tab.turn("visible");
+		expect(state.asked).toBe(1);
+	});
+});

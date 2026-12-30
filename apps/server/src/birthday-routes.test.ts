@@ -64,6 +64,11 @@ describe("Birthday on file", () => {
 		expect(shown.data.show).toBe(true);
 		expect(shown.data.changeableAt).toBe("2028-02-01T12:00:00.000Z");
 		expect((await send("PUT", "", { day: 15, month: 3 })).status).toBe(409);
+		const hidden = await send("PUT", "", { ...BIRTHDAY, show: false });
+		expect(hidden.status).toBe(200);
+		expect(hidden.data.show).toBe(false);
+		expect(hidden.data.birthday).toEqual(BIRTHDAY);
+		expect(hidden.data.changeableAt).toBe("2028-02-01T12:00:00.000Z");
 
 		setClock(Date.parse("2028-02-02T00:00:00.000Z"));
 		const moved = await send("PUT", "", { day: 15, month: 3, show: true });

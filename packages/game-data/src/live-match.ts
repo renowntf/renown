@@ -128,6 +128,11 @@ export interface LiveMatch {
 	robotsTotal: number | null;
 	serverId: string;
 	serverLabel: string;
+	/** The API's clock when it answered (ISO). Missing from an older API. */
+	serverTime?: string;
+	/** The API's clock minus the device's when the page read the answer. Set
+	 * by the page. Read it through liveMatchNow. */
+	skewMs?: number;
 	startedAt: string;
 	/** When the game server last reported. The page calls it lost after 30 s. */
 	updatedAt: string;
@@ -157,6 +162,15 @@ export function isEndlessSurvival(match: {
 		match.mode === "expedition" &&
 		(match.playlistId ?? "expeditions") === "expeditions"
 	);
+}
+
+/** The API's time for a match, by the device's: a device clock can be minutes
+ * off, and every time in a match is the server's. */
+export function liveMatchNow(
+	match: Pick<LiveMatch, "skewMs">,
+	deviceNow: number
+): number {
+	return deviceNow + (match.skewMs ?? 0);
 }
 
 /** A report is counted on for this long while a wave runs; after that the

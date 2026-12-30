@@ -2,9 +2,10 @@
 
 // The public watch page's data (game-data live-watch.ts): the running public
 // matches, and one of them as the live board draws it. Both are asked for
-// once and again only when the API says the list changed (`watch.list` on
-// the public topic `watch`), plus a slow ask for the scoreboard numbers of
-// the one match on screen. The radar itself comes by push (use-live-radar).
+// once and again when the API says the list changed (`watch.list` on the
+// public topic `watch`), plus a slow ask for the list and for the scoreboard
+// numbers of the one match on screen. The radar itself comes by push
+// (use-live-radar).
 
 import { env } from "@renown/env/web";
 import {
@@ -24,6 +25,9 @@ import { WatchSeed } from "./watch-seed";
 
 /** The numbers of the match on screen move every few seconds. */
 const MATCH_POLL_MS = 10_000;
+/** A game server that crashed says no change, so the list is asked for anyway
+ * while the page is in view. */
+export const LIST_POLL_MS = 60_000;
 
 async function readJson(path: string, signal: AbortSignal): Promise<unknown> {
 	const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
@@ -56,6 +60,39 @@ function followListChanges(
 }
 
 /**
+ * Calls `ask` now, soon after the list changed, every LIST_POLL_MS and when
+ * the page comes back into view, never while it is hidden. One timer waits
+ * for all of them.
+ */
+export function keepListFresh(
+	ask: () => void,
+	follow: (changed: () => void) => () => void = followListChanges
+): () => void {
+	let timer: number | undefined;
+	function wait(ms: number) {
+		window.clearTimeout(timer);
+		timer = window.setTimeout(turn, ms);
+	}
+	function turn() {
+		if (document.visibilityState === "hidden") {
+			window.clearTimeout(timer);
+			return;
+		}
+		ask();
+		wait(LIST_POLL_MS);
+	}
+	turn();
+	// Several changes at once (a wave ends on two servers) ask once.
+	const stop = follow(() => wait(400 + Math.random() * 1600));
+	document.addEventListener("visibilitychange", turn);
+	return () => {
+		window.clearTimeout(timer);
+		stop();
+		document.removeEventListener("visibilitychange", turn);
+	};
+}
+
+/**
  * The running public matches and the last finished ones. Null until the
  * first answer, unless the page came with one (watch-seed.tsx); a failed ask
  * keeps what was shown.
@@ -68,7 +105,6 @@ export function useWatchList(enabled = true): WatchListAnswer | null {
 			return;
 		}
 		const controller = new AbortController();
-		let timer: number | undefined;
 		async function refresh() {
 			try {
 				const next = parseWatchList(
@@ -78,18 +114,12 @@ export function useWatchList(enabled = true): WatchListAnswer | null {
 					setAnswer(next);
 				}
 			} catch {
-				// Kept: the last list stays until the next change.
+				// Kept: the last list stays until the next answer.
 			}
 		}
-		void refresh();
-		// Several changes at once (a wave ends on two servers) ask once.
-		const stop = followListChanges(() => {
-			window.clearTimeout(timer);
-			timer = window.setTimeout(refresh, 400 + Math.random() * 1600);
-		});
+		const stop = keepListFresh(() => void refresh());
 		return () => {
 			controller.abort();
-			window.clearTimeout(timer);
 			stop();
 		};
 	}, [enabled]);

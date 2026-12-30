@@ -217,6 +217,94 @@ describe("Watch page answers", () => {
 		expect(text).not.toContain(steamB);
 	});
 
+	/** One merc's row of a finished run. */
+	function ranRow(runId: string, minutesAgo: number, over: object = {}) {
+		return {
+			map: mission.mapId,
+			missionId: mission.id,
+			mode: "rift",
+			runId,
+			serverId: "expeditions-01",
+			steamId: steamA,
+			syncedAt: new Date(Date.now() - minutesAgo * 60_000),
+			wave: 2,
+			...over,
+		};
+	}
+
+	async function recentIds() {
+		return (await list()).answer?.recent.map((run) => run.id);
+	}
+
+	test("a match still live is not a finished one; an earlier one on that server is", async () => {
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-01", [merc(3, steamA)]),
+			headers
+		);
+		database.seed("renown_run_sessions", [
+			ranRow("run-expeditions-01", 1),
+			ranRow("run-before", 30),
+			ranRow("run-elsewhere", 40, { serverId: "expeditions-02" }),
+		]);
+		expect(await recentIds()).toEqual([
+			"expeditions-01:run-before",
+			"expeditions-02:run-elsewhere",
+		]);
+		// The server went quiet: its last match is over.
+		database.clear();
+		database.seed("renown_live_matches", [
+			{
+				_id: "expeditions-01",
+				players: [],
+				runId: "run-expeditions-01",
+				startedAt: new Date(Date.now() - 900_000).toISOString(),
+				syncedAt: new Date(Date.now() - 300_000),
+			},
+		]);
+		database.seed("renown_run_sessions", [ranRow("run-expeditions-01", 5)]);
+		expect(await recentIds()).toEqual(["expeditions-01:run-expeditions-01"]);
+	});
+
+	test("a session of a running Expedition is still live, one before it is not", async () => {
+		const map = mission.mapId;
+		await postJson(
+			"/api/renown/server-live",
+			{
+				...report("expeditions-01", [merc(3, steamA)]),
+				mode: "expedition",
+				runId: `${map}-1764547200`,
+			},
+			headers
+		);
+		database.seed("renown_run_sessions", [
+			ranRow(`${map}-s1764547260`, 1, { mode: "expedition" }),
+			ranRow(`${map}-s1764540000`, 90, { mode: "expedition" }),
+		]);
+		expect(await recentIds()).toEqual([`expeditions-01:${map}-s1764540000`]);
+	});
+
+	test("a live match that names no run hides only what was synced since it began", async () => {
+		await postJson(
+			"/api/renown/server-live",
+			{ ...report("expeditions-01", [merc(3, steamA)]), runId: "" },
+			headers
+		);
+		database.seed("renown_run_sessions", [
+			ranRow("run-now", 0),
+			ranRow("run-before", 30),
+		]);
+		expect(await recentIds()).toEqual(["expeditions-01:run-before"]);
+	});
+
+	test("a row marked private stays out of the finished matches", async () => {
+		database.seed("renown_run_sessions", [
+			ranRow("run-marked", 10, { private: true }),
+			ranRow("run-open", 20),
+		]);
+		expect(await recentIds()).toEqual(["expeditions-01:run-open"]);
+	});
+
 	test("an outage answers an empty list, never an error", async () => {
 		downCollections.add("*");
 		const { answer } = await list();
@@ -259,6 +347,10 @@ describe("Watch page answers", () => {
 		expect(match?.contracts).toEqual([]);
 		expect(match?.xpEarned).toBe(0);
 		expect(match?.haul).toBe(0);
+		// The API's clock, for a device whose own is off.
+		expect(
+			Math.abs(Date.now() - Date.parse(String(match?.serverTime)))
+		).toBeLessThan(5000);
 		const players = match?.players as {
 			displayName: string;
 			isYou: boolean;

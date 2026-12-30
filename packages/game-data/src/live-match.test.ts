@@ -1,10 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
-import { liveMatchSeconds } from "./live-match";
+import { liveMatchNow, liveMatchSeconds } from "./live-match";
 
 const startedAt = "2026-12-12T12:00:00.000Z";
 const updatedAt = "2026-12-12T12:30:00.000Z";
 const at = (iso: string, seconds: number) => Date.parse(iso) + seconds * 1000;
+
+describe("liveMatchNow", () => {
+	test("is the API's time, whatever the device's clock says", () => {
+		const now = Date.parse(updatedAt);
+		expect(liveMatchNow({ skewMs: -300_000 }, now + 300_000)).toBe(now);
+		expect(liveMatchNow({}, now)).toBe(now);
+	});
+});
 
 describe("liveMatchSeconds", () => {
 	test("counts play time, not the wait before it", () => {

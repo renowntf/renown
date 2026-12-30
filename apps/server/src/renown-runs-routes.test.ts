@@ -127,6 +127,47 @@ describe("Renown route invariants", () => {
 		]);
 	});
 
+	test("a run keeps the server's private flag from when it was synced", async () => {
+		const headers = { authorization: `Bearer ${syncToken}` };
+		const sync = async (runId: string, sequence: number) => {
+			const response = await postJson(
+				"/api/renown/server-sync",
+				makePayload({ run: { ...defaultRun, runId }, sequence }),
+				headers
+			);
+			expect(response.status).toBe(202);
+		};
+		const flags = () =>
+			database
+				.documents("renown_run_sessions")
+				.map((row) => [row.runId, row.private]);
+
+		database.seed("renown_server_access", [
+			{ _id: "teufort-01", allow: [defaultPayload.steamId], private: true },
+		]);
+		await sync("run-1", 1);
+		expect(flags()).toEqual([["run-1", true]]);
+
+		// The flag changes: later reports of that run leave its mark, and a new
+		// run has none.
+		await database
+			.collection("renown_server_access")
+			.deleteOne({ _id: "teufort-01" });
+		await sync("run-1", 2);
+		await sync("run-2", 3);
+		expect(flags()).toEqual([
+			["run-1", true],
+			["run-2", undefined],
+		]);
+		// The public list of recent runs has only the second one.
+		const { sessions } = (await (await request("/api/renown/runs")).json()) as {
+			sessions: { id: string }[];
+		};
+		expect(sessions.map((run) => run.id)).toEqual([
+			`run-2-${defaultPayload.steamId}`,
+		]);
+	});
+
 	test("rejects incomplete Mission runs and keeps the best wave and fastest session records", async () => {
 		const incomplete = await postJson(
 			"/api/renown/server-sync",

@@ -57,6 +57,34 @@ describe("reading the match", () => {
 	});
 });
 
+describe("an Attack on Teufort match", () => {
+	test("keeps the side the server reported, and none it does not know", () => {
+		const body = answer([{ displayName: "Ana" }]);
+		const side = (aotSide: unknown) =>
+			live.parseLiveMatch({ match: { ...body.match, aotSide } })?.aotSide;
+		expect(side("attack")).toBe("attack");
+		expect(side("defend")).toBe("defend");
+		expect(side("sideways")).toBeUndefined();
+		expect(side(null)).toBeUndefined();
+	});
+});
+
+describe("a device clock that is off", () => {
+	test("is measured against the API's, and an older API means it is right", () => {
+		const body = answer([{ displayName: "Ana" }]);
+		const serverTime = "2026-12-14T10:00:07.000Z";
+		const fast = Date.parse(serverTime) + 300_000;
+		const read = (value: unknown) =>
+			live.parseLiveMatch(
+				{ match: { ...body.match, serverTime: value } },
+				fast
+			);
+		expect(read(serverTime)?.skewMs).toBe(-300_000);
+		expect(read(undefined)?.skewMs).toBeUndefined();
+		expect(read("soon")?.skewMs).toBeUndefined();
+	});
+});
+
 describe("between waves", () => {
 	test("keeps who is ready and when the wave starts, and nothing it was not told", () => {
 		const body = answer([

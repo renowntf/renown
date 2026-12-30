@@ -25,6 +25,28 @@ export function dayOptionsFor(month: number): DropdownOption<string>[] {
 	}));
 }
 
+/** Shows or hides the date on file at once. That is never locked. */
+export function ShowChoice({
+	busy,
+	onPick,
+	show,
+}: {
+	busy: boolean;
+	onPick: (show: boolean) => void;
+	show: boolean;
+}) {
+	return (
+		<button
+			className="rn-btn"
+			disabled={busy}
+			onClick={() => onPick(!show)}
+			type="button"
+		>
+			{show ? "Hide from my profile" : "Show on my profile"}
+		</button>
+	);
+}
+
 export function BirthdayFile({
 	busy,
 	onSave,
@@ -56,20 +78,38 @@ export function BirthdayFile({
 		}
 	}
 
+	async function saveShow(filed: Birthday, next: boolean) {
+		if (await onSave(filed, next)) {
+			playSound("item-paper");
+			setShow(next);
+		} else {
+			playSound("error");
+			toast.error("Could not save it. Try again in a minute.");
+		}
+	}
+
 	if (!editing && status.birthday) {
+		const filed = status.birthday;
 		return (
 			<article className="bd-file">
 				<header>
 					<h3>Date of birth</h3>
 				</header>
-				<p className="bd-file__date">{formatBirthday(status.birthday)}</p>
+				<p className="bd-file__date">{formatBirthday(filed)}</p>
 				<p className="bd-file__line">
 					{status.show ? "Shown on your profile" : "Kept private"}
 				</p>
 				{lockedUntil ? (
-					<p className="bd-file__line">
-						You can change it again on {shortDate(lockedUntil)}.
-					</p>
+					<>
+						<p className="bd-file__line">
+							You can change the date again on {shortDate(lockedUntil)}.
+						</p>
+						<ShowChoice
+							busy={busy}
+							onPick={(next) => void saveShow(filed, next)}
+							show={status.show}
+						/>
+					</>
 				) : (
 					<button
 						className="rn-btn"
@@ -121,7 +161,7 @@ export function BirthdayFile({
 				/>
 				<span>Show my birthday on my public profile</span>
 			</label>
-			<p className="bd-file__line">You can change it once a year.</p>
+			<p className="bd-file__line">You can change the date once a year.</p>
 			<div className="bd-file__go">
 				<button
 					className="rn-btn rn-btn--go"

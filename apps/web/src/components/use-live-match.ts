@@ -15,6 +15,7 @@ import type {
 	TfClassId,
 } from "@renown/game-data";
 import {
+	isAotSide,
 	isPlaylistId,
 	isServerLocationId,
 	parseLiveRadar,
@@ -131,8 +132,12 @@ function parseExtraction(value: unknown): LiveMatchExtraction | null {
 	};
 }
 
-/** Reads the API answer. Anything that is not a whole match counts as none. */
-export function parseLiveMatch(value: unknown): LiveMatch | null {
+/** Reads the API answer. Anything that is not a whole match counts as none.
+ * `deviceNow` is the device's clock when the answer came. */
+export function parseLiveMatch(
+	value: unknown,
+	deviceNow = Date.now()
+): LiveMatch | null {
 	const match = isRecord(value) ? value.match : null;
 	if (!isRecord(match)) {
 		return null;
@@ -141,6 +146,7 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 	const startedAt = filledText(match.startedAt);
 	const updatedAt = filledText(match.updatedAt);
 	const waveStartsAt = filledText(match.waveStartsAt);
+	const serverNow = Date.parse(filledText(match.serverTime) ?? "");
 	if (
 		!(mapId && startedAt && updatedAt && Array.isArray(match.players)) ||
 		Number.isNaN(Date.parse(startedAt)) ||
@@ -155,6 +161,7 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 	const mode =
 		match.mode === "expedition" || match.mode === "aot" ? match.mode : "rift";
 	return {
+		...(isAotSide(match.aotSide) ? { aotSide: match.aotSide } : {}),
 		connectAddress: filledText(match.connectAddress),
 		contracts: Array.isArray(match.contracts)
 			? match.contracts.flatMap((contract) => {
@@ -189,6 +196,7 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 			typeof match.robotsTotal === "number" ? count(match.robotsTotal) : null,
 		serverId: filledText(match.serverId) ?? "",
 		serverLabel: filledText(match.serverLabel) ?? "",
+		...(Number.isNaN(serverNow) ? {} : { skewMs: serverNow - deviceNow }),
 		startedAt,
 		updatedAt,
 		wave: Math.max(1, count(match.wave)),

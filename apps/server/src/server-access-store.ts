@@ -40,6 +40,15 @@ type StoredServerAccess = {
 	updatedAt?: Date;
 };
 
+/** The servers marked private now. */
+export async function privateServers(db: Db): Promise<Set<string>> {
+	const rows = await db
+		.collection<StoredServerAccess>(SERVER_ACCESS)
+		.find({ private: true })
+		.toArray();
+	return new Set(rows.map((row) => String(row._id)));
+}
+
 /** The game server's access. A missing or broken record is public. */
 export async function readServerAccess(
 	db: Db,

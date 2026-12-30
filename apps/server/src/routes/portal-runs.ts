@@ -27,6 +27,7 @@ import {
 	squadSteamIds,
 } from "../match-squad";
 import { matchQuerySchema } from "../schemas";
+import { privateServers } from "../server-access-store";
 import { Database } from "../services/database";
 import { readSummaries, steamAvatar } from "../steam-friends";
 import { findLatestServerProgress, findSteamIdForUser } from "../store";
@@ -67,14 +68,19 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/runs")(function* (c) {
 				const database = yield* Database;
 				const rows = yield* database
-					.run((db) =>
-						db
+					.run(async (db) => {
+						const hidden = await privateServers(db);
+						// A row keeps the flag its server had when it was synced.
+						return await db
 							.collection("renown_run_sessions")
-							.find({})
+							.find({
+								private: { $ne: true },
+								serverId: { $nin: [...hidden] },
+							})
 							.sort({ syncedAt: -1 })
 							.limit(50)
-							.toArray()
-					)
+							.toArray();
+					})
 					// An empty response is truthful while the match collection is
 					// unavailable.
 					.pipe(Effect.orElseSucceed(() => []));

@@ -130,6 +130,7 @@ describe("Live match board", () => {
 			const closed = (await readLive()).body.match;
 			expect(closed?.serverId).toBe("expeditions-01");
 			expect(closed?.connectAddress).toBeNull();
+			expect(closed?.serverTime).toBeString();
 			setSession({
 				user: { id: "merc-1", name: "Example Admin", role: "admin" },
 			});
@@ -451,9 +452,9 @@ describe("Live match board", () => {
 		);
 		const waiting = (await readLive()).body.match;
 		expect(waiting?.waveStartsAt).toBe(waveStartsAt);
-		expect(
-			(waiting?.players as { ready: unknown }[]).map((row) => row.ready)
-		).toEqual([true, false, null, null, null]);
+		const mustering = waiting?.players as { ready: unknown }[] | undefined;
+		const states = [true, false, null, null, null];
+		expect(mustering?.map((row) => row.ready)).toEqual(states);
 
 		// The wave runs: what was said before it is over.
 		setSystemTime(new Date(Date.now() + 9000));
@@ -464,9 +465,8 @@ describe("Live match board", () => {
 		);
 		const fighting = (await readLive()).body.match;
 		expect(fighting?.waveStartsAt).toBeNull();
-		expect(
-			(fighting?.players as { ready: unknown }[]).some((row) => row.ready)
-		).toBe(false);
+		const inWave = fighting?.players as { ready: unknown }[] | undefined;
+		expect(inWave?.some((row) => row.ready)).toBe(false);
 	});
 
 	test("a malformed ready state or countdown is refused", async () => {

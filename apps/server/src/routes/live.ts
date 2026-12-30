@@ -479,10 +479,10 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 						radar: radarOf(stored._id, stored.map, now),
+						serverTime: new Date(now).toISOString(),
 					};
 				}).pipe(orUnavailable("Could not read the live match"));
-				// Before the servers open, the board hands out no link to bring
-				// friends in by.
+				// No link to bring friends in by before the servers open.
 				return c.json(
 					{
 						match:

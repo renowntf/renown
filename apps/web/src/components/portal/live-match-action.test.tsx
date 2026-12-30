@@ -63,6 +63,17 @@ describe("your match line", () => {
 		expect(liveMatchLine(match({}), NOW + 60_000)).toBe("Signal lost");
 	});
 
+	test("a fast or slow device clock never loses the signal (#474)", () => {
+		const fast = 300_000;
+		expect(liveMatchLine(match({ skewMs: -fast }), NOW + fast)).toBe(
+			"Wave 3 of 6"
+		);
+		// A report that is really old still says so on a slow clock.
+		expect(liveMatchLine(match({ skewMs: fast }), NOW + 60_000 - fast)).toBe(
+			"Signal lost"
+		);
+	});
+
 	test("a merc still joining sees where they stand, not the wave", () => {
 		const you = (fields: object) =>
 			match({

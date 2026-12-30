@@ -8,6 +8,7 @@ import {
 	mercHoldsWaveRecord,
 	type RenownSyncPayload,
 } from "../renown-sync-schema";
+import { readServerAccess } from "../server-access-store";
 import { Database } from "../services/database";
 
 // The run a sync reports: the merc's row of it, their best wave and their
@@ -134,7 +135,13 @@ export function recordRun(
 				serverId: sync.serverId,
 				steamId: sync.steamId,
 			};
-			const fields = runSessionFields(sync, run, displayName, syncedAt);
+			const access = await readServerAccess(db, sync.serverId);
+			const fields = {
+				...runSessionFields(sync, run, displayName, syncedAt),
+				// Set once and never cleared: the row keeps how the run was
+				// played when the server's flag changes later.
+				...(access.private ? { private: true } : {}),
+			};
 			if (late) {
 				await addOrReplace(
 					sessions,

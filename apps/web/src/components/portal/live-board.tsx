@@ -21,6 +21,7 @@ import {
 	aotMissionSide,
 	findMapById,
 	isEndlessSurvival,
+	liveMatchNow,
 	liveMatchSeconds,
 	watchMatchPath,
 } from "@renown/game-data";
@@ -62,7 +63,7 @@ function copyWatchLink(serverId: string) {
 
 export function LiveBoard({
 	match,
-	now,
+	now: deviceNow,
 	onOpenContracts,
 	playlists,
 	snapshot,
@@ -76,6 +77,7 @@ export function LiveBoard({
 	/** The public watch page: somebody else's match in real time. */
 	watching?: boolean;
 }) {
+	const now = liveMatchNow(match, deviceNow);
 	const lost = now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS;
 	const age = Math.max(
 		0,
@@ -111,8 +113,8 @@ export function LiveBoard({
 		extraction?.open && extraction.closesAt
 			? Math.max(0, Math.ceil((Date.parse(extraction.closesAt) - now) / 1000))
 			: 0;
-	// A report is up to 5 seconds old, so the page closes the Teleporter by
-	// its own clock.
+	// A report is up to 5 seconds old, so the page closes the Teleporter
+	// itself when the time comes.
 	const extractionOpen = extractionLeft > 0 && !lost;
 	// The match's sounds are for the mercs in it, not for a watcher.
 	useMatchSounds(
