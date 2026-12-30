@@ -101,6 +101,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         // The mercs were told why already (run_outcome.inc).
         bool told = g_RenownWaveLossTold;
         g_RenownWaveLossTold = false;
+        OnRenownHaulWaveLost();
         EndRenownWaveCounts("lost");
         // TF2 sends this at the round restart after every reset of the
         // mission (a new run's reload in modes.inc, a popfile load, a jump to

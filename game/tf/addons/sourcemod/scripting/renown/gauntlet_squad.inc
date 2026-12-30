@@ -20,6 +20,7 @@ void InitRenownGauntletSquad()
 {
     AddCommandListener(OnRenownGauntletJoinTeam, "jointeam");
     AddCommandListener(OnRenownGauntletJoinTeam, "autoteam");
+    InitRenownLeavers();
 }
 
 void ResetRenownGauntletSquad()
@@ -210,6 +211,9 @@ public Action OnRenownGauntletJoinTeam(int client, const char[] command, int arg
 // A merc leaves the server, after their run was paid (leaderboards.inc).
 void OnRenownGauntletClientDisconnect(int client)
 {
+    // In every mode: who was down, and who still stands
+    // (no_respawn_leavers.inc).
+    OnRenownLeaverDisconnect(client);
     bool wasSquad = IsRenownGauntletSquad(client);
     g_GauntletSquadUserId[client] = 0;
     g_GauntletBenchUserId[client] = 0;

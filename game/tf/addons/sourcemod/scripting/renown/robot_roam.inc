@@ -170,6 +170,11 @@ bool PickRenownRoamSpot(float spot[3])
         {
             break;
         }
+        // Not where robots can only get to through the mercs' spawn room.
+        if (!IsRenownRobotSpotOpen(candidate))
+        {
+            continue;
+        }
         float gap = GetRenownRoamGap(candidate);
         if (bestGap < 0.0 || gap < 0.0 || gap > bestGap)
         {

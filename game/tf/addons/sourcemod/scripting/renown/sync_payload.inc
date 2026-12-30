@@ -148,6 +148,10 @@ void AddRenownContractsSync(int client, JSONObject payload)
 // website's end screen. classId is left out while the merc has no class.
 void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
 {
+    if (!HasRenownRunToReport(client))
+    {
+        return;
+    }
     JSONObject run = new JSONObject();
     run.SetString("missionId", g_CurrentMission);
     AddRenownAotSide(run);

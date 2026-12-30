@@ -44,6 +44,22 @@ void AddRenownFullSlotTestHold(const char[] steamId, int since)
     g_SeatFullOnly[g_SeatCount - 1] = true;
 }
 
+// Every human here holds a seat, as from spectator: each counts once (#508).
+void SeatTestRenownSpectatorHold(int now)
+{
+    int before = GetRenownOpenRedSlots();
+    char steamId[32];
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownCrewHuman(client) && g_SeatCount < RENOWN_SEAT_MAX && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) && FindRenownSeatClient(steamId) != 0)
+        {
+            AddRenownSeatTestHold(steamId, now);
+        }
+    }
+    AssertEq("a held merc still on the server counts once", GetRenownOpenRedSlots(), before);
+    g_SeatCount = 0;
+}
+
 public void RenownTest_SeatHold()
 {
     bool savedRun = g_RunActive;
@@ -114,6 +130,7 @@ public void RenownTest_SeatHold()
     }
     AssertEq("seats held for a reconnect are not open", GetRenownOpenRedSlots(), 0);
     g_SeatCount = 0;
+    SeatTestRenownSpectatorHold(now);
     OnRenownSeatFilled();
     AssertEq("a reinforcement fills one", g_SeatsOpened, 1);
     g_RunActive = false;
@@ -240,6 +257,16 @@ public void RenownTest_SeatLeaveReason()
     RemoveRenownSeatHold(0);
     AssertFalse("the second seat moved up without a crash", g_SeatCrashed[0]);
     AssertTrue("the crashed seat moved up with its crash", g_SeatCrashed[1]);
+    g_SeatCount = 0;
+
+    // Held from spectator, then the connection went (#512).
+    AssertFalse("a drop without a held seat is not noted", NoteRenownHeldSeatDrop(RENOWN_SEAT_TEST_A, true));
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now);
+    AssertTrue("a drop by hand keeps the seat", NoteRenownHeldSeatDrop(RENOWN_SEAT_TEST_A, false));
+    AssertFalse("and is no crash", g_SeatCrashed[0]);
+    AssertTrue("a lost connection keeps it too", NoteRenownHeldSeatDrop(RENOWN_SEAT_TEST_A, true));
+    AssertTrue("and is a crash", g_SeatCrashed[0]);
+    AssertEq("the seat is held once", g_SeatCount, 1);
     g_SeatCount = 0;
 
     // A reported leaver who is back takes the leave back once.

@@ -16,7 +16,8 @@
 //   - in an Expedition every robot that was moved was put on the map's walk
 //     network (renown/nav_network.inc). A robot put on a pocket, an island or
 //     no nav area at all cannot walk out: on cp_foundry such robots could not
-//     be hurt and wave 1 never ended (12 Dec 2026).
+//     be hurt and wave 1 never ended (12 Dec 2026). Nor can one whose only way
+//     out is RED's spawn room (mvm_decoy, 29 Dec 2026, #462).
 // Robots in a spawn room are AOT's (its forward spawns, stuck.inc) and are
 // left out. Included from renown_aot_selftest.sp.
 
@@ -37,7 +38,12 @@
 // and it can fall and walk for up to 0.1 s before the look.
 #define ARRIVAL_AT_NEST 100.0
 
+// The mercs' team: only BLU robots are watched here.
+#define ARRIVAL_MERC_TEAM 2
+
 ArrayList g_NavNet;
+// Areas of the robots' network, or of the walk network where that is too
+// small (MarkRenownRobotNetwork).
 int g_NavNetOpen;
 int g_NavNetAreas;
 int g_ArrivalMoved;
@@ -49,7 +55,7 @@ char g_ArrivalOffAt[400];
 float g_BirthPos[MAXPLAYERS + 1][3];
 float g_ArrivalLast[MAXPLAYERS + 1][3];
 
-// Map start: the walk network of the map's own nav file.
+// Map start: the robots' network of the map's own nav file.
 void LoadArrivalNetwork()
 {
     delete g_NavNet;
@@ -63,11 +69,16 @@ void LoadArrivalNetwork()
         Info("%s robot-arrival not checked: %s", g_Map, reason);
         return;
     }
-    g_NavNet = BuildRenownNavNetwork(areas, links, g_NavNetOpen);
+    int walk, inRooms, cutOff;
+    g_NavNet = BuildRenownNavNetwork(areas, links, walk);
     g_NavNetAreas = areas.Length;
+    ArrayList rooms = CollectRenownNavRooms(ARRIVAL_MERC_TEAM);
+    int robots = MarkRenownRobotNetwork(g_NavNet, areas, links, rooms, inRooms, cutOff);
+    g_NavNetOpen = IsRenownNavNetworkBigEnough(robots, g_NavNetAreas) ? robots : walk;
+    Info("%s walk network: %d of %d nav areas; %d for robots (%d in RED's %d spawn rooms, %d cut off by them)", g_Map, walk, g_NavNetAreas, g_NavNetOpen, inRooms, rooms.Length, cutOff);
+    delete rooms;
     delete areas;
     delete links;
-    Info("%s walk network: %d of %d nav areas", g_Map, g_NavNetOpen, g_NavNetAreas);
 }
 
 void ResetArrival()
@@ -126,16 +137,20 @@ public Action Timer_WatchArrival(Handle timer, int data)
         StrCat(g_ArrivalMovedAt, sizeof(g_ArrivalMovedAt), move);
     }
     GetArrivalGround(client, pos);
-    int area = FindRenownNavNetworkArea(g_NavNet, pos);
-    if (area != -1 && g_NavNet.Get(area, NavNet_Open) != 0)
+    int area = FindRenownNavNetworkArea(g_NavNet, pos, NavNet_Robot);
+    if (area != -1 && g_NavNet.Get(area, NavNet_Robot) != 0)
     {
         return Plugin_Stop;
     }
     g_ArrivalOff++;
     if (g_ArrivalOff <= 3)
     {
-        char part[32] = "no nav area";
-        if (area != -1)
+        char part[48] = "no nav area";
+        if (area != -1 && g_NavNet.Get(area, NavNet_Open) != 0)
+        {
+            strcopy(part, sizeof(part), "no way out but RED's spawn room");
+        }
+        else if (area != -1)
         {
             FormatEx(part, sizeof(part), "a part of %d nav areas", g_NavNet.Get(area, NavNet_PartSize));
         }

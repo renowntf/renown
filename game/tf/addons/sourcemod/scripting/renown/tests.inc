@@ -384,6 +384,8 @@ void RunRenownTests()
     RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
     // Defined in upgrade_list.inc. Late, the same way.
     RunRenownTestSuite("upgrade list of a merc who comes back", RenownTest_UpgradeList);
+    // Defined in run_carry_tests.inc: what a merc carries through a run. Late too.
+    RunRenownRunCarryTests();
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)
@@ -459,6 +461,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_tiers.inc"
 #include "renown/tests_end_screen.inc"
 #include "renown/wave_loss_tests.inc"
+#include "renown/run_carry_tests.inc"
 #include "renown/squad_fill_tests.inc"
 #include "renown/robot_walls_tests.inc"
 #include "renown/exp_tests.inc"

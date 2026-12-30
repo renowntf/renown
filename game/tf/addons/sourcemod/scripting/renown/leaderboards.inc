@@ -66,6 +66,8 @@ void FinishRenownRun(bool completed)
             RecordRenownMercRun(client, duration, completed, g_RunStars, g_RunDucks);
         }
     }
+    // Nobody comes back to a Gauntlet run that is over (gauntlet_return.inc).
+    ForgetRenownGauntletReturns();
     // An Expedition has no shared result: each merc's session ended above
     // and told them their own (exp_session.inc).
     char recordMessage[128];
@@ -146,7 +148,8 @@ void BankRenownLeavingMerc(int client)
 
 // An Expedition merc who leaves while the run goes on takes their session
 // with them: their own waves, stars and ducks (exp_session.inc). One who
-// never stood on RED has no session and is just saved.
+// never stood on RED has no session and is just saved. A Gauntlet's is kept for
+// their return to the same run (gauntlet_return.inc).
 void RecordRenownLeavingExpeditionMerc(int client)
 {
     if (!IsRenownPlayer(client) || !g_StateLoaded[client])

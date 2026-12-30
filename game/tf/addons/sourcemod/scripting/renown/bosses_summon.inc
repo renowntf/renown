@@ -271,6 +271,15 @@ void RecordRenownBossHit(int victim, int attacker, int damage)
     }
 }
 
+// The next merc in this slot did not hit the boss (#467).
+void ResetRenownBossClient(int client)
+{
+    if (client >= 1 && client <= MaxClients)
+    {
+        g_BossDamage[client] = 0;
+    }
+}
+
 bool AnyRenownBossDamage()
 {
     for (int client = 1; client <= MaxClients; client++)

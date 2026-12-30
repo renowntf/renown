@@ -88,7 +88,7 @@ bool SqGroundAt(const float point[3], float ground[3])
 // Robots can walk to this ground.
 bool SqGroundReachable(const float ground[3])
 {
-    return IsRenownNavSpotOpen(ground);
+    return IsRenownRobotSpotOpen(ground);
 }
 
 // ---- Robots -------------------------------------------------------------------

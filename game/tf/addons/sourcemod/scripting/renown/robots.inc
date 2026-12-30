@@ -231,6 +231,7 @@ void OnRenownRobotClientDisconnect(int client)
     }
     OnRenownWeaponClientDisconnect(client);
     ResetRenownRobotClient(client);
+    ResetRenownBossClient(client);
 }
 
 // Called for every game event the plugin hooks, before the stats are counted.

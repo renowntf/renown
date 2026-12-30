@@ -5,7 +5,8 @@
 
 // The nav file reader and its NAVFILE_ flags, from AOT's include folder.
 #include <navfile>
-#include "nav_network.inc"
+// The walk network, and whether a spot is on it.
+#include "renown/nav_open.inc"
 
 // Spawn spots: the one place that picks where something appears on the map.
 //   - nav places: the map's own .nav file (AOT's include/navfile.inc), read once
@@ -25,7 +26,8 @@
 // Every spot passes the stuck checks (FindRenownSpotAt): inside the world, walkable
 // ground (no wall or steep slope), room for the hull, outside every spawn room and
 // trigger_hurt. Nav spots and places also stand on the walk network (nav_network.inc):
-// no ledge or roof a bot cannot leave, an area hull-wide (no rail top). From spawn_safety.inc.
+// no ledge or roof a bot cannot leave, an area hull-wide (no rail top). A robot's spot
+// also needs a way out that is not the mercs' spawn room. From spawn_safety.inc.
 
 #define RENOWN_SPOT_HULL_WIDTH 48.0
 #define RENOWN_ITEM_SPOT_REACH 600.0
@@ -50,8 +52,6 @@ enum RenownSpotSource
 // Nav places: [x, y, z, width], read on first need for each map.
 ArrayList g_RenownNavPlaces;
 bool g_RenownNavPlacesLoaded;
-// The walk network (nav_network.inc), read with the nav places; null if none.
-ArrayList g_RenownNavNetwork;
 
 // Map start: the places are read again for the new map, on first need.
 void ResetRenownNavPlaces()
@@ -117,36 +117,6 @@ void LoadRenownNavPlaces()
     LogMessage("Renown spawn spots: %d nav places on %s from %d nav areas (%d left out)", g_RenownNavPlaces.Length, g_CurrentMap, areas.Length, skipped);
     delete areas;
     delete links;
-}
-
-// The walk network, when it holds at least a quarter of the mesh; else the
-// mesh is in pieces (ladders, a mesh made in parts) and holds no spot to it.
-void LoadRenownNavNetwork(ArrayList areas, ArrayList links)
-{
-    int open;
-    ArrayList net = BuildRenownNavNetwork(areas, links, open);
-    if (open * 4 < areas.Length)
-    {
-        LogMessage("Renown spawn spots on %s: the biggest walk network has %d of %d nav areas, too few to hold spots to it", g_CurrentMap, open, areas.Length);
-        delete net;
-        return;
-    }
-    g_RenownNavNetwork = net;
-    LogMessage("Renown spawn spots on %s: walk network of %d of %d nav areas", g_CurrentMap, open, areas.Length);
-}
-
-// On a nav area of the walk network with room for a robot (NavNet_Room);
-// true without a walk network.
-bool IsRenownNavSpotOpen(const float spot[3])
-{
-    GetRenownNavPlaces();
-    if (g_RenownNavNetwork == null)
-    {
-        return true;
-    }
-    int area = FindRenownNavNetworkArea(g_RenownNavNetwork, spot);
-    return area != -1 && g_RenownNavNetwork.Get(area, NavNet_Open) != 0
-        && g_RenownNavNetwork.Get(area, NavNet_Room) != 0;
 }
 
 void GetRenownNavPlace(ArrayList places, int index, float point[3])

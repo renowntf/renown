@@ -1,0 +1,126 @@
+#if defined _RENOWN_RUN_CARRY_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_RUN_CARRY_TESTS_INCLUDED
+
+// Unit tests of what a merc carries through a run: the haul through a lost
+// wave (#465), the boss damage of a slot (#467), and a playlist answer that
+// comes too late for the run (#515), and whose run a sync reports (#517).
+// Included from tests.inc.
+
+// One stand-in merc for the three suites that need one: a kicked stand-in
+// stays for the rest of the run and takes a slot.
+int g_RenownCarryTestMerc;
+
+int GetRenownCarryTestMerc()
+{
+    if (g_RenownCarryTestMerc < 1)
+    {
+        g_RenownCarryTestMerc = CreateRenownExpTestMerc("Carry");
+    }
+    return g_RenownCarryTestMerc;
+}
+
+// Last in tests.inc: the suites before it count the mercs on RED.
+void RunRenownRunCarryTests()
+{
+    RunRenownTestSuite("a lost wave keeps the haul", RenownTest_HaulWaveLost);
+    RunRenownTestSuite("no session, no run in the sync", RenownTest_RunToReport);
+    RunRenownTestSuite("boss damage leaves with its merc", RenownTest_BossDamageSlot);
+    KickRenownExpTestMerc(g_RenownCarryTestMerc);
+    g_RenownCarryTestMerc = 0;
+    RunRenownTestSuite("a late playlist answer", RenownTest_PlaylistAnswerLate);
+    // Defined in nav_network_tests.inc: where a robot can be put (#462).
+    RunRenownTestSuite("robot walk network", RenownTest_RobotNavNetwork);
+    // Defined in no_respawn_leavers_tests.inc (#463, #464).
+    RunRenownLeaverTests();
+}
+
+public void RenownTest_HaulWaveLost()
+{
+    int merc = GetRenownCarryTestMerc();
+    AssertTrue("a stand-in merc joined", merc > 0);
+    if (merc < 1)
+    {
+        return;
+    }
+    int userId = GetClientUserId(merc);
+    float savedGrave[3];
+    savedGrave = g_GraveOrigins[merc];
+    // Far from any spawn point, so standing up is no revive.
+    g_GraveOrigins[merc] = view_as<float>({30000.0, 30000.0, 0.0});
+    g_HaulRevivedTick[merc] = 0;
+
+    g_Haul[merc] = 100;
+    g_HaulDowned[merc] = true;
+    Frame_SettleRenownHaul(userId);
+    int respawned = g_Haul[merc];
+
+    // The robots take the wave, and the restart spawns the merc.
+    g_Haul[merc] = 100;
+    g_HaulDowned[merc] = true;
+    bool kept = RenownWaveLossKeepsRun(Mode_Expedition);
+    bool downed = g_HaulDowned[merc];
+    Frame_SettleRenownHaul(userId);
+    int afterLoss = g_Haul[merc];
+
+    ResetRenownHaul(merc);
+    g_GraveOrigins[merc] = savedGrave;
+
+    AssertEq("a respawn without a revive costs its share", respawned, 100 - 100 * RENOWN_HAUL_DEATH_LOSS_PERCENT / 100);
+    AssertTrue("the lost wave went through the event handler", kept);
+    AssertFalse("nobody is down for the haul after a lost wave", downed);
+    AssertEq("the restart leaves the haul as it was", afterLoss, 100);
+}
+
+public void RenownTest_RunToReport()
+{
+    int merc = GetRenownCarryTestMerc();
+    AssertTrue("a stand-in merc joined", merc > 0);
+    if (merc < 1)
+    {
+        return;
+    }
+    RenownMode savedMode = g_Mode;
+    ClearRenownSession(merc);
+    g_Mode = Mode_Rift;
+    bool mission = HasRenownRunToReport(merc);
+    g_Mode = Mode_Expedition;
+    bool without = HasRenownRunToReport(merc);
+    g_ExpSessionUserId[merc] = GetClientUserId(merc);
+    bool playing = HasRenownRunToReport(merc);
+    ClearRenownSession(merc);
+    bool over = HasRenownRunToReport(merc);
+    g_Mode = savedMode;
+    AssertTrue("a Mission reports the squad's run", mission);
+    AssertFalse("an Expedition reports none before the merc plays", without);
+    AssertTrue("it reports the session of a merc who plays", playing);
+    AssertFalse("and none after the session is closed", over);
+}
+
+public void RenownTest_BossDamageSlot()
+{
+    int merc = GetRenownCarryTestMerc();
+    AssertTrue("a stand-in merc joined", merc > 0);
+    if (merc < 1)
+    {
+        return;
+    }
+    int saved = g_BossDamage[merc];
+    g_BossDamage[merc] = 500;
+    OnRenownRobotClientDisconnect(merc);
+    int left = g_BossDamage[merc];
+    g_BossDamage[merc] = saved;
+    AssertEq("the next merc in the slot has hit nothing", left, 0);
+}
+
+public void RenownTest_PlaylistAnswerLate()
+{
+    AssertFalse("an empty server takes any answer", IsRenownPlaylistAnswerLate(0, 0, false));
+    AssertFalse("also after a run nobody finished", IsRenownPlaylistAnswerLate(0, 3, false));
+    AssertFalse("mercs before the first wave take it", IsRenownPlaylistAnswerLate(4, 0, false));
+    AssertTrue("not while a wave runs", IsRenownPlaylistAnswerLate(1, 0, true));
+    AssertTrue("nor between two waves", IsRenownPlaylistAnswerLate(1, 2, false));
+}
+
+#include "renown/nav_network_tests.inc"

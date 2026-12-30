@@ -200,6 +200,16 @@ void OnRenownHaulRevived(int client)
     }
 }
 
+// The robots took the wave: it only restarts, and the restart puts everyone
+// back up. That is no respawn without a revive, so no haul is charged (#465).
+void OnRenownHaulWaveLost()
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        g_HaulDowned[client] = false;
+    }
+}
+
 void OnRenownHaulSpawn(int client)
 {
     if (client < 1 || client > MaxClients)

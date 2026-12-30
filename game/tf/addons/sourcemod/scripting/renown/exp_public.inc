@@ -152,6 +152,13 @@ void ApplyRenownExpeditionLimits()
     }
 }
 
+// A merc who is back on RED from spectator spawns as a new one does
+// (no_respawn_leavers.inc).
+void RespawnRenownExpeditionJoin(int client)
+{
+    g_ExpJoinSpawned[client] = false;
+}
+
 // Every rules tick with drop-in on: a new connection goes onto RED, and a
 // merc with a class who has not spawned yet spawns now, mid-wave or not.
 void TickRenownExpeditionJoins()
@@ -192,7 +199,8 @@ void TickRenownExpeditionJoins()
             g_ExpJoinSpawned[client] = true;
             continue;
         }
-        if (TF2_GetPlayerClass(client) != TFClass_Unknown)
+        // One who left while down stays down (no_respawn_leavers.inc).
+        if (TF2_GetPlayerClass(client) != TFClass_Unknown && !IsRenownLeaverHeld(client))
         {
             TF2_RespawnPlayer(client);
             g_ExpJoinSpawned[client] = IsPlayerAlive(client);

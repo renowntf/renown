@@ -22,6 +22,8 @@ void EventPlayerSpawn(Event event)
     }
     else if (IsRenownPlayer(client))
     {
+        // One who left while down stays down (no_respawn_leavers.inc).
+        OnRenownLeaverSpawn(client);
         // Expedition and queue runs ready the merc (auto_ready.inc).
         QueueRenownAutoReady(client);
         if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])
@@ -134,7 +136,8 @@ void EventPlayerDeath(Event event)
         return;
     }
 
-    if (IsRenownPlayer(victim))
+    // Put down again after leaving while down: that death was counted.
+    if (IsRenownPlayer(victim) && !IsRenownLeaverGoingDown())
     {
         AddStat(victim, Stat_Deaths, 1);
         OnRenownHaulDeath(victim, deathFlags);

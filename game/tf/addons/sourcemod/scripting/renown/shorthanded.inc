@@ -166,11 +166,8 @@ void HoldRenownSeat(int client, const char[] reason, bool afk, bool crashed = fa
     {
         return;
     }
-    int held = FindRenownSeatHold(steamId);
-    if (held != -1)
+    if (NoteRenownHeldSeatDrop(steamId, crashed))
     {
-        // Spectator first, then the connection went: a crash all the same.
-        g_SeatCrashed[held] = g_SeatCrashed[held] || crashed;
         return;
     }
     int grace = GetRenownReconnectGrace();
@@ -199,10 +196,23 @@ void HoldRenownSeat(int client, const char[] reason, bool afk, bool crashed = fa
     SyncRenownServerHeartbeat();
 }
 
+// A merc whose seat is held drops again: spectator first, then the connection
+// went, a crash all the same. False when no seat is held for them.
+bool NoteRenownHeldSeatDrop(const char[] steamId, bool crashed)
+{
+    int held = FindRenownSeatHold(steamId);
+    if (held == -1)
+    {
+        return false;
+    }
+    g_SeatCrashed[held] = g_SeatCrashed[held] || crashed;
+    return true;
+}
+
 public Action Event_RenownSeatDisconnect(Event event, const char[] name, bool dontBroadcast)
 {
     int client = GetClientOfUserId(event.GetInt("userid"));
-    if (client < 1 || !IsClientInGame(client) || GetClientTeam(client) != RenownMercTeam())
+    if (client < 1 || !IsClientInGame(client) || IsFakeClient(client))
     {
         return Plugin_Continue;
     }
@@ -214,6 +224,16 @@ public Action Event_RenownSeatDisconnect(Event event, const char[] name, bool do
     char reason[128];
     event.GetString("reason", reason, sizeof(reason));
     bool crashed = IsRenownCrashReason(reason);
+    if (GetClientTeam(client) != RenownMercTeam())
+    {
+        // In spectator: only a seat held already is theirs (#512).
+        char steamId[32];
+        if (GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
+        {
+            NoteRenownHeldSeatDrop(steamId, crashed);
+        }
+        return Plugin_Continue;
+    }
     HoldRenownSeat(client, crashed ? "timed out" : "dropped out", false, crashed);
     return Plugin_Continue;
 }
@@ -380,100 +400,8 @@ int GetRenownSeatHoldLeft()
     return left > 0 ? left : 0;
 }
 
-// The seats of a squad run still open, for the heartbeat: opened this run,
-// and no more than are really empty.
-int GetRenownOpenRedSlots()
-{
-    if (!IsRenownSquadRun() || g_SeatsOpened <= 0)
-    {
-        return 0;
-    }
-    int capacity = GetRenownSeatCapacity();
-    int taken = g_SeatCount;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (IsRenownCrewHuman(client))
-        {
-            taken++;
-        }
-    }
-    int empty = capacity - taken;
-    int open = empty < g_SeatsOpened ? empty : g_SeatsOpened;
-    if (open < 0)
-    {
-        return 0;
-    }
-    return open > 10 ? 10 : open;
-}
-
-// The run id as the API takes it: lower case letters, digits, '_' and '-'.
-void GetRenownApiRunId(char[] runId, int maxlen)
-{
-    strcopy(runId, maxlen, g_RunId);
-    int length = strlen(runId);
-    for (int i = 0; i < length; i++)
-    {
-        int c = CharToLower(runId[i]);
-        runId[i] = ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-') ? c : '-';
-    }
-    if (length > 64)
-    {
-        runId[64] = '\0';
-    }
-}
-
-public Action CommandRenownSeats(int client, int args)
-{
-    if (g_SeatCount == 0)
-    {
-        RenownReply(client, "No seats held, {value}%d{reset} open this run", GetRenownOpenRedSlots());
-        return Plugin_Handled;
-    }
-    int now = GetTime();
-    for (int index = 0; index < g_SeatCount; index++)
-    {
-        RenownConsole(client, "%s (%s): held %d s more", g_SeatNames[index], g_SeatSteamIds[index], GetRenownSeatHoldEnd(index) - now);
-    }
-    if (GetCmdReplySource() == SM_REPLY_TO_CHAT)
-    {
-        RenownReply(client, "Sent to your console");
-    }
-    return Plugin_Handled;
-}
-
-#if defined _ripext_included_
-// Adds the held seats to a heartbeat's held list. Answers when the last one
-// opens, 0 when none was added.
-int AddRenownSeatsHeld(JSONArray held)
-{
-    int last = 0;
-    for (int index = 0; index < g_SeatCount; index++)
-    {
-        if (!IsRenownSeatTaken(g_SeatSteamIds[index]) && !IsRenownCrewHeldFor(g_SeatSteamIds[index]) && held.Length < RENOWN_SEAT_MAX)
-        {
-            held.PushString(g_SeatSteamIds[index]);
-            int end = GetRenownSeatHoldEnd(index);
-            last = end > last ? end : last;
-        }
-    }
-    return last;
-}
-
-// The run a heartbeat reports: in progress or not, its wave, and the open
-// seats of a squad run that the queue may fill.
-void AddRenownRunFields(JSONObject payload)
-{
-    payload.SetBool("runInProgress", g_RunActive);
-    if (!g_RunActive)
-    {
-        return;
-    }
-    payload.SetInt("wave", g_Wave < 0 ? 0 : (g_Wave > 10000 ? 10000 : g_Wave));
-    payload.SetInt("waves", g_TotalWaves < 0 ? 0 : (g_TotalWaves > 10000 ? 10000 : g_TotalWaves));
-    payload.SetInt("openRedSlots", GetRenownOpenRedSlots());
-}
-#endif
-
+// What the heartbeat and sm_renown_seats say about the seats.
+#include "renown/seat_report.inc"
 // Moves an AFK merc out and opens the seat at once.
 #include "renown/afk_kick.inc"
 // TF2's list of bought upgrades, sent in parts to a merc who comes back.

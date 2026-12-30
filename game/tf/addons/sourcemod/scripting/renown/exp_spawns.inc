@@ -10,7 +10,8 @@
 // GetRenownNearestMercDistance (extraction_point.inc):
 //   - a walkable area: not crouch, jump or stop only, wide enough for the
 //     robot, and not marked no-spawn by the nav's author
-//   - never inside a spawn room (func_respawnroom) or a trigger_hurt
+//   - never inside a spawn room (func_respawnroom) or a trigger_hurt, nor
+//     where the only way out is through the mercs' spawn room (nav_open.inc)
 //   - at least renown_expedition_spawn_min (900) from every living merc, and
 //     from the escort's Courier or Civilian, which the robots walk to
 //   - near the mercs first: a place in ambush range (up to 2.5 times that
@@ -224,7 +225,7 @@ bool IsRenownSeenByMerc(const float feet[3], float scale)
 }
 
 // Every rule but the spread, for one point. `dest` is where the robot stands,
-// on the walk network (a bot can walk out of it). `share` scales the distance
+// on the robots' network (it can walk out without the mercs' spawn room). `share` scales the distance
 // from mercs (the second look's RENOWN_EXP_SPAWN_NEAR_SHARE).
 bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, float scale, float share = 1.0)
 {
@@ -233,7 +234,7 @@ bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, flo
     {
         return false;
     }
-    return FindRenownSpotAt(point, dest, bot, scale) && IsRenownNavSpotOpen(dest) && !IsRenownSeenByMerc(dest, scale);
+    return FindRenownSpotAt(point, dest, bot, scale) && IsRenownRobotSpotOpen(dest) && !IsRenownSeenByMerc(dest, scale);
 }
 
 float GetRenownSpawnSpread(const float point[3])

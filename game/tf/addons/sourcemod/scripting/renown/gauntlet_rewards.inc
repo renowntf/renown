@@ -7,7 +7,9 @@
 // the run is closed, when they leave, or when the map ends. At
 // that moment they are paid renown_gauntlet_wave_xp for every wave they
 // cleared in the run and renown_gauntlet_boss_xp for every boss wave among
-// them, with the playlist multiplier, as final XP (GrantRenownXp).
+// them, with the playlist multiplier, as final XP (GrantRenownXp). One who
+// comes back to the same run goes on from there and is paid only for what is
+// new (gauntlet_return.inc).
 //
 // Each merc's run is their Expedition session (exp_session.inc), with the
 // squad's run id, so the squad shares one match and one row each on the
@@ -24,6 +26,8 @@
 // Included from gauntlet.inc.
 
 int g_GauntletMercBossWaves[MAXPLAYERS + 1];
+
+#include "renown/gauntlet_return.inc"
 
 void ResetRenownGauntletRewards(int client)
 {
@@ -60,7 +64,8 @@ void OnRenownGauntletPerkPicked(int client, RenownPerk perk, int level)
 }
 
 // The merc's run ends (EndRenownSession, before its last save and sync):
-// their XP for the run, and the run on their record.
+// their XP for the run, and the run on their record. After a return, the XP is
+// for the waves since the last time and the run is not counted again.
 void SettleRenownGauntletMerc(int client, const char[] why)
 {
     if (!IsRenownGauntletRun() || !g_GauntletLocked)
@@ -69,10 +74,12 @@ void SettleRenownGauntletMerc(int client, const char[] why)
     }
     int waves = GetRenownSessionWaves(client);
     int bossWaves = g_GauntletMercBossWaves[client];
-    g_GauntletMercBossWaves[client] = 0;
-    int xp = ApplyRenownPlaylistXpMultiplier(RenownGauntletRunXp(waves, bossWaves, GetConVarInt(g_CvarGauntletWaveXp), GetConVarInt(g_CvarGauntletBossXp)));
+    int xp = ClaimRenownGauntletXp(client, waves, GetConVarInt(g_CvarGauntletWaveXp), GetConVarInt(g_CvarGauntletBossXp));
     GrantRenownXp(client, xp);
-    AddStat(client, Stat_GauntletRuns, 1);
+    if (ClaimRenownGauntletRunCount(client))
+    {
+        AddStat(client, Stat_GauntletRuns, 1);
+    }
     if (waves > g_Stats[client][Stat_GauntletBestDepth])
     {
         g_Stats[client][Stat_GauntletBestDepth] = waves;

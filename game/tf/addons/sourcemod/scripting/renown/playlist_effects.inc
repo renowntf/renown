@@ -169,6 +169,8 @@ bool IsRenownRedRespawnHoldWanted()
 // some wave events, so the lock is put back if anything changed it.
 void TickRenownHardcoreLock()
 {
+    // Mercs who left while down and are back (no_respawn_leavers.inc).
+    TickRenownLeavers();
     if (!g_HardcoreLockActive)
     {
         return;
@@ -190,6 +192,11 @@ void TickRenownHardcoreLock()
 
 void ReleaseRenownHardcoreLock(bool respawnDowned)
 {
+    if (!respawnDowned)
+    {
+        // TF2 brings everyone back itself, whoever left while down too.
+        ForgetRenownLeavers();
+    }
     if (!g_HardcoreLockActive)
     {
         return;

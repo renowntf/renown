@@ -115,6 +115,8 @@ With `no_respawn` a merc who goes down never comes back on their own, not
 when a wave ends either. The grave and its revive marker work as always, and a
 grave revive is the only way back. The plugin holds RED's respawn wave time
 the way Hardcore does, but for the whole run instead of until the wave ends.
+Who leaves while down is still down when they are back, and the squad is counted
+again whenever a merc leaves (`no_respawn_leavers.inc`).
 
 ### How a server follows its playlist
 

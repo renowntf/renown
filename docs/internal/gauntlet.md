@@ -31,7 +31,8 @@ party check or the plugin asks for one merc.
 | Upgrades of a merc who comes back | TF2's own: it gives back what they bought in the run. Renown only sends the list of it in parts (`upgrade_list.inc`, every MvM mode): in one go, a long list ended the connection as they picked a class (#376) |
 | A merc goes down | Out until a grave revive or the end of the wave. The run needs one merc standing |
 | Where a merc starts | At a random safe spot, and the spawn room is no shelter during a wave (`merc_spawns.inc`, #98; the rules are in [merc spawns](merc-spawns.md)). A Phoenix rises at a random spot too |
-| A merc leaves | Paid for the waves they cleared, perks gone, and the seat is open. The last one out ends the run |
+| A merc leaves | Paid for the waves they cleared, perks gone, and the seat is open. The last one out ends the run. One who leaves while down is still down when they are back in that wave, with their grave where they fell (`no_respawn_leavers.inc`, #464) |
+| A merc comes back to the same run | Goes on from the waves, boss waves, ducks and time played they left with (`gauntlet_return.inc`). XP is paid only for what they clear after, and the run counts once. Time away is not played time. Kept until the run or the map ends |
 | Whose run it is | The squad's: every merc's row has the squad's run id, and the board shows one run with everyone who was in it. `depth` is the squad's. XP and `gauntletBestDepth` count the merc's own cleared waves |
 | Robots | Scaled by the mercs on the team against a base of 6 (`robot_scale.inc`), checked all the time, so a late merc counts at once |
 
