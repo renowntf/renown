@@ -50,6 +50,18 @@ void KickRenownExpTestMerc(int merc)
     }
 }
 
+// Frees the slot at once. KickRenownExpTestMerc frees it in the next frame,
+// and all suites run in one: later suites would still count the stand-in, and
+// the server fills up.
+void DropRenownExpTestMerc(int merc)
+{
+    if (merc > 0 && IsClientInGame(merc))
+    {
+        ClearRenownSession(merc);
+        KickClientEx(merc, "Renown test");
+    }
+}
+
 bool RenownExpNear(float value, float expected)
 {
     return FloatAbs(value - expected) < 0.001;

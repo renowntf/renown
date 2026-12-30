@@ -6,8 +6,9 @@
 // Gold bars and bundles picked up in a match: who may, the pickup's own id,
 // and the grant the API pays. Included from bar_drops.inc.
 
-// The match's name for the API: the time in g_RunId ("<map>-<time>"). False
-// before the first run.
+// The match's name for the API: the time in g_RenownMatchRunId
+// ("<map>-<time>"), which a mission started over keeps, so a vote opens no
+// second limit. False before the first run.
 bool GetRenownBarDropMatch(const char[] runId, char[] match, int maxlen)
 {
     match[0] = '\0';
@@ -65,7 +66,7 @@ bool IsRenownBarDayFull(const char[] finder, int day)
 bool CanRenownTakeFoundBars(int client)
 {
     char match[sizeof(g_RenownBarDropMatch)], finder[32];
-    if (!g_CvarBarDrops.BoolValue || !IsRenownBarDropMerc(client) || !GetRenownBarDropMatch(g_RunId, match, sizeof(match)))
+    if (!g_CvarBarDrops.BoolValue || !IsRenownBarDropMerc(client) || !GetRenownBarDropMatch(g_RenownMatchRunId, match, sizeof(match)))
     {
         return false;
     }

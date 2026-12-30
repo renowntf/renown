@@ -134,7 +134,7 @@ bool IsRenownDropRollOpen()
 bool CanRenownDropBars()
 {
     char match[sizeof(g_RenownBarDropMatch)];
-    return g_RenownBarDropsPaid && GetRenownBarDropMatch(g_RunId, match, sizeof(match));
+    return g_RenownBarDropsPaid && GetRenownBarDropMatch(g_RenownMatchRunId, match, sizeof(match));
 }
 
 // chance in percent, roll from 0 to 100.

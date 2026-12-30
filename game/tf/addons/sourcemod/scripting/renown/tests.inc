@@ -382,6 +382,8 @@ void RunRenownTests()
     RunRenownTestSuite("AOT Attack win", RenownTest_AotAttackWin);
     // Defined in weapons_jobs_server_tests.inc. Late, the same way.
     RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
+    // Defined in mvm_stats_tests.inc (#460, #461). Late, the same way.
+    RunRenownTestSuite("a hit and a kill count once", RenownTest_StatsOnce);
     // Defined in upgrade_list.inc. Late, the same way.
     RunRenownTestSuite("upgrade list of a merc who comes back", RenownTest_UpgradeList);
     // Defined in run_carry_tests.inc: what a merc carries through a run. Late too.

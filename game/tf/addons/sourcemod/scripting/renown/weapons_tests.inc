@@ -19,6 +19,83 @@ void ExpectRenownWeaponCount(const char[] text, int record, int defindex, int co
     AssertEq(text, GetRenownWeaponCount(record, defindex, counter, sent), expected);
 }
 
+static void DeleteRenownKeptWeaponTestRows()
+{
+    char query[256];
+    FormatEx(query, sizeof(query), "DELETE FROM weapon_strikes WHERE steam_id IN ('%s', '%s');", RENOWN_WM_TEST_STEAMID, RENOWN_WM_TEST_STEAMID_2);
+    SQL_FastQuery(g_Database, query);
+    SQL_FastQuery(g_Database, "DELETE FROM weapon_reports WHERE report_id = 'renown-test-1';");
+}
+
+static bool HasRenownKeptWeaponTestReport()
+{
+    DBResultSet result = SQL_Query(g_Database, "SELECT 1 FROM weapon_reports WHERE report_id = 'renown-test-1';");
+    if (result == null)
+    {
+        return false;
+    }
+    bool found = SQL_FetchRow(result);
+    delete result;
+    return found;
+}
+
+// A rank named while its merc is away waits and is paid once, also after a
+// plugin reload (#459). The stand-in merc is paid for a Steam ID no merc has.
+static void TestRenownKeptWeaponStrikes()
+{
+    AssertTrue("the database is there", g_Database != null);
+    int merc = CreateRenownExpTestMerc("Ranks");
+    AssertTrue("a stand-in merc", merc > 0);
+    DeleteRenownKeptWeaponTestRows();
+    SetCookieInt(merc, g_CookieCareerXp, 0);
+
+    // The answer comes with nobody here.
+    bool kept = KeepRenownWeaponStrike(RENOWN_WM_TEST_STEAMID, "weapon:direct-hit:3", "Direct Hit III: Trusted", "", 300);
+    bool keptTitle = KeepRenownWeaponStrike(RENOWN_WM_TEST_STEAMID, "arms:it's", "Merc's Armorer", "Armorer", 200);
+    int paidAway = PayKeptRenownWeaponStrikes(-1, RENOWN_WM_TEST_STEAMID);
+    // Another merc in the same slot gets nothing of it.
+    int paidOther = PayKeptRenownWeaponStrikes(merc, RENOWN_WM_TEST_STEAMID_2);
+    int xpBefore = GetCookieInt(merc, g_CookieCareerXp);
+    // The merc is back after a plugin reload: the marks in memory are gone.
+    g_WeaponMasteryPaid.Clear();
+    int paidBack = PayKeptRenownWeaponStrikes(merc, RENOWN_WM_TEST_STEAMID);
+    int xpBack = GetCookieInt(merc, g_CookieCareerXp);
+    // The same answer again, after one more reload.
+    g_WeaponMasteryPaid.Clear();
+    KeepRenownWeaponStrike(RENOWN_WM_TEST_STEAMID, "weapon:direct-hit:3", "Direct Hit III: Trusted", "", 300);
+    int paidAgain = PayKeptRenownWeaponStrikes(merc, RENOWN_WM_TEST_STEAMID);
+    int xpAgain = GetCookieInt(merc, g_CookieCareerXp);
+
+    // A report with no answer is found after the next plugin start only.
+    KeepRenownWeaponReport("renown-test-1", g_WeaponMasteryBootStamp + 1);
+    bool reportKept = HasRenownKeptWeaponTestReport();
+    char oldReport[48];
+    bool reportFound = FindRenownOldWeaponReport(g_WeaponMasteryBootStamp, oldReport, sizeof(oldReport));
+    ForgetRenownWeaponReport("renown-test-1");
+    bool reportGone = !HasRenownKeptWeaponTestReport();
+
+    // Everything back first: a failed check ends the suite.
+    DeleteRenownKeptWeaponTestRows();
+    g_WeaponMasteryPaid.Clear();
+    SetCookieInt(merc, g_CookieCareerXp, 0);
+    SetCookieInt(merc, g_CookieSeasonXp, 0);
+    ResetRenownBarsClient(merc);
+    DropRenownExpTestMerc(merc);
+
+    AssertTrue("a rank is kept", kept);
+    AssertTrue("a rank with a quote is kept", keptTitle);
+    AssertEq("nobody here: nothing paid", paidAway, 0);
+    AssertEq("another merc: nothing paid", paidOther, 0);
+    AssertEq("and no XP", xpBefore, 0);
+    AssertEq("both ranks are paid when the merc is back", paidBack, 2);
+    AssertEq("with their XP", xpBack, 500);
+    AssertEq("the same answer after a reload pays nothing", paidAgain, 0);
+    AssertEq("and adds no XP", xpAgain, 500);
+    AssertTrue("a sent report is kept", reportKept);
+    AssertTrue("an old report is found", reportFound);
+    AssertTrue("an answered report is gone", reportGone);
+}
+
 // Uses the real records: a test build is never a live server.
 public void RenownTest_WeaponMastery()
 {
@@ -254,6 +331,8 @@ public void RenownTest_WeaponMastery()
     AssertTrue("another merc's rank is", MarkRenownWeaponStrikePaid("76561198000000004", "weapon:direct-hit:3"));
     AssertTrue("another rank is", MarkRenownWeaponStrikePaid("76561198000000003", "weapon:direct-hit:4"));
     AssertFalse("no merc here: nothing paid", PayRenownWeaponStrike(-1, "76561198000000005", "weapon:direct-hit:1", "Direct Hit I: Issued", "", 100));
+
+    TestRenownKeptWeaponStrikes();
 
     // The switch.
     int savedSwitch = g_CvarWeaponMastery.IntValue;

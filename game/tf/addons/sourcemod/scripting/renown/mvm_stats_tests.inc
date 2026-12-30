@@ -17,6 +17,7 @@ void RunRenownMvmStatsTests()
     RunRenownTestSuite("mvm stats scoreboard and events", RenownTest_MvmStats);
     RunRenownTestSuite("mvm stat keys match game-data", RenownTest_MvmStatKeyParity);
     RunRenownTestSuite("class stats", RenownTest_ClassStats);
+    RunRenownTestSuite("run totals after a reconnect", RenownTest_RunTotalsReconnect);
 #if defined _ripext_included_
     RunRenownTestSuite("mvm stats in the sync payload", RenownTest_MvmStatsSyncPayload);
 #endif
@@ -73,6 +74,110 @@ public void RenownTest_MvmStats()
     AssertEq("an older stat is not an MvM stat", FindRenownMvmStat("kills"), -1);
 }
 
+void ClearRenownStatsOnce(int merc)
+{
+    for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+    {
+        g_Stats[merc][stat] = 0;
+    }
+}
+
+// A real hit through the plugin's damage hook (bypassHooks false), so TF2
+// sends its own player_hurt. How much health it took.
+int HitRenownStatsOnce(int victim, int attacker)
+{
+    // Spawn rooms shield whoever stands in them.
+    StripRenownTestShields(victim, RENOWN_TEST_TAG);
+    SetEntProp(victim, Prop_Data, "m_takedamage", 2);
+    int before = GetClientHealth(victim);
+    SDKHooks_TakeDamage(victim, attacker, attacker, 20.0, DMG_BULLET, -1, NULL_VECTOR, NULL_VECTOR, false);
+    return before - GetClientHealth(victim);
+}
+
+// The event as TF2 sends it, handed to the plugin only.
+bool SendRenownStatsOnce(const char[] name, const char[] field, int value, const char[] otherField = "", int otherValue = 0)
+{
+    Event event = CreateEvent(name, true);
+    if (event == null)
+    {
+        return false;
+    }
+    event.SetInt(field, value);
+    if (otherField[0] != '\0')
+    {
+        event.SetInt(otherField, otherValue);
+    }
+    HandleRenownGameEvent(event, name);
+    event.Cancel();
+    return true;
+}
+
+// One hit adds its damage once (#460), the bomb events add no second kill and
+// a building that broke by itself is nobody's (#461).
+public void RenownTest_StatsOnce()
+{
+    int savedWave = g_RenownWaveCountingTest;
+    int savedCounted = g_RenownPlayCounted;
+    int savedLeftOut = g_RenownPlayLeftOut;
+    FreeRenownWeaponJobSlots();
+    int merc = CreateRenownWeaponJobClient("Renown Test Merc Stats", TFTeam_Red, TFClass_Soldier);
+    int robot = CreateRenownWeaponJobClient("Renown Test Robot Stats", TFTeam_Blue, TFClass_Heavy);
+    bool ready = merc > 0 && robot > 0 && IsPlayerAlive(merc) && IsPlayerAlive(robot);
+    int dealt, damage, bossDamage, takenRobot, countedRobot, takenWorld, countedWorld;
+    int bombKills = -1, bombRobots = -1, ownBuilding = -1, enemyBuilding = -1;
+    bool sent;
+    if (ready)
+    {
+        g_RenownWaveCountingTest = 1;
+        g_BotTier[robot] = view_as<int>(Tier_Megacharged);
+
+        ClearRenownStatsOnce(merc);
+        dealt = HitRenownStatsOnce(robot, merc);
+        damage = g_Stats[merc][Stat_Damage];
+        bossDamage = g_Stats[merc][Stat_BossDamage];
+
+        ClearRenownStatsOnce(merc);
+        takenRobot = HitRenownStatsOnce(merc, robot);
+        countedRobot = g_Stats[merc][Stat_DamageTaken];
+
+        ClearRenownStatsOnce(merc);
+        takenWorld = HitRenownStatsOnce(merc, 0);
+        countedWorld = g_Stats[merc][Stat_DamageTaken];
+
+        ClearRenownStatsOnce(merc);
+        sent = SendRenownStatsOnce("mvm_kill_robot_delivering_bomb", "player", merc);
+        sent = SendRenownStatsOnce("mvm_bomb_carrier_killed", "level", 1) && sent;
+        bombKills = g_Stats[merc][Stat_Kills];
+        bombRobots = g_Stats[merc][Stat_RobotsKilled];
+        sent = SendRenownStatsOnce("object_destroyed", "userid", GetClientUserId(merc), "attacker", 0) && sent;
+        ownBuilding = g_Stats[merc][Stat_BuildingsDestroyed];
+        sent = SendRenownStatsOnce("object_destroyed", "userid", GetClientUserId(robot), "attacker", GetClientUserId(merc)) && sent;
+        enemyBuilding = g_Stats[merc][Stat_BuildingsDestroyed];
+
+        ClearRenownStatsOnce(merc);
+        g_BotTier[robot] = -1;
+    }
+    KickRenownWeaponJobClient(merc);
+    KickRenownWeaponJobClient(robot);
+    g_RenownWaveCountingTest = savedWave;
+    g_RenownPlayCounted = savedCounted;
+    g_RenownPlayLeftOut = savedLeftOut;
+
+    AssertTrue("a merc and a robot stand", ready);
+    AssertTrue("the merc's hit landed", dealt > 0);
+    AssertEq("damage dealt counts once", damage, dealt);
+    AssertEq("damage to a charged robot counts once", bossDamage, dealt);
+    AssertTrue("the robot's hit landed", takenRobot > 0);
+    AssertEq("damage taken from a robot counts once", countedRobot, takenRobot);
+    AssertTrue("the world's hit landed", takenWorld > 0);
+    AssertEq("damage taken from the world counts once", countedWorld, takenWorld);
+    AssertTrue("the events were made", sent);
+    AssertEq("the bomb events add no kill", bombKills, 0);
+    AssertEq("the bomb events add no robot", bombRobots, 0);
+    AssertEq("an own building lost to nobody is not destroyed by its owner", ownBuilding, 0);
+    AssertEq("a building the merc destroyed counts", enemyBuilding, 1);
+}
+
 bool IsRenownRunOldStatKey(const char[] key)
 {
     for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
@@ -117,6 +222,146 @@ public void RenownTest_MvmStatKeyParity()
     }
     while (g_RenownTestFixtures.GotoNextKey(false));
     AssertEq("as many run stats as game-data", count, RENOWN_MVM_RUN_OLD_STATS + view_as<int>(MvmStat_Count) - 1);
+}
+
+// A slot's merc with these saved totals.
+void SetRenownRunTotalsTestStats(int client, int value)
+{
+    g_Stats[client][Stat_Damage] = value;
+    g_MvmStats[client][MvmStat_TankDamage] = value;
+}
+
+// The merc's damage in the run: the live report's fallback, the debrief's
+// damage and its tank damage, which this test keeps the same. -1 when not.
+int GetRenownRunTotalsTestDamage(int client)
+{
+    int live = g_Stats[client][Stat_Damage] - g_LiveBaseStats[client][LiveBase_Damage];
+    int tanks = RenownMvmGrown(g_MvmRunBase[client][MvmStat_TankDamage], g_MvmStats[client][MvmStat_TankDamage]);
+    int debrief = -1;
+    for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
+    {
+        if (g_MvmRunOldStats[index] == Stat_Damage)
+        {
+            debrief = RenownMvmGrown(g_MvmRunBaseOld[client][index], g_Stats[client][Stat_Damage]);
+        }
+    }
+    return live == tanks && live == debrief ? live : -1;
+}
+
+// A merc who leaves and returns in the same run goes on from their numbers;
+// nobody else gets them, and a new run starts at 0 (#492).
+public void RenownTest_RunTotalsReconnect()
+{
+    bool slots = PickRenownWaveCreditTestSlots();
+    AssertTrue("two empty slots for the run totals", slots);
+    if (!slots)
+    {
+        return;
+    }
+    int first = g_WaveCreditTestSlots[0];
+    int second = g_WaveCreditTestSlots[1];
+    char merc[] = "76561190000000001";
+    char other[] = "76561190000000002";
+    StringMap savedAway = g_RunTotalsAway;
+    int savedAwaySerial = g_RunTotalsSerial;
+    int savedRunSerial = g_LiveRunSerial;
+    int savedDamage[2];
+    int savedTanks[2];
+    for (int index = 0; index < 2; index++)
+    {
+        savedDamage[index] = g_Stats[g_WaveCreditTestSlots[index]][Stat_Damage];
+        savedTanks[index] = g_MvmStats[g_WaveCreditTestSlots[index]][MvmStat_TankDamage];
+    }
+    // A failed check throws, so they wait until everything is put back.
+    int got[17];
+    g_RunTotalsAway = null;
+
+    // The merc plays two waves with 1000 damage and 500 XP from before.
+    SetRenownRunTotalsTestStats(first, 1000);
+    StartRenownLiveBaseline(first, 900001, merc, 500);
+    StartRenownMvmRunBase(first, 900001, merc);
+    AddUpRenownSlotScore(first, 900001, merc, LiveScore_Damage, 100);
+    got[0] = AddUpRenownSlotScore(first, 900001, merc, LiveScore_Damage, 40);
+    SetRenownRunTotalsTestStats(first, 1300);
+    got[1] = GetRenownRunTotalsTestDamage(first);
+    KeepRenownLiveScores(first, 900001, merc);
+    KeepRenownLiveBaseline(first, 900001, merc, 560);
+    KeepRenownMvmRunBase(first, 900001, merc);
+
+    // Another merc takes the slot, and their own numbers start at 0.
+    SetRenownRunTotalsTestStats(first, 2000);
+    StartRenownLiveBaseline(first, 900002, other, 50);
+    StartRenownMvmRunBase(first, 900002, other);
+    got[2] = GetRenownRunTotalsTestDamage(first);
+    got[3] = g_LiveBaseXp[first];
+    got[4] = AddUpRenownSlotScore(first, 900002, other, LiveScore_Damage, 10);
+
+    // The merc is back in another slot. The scoreboard is read once before
+    // Steam has confirmed them.
+    got[5] = AddUpRenownSlotScore(second, 900003, "", LiveScore_Damage, 5);
+    got[6] = AddUpRenownSlotScore(second, 900003, merc, LiveScore_Damage, 7);
+    got[7] = AddUpRenownSlotScore(second, 900003, merc, LiveScore_Damage, 7);
+    SetRenownRunTotalsTestStats(second, 1300);
+    StartRenownLiveBaseline(second, 900003, merc, 560);
+    StartRenownMvmRunBase(second, 900003, merc);
+    got[8] = GetRenownRunTotalsTestDamage(second);
+    SetRenownRunTotalsTestStats(second, 1350);
+    got[9] = GetRenownRunTotalsTestDamage(second);
+    got[10] = 560 - g_LiveBaseXp[second];
+
+    // They leave and return once more; the saved state can load twice.
+    KeepRenownLiveScores(second, 900003, merc);
+    KeepRenownLiveBaseline(second, 900003, merc, 570);
+    KeepRenownMvmRunBase(second, 900003, merc);
+    for (int load = 0; load < 2; load++)
+    {
+        StartRenownLiveBaseline(second, 900004, merc, 570);
+        StartRenownMvmRunBase(second, 900004, merc);
+        got[11] = GetRenownRunTotalsTestDamage(second);
+        got[12] = 570 - g_LiveBaseXp[second];
+    }
+    got[13] = AddUpRenownSlotScore(second, 900004, merc, LiveScore_Damage, 0);
+
+    // A new run: everybody starts at 0.
+    g_LiveRunSerial++;
+    StartRenownLiveBaseline(second, 900004, merc, 570);
+    StartRenownMvmRunBase(second, 900004, merc);
+    got[14] = GetRenownRunTotalsTestDamage(second);
+    got[15] = g_LiveBaseXp[second];
+    got[16] = AddUpRenownSlotScore(second, 900004, merc, LiveScore_Damage, 12);
+
+    delete g_RunTotalsAway;
+    g_RunTotalsAway = savedAway;
+    g_RunTotalsSerial = savedAwaySerial;
+    g_LiveRunSerial = savedRunSerial;
+    for (int index = 0; index < 2; index++)
+    {
+        int client = g_WaveCreditTestSlots[index];
+        g_Stats[client][Stat_Damage] = savedDamage[index];
+        g_MvmStats[client][MvmStat_TankDamage] = savedTanks[index];
+        // An empty slot holds nobody's numbers.
+        g_LiveBaseUserId[client] = 0;
+        g_LiveScoreUserId[client] = 0;
+        g_MvmRunBaseUserId[client] = 0;
+    }
+
+    AssertEq("the scoreboard over two waves", got[0], 140);
+    AssertEq("the run's damage before leaving", got[1], 300);
+    AssertEq("the slot's next merc starts at 0", got[2], 0);
+    AssertEq("and with no XP", got[3], 50);
+    AssertEq("and with their own scoreboard", got[4], 10);
+    AssertEq("not confirmed yet", got[5], 5);
+    AssertEq("the scoreboard goes on", got[6], 147);
+    AssertEq("given back once", got[7], 147);
+    AssertEq("the run's damage goes on", got[8], 300);
+    AssertEq("and adds up", got[9], 350);
+    AssertEq("the run's XP goes on", got[10], 60);
+    AssertEq("a second return", got[11], 350);
+    AssertEq("a second return's XP", got[12], 70);
+    AssertEq("a second return's scoreboard", got[13], 147);
+    AssertEq("a new run starts at 0", got[14], 0);
+    AssertEq("a new run starts with no XP", got[15], 570);
+    AssertEq("a new run's scoreboard starts at 0", got[16], 12);
 }
 
 #if defined _ripext_included_

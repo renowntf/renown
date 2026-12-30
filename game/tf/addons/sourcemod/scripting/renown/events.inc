@@ -44,18 +44,12 @@ void HandleRenownGameEvent(Event event, const char[] name)
         AddStat(ResolveEventClient(event, "userid"), Stat_Headshots, 1);
         return;
     }
-    if (StrEqual(name, "mvm_kill_robot_delivering_bomb", false) || StrEqual(name, "mvm_bomb_carrier_killed", false))
-    {
-        int client = ResolveEventClient(event, "player");
-        AddStat(client, Stat_RobotsKilled, 1);
-        AddStat(client, Stat_Kills, 1);
-        return;
-    }
+    // No stat for mvm_kill_robot_delivering_bomb and mvm_bomb_carrier_killed:
+    // the same robot's player_death counts it (#461).
     if (StrEqual(name, "object_destroyed", false))
     {
-        int client = ResolveEventClient(event, "attacker");
-        if (client == -1) client = ResolveEventClient(event, "userid");
-        AddStat(client, Stat_BuildingsDestroyed, 1);
+        // "userid" is the building's owner, who destroyed nothing (#461).
+        AddStat(ResolveEventClient(event, "attacker"), Stat_BuildingsDestroyed, 1);
         return;
     }
     if (StrEqual(name, "player_builtobject", false) || StrEqual(name, "object_spawned", false))

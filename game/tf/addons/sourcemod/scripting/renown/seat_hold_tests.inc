@@ -18,6 +18,8 @@ void RunRenownSeatHoldTests()
     RunRenownTestSuite("full server slot hold", RenownTest_FullSlotHold);
     RunRenownTestSuite("seat leave reason", RenownTest_SeatLeaveReason);
     RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
+    // Defined in run_restart_tests.inc.
+    RunRenownTestSuite("a mission started over", RenownTest_RunRestart);
     // Defined in afk_kick_tests.inc.
     RunRenownTestSuite("AFK mercs moved out", RenownTest_AfkKick);
     RunRenownTestSuite("an AFK merc's slot", RenownTest_AfkKickSlot);
@@ -66,15 +68,22 @@ public void RenownTest_SeatHold()
     RenownMode savedMode = g_Mode;
     char savedRunId[sizeof(g_RunId)];
     strcopy(savedRunId, sizeof(savedRunId), g_RunId);
+    char savedMatchId[sizeof(g_RenownMatchRunId)];
+    strcopy(savedMatchId, sizeof(savedMatchId), g_RenownMatchRunId);
     int savedOpened = g_SeatsOpened;
     g_SeatCount = 0;
     ClearRenownCrew();
 
     // The run id the API takes.
+    g_RenownMatchRunId[0] = '\0';
     strcopy(g_RunId, sizeof(g_RunId), "MvM_Decoy.Adv-1764800000");
     char runId[72];
     GetRenownApiRunId(runId, sizeof(runId));
     AssertStrEq("run id: lower case, other characters to '-'", runId, "mvm_decoy-adv-1764800000");
+    // A mission started over is the same match.
+    strcopy(g_RenownMatchRunId, sizeof(g_RenownMatchRunId), "mvm_decoy-1764800000");
+    GetRenownApiRunId(runId, sizeof(runId));
+    AssertStrEq("run id: a leave is reported under the match's id", runId, "mvm_decoy-1764800000");
 
     // Which runs hold seats.
     g_Mode = Mode_Rift;
@@ -156,6 +165,7 @@ public void RenownTest_SeatHold()
     g_RunActive = savedRun;
     g_Mode = savedMode;
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+    strcopy(g_RenownMatchRunId, sizeof(g_RenownMatchRunId), savedMatchId);
 }
 
 // A merc who drops out of a full server keeps their slot in any MvM mode,
@@ -371,3 +381,4 @@ public void RenownTest_InboundHold()
 
 #include "renown/afk_kick_tests.inc"
 #include "renown/demos_tests.inc"
+#include "renown/run_restart_tests.inc"

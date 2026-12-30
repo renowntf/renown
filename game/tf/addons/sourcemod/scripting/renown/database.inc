@@ -161,7 +161,9 @@ void ConnectRenownDatabase()
     SQL_FastQuery(g_Database, "ALTER TABLE leaderboard_runs ADD COLUMN ducks_earned INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE leaderboard_runs ADD COLUMN wave_stars TEXT NOT NULL DEFAULT '';");
     CreateRenownBarGrantTable();
+    CreateRenownKeptWeaponTables();
     SQL_FastQuery(g_Database, "CREATE INDEX IF NOT EXISTS leaderboard_runs_wave_idx ON leaderboard_runs (map, mode, wave DESC);");
+    CreateRenownOwedContractTable();
 }
 
 void LoadPlayerState(int client)
@@ -202,21 +204,47 @@ void LoadPlayerState(int client)
 // the site shows), or empty while the API has not named it.
 char g_RenownSeasonLabel[64];
 
+#define RENOWN_FIRST_SEASON 1
+
+// The season a season number cookie stands for. A merc whose number was never
+// saved (0) has their season XP from the first season.
+int GetRenownSavedSeason(int client, Cookie cookie)
+{
+    int season = GetCookieInt(client, cookie);
+    return season < RENOWN_FIRST_SEASON ? RENOWN_FIRST_SEASON : season;
+}
+
 // Starts a merc's season XP over when the season they earned it in has
 // ended. Season contracts start over on their own through their period.
 void EnsureRenownPlayerSeason(int client)
 {
-    if (!g_RenownSeasonKnown || !IsRenownPlayer(client) || !g_StateLoaded[client] || !AreClientCookiesCached(client))
+    // Not IsRenownPlayer: it runs as the merc joins, before they pick a team.
+    if (!g_RenownSeasonKnown || !IsRenownMercInServer(client) || !g_StateLoaded[client])
     {
         return;
     }
-    int playerSeason = GetCookieInt(client, g_CookieSeasonNumber);
-    if (playerSeason == g_RenownSeasonNumber)
+#if defined RENOWN_TESTS
+    // A stand-in merc's cookies are only what the test set.
+    if (!IsRenownTestMerc(client) && !AreClientCookiesCached(client))
+#else
+    if (!AreClientCookiesCached(client))
+#endif
     {
+        return;
+    }
+    if (GetCookieInt(client, g_CookieSeasonNumber) == g_RenownSeasonNumber)
+    {
+        return;
+    }
+    if (GetRenownSavedSeason(client, g_CookieSeasonNumber) == g_RenownSeasonNumber)
+    {
+        // The same season: only its number was missing.
+        SetCookieInt(client, g_CookieSeasonNumber, g_RenownSeasonNumber);
         return;
     }
     // With the old season's XP from other servers, which stops counting here.
     bool hadSeasonXp = GetRenownSeasonXp(client) > 0;
+    RenownTrace("season_start", "client=%d season=%d>%d xp=%d", client, GetCookieInt(client, g_CookieSeasonNumber), g_RenownSeasonNumber, GetCookieInt(client, g_CookieSeasonXp));
     SetCookieInt(client, g_CookieSeasonXp, 0);
     // Season stars start over with the season XP (levels.inc).
     ResetRenownSeasonOvertimeXp(client);
@@ -276,7 +304,7 @@ void ApplyRenownSeasonNumber(int seasonNumber)
     }
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || !IsRenownPlayer(client) || !g_StateLoaded[client])
+        if (!IsRenownMercInServer(client) || !g_StateLoaded[client])
         {
             continue;
         }

@@ -27,6 +27,7 @@ void SendRenownWeaponReport()
     {
         return;
     }
+    AskRenownOldWeaponReport(url, token, serverId);
     if (!StageRenownWeaponReport())
     {
         return;
@@ -39,6 +40,7 @@ void SendRenownWeaponReport()
         ClearRenownWeaponSent();
         return;
     }
+    KeepRenownWeaponReport(g_WeaponMasteryReportId, g_WeaponMasteryBootStamp);
     HTTPRequest request = NewRenownServerRequest(url, token);
     request.Post(payload, OnRenownWeaponReportResponse, g_WeaponMasteryReportSerial);
     delete payload;
@@ -66,6 +68,13 @@ public void OnRenownWeaponReportResponse(HTTPResponse response, any serial)
     if (accepted && response.Data != null)
     {
         ApplyRenownWeaponNews(view_as<JSONObject>(response.Data));
+    }
+    if (result != RENOWN_WM_ANSWER_KEPT)
+    {
+        // Its ranks are kept now (weapons_kept.inc), or the API never takes it.
+        char reportId[48];
+        FormatEx(reportId, sizeof(reportId), "%d-%d", g_WeaponMasteryBootStamp, serial);
+        ForgetRenownWeaponReport(reportId);
     }
     if (result == RENOWN_WM_ANSWER_ACCEPTED && HasRenownWeaponCounts())
     {
@@ -116,12 +125,14 @@ void ApplyRenownWeaponNews(JSONObject root)
             GetRenownJsonString(strike, "title", title, sizeof(title));
             int xp = GetRenownJsonInt(strike, "xp");
             delete strike;
-            if (PayRenownWeaponStrike(client, steamId, key, name, title, xp))
+            // Kept first: a merc who left is paid when they are back.
+            if (!KeepRenownWeaponStrike(steamId, key, name, title, xp) && PayRenownWeaponStrike(client, steamId, key, name, title, xp))
             {
                 paid++;
             }
         }
         delete strikes;
+        paid += PayKeptRenownWeaponStrikes(client, steamId);
         if (paid > 0)
         {
             PlayRenownContractCompleteSound(client);
@@ -178,11 +189,18 @@ bool MarkRenownWeaponStrikePaid(const char[] steamId, const char[] key)
     return true;
 }
 
+// Whether this merc can be paid a rank now. While progress is paused XP is
+// thrown away (cheats_guard.inc), so a rank waits.
+bool CanRenownWeaponStrikePay(int client)
+{
+    return client >= 1 && IsRenownPlayer(client) && g_StateLoaded[client] && !IsRenownProgressPaused(client);
+}
+
 // Pays one new rank and tells the server. The API names each rank once; the
 // mark above stops an answer that came twice from paying twice.
 bool PayRenownWeaponStrike(int client, const char[] steamId, const char[] key, const char[] rawName, const char[] rawTitle, int xp)
 {
-    if (client < 1 || !IsRenownPlayer(client) || !g_StateLoaded[client] || key[0] == '\0' || rawName[0] == '\0')
+    if (!CanRenownWeaponStrikePay(client) || key[0] == '\0' || rawName[0] == '\0')
     {
         return false;
     }
@@ -279,3 +297,5 @@ void FormatRenownWeaponStrike(const char[] who, const char[] rawName, const char
     RenownChatPrepareFormat("{value}%s{reset}'s %s reached {value}%s{reset}%s", prepared, sizeof(prepared), colored);
     FormatEx(line, maxlen, prepared, who, name, rank, reward);
 }
+
+#include "renown/weapons_kept.inc"

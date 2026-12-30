@@ -37,7 +37,7 @@ void CreateRenownPayoutCookie()
 void HoldRenownPayouts()
 {
     g_RenownPayoutsHeld = true;
-    g_RenownPayoutsEpoch = (g_RenownPayoutsEpoch + 1) & 0x7FFF;
+    g_RenownPayoutsEpoch = (g_RenownPayoutsEpoch + 1) & 0x7F;
 }
 
 void ReleaseRenownPayouts()
@@ -88,10 +88,11 @@ bool AddRenownPaidPayout(char paid[RENOWN_PAID_PAYOUTS_LENGTH], const char[] id)
 }
 
 #if defined _ripext_included_
-// Names the merc and the hold a sync is from, for its answer.
+// Names the merc, the hold and the sync number (the low 8 bits, see
+// GetRenownAnsweredSync) a sync is from, for its answer.
 int GetRenownSyncCaller(int client)
 {
-    return GetClientUserId(client) | (g_RenownPayoutsEpoch << 16);
+    return GetClientUserId(client) | (g_RenownPayoutsEpoch << 16) | ((g_RenownSyncNumber[client] & 0xFF) << 23);
 }
 
 int GetRenownSyncCallerClient(int caller)
@@ -125,7 +126,7 @@ bool TakeRenownPayouts(int client, HTTPResponse response, int caller)
     {
         return true;
     }
-    if (!IsRenownPayoutId(id) || g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client] || (caller >> 16) != g_RenownPayoutsEpoch)
+    if (!IsRenownPayoutId(id) || g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client] || ((caller >> 16) & 0x7F) != g_RenownPayoutsEpoch)
     {
         return false;
     }

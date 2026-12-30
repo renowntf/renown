@@ -20,6 +20,9 @@ void RunRenownContractStoreTests()
     RunRenownTestSuite("every contract counts from the start", RenownTest_ContractsAllCount);
     RunRenownTestSuite("contract saves write only what changed", RenownTest_ContractSaves);
     RunRenownTestSuite("contract save and list costs", RenownTest_ContractSaveCost);
+    // Defined in contracts_done_tests.inc.
+    RunRenownTestSuite("finished contracts wait for the API", RenownTest_ContractsOwed);
+    RunRenownTestSuite("looping contracts start over per merc", RenownTest_LoopContracts);
 }
 
 // How many contracts of a seed file are on the list, and how many it has.
@@ -307,3 +310,5 @@ public void RenownTest_ContractSaveCost()
     ClearRenownSaveTestRows();
     EmptyRenownSaveTestSlot(client);
 }
+
+#include "renown/contracts_done_tests.inc"

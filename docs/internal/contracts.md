@@ -14,7 +14,7 @@ Contracts are data, not one-off Mission code. The active definitions live in the
 | --- | --- | --- |
 | Season | Admin-controlled Season 0 window | A large catalog of combat, teamwork, and objective goals. |
 | Mastery | Admin-controlled season window | Class + weapon goals with bonus XP. |
-| Team objective | `loop` cadence, reset on completion | Protect an Engineer, earn melee eliminations, or keep a shared escort alive. |
+| Team objective | `loop` cadence, starts over at the next progress of the merc who finished it | Protect an Engineer, earn melee eliminations, or keep a shared escort alive. |
 
 The Renown Pass (not on sale yet, see [private-servers.md](./private-servers.md)) adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
 
@@ -87,6 +87,8 @@ Every contract the API sends counts for every merc from the moment the server ha
 
 Progress lives in the plugin's SQLite table `contract_progress`, one row per merc and contract. A save writes only the rows whose count changed since the store last had them (contracts_saved.inc), in one transaction per merc, so a save with nothing new writes no contract rows. The contract list the API sends about every two minutes is written to SQLite only when it differs from the last one. Counts come back from SQLite when a merc joins, after a map change and after a restart, and they follow their contract by id when the list changes.
 
+A `loop` contract a merc finished starts over at their next progress, whatever event it counts, and only for them (`RestartRenownLoopContract`). Bonus objectives with the `loop` cadence do the same.
+
 The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active merc.
 
 ## Contract points and bonus objectives
@@ -143,6 +145,8 @@ Every stock mission has robot bounties built from its population file (`packages
 ### Contract XP
 
 A contract's reward XP (a bounty's "+300 XP") is paid once per merc and contract period. A sync that reports the contract complete makes the API keep the payout in `renown_contract_payouts` and list it in the answer (`contractXp`); the game server pays it and says "Contract paid" in chat. Finishing a contract on two game servers pays once. Bonus objectives, loop contracts and class mastery ranks are not paid this way.
+
+A finished contract is synced a second later, not at the next two-minute sync; contracts finished together share that sync. The plugin keeps a finished daily or weekly contract with its period (SQLite table `contract_owed`) until a sync that reported it was answered without `retry`, so a reset, a rejoin or an API outage in between does not lose the XP (contracts_done.inc). The API refuses a contract that is twice in one sync, so the old period is reported in place of the new one, whose count follows after the answer. The API pays a period while it is the current one or the one before, so an outage longer than a whole day (or week, for a weekly contract) after the reset still loses it.
 
 The setting `renown_robot_log` (on by default) switches the robot log and these contracts off. `!robots` (the Live match screen) shows a merc how many kinds of robot they met and destroyed since joining. See [Telemetry and sync](/docs/telemetry-and-sync) for what is reported to the API.
 

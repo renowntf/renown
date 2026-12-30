@@ -80,7 +80,8 @@ void GrantRenownXp(int client, int earned)
     AddRenownClassXp(client, earned);
     // Each career rank and season level reached is one bar grant, which the
     // API pays once (bars.inc). The levels are judged on the total with the
-    // share from other servers, so a level another server paid is no grant.
+    // share from other servers; the levels the share itself crosses are asked
+    // for as it arrives (TakeRenownXpShare).
     int careerRank = GetCareerRank(client);
     int seasonLevel = GetSeasonLevel(client);
     bool career = careerRank > careerRankBefore;

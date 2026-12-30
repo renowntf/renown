@@ -6,6 +6,10 @@
 // Charge classes (sizes, health, damage, the roll and the look) are in
 // charge.inc, Chaos traits in chaos.inc.
 
+// The id the queue and leave reports know this run by (shorthanded.inc). A
+// mission started over keeps it: it is still the same match.
+char g_RenownMatchRunId[sizeof(g_RunId)];
+
 void StartRenownRun()
 {
     // A run can be started over without the old one ending first.
@@ -15,18 +19,7 @@ void StartRenownRun()
     g_RollingWaveClearedAt = 0.0;
     g_Wave = 0;
     g_TotalWaves = 0;
-    g_RunBestWave = 0;
-    g_RunCompleted = false;
-    g_RunStars = 0;
-    g_RunDucks = 0;
-    for (int index = 0; index < RENOWN_MAX_WAVE_RECORDS; index++)
-    {
-        g_WaveStars[index] = 0;
-    }
-    ResetRenownWavePars();
-    g_RunStartedAt = GetGameTime();
-    g_WaveStartedAt = g_RunStartedAt;
-    ResetRenownRunPlayClock();
+    ResetRenownRunResult();
     char configuredMission[RENOWN_MAX_RUN_MISSION];
     GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));
     if (StrEqual(configuredMission, "auto", false) || configuredMission[0] == '\0')
@@ -39,6 +32,7 @@ void StartRenownRun()
     }
     SanitizeRunIdentifier(g_CurrentMission, sizeof(g_CurrentMission));
     FormatEx(g_RunId, sizeof(g_RunId), "%s-%d", g_CurrentMap, GetTime());
+    strcopy(g_RenownMatchRunId, sizeof(g_RenownMatchRunId), g_RunId);
     OnRenownDutyRunStarted();
     OnRenownLiveRunStarted();
     OnRenownExpeditionRunStarted();
@@ -63,6 +57,55 @@ void StartRenownRun()
     char startAnnouncement[192];
     FormatEx(startAnnouncement, sizeof(startAnnouncement), "%s ONLINE\nMap: %s%s", GetModeDisplayName(), g_CurrentMap, charged ? "\nWatch for charged robots" : "");
     ShowRenownAnnouncement(startAnnouncement);
+}
+
+// What a run has reached so far, all back to nothing.
+void ResetRenownRunResult()
+{
+    g_RunBestWave = 0;
+    g_RunCompleted = false;
+    g_RunStars = 0;
+    g_RunDucks = 0;
+    for (int index = 0; index < RENOWN_MAX_WAVE_RECORDS; index++)
+    {
+        g_WaveStars[index] = 0;
+    }
+    ResetRenownWavePars();
+    g_RunStartedAt = GetGameTime();
+    g_WaveStartedAt = g_RunStartedAt;
+    ResetRenownRunPlayClock();
+    ClearRenownRunMark();
+}
+
+// The mission starts over after cleared waves, by a vote or a mission reset
+// (renowntf/renown#489, BeginRenownWave): the run so far is saved as not
+// finished, and what is played from here is a run of its own. The match goes
+// on: nothing is announced, and seats, playlist and match id stay.
+void RestartRenownRun()
+{
+    char previous[sizeof(g_RunId)];
+    strcopy(previous, sizeof(previous), g_RunId);
+    // The try the reset cut off is not in the run's time.
+    DropRenownRunPlayWave();
+    // A run that ended has its record already (FinishRenownRun).
+    if (g_RunActive)
+    {
+        int duration = GetRunDurationSeconds();
+        for (int client = 1; client <= MaxClients; client++)
+        {
+            if (IsRenownPlayer(client) && g_StateLoaded[client])
+            {
+                RecordRenownMercRun(client, duration, false, 0, 0);
+            }
+        }
+    }
+    bool banner = IsRenownSquadBannerUp();
+    ResetRenownRunResult();
+    FormatEx(g_RunId, sizeof(g_RunId), "%s-%d", g_CurrentMap, GetTime());
+    MoveRenownHeadSacks(previous, g_RunId);
+    OnRenownDutyRunRestarted(banner);
+    OnRenownLiveRunStarted();
+    LogMessage("Renown run started over: %s is now %s", previous, g_RunId);
 }
 
 // Counts the next wave. TF2's population director makes its robots: Renown

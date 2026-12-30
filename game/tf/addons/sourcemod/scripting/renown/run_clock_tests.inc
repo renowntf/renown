@@ -14,17 +14,26 @@ public void RenownTest_RunClock()
     float savedWaveStart = g_WaveStartedAt;
     float savedPlayed = g_RunPlayedSeconds;
     bool savedTimed = g_RunWaveTimed;
+    bool savedWaveStarted = g_RunWaveStarted;
 
     float now = GetGameTime();
     // Any start will do (the test server has only been up a few seconds).
     g_RunStartedAt = 0.5;
     ResetRenownRunPlayClock();
     bool setupLeftOut = GetRunDurationSeconds() == 0;
+    // Setup alone is no played run (renowntf/renown#494).
+    bool setupReported = IsRenownRunReported(0);
+    bool sessionReported = IsRenownRunReported(1);
     // Wave 1 ran for 20 seconds, 80 seconds after the run began.
     g_WaveStartedAt = now - 20.0;
     StartRenownRunPlayWave();
     int inWave = GetRunDurationSeconds();
+    // Its try lost, the run was still played; the clock is put back after.
+    DropRenownRunPlayWave();
+    bool lostReported = IsRenownRunReported(0);
+    StartRenownRunPlayWave();
     EndRenownRunPlayWave();
+    bool clearedReported = IsRenownRunReported(0);
     int cleared = GetRunDurationSeconds();
     // The break: the wave start stays where it was, the clock must not move.
     g_WaveStartedAt = now - 60.0;
@@ -47,7 +56,12 @@ public void RenownTest_RunClock()
     g_WaveStartedAt = savedWaveStart;
     g_RunPlayedSeconds = savedPlayed;
     g_RunWaveTimed = savedTimed;
+    g_RunWaveStarted = savedWaveStarted;
 
+    AssertFalse("report: setup alone is no run", setupReported);
+    AssertTrue("report: an Expedition merc's own waves are", sessionReported);
+    AssertTrue("report: a lost first wave is a run", lostReported);
+    AssertTrue("report: a cleared wave is a run", clearedReported);
     AssertTrue("run time: setup before wave 1 is left out", setupLeftOut);
     AssertTrue("run time: a running wave counts", inWave >= 19 && inWave <= 20);
     AssertTrue("run time: a cleared wave is kept", cleared >= 19 && cleared <= 20);

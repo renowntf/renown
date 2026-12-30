@@ -99,7 +99,7 @@ bool IsRenownPlayer(int client)
     // The self-test's stand-in merc counts as a player (tests.inc).
     if (IsRenownTestMerc(client))
     {
-        return true;
+        return client != g_RenownTestNoTeamMerc;
     }
 #endif
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) >= view_as<int>(TFTeam_Spectator);
@@ -111,6 +111,12 @@ bool IsRenownPlayer(int client)
 // or nothing they do is ever saved or synced to the API.
 bool IsRenownMercInServer(int client)
 {
+#if defined RENOWN_TESTS
+    if (IsRenownTestMerc(client))
+    {
+        return true;
+    }
+#endif
     return IsRenownPlayer(client) || (client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client));
 }
 

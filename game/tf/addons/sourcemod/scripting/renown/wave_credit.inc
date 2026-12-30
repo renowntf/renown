@@ -374,6 +374,8 @@ void RenownWaveCreditClientDisconnect(int client)
     char key[32];
     GetRenownWaveCreditKey(client, key, sizeof(key));
     RenownWaveCreditClientLeft(client, key);
+    // Their run's numbers wait for them too.
+    RenownRunTotalsClientDisconnect(client);
 }
 
 // The run's route: its first wave (late for Blitz) to its last.
@@ -390,12 +392,13 @@ int GetRenownRouteLastWave()
 // True when the merc has every wave of the run's route, or was there but AFK
 // for it, and was not AFK for most of the run. This is what makes a
 // won run count for them: missions, mission contracts, weapon mastery clears,
-// records. Read it at mvm_mission_complete or after the run ended.
+// star XP, records. A run with a cheat counts for nobody (timer_invalid.inc,
+// renowntf/renown#485). Read it at mvm_mission_complete or after the run ended.
 bool RenownMercCompletedRun(int client)
 {
     int first = GetRenownRouteFirstWave();
     int last = GetRenownRouteLastWave();
-    if (client < 1 || client > MaxClients || last < first || IsRenownRunAfk(client))
+    if (client < 1 || client > MaxClients || last < first || IsRenownRunInvalid() || IsRenownRunAfk(client))
     {
         return false;
     }
@@ -407,6 +410,16 @@ bool RenownMercCompletedRun(int client)
         }
     }
     return true;
+}
+
+// The game ended a wave nobody played (EventMvmWaveComplete): the mercs who
+// cleared the wave before it earn nothing from its event.
+void ForgetRenownWaveCleared()
+{
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_WaveCreditCleared[client] = false;
+    }
 }
 
 // Whether an event's credit goes to this merc. Wave clears go to the mercs

@@ -51,6 +51,12 @@ void TestRenownInvalidCommands()
     AssertTrue("a boss command needs nothing", RenownCheatCommandRuns("bare", true, true, 0, 0, 0));
 }
 
+void ClearRenownRunInvalid()
+{
+    ClearRenownRunMark();
+    ClearRenownSetupMark();
+}
+
 void TestRenownInvalidRuns()
 {
     // Nothing happened: the run counts.
@@ -116,6 +122,15 @@ void TestRenownInvalidRuns()
     AssertTrue("a jump keeps the run and marks it", g_TimerLive && g_TimerWaveRunning && StrEqual(g_TimerInvalid, "skipped"));
     AssertEq("a skipped wave has its split", g_TimerSplitCount, 2);
     AssertEq("a skipped wave took no time", g_TimerSplits[1], first);
+
+    // The map ends: the last sync of the run still says it is invalid
+    // (renowntf/renown#485). The next run starts without the mark.
+    strcopy(g_TimerSetupInvalid, sizeof(g_TimerSetupInvalid), "cash");
+    OnRenownTimerMapEnd();
+    AssertTrue("the map end keeps the run invalid", StrEqual(g_TimerInvalid, "skipped"));
+    AssertStrEq("the map end drops the setup's mark", g_TimerSetupInvalid, "");
+    ClearRenownRunMark();
+    AssertFalse("a new run counts", IsRenownRunInvalid());
 }
 
 void TestRenownTimerInvalid()

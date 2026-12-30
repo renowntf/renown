@@ -11,6 +11,8 @@
 void RunRenownXpTests()
 {
     RunRenownTestSuite("xp share", RenownTest_XpShare);
+    RunRenownTestSuite("xp share levels", RenownTest_XpShareLevels);
+    RunRenownTestSuite("season start", RenownTest_SeasonStart);
     RunRenownTestSuite("play xp victims", RenownTest_PlayXpVictims);
     RunRenownTestSuite("play xp", RenownTest_PlayXp);
 }

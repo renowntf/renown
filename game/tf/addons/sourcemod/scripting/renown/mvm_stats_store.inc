@@ -149,16 +149,49 @@ void EnsureRenownMvmRunBase(int client)
     {
         return;
     }
+    char key[32];
+    GetRenownWaveCreditKey(client, key, sizeof(key));
+    StartRenownMvmRunBase(client, userId, key);
+}
+
+// The run's share starts from now, less what this merc (`key`, their
+// SteamID64) had gained in this run before they left (run_totals.inc).
+void StartRenownMvmRunBase(int client, int userId, const char[] key)
+{
+    int gained[MvmStat_Count];
+    int gainedOld[RENOWN_MVM_RUN_OLD_STATS];
+    GetRenownRunTotals("mvm", key, gained, sizeof(gained));
+    GetRenownRunTotals("old", key, gainedOld, sizeof(gainedOld));
     g_MvmRunBaseUserId[client] = userId;
     g_MvmRunBaseSerial[client] = g_LiveRunSerial;
     for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
     {
-        g_MvmRunBase[client][stat] = g_MvmStats[client][stat];
+        g_MvmRunBase[client][stat] = g_MvmStats[client][stat] - gained[stat];
     }
     for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
     {
-        g_MvmRunBaseOld[client][index] = g_Stats[client][g_MvmRunOldStats[index]];
+        g_MvmRunBaseOld[client][index] = g_Stats[client][g_MvmRunOldStats[index]] - gainedOld[index];
     }
+}
+
+void KeepRenownMvmRunBase(int client, int userId, const char[] key)
+{
+    if (g_MvmRunBaseUserId[client] != userId || g_MvmRunBaseSerial[client] != g_LiveRunSerial)
+    {
+        return;
+    }
+    int gained[MvmStat_Count];
+    int gainedOld[RENOWN_MVM_RUN_OLD_STATS];
+    for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
+    {
+        gained[stat] = RenownMvmGrown(g_MvmRunBase[client][stat], g_MvmStats[client][stat]);
+    }
+    for (int index = 0; index < RENOWN_MVM_RUN_OLD_STATS; index++)
+    {
+        gainedOld[index] = RenownMvmGrown(g_MvmRunBaseOld[client][index], g_Stats[client][g_MvmRunOldStats[index]]);
+    }
+    KeepRenownRunTotals("mvm", key, gained, sizeof(gained));
+    KeepRenownRunTotals("old", key, gainedOld, sizeof(gainedOld));
 }
 
 int RenownMvmGrown(int base, int now)

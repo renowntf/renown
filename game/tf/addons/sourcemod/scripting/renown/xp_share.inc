@@ -18,7 +18,10 @@
 //
 // The share is kept in cookies, so a merc who joins has the right level
 // before their first sync. A share that arrives or grows changes the level
-// without a word and pays nothing: the other server already paid it.
+// without a word, but the bars of the levels it crosses are asked for
+// (TakeRenownXpShare): each server sees only its own part of a level that two
+// servers reached together, so neither may have asked. The API pays a level
+// once, however often it is asked for.
 // Included from progression.inc.
 
 #define RENOWN_XP_SHARE_CAP 2000000000
@@ -49,6 +52,36 @@ void SetRenownXpShare(int client, int careerXp, int seasonXp, int seasonNumber)
     }
 }
 
+// Asks for the bars of the levels a share crossed, the highest
+// RENOWN_BAR_GRANT_MAX of them. A merc's first visit jumps from level 1 to
+// their real one, and the servers they played on asked for the rest.
+static int QueueRenownShareLevels(int client, RenownBarGrantKind kind, int before, int after)
+{
+    int from = after - RENOWN_BAR_GRANT_MAX;
+    return QueueRenownLevelBarGrants(client, kind, from > before ? from : before, after);
+}
+
+// Keeps a share and queues the bar grants of the levels it crossed. Returns
+// how many. The same share again crosses nothing.
+int TakeRenownXpShare(int client, int careerXp, int seasonXp, int seasonNumber)
+{
+    int careerBefore = GetCareerRank(client);
+    int seasonBefore = GetSeasonLevel(client);
+    SetRenownXpShare(client, careerXp, seasonXp, seasonNumber);
+    int careerAfter = GetCareerRank(client);
+    int seasonAfter = GetSeasonLevel(client);
+    int queued = 0;
+    if (careerAfter > careerBefore)
+    {
+        queued += QueueRenownShareLevels(client, BarGrant_CareerLevel, careerBefore, careerAfter);
+    }
+    if (seasonAfter > seasonBefore)
+    {
+        queued += QueueRenownShareLevels(client, BarGrant_SeasonLevel, seasonBefore, seasonAfter);
+    }
+    return queued;
+}
+
 // Career XP over every game server.
 int GetRenownCareerXp(int client)
 {
@@ -61,7 +94,7 @@ int GetRenownCareerXp(int client)
 int GetRenownSeasonXp(int client)
 {
     int xp = GetCookieInt(client, g_CookieSeasonXp);
-    if (GetCookieInt(client, g_CookieSeasonXpShareNumber) == GetCookieInt(client, g_CookieSeasonNumber))
+    if (GetRenownSavedSeason(client, g_CookieSeasonXpShareNumber) == GetRenownSavedSeason(client, g_CookieSeasonNumber))
     {
         xp = SaturatingAdd(xp, GetCookieInt(client, g_CookieSeasonXpShare));
     }
@@ -115,13 +148,18 @@ void ApplyRenownXpShare(int client, HTTPResponse response)
     }
     int careerBefore = GetRenownCareerXp(client);
     int seasonBefore = GetRenownSeasonXp(client);
-    SetRenownXpShare(client, GetRenownJsonInt(share, "careerXp", -1), GetRenownJsonInt(share, "seasonXp", -1), GetRenownJsonInt(share, "seasonNumber", -1));
+    int queued = TakeRenownXpShare(client, GetRenownJsonInt(share, "careerXp", -1), GetRenownJsonInt(share, "seasonXp", -1), GetRenownJsonInt(share, "seasonNumber", -1));
     delete share;
     int career = GetRenownCareerXp(client);
     int season = GetRenownSeasonXp(client);
     if (career != careerBefore || season != seasonBefore)
     {
         RenownTrace("xp_share", "client=%d career=%d>%d season=%d>%d", client, careerBefore, career, seasonBefore, season);
+    }
+    if (queued > 0)
+    {
+        RenownTrace("share_levels", "client=%d grants=%d", client, queued);
+        SendRenownBarGrants(client);
     }
 }
 #endif

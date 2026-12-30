@@ -162,9 +162,9 @@ public void RenownTest_BarDropPickup()
     }
     ChangeClientTeam(merc, RenownMercTeam());
     TF2_SetPlayerClass(merc, TFClass_Soldier);
-    char savedRunId[sizeof(g_RunId)];
-    strcopy(savedRunId, sizeof(savedRunId), g_RunId);
-    strcopy(g_RunId, sizeof(g_RunId), "example-1764800000");
+    char savedRunId[sizeof(g_RenownMatchRunId)];
+    strcopy(savedRunId, sizeof(savedRunId), g_RenownMatchRunId);
+    strcopy(g_RenownMatchRunId, sizeof(g_RenownMatchRunId), "example-1764800000");
     int cap = g_CvarBarDropMatchCap.IntValue;
     int idle = g_WaveAfk[merc].idle;
     ResetRenownBarsClient(merc);
@@ -215,7 +215,7 @@ public void RenownTest_BarDropPickup()
 
     g_WaveAfk[merc].idle = idle;
     g_RenownBarDropTaken.Remove(finder);
-    strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+    strcopy(g_RenownMatchRunId, sizeof(g_RenownMatchRunId), savedRunId);
     ResetRenownBarsClient(merc);
     // Gone at once: later suites count the mercs on RED.
     KickClientEx(merc, "Renown test");

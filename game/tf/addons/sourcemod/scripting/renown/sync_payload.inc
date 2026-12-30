@@ -8,6 +8,9 @@
 // built next to their tables (tokens.inc, spells.inc). An API older than a
 // field refuses the whole sync, so the API ships first.
 
+// Whether a wave of the current run ever started, cleared or lost.
+bool g_RunWaveStarted;
+
 // The run's time: only won waves count, from each wave's start to its clear,
 // and the wave in play. Setup before wave 1, the breaks between waves, the
 // wait after the last one and lost tries (#326) are left out.
@@ -31,12 +34,25 @@ void ResetRenownRunPlayClock()
 {
     g_RunPlayedSeconds = 0.0;
     g_RunWaveTimed = false;
+    g_RunWaveStarted = false;
+}
+
+// A run is reported from its first wave on: setup alone is no played run
+// (renowntf/renown#494). An Expedition merc's own session counts too.
+stock bool IsRenownRunReported(int sessionWaves)
+{
+    return g_RunWaveStarted || sessionWaves > 0;
 }
 
 // From BeginRenownWave, once g_WaveStartedAt is set.
 void StartRenownRunPlayWave()
 {
     g_RunWaveTimed = true;
+    if (!g_RunWaveStarted)
+    {
+        g_RunWaveStarted = true;
+        LogMessage("Renown run %s is reported from now on: its first wave started", g_RunId);
+    }
 }
 
 // The wave was lost: its try is not in the run's time.
@@ -127,16 +143,20 @@ void AddRenownContractsSync(int client, JSONObject payload)
     JSONArray contracts = new JSONArray();
     for (int contract = 0; contract < g_ContractCount; contract++)
     {
-        EnsureContractPeriod(client, contract);
+        // A finished period the API has not answered for goes before the
+        // current one (contracts_done.inc).
+        int progress, period;
+        bool completed;
+        GetRenownContractReport(client, contract, progress, completed, period);
         JSONObject item = new JSONObject();
         item.SetString("id", g_ContractIds[contract]);
-        item.SetInt("progress", g_ContractProgress[client][contract]);
-        item.SetBool("completed", g_ContractCompleted[client][contract]);
+        item.SetInt("progress", progress);
+        item.SetBool("completed", completed);
         // The period this progress belongs to. The API pays a completion by
         // it (reportedContractPeriod in contract-payout-period.ts), so a
         // server and an API that turn a day or week at different moments
         // cannot pay one completion twice.
-        item.SetInt("period", g_ContractPeriod[client][contract]);
+        item.SetInt("period", period);
         contracts.Push(item);
         delete item;
     }
@@ -145,10 +165,11 @@ void AddRenownContractsSync(int client, JSONObject payload)
 }
 
 // "run": the current run and this merc's part in it, for the squad on the
-// website's end screen. classId is left out while the merc has no class.
+// website's end screen. classId is left out while the merc has no class, and
+// the whole run before its first wave.
 void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
 {
-    if (!HasRenownRunToReport(client))
+    if (!HasRenownRunToReport(client) || !IsRenownRunReported(GetRenownSessionWaves(client)))
     {
         return;
     }
@@ -169,6 +190,12 @@ void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
         run.SetBool("completed", g_RunCompleted);
         run.SetInt("stars", g_RunStars);
         run.SetInt("ducksEarned", g_RunDucks);
+        // Kept, but no clear and no record (timer_invalid.inc). Only sent
+        // when it is so.
+        if (IsRenownRunInvalid())
+        {
+            run.SetBool("invalid", true);
+        }
     }
     if (classId[0] != '\0')
     {

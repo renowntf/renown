@@ -15,11 +15,14 @@
 //              "sack": [{ "robot": "giant-rapid-fire-soldier", "size": "giant", "count": 2 }] }
 //
 // and goes with every sync until the API answers it with the same runId
-// (the API banks a run's sack once, however often it comes). A merc who
-// leaves the run early keeps what they picked up: the sack banks as they go,
-// under a run id of its own (BankRenownLeavingHeadSack), so a sack from the
-// same run after a rejoin banks too. A sack from a run that was started over
-// without ending is dropped at the next pick-up.
+// (the API banks a run's sack once, however often it comes). It waits in the
+// server's database too (heads_store.inc), so it goes out again when the merc
+// is back after a leave or a map change.
+//
+// A merc who leaves the run early keeps what they picked up: the sack banks
+// as they go, under a run id of its own (BankRenownLeavingHeadSack), so a sack
+// from the same run after a rejoin banks too. A sack from a run that was
+// started over without ending is dropped at the next pick-up.
 
 // Keep in step with HEAD_LIMITS.sack in robot-heads.ts.
 #define RENOWN_HEAD_SACK_KINDS 64
@@ -39,6 +42,8 @@ char g_HeadSackRun[MAXPLAYERS + 1][RENOWN_HEAD_RUN_LENGTH];
 char g_HeadPending[MAXPLAYERS + 1][RENOWN_HEAD_JSON_LENGTH];
 char g_HeadPendingRun[MAXPLAYERS + 1][RENOWN_HEAD_RUN_LENGTH];
 
+#include "renown/heads_store.inc"
+
 void ResetRenownHeadSack(int client)
 {
     g_HeadSackKinds[client] = 0;
@@ -55,6 +60,7 @@ void ResetRenownHeadClient(int client)
     ResetRenownHeadSack(client);
     g_HeadPending[client][0] = '\0';
     g_HeadPendingRun[client][0] = '\0';
+    ResetRenownHeadStoreClient(client);
     // Heads they took on the ground show again to whoever gets this slot.
     ForgetRenownHeadsTakenBy(client);
 }
@@ -114,6 +120,19 @@ int AddRenownHeadToSack(int client, const char[] robotId, int size)
         g_HeadSackCount[client][kind]++;
     }
     return GetRenownHeadSackTotal(client);
+}
+
+// The mission started over under a new run id (RestartRenownRun): the match
+// goes on, so the heads picked up so far stay in their sacks.
+void MoveRenownHeadSacks(const char[] fromRun, const char[] toRun)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (StrEqual(g_HeadSackRun[client], fromRun))
+        {
+            strcopy(g_HeadSackRun[client], sizeof(g_HeadSackRun[]), toRun);
+        }
+    }
 }
 
 int FindRenownHeadKind(int client, const char[] robotId, int size)
@@ -192,7 +211,8 @@ void FormatRenownLeavingHeadRunId(const char[] runId, int time, char[] buffer, i
 // The sack, closed under this bank's run id, waits for the API.
 void CloseRenownHeadSack(int client, const char[] runId, bool announce)
 {
-    if (g_HeadPending[client][0] != '\0')
+    // One that is in the database goes out after this one.
+    if (g_HeadPending[client][0] != '\0' && !g_HeadPendingStored[client])
     {
         LogMessage("Renown heads: the sack of run %s was never answered by the API and is replaced by run %s", g_HeadPendingRun[client], runId);
     }
@@ -207,6 +227,11 @@ void CloseRenownHeadSack(int client, const char[] runId, bool announce)
         GetClientName(client, name, sizeof(name));
         GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true);
     }
+    // Heads of a match with sv_cheats on are not kept (cheats_guard.inc).
+    char storeId[32];
+    GetRenownBarGrantSteamId(client, storeId, sizeof(storeId));
+    g_HeadPendingStored[client] = !IsRenownProgressPaused(client) && StoreRenownHeadSack(storeId, runId, g_HeadPending[client], GetTime());
+    g_HeadPendingRefused[client] = false;
     LogMessage("Renown heads: %s (%s) banks %d heads: %s", name, steamId, total, g_HeadPending[client]);
     if (announce)
     {
@@ -215,10 +240,17 @@ void CloseRenownHeadSack(int client, const char[] runId, bool announce)
 }
 
 #if defined _ripext_included_
-// "heads": the closed sack, while the API has not answered for it.
+// "heads": the closed sack, while the API has not answered for it. The first
+// sync after a join asks the database for one from before.
 void AddRenownHeadsSync(int client, JSONObject payload)
 {
-    if (g_HeadPending[client][0] == '\0')
+    char steamId[32];
+    GetRenownBarGrantSteamId(client, steamId, sizeof(steamId));
+    if (!g_HeadStoreRead[client])
+    {
+        LoadRenownHeadSack(client, steamId);
+    }
+    if (g_HeadPending[client][0] == '\0' || g_HeadPendingRefused[client])
     {
         return;
     }
@@ -226,7 +258,9 @@ void AddRenownHeadsSync(int client, JSONObject payload)
     if (heads == null)
     {
         LogError("Renown heads: the sack of run %s is not valid JSON and is dropped", g_HeadPendingRun[client]);
-        g_HeadPending[client][0] = '\0';
+        char runId[RENOWN_HEAD_RUN_LENGTH];
+        strcopy(runId, sizeof(runId), g_HeadPendingRun[client]);
+        SettleRenownHeadSack(client, runId, steamId);
         return;
     }
     payload.Set("heads", heads);
@@ -236,10 +270,6 @@ void AddRenownHeadsSync(int client, JSONObject payload)
 // The API answers "heads" with the run id of the sack it banked.
 void AcknowledgeRenownHeadSack(int client, HTTPResponse response)
 {
-    if (g_HeadPending[client][0] == '\0')
-    {
-        return;
-    }
     JSONObject heads = GetRenownAnswerObject(response, "heads");
     if (heads == null)
     {
@@ -248,11 +278,24 @@ void AcknowledgeRenownHeadSack(int client, HTTPResponse response)
     char runId[RENOWN_HEAD_RUN_LENGTH];
     bool named = GetRenownJsonString(heads, "runId", runId, sizeof(runId));
     delete heads;
-    if (named && StrEqual(runId, g_HeadPendingRun[client]))
+    if (named)
     {
-        g_HeadPending[client][0] = '\0';
-        g_HeadPendingRun[client][0] = '\0';
+        char steamId[32];
+        GetRenownBarGrantSteamId(client, steamId, sizeof(steamId));
+        SettleRenownHeadSack(client, runId, steamId);
     }
+}
+
+// A sync the API called wrong (400) may be wrong for its sack. Without it the
+// syncs after this one get through; the sack is tried again at the next join.
+void HoldRenownRefusedHeadSack(int client, HTTPStatus status)
+{
+    if (client < 1 || client > MaxClients || status != HTTPStatus_BadRequest || g_HeadPending[client][0] == '\0' || g_HeadPendingRefused[client])
+    {
+        return;
+    }
+    g_HeadPendingRefused[client] = true;
+    LogMessage("Renown heads: the API refused a sync with the sack of run %s, which waits for the merc's next join", g_HeadPendingRun[client]);
 }
 #endif
 

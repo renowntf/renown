@@ -215,7 +215,7 @@ bool ReadRenownTimerSwitch(int client, Cookie cookie)
 void OnRenownTimerMapEnd()
 {
     ResetRenownTimerPanel();
-    ClearRenownRunInvalid();
+    ClearRenownSetupMark();
     if (g_TimerLive)
     {
         g_TimerLive = false;

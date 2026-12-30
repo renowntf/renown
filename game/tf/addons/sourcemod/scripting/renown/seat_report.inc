@@ -41,9 +41,11 @@ int GetRenownOpenRedSlots()
 }
 
 // The run id as the API takes it: lower case letters, digits, '_' and '-'.
+// The match's id: a mission started over goes on under it, so a merc who left
+// before and comes back after is still forgiven (RestartRenownRun).
 void GetRenownApiRunId(char[] runId, int maxlen)
 {
-    strcopy(runId, maxlen, g_RunId);
+    strcopy(runId, maxlen, g_RenownMatchRunId[0] != '\0' ? g_RenownMatchRunId : g_RunId);
     int length = strlen(runId);
     for (int i = 0; i < length; i++)
     {

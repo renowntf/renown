@@ -52,6 +52,8 @@ bool RaiseRenownSharedContract(int client, int contract, int period, int shared)
     if (target > 0 && raised >= target)
     {
         g_ContractCompleted[client][contract] = true;
+        // Neither server may have reported it done yet (contracts_done.inc).
+        NoteRenownContractDone(client, contract);
     }
     return true;
 }

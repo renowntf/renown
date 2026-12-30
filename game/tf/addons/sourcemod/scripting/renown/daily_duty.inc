@@ -72,6 +72,17 @@ void OnRenownDutyRunStarted()
     }
 }
 
+// RestartRenownRun: the match goes on, so a banner that flies stays up.
+void OnRenownDutyRunRestarted(bool bannerUp)
+{
+    if (bannerUp)
+    {
+        strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), g_RunId);
+        return;
+    }
+    OnRenownDutyRunStarted();
+}
+
 // The Squad Banner's extra XP on `credits`, for any merc in the mission.
 int GetRenownSquadBannerBonus(int client, int credits)
 {

@@ -106,6 +106,26 @@ public void RenownTest_WaveCredit()
     bool earlyMission = RenownMercCompletedRun(early);
     bool earlyContract = RenownMercEarnsEventCredit(early, "mvm_mission_complete");
     bool earlyWaveContract = RenownMercEarnsEventCredit(early, "mvm_wave_complete");
+    // An Expedition's next wave ends empty (events_waves.inc): its event pays
+    // nobody for the wave before it, and that wave stays cleared.
+    RenownMode savedMode = g_Mode;
+    float savedRolling = g_RollingWaveClearedAt;
+    g_Mode = Mode_Expedition;
+    g_RollingWaveClearedAt = 12.5;
+    EventMvmWaveComplete();
+    g_Mode = savedMode;
+    g_RollingWaveClearedAt = savedRolling;
+    bool emptyWaveContract = RenownMercEarnsEventCredit(early, "mvm_wave_complete");
+    bool emptyWaveKeeps = RenownMercClearedWave(early, 3) && RenownMercCompletedRun(early);
+    // The same run with a cheat in it (renowntf/renown#485): the waves stay,
+    // the mission is not finished.
+    char savedInvalid[RENOWN_INVALID_REASON_LENGTH];
+    strcopy(savedInvalid, sizeof(savedInvalid), g_TimerInvalid);
+    strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), "cheats");
+    bool invalidMission = RenownMercCompletedRun(early);
+    bool invalidContract = RenownMercEarnsEventCredit(early, "mvm_mission_complete");
+    bool invalidWave = RenownMercClearedWave(early, 3);
+    strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), savedInvalid);
     bool lateWave3 = RenownMercClearedWave(late, 3);
     bool lateMission = RenownMercCompletedRun(late);
     bool lateContract = RenownMercEarnsEventCredit(late, "mvm_mission_complete");
@@ -269,6 +289,11 @@ public void RenownTest_WaveCredit()
     AssertTrue("joined before wave 1: the mission", earlyMission);
     AssertTrue("joined before wave 1: the mission contract", earlyContract);
     AssertTrue("joined before wave 1: the wave contract", earlyWaveContract);
+    AssertFalse("an empty wave after it: no second wave contract", emptyWaveContract);
+    AssertTrue("an empty wave after it: the clear stays", emptyWaveKeeps);
+    AssertFalse("a run with a cheat: no mission", invalidMission);
+    AssertFalse("a run with a cheat: no mission contract", invalidContract);
+    AssertTrue("a run with a cheat: the waves stay", invalidWave);
     AssertFalse("joined mid wave 3: no wave 3", lateWave3);
     AssertFalse("joined mid wave 3: no mission", lateMission);
     AssertFalse("joined mid wave 3: no mission contract", lateContract);

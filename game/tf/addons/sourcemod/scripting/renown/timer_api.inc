@@ -1,6 +1,8 @@
 // Timed missions: web API requests (REST in Pawn).
 // Included from timer.inc.
 
+#include "renown/timer_api_send.inc"
+
 // ---- Web API (REST in Pawn) ------------------------------------------------
 
 bool IsRenownTimerApiReady()
@@ -40,8 +42,7 @@ void RequestRenownTimerCompare(const char[] steamIds)
 void SubmitRenownTimedRun()
 {
 #if defined _ripext_included_
-    HTTPRequest request = NewRenownTimerRequest("runs");
-    if (request == null)
+    if (!IsRenownTimerApiReady())
     {
         RenownChatAll("{error}Time not saved:{reset} no records on this server");
         return;
@@ -110,10 +111,7 @@ void SubmitRenownTimedRun()
     delete squad;
 
     strcopy(g_TimerLastSentRunId, sizeof(g_TimerLastSentRunId), g_RunId);
-    request.SetHeader("Content-Type", "application/json");
-    request.Timeout = 15;
-    request.Post(body, OnRenownTimerSubmitResponse, g_TimerFinishSerial);
-    delete body;
+    StartRenownTimedRunSend(body);
 #else
     RenownChatAll("{error}Time not saved:{reset} no records on this server");
 #endif

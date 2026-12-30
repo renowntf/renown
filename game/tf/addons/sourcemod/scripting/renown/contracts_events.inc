@@ -84,30 +84,6 @@ void AdvanceTeamObjectiveContracts(const char[] objective, int amount)
         {
             continue;
         }
-        if (StrEqual(g_ContractCadence[contract], "loop", false))
-        {
-            bool loopComplete = false;
-            for (int client = 1; client <= MaxClients; client++)
-            {
-                if (IsRenownPlayer(client) && g_ContractCompleted[client][contract])
-                {
-                    loopComplete = true;
-                    break;
-                }
-            }
-            if (loopComplete)
-            {
-                for (int client = 1; client <= MaxClients; client++)
-                {
-                    if (IsRenownPlayer(client))
-                    {
-                        g_ContractProgress[client][contract] = 0;
-                        g_ContractCompleted[client][contract] = false;
-                    }
-                }
-                ShowRenownSharedMessage("TEAM CONTRACT COMPLETE\nNew Engineer escort loop\nProtect the next defenders");
-            }
-        }
         int actors[MAXPLAYERS + 1];
         int actorCount = FillAllRenownPlayers(actors, sizeof(actors));
         for (int actor = 0; actor < actorCount; actor++)

@@ -42,4 +42,31 @@ public void RenownTest_ApiOutage()
     AssertEq("a failure long after the last one", NoteRenownApiFailure(outage, now + 400), 0);
     AssertTrue("starts a new grace", IsRenownApiInGrace(outage, now + 400));
     AssertEq("from its own time", GetRenownApiOutageSeconds(outage, now + 410), 10);
+    CheckRenownTimedRunSend(now);
+}
+
+// A finished run waits for the API (timer_api_send.inc, #487): it goes again
+// while the API still takes it, 5 minutes after the finish at most.
+void CheckRenownTimedRunSend(int finishedAt)
+{
+    RenownApiOutage outage;
+    int sentAt = finishedAt;
+    int tries = 1;
+    while (tries < 50)
+    {
+        NoteRenownApiFailure(outage, sentAt);
+        float delay = GetRenownTimerResendDelay(outage, finishedAt, sentAt);
+        if (delay < 0.0)
+        {
+            break;
+        }
+        AssertTrue("a run waits before it goes again", delay >= 2.0);
+        sentAt += RoundToCeil(delay);
+        tries++;
+    }
+    AssertTrue("a run goes again more than once", tries > 5);
+    AssertTrue("and gives up in the end", tries < 50);
+    AssertTrue("it is tried for more than 4 minutes", sentAt - finishedAt >= 240);
+    // A try takes up to 15 s.
+    AssertTrue("the last try ends before the API's 5 minutes", sentAt - finishedAt + 15 < 300);
 }

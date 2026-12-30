@@ -28,6 +28,8 @@ int g_LiveScoreSerial[MAXPLAYERS + 1];
 // What the scoreboard showed last, and what earlier waves had.
 int g_LiveScoreLast[MAXPLAYERS + 1][LiveScore_Count];
 int g_LiveScoreCarry[MAXPLAYERS + 1][LiveScore_Count];
+// The merc got back what they had before they left in this run.
+bool g_LiveScoreBack[MAXPLAYERS + 1];
 
 // One number over the run. Answers the run's total.
 int AddUpRenownScore(int &last, int &carry, int value)
@@ -44,7 +46,13 @@ int AddUpRenownScore(int &last, int &carry, int value)
 // it) as the run's total, or -1.
 int AddUpRenownLiveScore(int client, int kind, int value)
 {
-    int userId = GetClientUserId(client);
+    char key[32];
+    GetRenownWaveCreditKey(client, key, sizeof(key));
+    return AddUpRenownSlotScore(client, GetClientUserId(client), key, kind, value);
+}
+
+int AddUpRenownSlotScore(int client, int userId, const char[] key, int kind, int value)
+{
     if (g_LiveScoreUserId[client] != userId || g_LiveScoreSerial[client] != g_LiveRunSerial)
     {
         g_LiveScoreUserId[client] = userId;
@@ -54,12 +62,50 @@ int AddUpRenownLiveScore(int client, int kind, int value)
             g_LiveScoreLast[client][index] = 0;
             g_LiveScoreCarry[client][index] = 0;
         }
+        g_LiveScoreBack[client] = false;
     }
+    BringBackRenownLiveScores(client, key);
     if (value < 0)
     {
         return -1;
     }
     return AddUpRenownScore(g_LiveScoreLast[client][kind], g_LiveScoreCarry[client][kind], value);
+}
+
+// Once for each connection, as soon as Steam has confirmed the merc (`key`,
+// their SteamID64). Their scoreboard may have been read before that.
+void BringBackRenownLiveScores(int client, const char[] key)
+{
+    if (g_LiveScoreBack[client] || key[0] == '\0')
+    {
+        return;
+    }
+    g_LiveScoreBack[client] = true;
+    int kept[LiveScore_Count];
+    if (!GetRenownRunTotals("score", key, kept, sizeof(kept)))
+    {
+        return;
+    }
+    for (int index = 0; index < LiveScore_Count; index++)
+    {
+        g_LiveScoreCarry[client][index] += kept[index];
+    }
+}
+
+// The merc leaves: their totals wait for them (run_totals.inc).
+void KeepRenownLiveScores(int client, int userId, const char[] key)
+{
+    if (g_LiveScoreUserId[client] != userId || g_LiveScoreSerial[client] != g_LiveRunSerial)
+    {
+        return;
+    }
+    BringBackRenownLiveScores(client, key);
+    int kept[LiveScore_Count];
+    for (int index = 0; index < LiveScore_Count; index++)
+    {
+        kept[index] = g_LiveScoreCarry[client][index] + g_LiveScoreLast[client][index];
+    }
+    KeepRenownRunTotals("score", key, kept, sizeof(kept));
 }
 
 // The Support column of the scoreboard: these four together.

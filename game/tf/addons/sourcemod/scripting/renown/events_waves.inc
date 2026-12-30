@@ -90,6 +90,15 @@ void TickRenownRollingWave()
     QueueRenownRunObjective();
 }
 
+// Whether the wave that starts opens a new run (renowntf/renown#489): the
+// route's first wave, or one before it, begins again although it was cleared.
+// A lost first wave was not, so its run goes on, and an Expedition (a
+// Gauntlet too) never starts over. `wave` is 0 when it is not known.
+bool RenownWaveStartsNewRun(bool expedition, int wave, int firstWave, int clearedWave)
+{
+    return !expedition && wave >= 1 && wave <= firstWave && clearedWave >= wave;
+}
+
 void BeginRenownWave(int eventWaveIndex)
 {
     // The mission is over (mission_end.inc): a wave TF2 starts anyway opens
@@ -98,6 +107,11 @@ void BeginRenownWave(int eventWaveIndex)
     {
         RenownTrace("mission_over_wave_start", "wave_index=%d", eventWaveIndex);
         return;
+    }
+    // Before anything of the new wave is set: the last run is saved first.
+    if (RenownWaveStartsNewRun(g_Mode == Mode_Expedition, ReadRenownMvmCurrentWave(), GetRenownRouteFirstWave(), g_LiveClearedWave))
+    {
+        RestartRenownRun();
     }
     g_RollingWaveClearedAt = 0.0;
     g_RunActive = true;
@@ -175,6 +189,8 @@ void EventMvmWaveComplete()
     if (IsRenownUnplayedWaveClearNow())
     {
         RenownTrace("wave_clear_unplayed", "after_wave=%d", g_Wave);
+        // The contracts read this event too: nobody cleared this wave.
+        ForgetRenownWaveCleared();
         return;
     }
     // Hardcore: everyone who went down this wave comes back now.

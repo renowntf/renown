@@ -32,6 +32,8 @@ static int s_MoveLiveBase[RENOWN_MAX_CONTRACTS];
 static int s_MoveSavedProgress[RENOWN_MAX_CONTRACTS];
 static int s_MoveSavedPeriod[RENOWN_MAX_CONTRACTS];
 static bool s_MoveSavedCompleted[RENOWN_MAX_CONTRACTS];
+static int s_MoveOwedPeriod[RENOWN_MAX_CONTRACTS];
+static int s_MoveOwedSent[RENOWN_MAX_CONTRACTS];
 
 // The store holds nothing for this merc yet: a contract with no count needs
 // no row.
@@ -43,6 +45,7 @@ void ForgetRenownContractSaves(int client)
         g_ContractSavedPeriod[client][contract] = 0;
         g_ContractSavedCompleted[client][contract] = false;
     }
+    ForgetRenownOwedContracts(client);
 }
 
 // What the store holds is not known, as after a failed commit.
@@ -88,6 +91,8 @@ void LoadRenownContractRows(int client, const char[] escapedSteamId, bool joined
     {
         return;
     }
+    // Finished ones the API has not answered for (contracts_done.inc).
+    LoadRenownOwedContracts(client, escapedSteamId);
     char query[256];
     FormatEx(query, sizeof(query), "SELECT contract_id, period_key, progress, completed FROM contract_progress WHERE steam_id = '%s';", escapedSteamId);
     DBResultSet result = SQL_Query(g_Database, query);
@@ -142,6 +147,7 @@ int WriteRenownContractRows(int client, const char[] escapedSteamId)
         if (SQL_FastQuery(g_Database, query))
         {
             MarkRenownContractSaved(client, contract);
+            StoreRenownOwedContract(client, contract, escapedSteamId, escapedId);
             written++;
         }
     }
@@ -234,6 +240,8 @@ void MoveRenownClientContracts(int client, const int[] moves, int oldCount)
         s_MoveSavedProgress[contract] = g_ContractSavedProgress[client][contract];
         s_MoveSavedPeriod[contract] = g_ContractSavedPeriod[client][contract];
         s_MoveSavedCompleted[contract] = g_ContractSavedCompleted[client][contract];
+        s_MoveOwedPeriod[contract] = g_ContractOwedPeriod[client][contract];
+        s_MoveOwedSent[contract] = g_ContractOwedSent[client][contract];
         g_ContractProgress[client][contract] = 0;
         g_ContractPeriod[client][contract] = 0;
         g_ContractCompleted[client][contract] = false;
@@ -242,6 +250,8 @@ void MoveRenownClientContracts(int client, const int[] moves, int oldCount)
         g_ContractSavedProgress[client][contract] = 0;
         g_ContractSavedPeriod[client][contract] = 0;
         g_ContractSavedCompleted[client][contract] = false;
+        g_ContractOwedPeriod[client][contract] = 0;
+        g_ContractOwedSent[client][contract] = 0;
     }
     for (int old = 0; old < oldCount; old++)
     {
@@ -258,5 +268,7 @@ void MoveRenownClientContracts(int client, const int[] moves, int oldCount)
         g_ContractSavedProgress[client][contract] = s_MoveSavedProgress[old];
         g_ContractSavedPeriod[client][contract] = s_MoveSavedPeriod[old];
         g_ContractSavedCompleted[client][contract] = s_MoveSavedCompleted[old];
+        g_ContractOwedPeriod[client][contract] = s_MoveOwedPeriod[old];
+        g_ContractOwedSent[client][contract] = s_MoveOwedSent[old];
     }
 }

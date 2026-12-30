@@ -75,32 +75,46 @@ public void OnRenownTimerCompareResponse(HTTPResponse response, any serial, cons
     }
 }
 
-public void OnRenownTimerSubmitResponse(HTTPResponse response, any serial, const char[] error)
+public void OnRenownTimerSubmitResponse(HTTPResponse response, any value, const char[] error)
 {
-    if (serial != g_TimerFinishSerial)
-    {
-        return;
-    }
+    DataPack run = view_as<DataPack>(value);
     if (!IsRenownHttpSuccess(response))
     {
+        // The API restarts or does not answer: the run goes again.
+        if (NoteRenownApiRestart(g_TimerSendOutage, response, "timed run") && SendRenownTimedRunLater(run))
+        {
+            return;
+        }
         char reason[192];
         DescribeRenownTimerFailure(response, error, reason, sizeof(reason));
-        LogRenownTimerFailure("run submission", reason);
-        RenownChatAll("{error}The records did not save this run");
+        GiveUpRenownTimedRun(run, reason);
         return;
     }
+    // Another run finished meanwhile: the texts below are about that one.
+    bool latest = GetRenownTimedRunSerial(run) == g_TimerFinishSerial;
+    NoteRenownTimedRunSaved(run);
+    DropRenownTimedRun(run);
     JSONObject root = ReadRenownTimerJson(response);
     if (root == null)
     {
-        RenownChatAll("{error}Could not read the records answer");
+        if (latest)
+        {
+            RenownChatAll("{error}Could not read the records answer");
+        }
         return;
     }
     if (root.HasKey("accepted") && !ReadRenownJsonBool(root, "accepted"))
     {
-        RenownChatAll("{error}The records did not accept this run");
+        if (latest)
+        {
+            RenownChatAll("{error}The records did not accept this run");
+        }
         return;
     }
-    AnnounceRenownTimerOutcomes(root);
+    if (latest)
+    {
+        AnnounceRenownTimerOutcomes(root);
+    }
     AnnounceRenownEliteXp(root);
     MarkRenownTimerBestsOld();
 }
@@ -311,8 +325,12 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
             RenownChatFormatted(client, "Finished in {value}%s{reset}%s%s", time, against, rank);
         }
     }
-    // The bests changed: the next !splits asks the API again.
-    g_TimerCompareValid = false;
+    // The bests changed: the next !splits asks the API again. A late answer
+    // leaves the splits of the run that goes on by now.
+    if (!g_TimerLive)
+    {
+        g_TimerCompareValid = false;
+    }
 }
 
 // RenownChat whose format was built at run time, so its own color tokens are

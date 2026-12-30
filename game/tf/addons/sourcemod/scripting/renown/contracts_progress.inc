@@ -6,6 +6,9 @@
 // Contracts: progress, points, rewards and periods. Merc class filters are
 // in contracts_index.inc. Included from contracts.inc.
 
+// Finished contracts the API has not answered for yet.
+#include "renown/contracts_done.inc"
+
 // Weeks start on Tuesday 00:00 UTC: this many days after 1 January 1970, a
 // Thursday. The same number as TUESDAY_DAY_INDEX in
 // packages/game-data/src/lib/rotation-calendar.ts, which the API, the site
@@ -43,7 +46,7 @@ void ApplyContractProgress(int client, int contract, int amount)
         return;
     }
     EnsureContractPeriod(client, contract);
-    if (g_ContractCompleted[client][contract])
+    if (g_ContractCompleted[client][contract] && !RestartRenownLoopContract(client, contract))
     {
         return;
     }
@@ -64,7 +67,7 @@ void ApplyContractProgress(int client, int contract, int amount)
         g_ContractCompleted[client][contract] = true;
     }
     EnsureContractPeriod(client, parent);
-    if (g_ContractCompleted[client][parent])
+    if (g_ContractCompleted[client][parent] && !RestartRenownLoopContract(client, parent))
     {
         // The contract is done; the bonus still counts toward its own star.
         PrintHintText(client, "Bonus: %s\n%d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
@@ -94,17 +97,33 @@ int ScaleContractPoints(int amount, int points)
     return amount * points;
 }
 
+// A looping contract the merc finished starts over at their next progress,
+// whatever event it counts, and for that merc only: the others keep their
+// count. False for every other contract, which stays done for its period.
+bool RestartRenownLoopContract(int client, int contract)
+{
+    if (!StrEqual(g_ContractCadence[contract], "loop", false))
+    {
+        return false;
+    }
+    g_ContractProgress[client][contract] = 0;
+    g_ContractCompleted[client][contract] = false;
+    g_ContractShareBase[client][contract] = 0;
+    RenownChat(client, "Contract starts over: {value}%s{reset}", g_ContractDisplayNames[contract]);
+    return true;
+}
+
 #define RENOWN_POINTS_NONE 0
 #define RENOWN_POINTS_COUNTED 1
 #define RENOWN_POINTS_DONE 2
 
 // Counts points on a contract of its own, up to its goal, with nothing said
-// to the merc. "amount" becomes the points counted. Returns
+// to the merc about the count. "amount" becomes the points counted. Returns
 // RENOWN_POINTS_DONE when they finish it.
 int CountContractPoints(int client, int contract, int &amount)
 {
     EnsureContractPeriod(client, contract);
-    if (g_ContractCompleted[client][contract])
+    if (g_ContractCompleted[client][contract] && !RestartRenownLoopContract(client, contract))
     {
         return RENOWN_POINTS_NONE;
     }
@@ -125,6 +144,7 @@ int CountContractPoints(int client, int contract, int &amount)
     g_ContractProgress[client][contract] = g_ContractTarget[contract];
     g_ContractCompleted[client][contract] = true;
     NoteRenownMasteryRankDone(client, contract);
+    NoteRenownContractDone(client, contract);
     return RENOWN_POINTS_DONE;
 }
 
@@ -146,6 +166,11 @@ void AddContractPoints(int client, int contract, int amount, const char[] object
         }
         GrantContractRewards(client, contract);
         SavePlayerState(client);
+        // The API pays nothing for a loop contract, which can end often.
+        if (!StrEqual(g_ContractCadence[contract], "loop", false))
+        {
+            AskRenownDoneSync(client);
+        }
         RenownChat(client, "Contract done: {value}%s{reset}", g_ContractDisplayNames[contract]);
     }
     else if (objective[0] != '\0')
@@ -230,6 +255,7 @@ void EnsureContractPeriod(int client, int contract)
     int period = GetContractPeriod(contract);
     if (g_ContractPeriod[client][contract] != period)
     {
+        KeepRenownOwedPeriod(client, contract);
         g_ContractPeriod[client][contract] = period;
         g_ContractProgress[client][contract] = 0;
         g_ContractCompleted[client][contract] = false;

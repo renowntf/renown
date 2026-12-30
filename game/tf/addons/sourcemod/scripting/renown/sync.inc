@@ -3,9 +3,10 @@
 #endif
 #define _RENOWN_SYNC_INCLUDED
 
-// Each merc's progress to the API: every 2 minutes, at the end of a run and
-// when a merc leaves. The payload parts are in sync_payload.inc; the answer
-// is handed to each feature that reads its part of it.
+// Each merc's progress to the API: every 2 minutes, when they finish a
+// contract, at the end of a run and when they leave. The payload parts are in
+// sync_payload.inc; the answer is handed to each feature that reads its part
+// of it.
 
 // Steam may vouch for a merc only after they are in the server, and their
 // saved state cannot load before that: it loads as soon as Steam does, not
@@ -41,6 +42,8 @@ public Action Timer_RenownSync(Handle timer)
         if (IsRenownPlayer(client) && g_StateLoaded[client])
         {
             TellRenownProgressPaused(client);
+            // Weapon ranks named while they were away (weapons_kept.inc).
+            PayRenownWeaponStrikesOf(client);
             SavePlayerState(client);
             SyncPlayer(client);
 #if defined _ripext_included_
@@ -128,6 +131,7 @@ void SyncPlayer(int client)
     // The TF2 items the merc wears, for the website's Loadout when their
     // Steam backpack is private (tf_loadout.inc).
     AddRenownTfLoadout(client, payload);
+    g_RenownSyncNumber[client]++;
     AddRenownContractsSync(client, payload);
     AddRenownRunSync(client, payload, syncClassId);
     // The robot heads of a run that ended, until the API banks them
@@ -160,6 +164,9 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         // The TF2 items it carried go with the next sync (tf_loadout.inc).
         ForgetRenownTfLoadoutSent(client);
         ForgetRenownClassStatsTaken();
+        // Its sack of robot heads must not hold up the next ones
+        // (heads_sack.inc).
+        HoldRenownRefusedHeadSack(client, response.Status);
         return;
     }
     // Whether this API takes the class stats (class_stats.inc).
@@ -209,6 +216,8 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         }
         // The API banked the merc's robot heads (heads_sack.inc).
         AcknowledgeRenownHeadSack(client, response);
+        // Finished contracts the API now has (contracts_done.inc).
+        AcknowledgeRenownOwedContracts(client, response, caller);
         // A part the API could not finish goes again soon.
         RetryRenownSync(client, response);
     }

@@ -75,6 +75,7 @@ char g_RenownTraceKinds[][] = {
     "gauntlet_wipe", "gauntlet_new_run", "gauntlet_paid", "gauntlet_pick",
     "gauntlet_api_failed", "gauntlet_api_choice_failed", "gauntlet_fallback", "gauntlet_squad",
     "gauntlet_join", "gauntlet_late", "gauntlet_left", "gauntlet_squad_gone", "gauntlet_spare_part", "gauntlet_wave_stuck", "player_join", "player_leave",
+    "season_start", "share_levels", "weapon_ranks_kept",
     "map_start", "map_end", "plugin_start"
 };
 

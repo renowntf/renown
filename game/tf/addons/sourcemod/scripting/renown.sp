@@ -472,17 +472,9 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
     {
         result = Plugin_Changed;
     }
-    if (IsThreatClient(victim) && IsRenownPlayer(attacker))
-    {
-        AddStat(attacker, Stat_Damage, RoundToFloor(damage));
-        if (GetThreatTier(victim) >= Tier_Megacharged)
-        {
-            AddStat(attacker, Stat_BossDamage, RoundToFloor(damage));
-        }
-    }
+    // The damage stats count in player_hurt only (events_players.inc, #460).
     if (IsRenownPlayer(victim))
     {
-        AddStat(victim, Stat_DamageTaken, RoundToFloor(damage));
         g_LastDamageTime[victim] = GetGameTime();
     }
     return result;

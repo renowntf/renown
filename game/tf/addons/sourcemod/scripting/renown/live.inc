@@ -65,6 +65,8 @@ int g_LiveBaseXp[MAXPLAYERS + 1];
 int g_LiveBaseStats[MAXPLAYERS + 1][LiveBase_Count];
 int g_LiveBaseContract[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 
+#include "renown/run_totals.inc"
+
 public Action Timer_RenownLive(Handle timer)
 {
     TickRenownLivePlayTime();
@@ -180,6 +182,49 @@ int NonNegativeRenownLive(int value)
     return value < 0 ? 0 : value;
 }
 
+// The slot's numbers start from now, less what this merc (`key`, their
+// SteamID64) had gained in this run before they left (run_totals.inc).
+void StartRenownLiveBaseline(int client, int userId, const char[] key, int careerXp)
+{
+    g_LiveBaseUserId[client] = userId;
+    g_LiveBaseSerial[client] = g_LiveRunSerial;
+    g_LiveBaseXp[client] = careerXp;
+    g_LiveBaseStats[client][LiveBase_Damage] = g_Stats[client][Stat_Damage];
+    g_LiveBaseStats[client][LiveBase_Healing] = g_Stats[client][Stat_Healing];
+    g_LiveBaseStats[client][LiveBase_Credits] = g_Stats[client][Stat_CreditsCollected];
+    g_LiveBaseStats[client][LiveBase_TankDamage] = g_Stats[client][Stat_BossDamage];
+    g_LiveBaseStats[client][LiveBase_Robots] = g_Stats[client][Stat_RobotsKilled];
+    g_LiveBaseStats[client][LiveBase_Assists] = g_Stats[client][Stat_Assists];
+    // The XP comes after the stats.
+    int gained[LiveBase_Count + 1];
+    if (!GetRenownRunTotals("live", key, gained, sizeof(gained)))
+    {
+        return;
+    }
+    g_LiveBaseXp[client] -= gained[LiveBase_Count];
+    for (int index = 0; index < LiveBase_Count; index++)
+    {
+        g_LiveBaseStats[client][index] -= gained[index];
+    }
+}
+
+void KeepRenownLiveBaseline(int client, int userId, const char[] key, int careerXp)
+{
+    if (g_LiveBaseUserId[client] != userId || g_LiveBaseSerial[client] != g_LiveRunSerial)
+    {
+        return;
+    }
+    int gained[LiveBase_Count + 1];
+    gained[LiveBase_Damage] = NonNegativeRenownLive(g_Stats[client][Stat_Damage] - g_LiveBaseStats[client][LiveBase_Damage]);
+    gained[LiveBase_Healing] = NonNegativeRenownLive(g_Stats[client][Stat_Healing] - g_LiveBaseStats[client][LiveBase_Healing]);
+    gained[LiveBase_Credits] = NonNegativeRenownLive(g_Stats[client][Stat_CreditsCollected] - g_LiveBaseStats[client][LiveBase_Credits]);
+    gained[LiveBase_TankDamage] = NonNegativeRenownLive(g_Stats[client][Stat_BossDamage] - g_LiveBaseStats[client][LiveBase_TankDamage]);
+    gained[LiveBase_Robots] = NonNegativeRenownLive(g_Stats[client][Stat_RobotsKilled] - g_LiveBaseStats[client][LiveBase_Robots]);
+    gained[LiveBase_Assists] = NonNegativeRenownLive(g_Stats[client][Stat_Assists] - g_LiveBaseStats[client][LiveBase_Assists]);
+    gained[LiveBase_Count] = NonNegativeRenownLive(careerXp - g_LiveBaseXp[client]);
+    KeepRenownRunTotals("live", key, gained, sizeof(gained));
+}
+
 void EnsureRenownLiveBaseline(int client)
 {
     int userId = GetClientUserId(client);
@@ -187,15 +232,9 @@ void EnsureRenownLiveBaseline(int client)
     {
         return;
     }
-    g_LiveBaseUserId[client] = userId;
-    g_LiveBaseSerial[client] = g_LiveRunSerial;
-    g_LiveBaseXp[client] = GetCookieInt(client, g_CookieCareerXp);
-    g_LiveBaseStats[client][LiveBase_Damage] = g_Stats[client][Stat_Damage];
-    g_LiveBaseStats[client][LiveBase_Healing] = g_Stats[client][Stat_Healing];
-    g_LiveBaseStats[client][LiveBase_Credits] = g_Stats[client][Stat_CreditsCollected];
-    g_LiveBaseStats[client][LiveBase_TankDamage] = g_Stats[client][Stat_BossDamage];
-    g_LiveBaseStats[client][LiveBase_Robots] = g_Stats[client][Stat_RobotsKilled];
-    g_LiveBaseStats[client][LiveBase_Assists] = g_Stats[client][Stat_Assists];
+    char key[32];
+    GetRenownWaveCreditKey(client, key, sizeof(key));
+    StartRenownLiveBaseline(client, userId, key, GetCookieInt(client, g_CookieCareerXp));
     for (int contract = 0; contract < RENOWN_MAX_CONTRACTS; contract++)
     {
         if (contract < g_ContractCount)

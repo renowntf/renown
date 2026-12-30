@@ -134,16 +134,23 @@ void InitRenownTimerInvalid()
 }
 
 // Whether the run being played, or the one that just ended, does not count:
-// no star XP, no stars, no board row (wave_pars.inc, leaderboards.inc).
+// no star XP, no stars, no board row (wave_pars.inc, leaderboards.inc), no
+// finished mission (wave_credit.inc), and the API hears it (sync_payload.inc).
 bool IsRenownRunInvalid()
 {
     return g_TimerInvalid[0] != '\0';
 }
 
-void ClearRenownRunInvalid()
+// A new run starts. Not at the map end: the run's last sync still tells.
+void ClearRenownRunMark()
 {
     g_TimerInvalid[0] = '\0';
     g_TimerInvalidWave = 0;
+}
+
+// The map ends, and with it the setup of the run that never started.
+void ClearRenownSetupMark()
+{
     g_TimerSetupInvalid[0] = '\0';
     g_TimerRestartAskedAt = -1.0;
 }

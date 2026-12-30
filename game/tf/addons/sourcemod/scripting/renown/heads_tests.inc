@@ -19,6 +19,7 @@ void RunRenownHeadTests()
     RunRenownTestSuite("robots met", RenownTest_RobotsMet);
     RunRenownTestSuite("robot head rules", RenownTest_HeadRules);
     RunRenownTestSuite("robot head sack", RenownTest_HeadSack);
+    RunRenownTestSuite("robot head sacks kept until the API answers", RenownTest_HeadStore);
     RunRenownTestSuite("robot head rules match game-data", RenownTest_HeadParity);
     RunRenownTestSuite("a charged robot's head", RenownTest_HeadCharged);
     RunRenownTestSuite("robot heads within reach", RenownTest_HeadReach);
@@ -200,6 +201,84 @@ public void RenownTest_HeadSack()
     AssertStrEq("and no closed one", g_HeadPending[merc], "");
 
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+}
+
+int CountRenownHeadTestRows()
+{
+    DBResultSet result = SQL_Query(g_Database, "SELECT COUNT(*) FROM head_sacks WHERE steam_id = '76561190000000003';");
+    int rows = result != null && SQL_FetchRow(result) ? SQL_FetchInt(result, 0) : -1;
+    delete result;
+    return rows;
+}
+
+// A sack whose sync failed goes out again after the merc is back, each run
+// once. An example Steam ID, deleted after.
+public void RenownTest_HeadStore()
+{
+    int slot = FindRenownHeadTestSlot();
+    AssertTrue("a free slot for the kept sacks", slot != 0);
+    AssertTrue("the table for kept sacks", IsRenownHeadStoreReady());
+    if (slot == 0 || !IsRenownHeadStoreReady())
+    {
+        return;
+    }
+    char example[] = "76561190000000003";
+    char clean[] = "DELETE FROM head_sacks WHERE steam_id = '76561190000000003';";
+    char sackA[] = "{\"runId\":\"renown-test-heads-1\",\"sack\":[{\"robot\":\"scout\",\"size\":\"robot\",\"count\":2}]}";
+    char sackB[] = "{\"runId\":\"renown-test-heads-2\",\"sack\":[{\"robot\":\"soldier\",\"size\":\"giant\",\"count\":1}]}";
+    int now = GetTime();
+    SQL_FastQuery(g_Database, clean);
+    ResetRenownHeadClient(slot);
+
+    AssertTrue("the first run's sack is stored", StoreRenownHeadSack(example, RENOWN_HEADS_TEST_RUN_A, sackA, now - 60));
+    AssertTrue("the second run's too", StoreRenownHeadSack(example, RENOWN_HEADS_TEST_RUN_B, sackB, now));
+    AssertTrue("the same run again", StoreRenownHeadSack(example, RENOWN_HEADS_TEST_RUN_B, sackA, now));
+    AssertEq("is one row", CountRenownHeadTestRows(), 2);
+    AssertFalse("nothing is stored without a Steam ID", StoreRenownHeadSack("", RENOWN_HEADS_TEST_RUN_A, sackA, now));
+
+    LoadRenownHeadSack(slot, example);
+    AssertStrEq("the newest sack goes out first", g_HeadPending[slot], sackB);
+    AssertStrEq("under its run", g_HeadPendingRun[slot], RENOWN_HEADS_TEST_RUN_B);
+    // They leave before an answer, and come back.
+    ResetRenownHeadClient(slot);
+    AssertStrEq("the slot is empty after a leave", g_HeadPending[slot], "");
+    LoadRenownHeadSack(slot, example);
+    AssertStrEq("the sack goes out again after a rejoin", g_HeadPending[slot], sackB);
+#if defined _ripext_included_
+    JSONObject payload = new JSONObject();
+    AddRenownHeadsSync(slot, payload);
+    AssertTrue("with the merc's sync", payload.HasKey("heads"));
+    delete payload;
+    HoldRenownRefusedHeadSack(slot, HTTPStatus_ServiceUnavailable);
+    AssertFalse("an API that is down refuses nothing", g_HeadPendingRefused[slot]);
+    HoldRenownRefusedHeadSack(slot, HTTPStatus_BadRequest);
+    payload = new JSONObject();
+    AddRenownHeadsSync(slot, payload);
+    AssertFalse("a refused sack does not hold up the next sync", payload.HasKey("heads"));
+    delete payload;
+    AssertEq("and is still kept", CountRenownHeadTestRows(), 2);
+#endif
+
+    // The answer for the older run comes while the newer one waits.
+    SettleRenownHeadSack(slot, RENOWN_HEADS_TEST_RUN_A, example);
+    AssertStrEq("a late answer leaves the newer sack", g_HeadPending[slot], sackB);
+    AssertEq("and takes its own row", CountRenownHeadTestRows(), 1);
+    StoreRenownHeadSack(example, RENOWN_HEADS_TEST_RUN_A, sackA, now - 60);
+    SettleRenownHeadSack(slot, RENOWN_HEADS_TEST_RUN_B, example);
+    AssertStrEq("the next kept sack follows an answer", g_HeadPending[slot], sackA);
+    SettleRenownHeadSack(slot, RENOWN_HEADS_TEST_RUN_A, example);
+    AssertStrEq("then none", g_HeadPending[slot], "");
+    AssertEq("and no row is left", CountRenownHeadTestRows(), 0);
+
+    // Too old: not sent, and gone with the next sack that is stored.
+    StoreRenownHeadSack(example, RENOWN_HEADS_TEST_RUN_A, sackA, now - RENOWN_HEAD_STORE_SECONDS - 60);
+    LoadRenownHeadSack(slot, example);
+    AssertStrEq("a sack that is too old stays home", g_HeadPending[slot], "");
+    StoreRenownHeadSack(example, RENOWN_HEADS_TEST_RUN_B, sackB, now);
+    AssertEq("and is dropped", CountRenownHeadTestRows(), 1);
+
+    SQL_FastQuery(g_Database, clean);
+    ResetRenownHeadClient(slot);
 }
 
 public void RenownTest_HeadParity()
