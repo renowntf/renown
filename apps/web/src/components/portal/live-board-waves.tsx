@@ -66,6 +66,11 @@ export function WaveTrack({
 	const destroyed = showRobots
 		? Math.round(((robotsTotal - robotsLeft) / robotsTotal) * 100)
 		: 0;
+	const between = phase === "setup" && !lost;
+	// Endless survival in a wave: no tiles and no count, so no empty strip.
+	if (!(tiles.length > 0 || showRobots || between)) {
+		return null;
+	}
 	return (
 		<div className="lv-waves">
 			{tiles.length > 0 ? (
@@ -109,7 +114,7 @@ export function WaveTrack({
 					{robotsLeft === 1 ? "robot left" : "robots left"}
 				</p>
 			) : null}
-			{phase === "setup" && !lost ? <NextWave match={match} now={now} /> : null}
+			{between ? <NextWave match={match} now={now} /> : null}
 		</div>
 	);
 }

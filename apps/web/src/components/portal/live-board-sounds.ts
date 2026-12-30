@@ -17,7 +17,10 @@ export interface HeardState {
 
 /** The one sound for what changed since the last report, loudest news first,
  * so a report that clears a wave and pays a contract does not play both. */
-function newsSound(before: HeardState, after: HeardState): SoundId | null {
+export function newsSound(
+	before: HeardState,
+	after: HeardState
+): SoundId | null {
 	if (after.lost && !before.lost) {
 		return "notify";
 	}
@@ -36,10 +39,9 @@ function newsSound(before: HeardState, after: HeardState): SoundId | null {
 	if ([...after.paid].some((id) => !before.paid.has(id))) {
 		return "medal";
 	}
-	const cleared =
-		after.wave > before.wave ||
-		(before.phase === "wave" && after.phase === "setup");
-	return cleared ? "xp" : null;
+	// Only a cleared wave raises the number: after a lost one the squad is
+	// back in setup for the same wave.
+	return after.wave > before.wave ? "xp" : null;
 }
 
 /** Nothing plays for a report that only moves numbers. */

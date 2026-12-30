@@ -9,6 +9,7 @@ import type {
 } from "@renown/game-data";
 import { cleanPlayerName, levelClassLabel } from "@renown/game-data";
 
+import { isDeployed } from "./live-standing";
 import { formatNumber } from "./shared";
 
 export type StatKey =
@@ -71,6 +72,24 @@ export function boardPlayers(match: LiveMatch): LiveMatchPlayer[] {
 			(a, b) =>
 				b.damage - a.damage || a.displayName.localeCompare(b.displayName)
 		);
+}
+
+/** Your place by damage among the mercs who play, those with as much damage
+ * on the same place. Null while nobody has done any: there is no order yet. */
+export function damageRank(
+	players: readonly LiveMatchPlayer[]
+): { of: number; place: number } | null {
+	const you = players.find((player) => player.isYou);
+	const playing = players.filter(isDeployed);
+	if (
+		!(you && isDeployed(you) && playing.some((player) => player.damage > 0))
+	) {
+		return null;
+	}
+	return {
+		of: playing.length,
+		place: 1 + playing.filter((player) => player.damage > you.damage).length,
+	};
 }
 
 /** The top number in each column, so its row can light up. */

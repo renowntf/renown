@@ -136,6 +136,9 @@ export interface LiveMatch {
 	startedAt: string;
 	/** When the game server last reported. The page calls it lost after 30 s. */
 	updatedAt: string;
+	/** False on a private server: the match has no public watch page. Missing
+	 * from an older API. */
+	watchable?: boolean;
 	/** The wave being played, counted from 1. */
 	wave: number;
 	/** Between waves: when the countdown ends and the next wave starts. Null

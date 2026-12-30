@@ -27,7 +27,7 @@ import { FundingLine } from "../funding-line";
 import { mapThumbnail } from "../map-photos";
 import { DIFFICULTY_LABELS } from "../playlist-data";
 import { timeAgo } from "../timer-words";
-import { LIST_CLOCK_REACH_MS, useWatchList } from "../use-watch";
+import { LIST_CLOCK_REACH_MS, useWatchListState } from "../use-watch";
 import { AotTags } from "./aot-tags";
 import { formatDuration } from "./shared";
 
@@ -175,6 +175,32 @@ function RecentCard({ match, now }: { match: WatchRecentMatch; now: number }) {
 	);
 }
 
+/** The way on from a list with nothing to watch. */
+function PlayButton({ onOpenPlay }: { onOpenPlay: () => void }) {
+	return (
+		<button className="rn-btn rn-btn--go" onClick={onOpenPlay} type="button">
+			Play
+		</button>
+	);
+}
+
+/** No list, as the API did not answer. The page asks again by itself. */
+export function WatchFailed({
+	inMatch,
+	onOpenPlay,
+}: {
+	inMatch: boolean;
+	onOpenPlay: () => void;
+}) {
+	return (
+		<div className="lv-watch__quiet" data-testid="live-watch-failed">
+			<h3>The live matches did not load</h3>
+			<p>This page tries again every minute.</p>
+			{inMatch ? null : <PlayButton onOpenPlay={onOpenPlay} />}
+		</div>
+	);
+}
+
 export function WatchList({
 	exclude,
 	inMatch,
@@ -190,7 +216,7 @@ export function WatchList({
 	now: number;
 	onOpenPlay: () => void;
 }) {
-	const list = useWatchList();
+	const { failed, list } = useWatchListState();
 	// Every time in the list is the API's (#474).
 	const now = liveMatchNow(list ?? {}, deviceNow);
 	const matches = (list?.matches ?? []).filter(
@@ -213,7 +239,11 @@ export function WatchList({
 					{notice}
 				</p>
 			) : null}
-			{list === null ? null : matches.length > 0 ? (
+			{list === null ? (
+				failed ? (
+					<WatchFailed inMatch={inMatch} onOpenPlay={onOpenPlay} />
+				) : null
+			) : matches.length > 0 ? (
 				<ul aria-label="Running now" className="lv-watch__list">
 					{matches.map((match, index) => (
 						<MatchCard
@@ -241,15 +271,7 @@ export function WatchList({
 							</ul>
 						</>
 					) : null}
-					{inMatch ? null : (
-						<button
-							className="rn-btn rn-btn--go"
-							onClick={onOpenPlay}
-							type="button"
-						>
-							Play
-						</button>
-					)}
+					{inMatch ? null : <PlayButton onOpenPlay={onOpenPlay} />}
 				</div>
 			)}
 			<FundingLine />

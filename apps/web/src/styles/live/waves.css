@@ -6,14 +6,9 @@
 	gap: 14px 32px;
 	align-items: center;
 	justify-content: space-between;
-	min-height: 20px;
 	padding: 12px 28px 14px;
 	background: #14110f;
 	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
-}
-
-.lv-waves:empty {
-	padding: 0;
 }
 
 .lv-waves__row {

@@ -210,3 +210,54 @@ describe("answers that come in the wrong order", () => {
 		expect(timers.size).toBe(0);
 	});
 });
+
+describe("an API that does not answer", () => {
+	const answers = (...statuses: number[]) =>
+		Object.defineProperty(page, "fetch", {
+			configurable: true,
+			value: () => {
+				const status = statuses.shift() ?? 200;
+				return Promise.resolve(
+					Response.json(
+						status === 200 ? { match: null, matches: [], recent: [] } : {},
+						{ status }
+					)
+				);
+			},
+		});
+	const settle = () => new Promise((done) => setImmediate(done));
+
+	test("the list hears of the failed ask, and not once the page is left", async () => {
+		answers(503, 200, 503);
+		const heard: string[] = [];
+		const page = new AbortController();
+		const ask = watch.watchListAsker(
+			() => heard.push("list"),
+			page.signal,
+			() => heard.push("failed")
+		);
+		await ask();
+		await ask();
+		page.abort();
+		await ask();
+		expect(heard).toEqual(["failed", "list"]);
+	});
+
+	test("one match says so, keeps asking, and says no more after an answer", async () => {
+		answers(503, 200, 503);
+		const shown: string[] = [];
+		const stop = watch.followWatchMatch(
+			"ab12",
+			(watched) => shown.push(watched.state),
+			() => () => undefined
+		);
+		await settle();
+		expect(shown).toEqual(["failed"]);
+		fire();
+		await settle();
+		fire();
+		await settle();
+		expect(shown).toEqual(["failed", "gone"]);
+		stop();
+	});
+});

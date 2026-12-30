@@ -237,7 +237,7 @@ describe("radar pictures", () => {
 		expect(open).toContain("position: fixed;");
 		expect(open).toContain("inset: 0;");
 		// Taller than the page's map, which is capped at 780px or the window.
-		expect(big).toContain("--lv-radar-tall: calc(100svh - 40px);");
+		expect(big).toContain("--lv-radar-tall: calc(100svh - 60px);");
 		expect(CSS).toContain("--lv-radar-tall: max(780px, calc(100svh - 200px));");
 	});
 

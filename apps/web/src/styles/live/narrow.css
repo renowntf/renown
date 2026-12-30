@@ -48,6 +48,18 @@
 		font-size: 22px;
 	}
 
+	.lv-clock b.is-word {
+		font-size: 22px;
+	}
+
+	.lv-clock:has(.is-word) {
+		gap: 8px;
+	}
+
+	.lv-clock:has(.is-word) span:not([role="timer"]) {
+		font-size: 16px;
+	}
+
 	.lv-waves {
 		padding: 10px 16px 12px;
 	}

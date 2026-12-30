@@ -462,6 +462,12 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 								)
 						)
 						.pipe(Effect.orElseSucceed(() => null));
+					// Only a public match has a watch page. A failed read: private.
+					const watchable = yield* database
+						.run(
+							async (db) => !(await readServerAccess(db, stored._id)).private
+						)
+						.pipe(Effect.orElseSucceed(() => false));
 					return {
 						...liveMatchFor(
 							stored,
@@ -473,6 +479,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						pingUrl: where?.pingUrl ?? null,
 						radar: radarOf(stored._id, stored.map, now),
 						serverTime: new Date(now).toISOString(),
+						watchable,
 					};
 				}).pipe(orUnavailable("Could not read the live match"));
 				// No link to bring friends in by before the servers open.

@@ -219,7 +219,9 @@ export function LiveBoard({
 					<Link className="rn-btn rn-btn--sm" href="/live">
 						Every live match
 					</Link>
-				) : (
+				) : null}
+				{/* A private server's match has no watch page to share. */}
+				{watching || match.watchable === false ? null : (
 					<button
 						className="rn-btn rn-btn--sm"
 						data-testid="live-watch-link"
@@ -250,7 +252,7 @@ function MatchStage({ match }: { match: LiveMatch }) {
 		return (
 			<>
 				<span>Survival</span>
-				<b>Endless</b>
+				<b className="is-word">Endless</b>
 			</>
 		);
 	}

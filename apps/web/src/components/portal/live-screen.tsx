@@ -42,10 +42,12 @@ function WatchOne({
 	if (watched.state === "live") {
 		return <LiveBoard match={watched.match} watching {...board} />;
 	}
-	if (watched.state === "loading") {
+	if (watched.state === "loading" || watched.state === "failed") {
 		return (
 			<p className="lv-watch__notice" role="status">
-				Finding the match
+				{watched.state === "loading"
+					? "Finding the match"
+					: "The match did not load. Trying again."}
 			</p>
 		);
 	}

@@ -47,8 +47,19 @@
 	stroke-linecap: square;
 }
 
+/* The window, less the room around the map and its frame. */
 .lv-radar.is-big {
-	--lv-radar-tall: calc(100svh - 40px);
+	--lv-radar-tall: calc(100svh - 60px);
+}
+
+/* A map that scrolls fades at its edge (lib/scroll-fade.ts): into this, not
+   into the page behind it. */
+.lv-radar.is-big::before {
+	position: fixed;
+	inset: 0;
+	z-index: 1100;
+	content: "";
+	background: #0c0a09;
 }
 
 .lv-radar.is-big .lv-radar__body {
@@ -81,9 +92,25 @@ html.lv-radar-open {
 	}
 }
 
+/* The map fills its frame here: the button stands above it, so it never
+   covers a merc in the corner. */
+@media (max-width: 1099px) {
+	.lv-radar__grow {
+		position: static;
+		display: flex;
+		width: fit-content;
+		margin: 0 0 8px auto;
+	}
+
+	/* Less the button above the map, too. */
+	.lv-radar.is-big {
+		--lv-radar-tall: calc(100svh - 108px);
+	}
+}
+
 @media (max-width: 760px) {
 	.lv-radar.is-big {
-		--lv-radar-tall: calc(100svh - 20px);
+		--lv-radar-tall: calc(100svh - 78px);
 	}
 
 	.lv-radar.is-big .lv-radar__body {
@@ -97,8 +124,6 @@ html.lv-radar-open {
 	}
 
 	.lv-radar__grow {
-		top: 14px;
-		right: 14px;
 		min-height: 34px;
 		padding: 7px 11px 5px 9px;
 		font-size: 15px;

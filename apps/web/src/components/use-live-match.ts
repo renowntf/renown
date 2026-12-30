@@ -214,6 +214,7 @@ export function parseLiveMatch(
 		...(Number.isNaN(serverNow) ? {} : { skewMs: serverNow - deviceNow }),
 		startedAt,
 		updatedAt,
+		...(match.watchable === false ? { watchable: false } : {}),
 		wave: Math.max(1, count(match.wave)),
 		waveStartsAt:
 			waveStartsAt && !Number.isNaN(Date.parse(waveStartsAt))

@@ -11,7 +11,7 @@ import Image from "next/image";
 import { progressLine } from "../playlist-data";
 import { ordinal } from "../timer-words";
 import { SlipPay } from "./contract-pay";
-import type { BoardContract } from "./live-board-rules";
+import { type BoardContract, damageRank } from "./live-board-rules";
 import {
 	Breakable,
 	formatDuration,
@@ -128,7 +128,7 @@ export function LiveSide({
 	xpEarned: number;
 }) {
 	const you = players.find((player) => player.isYou);
-	const damagePlace = you ? players.indexOf(you) + 1 : 0;
+	const rank = damageRank(players);
 	return (
 		<div className="lv-side">
 			<Rule>This match</Rule>
@@ -163,19 +163,19 @@ export function LiveSide({
 					</>
 				) : null}
 				{you ? (
-					<>
-						<div>
-							<dt>Your money</dt>
-							<dd>${formatNumber(you.credits)}</dd>
-						</div>
-						<div>
-							<dt>Damage rank</dt>
-							<dd>
-								{ordinal(damagePlace)}
-								<small>of {players.length}</small>
-							</dd>
-						</div>
-					</>
+					<div>
+						<dt>Your money</dt>
+						<dd>${formatNumber(you.credits)}</dd>
+					</div>
+				) : null}
+				{rank ? (
+					<div>
+						<dt>Damage rank</dt>
+						<dd>
+							{ordinal(rank.place)}
+							<small>of {rank.of}</small>
+						</dd>
+					</div>
 				) : null}
 			</dl>
 			<LiveContracts contracts={contracts} onOpenContracts={onOpenContracts} />

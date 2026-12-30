@@ -159,9 +159,14 @@
 	background: var(--rn-red);
 }
 
+/* A tag has no square before it. The room is after the word before it, so a
+   tag that starts a line stands under the title. */
 .lv-head li:has(.rn-tag)::before {
-	visibility: hidden;
-	margin: 0 5px;
+	display: none;
+}
+
+.lv-head li:has(+ li .rn-tag) {
+	margin-right: 16px;
 }
 
 /* The clock: wave and time on one paper stub. */
@@ -185,6 +190,12 @@
 	align-items: baseline;
 	font-size: 44px;
 	line-height: 0.92;
+}
+
+/* "Endless" is a word, not a number: smaller, so a clock past the hour still
+   fits beside it. */
+.lv-clock b.is-word {
+	font-size: 34px;
 }
 
 .lv-clock small {

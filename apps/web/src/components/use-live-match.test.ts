@@ -202,3 +202,15 @@ describe("a merc not yet on the team", () => {
 		expect(rules.isDeployed(player({ team: "none" }))).toBe(false);
 	});
 });
+
+describe("the watch link", () => {
+	test("is missing only when the API says the match has no page", () => {
+		const read = (watchable?: boolean) => {
+			const { match } = answer([{ displayName: "You" }]);
+			return live.parseLiveMatch({ match: { ...match, watchable } })?.watchable;
+		};
+		expect(read(false)).toBe(false);
+		expect(read(true)).toBeUndefined();
+		expect(read()).toBeUndefined();
+	});
+});

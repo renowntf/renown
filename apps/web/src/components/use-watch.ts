@@ -97,10 +97,11 @@ export function keepListFresh(
 }
 
 /** Asks for the list and shows each answer, never an older one after a newer
- * one. */
+ * one. `failed` hears of an ask that got none. */
 export function watchListAsker(
 	show: (list: WatchListAnswer) => void,
-	signal: AbortSignal
+	signal: AbortSignal,
+	failed: () => void = () => undefined
 ): () => Promise<void> {
 	const nextAnswer = answersInOrder();
 	return async () => {
@@ -112,6 +113,9 @@ export function watchListAsker(
 			}
 		} catch {
 			// Kept: the last list stays until the next answer.
+			if (!signal.aborted) {
+				failed();
+			}
 		}
 	};
 }
@@ -122,26 +126,39 @@ export function watchListAsker(
  * keeps what was shown.
  */
 export function useWatchList(enabled = true): WatchListAnswer | null {
+	return useWatchListState(enabled).list;
+}
+
+/** The same, and whether an ask failed: with no list, there is none to show. */
+export function useWatchListState(enabled = true): {
+	failed: boolean;
+	list: WatchListAnswer | null;
+} {
 	const seed = useContext(WatchSeed);
 	const [answer, setAnswer] = useState<WatchListAnswer | null>(seed);
+	const [failed, setFailed] = useState(false);
 	useEffect(() => {
 		if (!enabled) {
 			return;
 		}
 		const controller = new AbortController();
-		const refresh = watchListAsker(setAnswer, controller.signal);
+		const refresh = watchListAsker(setAnswer, controller.signal, () =>
+			setFailed(true)
+		);
 		const stop = keepListFresh(() => void refresh());
 		return () => {
 			controller.abort();
 			stop();
 		};
 	}, [enabled]);
-	return enabled ? answer : null;
+	return { failed, list: enabled ? answer : null };
 }
 
 export type WatchedMatch =
 	| { state: "loading" }
 	| { state: "gone" }
+	/** No answer yet, and the last ask failed. It asks again. */
+	| { state: "failed" }
 	| { match: LiveMatch; state: "live" };
 
 /** Asks for one public match over and over, and at once when it changed. It
@@ -156,6 +173,7 @@ export function followWatchMatch(
 	let timer: number | undefined;
 	// Between waves, who is ready and the countdown move every second.
 	let delay = MATCH_POLL_MS;
+	let answered = false;
 	async function refresh() {
 		window.clearTimeout(timer);
 		if (document.visibilityState !== "hidden") {
@@ -166,6 +184,7 @@ export function followWatchMatch(
 				);
 				if (isNews()) {
 					delay = match?.phase === "setup" ? SETUP_POLL_MS : MATCH_POLL_MS;
+					answered = true;
 					show(match ? { match, state: "live" } : { state: "gone" });
 				}
 			} catch (error) {
@@ -173,13 +192,14 @@ export function followWatchMatch(
 					return;
 				}
 				// Refused (a bad address): no such match. Anything else is
-				// asked again on the next turn.
-				if (
-					error instanceof Error &&
-					error.message.startsWith("HTTP 4") &&
-					isNews()
-				) {
-					show({ state: "gone" });
+				// asked again on the next turn, and what was shown stays.
+				if (error instanceof Error && error.message.startsWith("HTTP 4")) {
+					if (isNews()) {
+						answered = true;
+						show({ state: "gone" });
+					}
+				} else if (!answered) {
+					show({ state: "failed" });
 				}
 			}
 		}

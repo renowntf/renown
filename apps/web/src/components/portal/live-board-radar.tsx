@@ -29,6 +29,7 @@ import {
 
 import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
 import { RadarCard } from "./live-radar-card";
+import { takesEscape } from "./live-radar-keys";
 import { RADAR_MAPS } from "./live-radar-maps.generated";
 import {
 	findRadarPick,
@@ -114,7 +115,9 @@ export function RadarBoard({
 			return;
 		}
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== "Escape") {
+			if (
+				!takesEscape(event, document.querySelector("dialog[open]") !== null)
+			) {
 				return;
 			}
 			if (open) {
