@@ -64,7 +64,7 @@ export function notifyPartyInvite(
 	);
 }
 
-/** The invite was answered (taken or turned down): its card goes. */
+/** The invite was answered or taken back: its card goes. */
 export function closePartyInvite(
 	db: Db,
 	steamId: string,

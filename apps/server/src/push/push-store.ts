@@ -180,6 +180,30 @@ export async function savePushSettings(
 	);
 }
 
+/**
+ * The switches of two accounts that become one: what the staying account set
+ * wins, what it never set comes from the other. Safe to repeat. The browsers
+ * stay behind: each one is turned on by the merc who uses it.
+ */
+export async function joinPushSettings(
+	db: Db,
+	join: { fromUserId: string; intoUserId: string },
+	now: Date
+): Promise<void> {
+	const stored = db.collection<StoredPushSettings>(PUSH_SETTINGS);
+	const from = await stored.findOne({ _id: join.fromUserId });
+	if (!from) {
+		return;
+	}
+	const into = await stored.findOne({ _id: join.intoUserId });
+	await stored.replaceOne(
+		{ _id: join.intoUserId },
+		{ settings: { ...from.settings, ...into?.settings }, updatedAt: now },
+		{ upsert: true }
+	);
+	await stored.deleteOne({ _id: join.fromUserId });
+}
+
 /** Made with the notification indexes at start. */
 export async function createPushIndexes(db: Db): Promise<void> {
 	await db.collection(PUSH_SUBSCRIPTIONS).createIndex({ steamId: 1 });

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { zoneWords } from "@/lib/time-zone/format";
+import { saveTimeZone } from "@/lib/time-zone/save";
 import { setAccountTimeZone, useBrowserTimeZone } from "@/lib/time-zone/store";
 import { zoneOptions, zonePlace } from "@/lib/time-zone/zones";
 import { TfDropdown } from "./portal/tf-dropdown";
@@ -37,9 +38,12 @@ export function TimeZoneSetting({ saved }: { saved: string | null }) {
 		const next = value === AUTO ? null : value;
 		setPicked(next);
 		setSaving(true);
-		const { error } = await authClient.updateUser({ timeZone: next });
+		const isSaved = await saveTimeZone(
+			(change) => authClient.updateUser(change),
+			next
+		);
 		setSaving(false);
-		if (error) {
+		if (!isSaved) {
 			setPicked(before);
 			toast.error("Could not save the time zone. Try again in a minute.");
 			return;

@@ -5,10 +5,7 @@
 
 import type { GenericEndpointContext } from "better-auth";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import {
-	CONFIRM_ONCE_MS,
-	type SecondStepMethods,
-} from "@renown/game-data";
+import { CONFIRM_ONCE_MS, type SecondStepMethods } from "@renown/game-data";
 
 import { matchingStep } from "./second-step-totp";
 
@@ -252,12 +249,30 @@ export async function clearMarks(ctx: Context, userId: string): Promise<void> {
 	});
 }
 
-/** Moves every way to pass it from one account to another (account joins). */
+/** An authenticator whose first code was never entered (isAppOn is false). */
+const UNFINISHED = { field: "verified", value: false };
+
+async function dropUnfinishedApp(ctx: Context, userId: string): Promise<void> {
+	await ctx.context.adapter.deleteMany({
+		model: "twoFactor",
+		where: [...byUser(userId), UNFINISHED],
+	});
+}
+
+/**
+ * Moves every way to pass it from one account to another (account joins). An
+ * account has one authenticator, so a finished one takes the place of a
+ * set-up that was never finished, and an unfinished one does not move.
+ */
 export async function moveMethods(
 	ctx: Context,
 	fromUserId: string,
 	intoUserId: string
 ): Promise<void> {
+	await dropUnfinishedApp(ctx, fromUserId);
+	if (await readApp(ctx, fromUserId)) {
+		await dropUnfinishedApp(ctx, intoUserId);
+	}
 	for (const model of ["twoFactor", "passkey"]) {
 		await ctx.context.adapter.updateMany({
 			model,

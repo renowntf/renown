@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setSystemTime, test } from "bun:test";
 import { type FriendsAnswer, getCasualProgression } from "@renown/game-data";
 
 import {
@@ -6,6 +6,7 @@ import {
 	database,
 	forgetSteamFriends,
 	leader,
+	MEMBER_GONE_MS,
 	post,
 	request,
 	STRANGER_TO_RENOWN,
@@ -94,6 +95,39 @@ describe("Steam friends", () => {
 				takesInvites: true,
 			},
 		]);
+	});
+
+	test("a friend who closed the site is in no party, and not counted in one", async () => {
+		signIn(second);
+		const code = (await post("/create")).data.party?.code;
+		signIn(third);
+		await post("/join", { code });
+		const partiesOf = async () => {
+			signIn(leader);
+			const { friends: listed } = await friends();
+			return [second, third].map(
+				({ steamId }) =>
+					listed.find((friend) => friend.steamId === steamId)?.party
+			);
+		};
+		const both = { members: 2, mode: "freely" as const, requested: false };
+		expect(await partiesOf()).toEqual([both, both]);
+
+		// Only the third merc's site still asks.
+		setSystemTime(new Date(Date.now() + MEMBER_GONE_MS - 1000));
+		signIn(third);
+		await status();
+		setSystemTime(new Date(Date.now() + 2000));
+		expect(await partiesOf()).toEqual([null, { ...both, members: 1 }]);
+
+		// Then nobody's does, and the list says what a join would.
+		setSystemTime(new Date(Date.now() + MEMBER_GONE_MS));
+		expect(await partiesOf()).toEqual([null, null]);
+		const { error, response } = await post("/join", {
+			friend: third.steamId,
+		});
+		expect(response.status).toBe(404);
+		expect(error).toBe("Your friend is not in a party");
 	});
 
 	test("level and runs together come from Renown's own records", async () => {

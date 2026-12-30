@@ -2,6 +2,8 @@ import { ANY_MISSION } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { closeForOthers } from "../events/streams";
+import { closePartyInvite } from "../notification-producers";
 import { dropArrivals } from "../party-arrivals";
 import { idleLeadSuccessor, withLeader } from "../party-lead";
 import { keepPlaying } from "../party-presence";
@@ -104,22 +106,31 @@ export function makePartyStore(
 		);
 	};
 
-	/** Saves a party and tells its members and the mercs it invites. */
-	const save = (party: StoredParty, now: number) =>
-		Effect.tap(write(party, now), () =>
-			Effect.sync(() => news.note([...party.memberIds, ...party.inviteIds]))
-		);
-
-	const remove = (party: StoredParty) =>
-		Effect.tap(
-			parties((collection) => collection.deleteOne({ _id: party._id })),
-			() =>
-				Effect.sync(() => news.note([...party.memberIds, ...party.inviteIds]))
-		);
-
 	/** A notification (notification-producers.ts): it never fails a change. */
 	const tell = (run: (db: Db) => Promise<unknown>) =>
 		database.run(run).pipe(Effect.ignore);
+
+	/** Saves a party and tells its members and the mercs it invites. */
+	const save = (party: StoredParty, now: number) =>
+		Effect.tap(write(party, now), () =>
+			Effect.sync(() => {
+				closeForOthers(`party:${party._id}`, party.memberIds);
+				news.note([...party.memberIds, ...party.inviteIds]);
+			})
+		);
+
+	/** Removes a party, and takes back the invites it still has out. */
+	const remove = (party: StoredParty, now: number) =>
+		Effect.gen(function* () {
+			yield* parties((collection) => collection.deleteOne({ _id: party._id }));
+			closeForOthers(`party:${party._id}`, []);
+			news.note([...party.memberIds, ...party.inviteIds]);
+			for (const steamId of party.inviteIds) {
+				yield* tell((db) =>
+					closePartyInvite(db, steamId, party._id, new Date(now))
+				);
+			}
+		});
 
 	/** The arrivals of members who left the party go with them. */
 	const dropArrivalsOf = (partyId: string, steamIds: readonly string[]) =>
@@ -161,6 +172,15 @@ export function makePartyStore(
 			invites,
 		};
 	};
+
+	/** A party read a moment ago without the members who are gone. */
+	const standing = (stored: StoredParty | null, now: number) =>
+		stored
+			? Effect.map(
+					database.run((db) => keepPlaying(db, stored, now)),
+					(party) => pruneParty(party, now)
+				)
+			: Effect.succeed(null);
 
 	/**
 	 * Whether the leader is in the queue. For a leader whose site still asks
@@ -241,7 +261,7 @@ export function makePartyStore(
 			);
 			const pruned = pruneParty(playing, now, player.steamId);
 			if (!pruned) {
-				yield* remove(stored);
+				yield* remove(stored, now);
 				return null;
 			}
 			const party = yield* passIdleLead(pruned, now);
@@ -298,7 +318,7 @@ export function makePartyStore(
 				yield* save(rest, now);
 			} else {
 				yield* stopQueueOf(party);
-				yield* remove(party);
+				yield* remove(party, now);
 			}
 		});
 
@@ -319,6 +339,7 @@ export function makePartyStore(
 		parties,
 		queue,
 		save,
+		standing,
 		stopQueueOf,
 		tell,
 		withoutInvite,

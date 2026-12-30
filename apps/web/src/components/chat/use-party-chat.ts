@@ -19,7 +19,12 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Store } from "@/lib/shared-store";
 
 import { postPartyChat, readPartyChat } from "./chat-api";
-import { mergeChatLines, newestChatLines } from "./chat-view";
+import {
+	isOwnLine,
+	mergeChatLines,
+	missedChatLines,
+	newestChatLines,
+} from "./chat-view";
 import { followStream } from "./event-stream";
 import { chatActions } from "./use-chat";
 
@@ -37,7 +42,8 @@ export interface PartyChatState {
 	/** The room the panel shows while the merc is in a party. */
 	room: ChatRoom;
 	status: "idle" | "loading" | "ready" | "error";
-	/** Party lines that came while the party room was not on screen. */
+	/** Lines by other members that came while the party room was not on
+	 * screen, those of a time without a stream included. */
 	unread: number;
 }
 
@@ -74,8 +80,12 @@ function savedRoom(): ChatRoom | null {
 	}
 }
 
-async function load(partyId: string, signal: AbortSignal): Promise<void> {
-	const before = store.get().lines;
+async function load(
+	partyId: string,
+	steamId: string | null,
+	signal: AbortSignal
+): Promise<void> {
+	const { lines: before, status } = store.get();
 	const answer = await readPartyChat(null, signal);
 	if (signal.aborted || store.get().partyId !== partyId) {
 		return;
@@ -90,25 +100,40 @@ async function load(partyId: string, signal: AbortSignal): Promise<void> {
 	// The API already sees another party (or none): the party status on the
 	// page catches up in a moment and follows the right one.
 	const same = answer.data.partyId === partyId;
-	const { hasOlder, lines: current } = store.get();
+	const { hasOlder, lines: current, unread } = store.get();
+	const next = same
+		? newestChatLines({
+				before,
+				current,
+				hadOlder: hasOlder,
+				page: answer.data.lines,
+				pageHasOlder: answer.data.hasOlder,
+			})
+		: { hasOlder: false, lines: [] };
+	// The first read is what was said before. A later one, after the stream
+	// was gone too long to resume, brings what the reader missed.
+	const missed =
+		status === "ready"
+			? missedChatLines({ before, current, lines: next.lines, steamId })
+			: 0;
 	change({
-		...(same
-			? newestChatLines({
-					before,
-					current,
-					hadOlder: hasOlder,
-					page: answer.data.lines,
-					pageHasOlder: answer.data.hasOlder,
-				})
-			: { hasOlder: false, lines: [] }),
+		...next,
 		error: null,
 		status: "ready",
+		unread: watching ? 0 : unread + missed,
 	});
 }
 
-/** Follows one party's chat. Returns how to stop. */
-export function followPartyChat(partyId: string): () => void {
+/**
+ * Follows one party's chat as the merc `steamId`, whose own lines are never
+ * unread. Returns how to stop.
+ */
+export function followPartyChat(
+	partyId: string,
+	steamId: string | null = null
+): () => void {
 	const controller = new AbortController();
+	const again = () => void load(partyId, steamId, controller.signal);
 	const unfollow = followStream({
 		onEvent(event) {
 			const line =
@@ -125,13 +150,14 @@ export function followPartyChat(partyId: string): () => void {
 			}
 			change({
 				lines: mergeChatLines(current.lines, [line]),
-				unread: watching ? 0 : current.unread + 1,
+				unread: watching
+					? 0
+					: current.unread + (isOwnLine(line, steamId) ? 0 : 1),
 			});
 		},
-		onReset: () => void load(partyId, controller.signal),
+		onReset: again,
 		topics: [`party:${partyId}`],
 	});
-	const again = () => void load(partyId, controller.signal);
 	readAgain = again;
 	change({ status: store.get().status === "ready" ? "ready" : "loading" });
 	again();
@@ -206,10 +232,12 @@ export function usePartyId(): string | null {
 
 /**
  * The party chat for the dock. `partyId` is the merc's party while it has
- * two or more members, else null. `open` says whether the panel is open.
+ * two or more members, else null, `steamId` the merc's own. `open` says
+ * whether the panel is open.
  */
 export function usePartyChat(
 	partyId: string | null,
+	steamId: string | null,
 	open: boolean
 ): PartyChatState {
 	const state = useSyncExternalStore(store.subscribe, store.get, () => INITIAL);
@@ -224,8 +252,8 @@ export function usePartyChat(
 		if (store.get().partyId !== partyId) {
 			change({ ...INITIAL, partyId, room: store.get().room });
 		}
-		return partyId ? followPartyChat(partyId) : undefined;
-	}, [partyId]);
+		return partyId ? followPartyChat(partyId, steamId) : undefined;
+	}, [partyId, steamId]);
 	// The party room on screen: what came is read.
 	const looking = open && partyId !== null && state.room === "party";
 	useEffect(() => {

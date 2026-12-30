@@ -103,6 +103,31 @@ describe("Party notifications", () => {
 		expect(await bell()).toMatchObject({ items: [], unread: 0 });
 	});
 
+	test("an invite taken back leaves the bell", async () => {
+		signIn(ada);
+		await send("POST", "/api/renown/party/invite", { steamId: ben.steamId });
+		expect(await itemsOf(ben)).toHaveLength(1);
+		signIn(ada);
+		expect(
+			(await send("POST", "/api/renown/party/kick", { steamId: ben.steamId }))
+				.status
+		).toBe(200);
+		signIn(ben);
+		expect(await bell()).toMatchObject({ items: [], unread: 0 });
+	});
+
+	test("a party that ends takes its open invites off the bell", async () => {
+		signIn(ada);
+		await send("POST", "/api/renown/party/invite", { steamId: ben.steamId });
+		expect(await itemsOf(ben)).toHaveLength(1);
+		signIn(ada);
+		expect((await send("POST", "/api/renown/party/leave", {})).status).toBe(
+			200
+		);
+		signIn(ben);
+		expect(await bell()).toMatchObject({ items: [], unread: 0 });
+	});
+
 	test("a seat on a server tells every member the match is ready", async () => {
 		database.seed("renown_server_heartbeats", [server("teufort-01", 2)]);
 		signIn(ada);

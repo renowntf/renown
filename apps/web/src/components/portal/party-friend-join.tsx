@@ -45,9 +45,7 @@ export function FriendJoinButton({
 		<button
 			className="rn-btn rn-btn--sm"
 			disabled={busy}
-			onClick={() =>
-				void party.joinFriend(friend.steamId, friend.displayName, ask)
-			}
+			onClick={() => void party.joinFriend(friend.steamId, friend.displayName)}
 			title={
 				ask
 					? "Their party leader accepts or declines"

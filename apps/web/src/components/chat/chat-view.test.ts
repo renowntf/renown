@@ -10,6 +10,7 @@ import {
 	leftAfterSend,
 	liveCountChips,
 	mergeChatLines,
+	missedChatLines,
 	nameInitial,
 	namesMerc,
 	newestChatLines,
@@ -61,6 +62,44 @@ describe("The emote picker", () => {
 		const pass = pickerGroups(["ho_ho_ho", "not_an_emote"]).at(-1);
 		expect(pass?.label).toBe("Season pass");
 		expect(pass?.emotes.map((emote) => emote.label)).toEqual(["Ho Ho Ho"]);
+	});
+});
+
+describe("Lines missed while the stream was gone", () => {
+	const own = {
+		avatar: null,
+		name: "Example Saxton",
+		steamId: "76561198000009001",
+	};
+
+	test("counts what others wrote after the last line, each once", () => {
+		const before = [line(1), line(2)];
+		const missed = missedChatLines({
+			before,
+			// Line 3 came by the stream meanwhile, and was counted then.
+			current: [...before, line(3)],
+			lines: [
+				line(0),
+				...before,
+				line(3),
+				line(4),
+				line(5, { author: own }),
+				line(6),
+			],
+			steamId: me.steamId,
+		});
+		expect(missed).toBe(2);
+	});
+
+	test("a chat with no line yet counts all of them", () => {
+		expect(
+			missedChatLines({
+				before: [],
+				current: [],
+				lines: [line(1), line(2)],
+				steamId: null,
+			})
+		).toBe(2);
 	});
 });
 

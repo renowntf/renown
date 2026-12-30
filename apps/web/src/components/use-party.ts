@@ -14,13 +14,14 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import {
+	answerStoredLink,
 	copyText,
 	dropLinkFromAddress,
 	readStoredLink,
 	storeLink,
 } from "./party-link-store";
 import { newerParty } from "./party-poll-rules";
-import { askPartyDesk, partyRefusal } from "./party-request";
+import { askPartyDesk, type PartyAnswer, partyRefusal } from "./party-request";
 import {
 	partyCodeFromInput,
 	partyCodeFromSearch,
@@ -90,15 +91,12 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 	}, []);
 
 	/**
-	 * Sends one action. The answer replaces the party and comes back; a
-	 * refusal is a toast and null.
+	 * Sends one action. The answer comes back; a new party replaces the one on
+	 * screen and a refusal is a toast. No answer at all is a refusal with
+	 * status 0.
 	 */
-	const request = useCallback(
-		async (
-			key: string,
-			path: string,
-			body: unknown
-		): Promise<PartyStatus | null> => {
+	const send = useCallback(
+		async (key: string, path: string, body: unknown): Promise<PartyAnswer> => {
 			setBusy(key, true);
 			try {
 				const answer = await askPartyDesk(path, body);
@@ -106,20 +104,34 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 					const next = answer.status;
 					setStatus((current) => newerParty(current, next));
 					setAvailability("ready");
-					return next;
+				} else {
+					playSound("error");
+					toast.error(answer.error);
 				}
+				return answer;
+			} catch (caught) {
+				const error = partyRefusal(caught);
 				playSound("error");
-				toast.error(answer.error);
-				return null;
-			} catch (error) {
-				playSound("error");
-				toast.error(partyRefusal(error));
-				return null;
+				toast.error(error);
+				return { error, httpStatus: 0, kind: "refused" };
 			} finally {
 				setBusy(key, false);
 			}
 		},
 		[setBusy]
+	);
+
+	/** `send`, answering the new party, or null when it was refused. */
+	const request = useCallback(
+		async (
+			key: string,
+			path: string,
+			body: unknown
+		): Promise<PartyStatus | null> => {
+			const answer = await send(key, path, body);
+			return answer.kind === "status" ? answer.status : null;
+		},
+		[send]
 	);
 
 	/** `request`, answering whether the API took the action. */
@@ -267,14 +279,23 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 	const answerLink = useCallback(
 		async (accept: boolean) => {
 			const code = linkCode;
-			if (accept && code) {
-				await join({ code });
+			const done = await answerStoredLink(
+				accept && code
+					? async () => {
+							const answer = await send("join-link", "/join", { code });
+							if (answer.kind === "status") {
+								playSound("join");
+								toast.success("You joined the party");
+							}
+							return answer;
+						}
+					: null
+			);
+			if (done) {
+				setLinkCode(null);
 			}
-			storeLink(null);
-			setLinkCode(null);
-			dropLinkFromAddress();
 		},
-		[join, linkCode]
+		[linkCode, send]
 	);
 
 	/* ---------- Friends ---------- */
@@ -322,19 +343,26 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		},
 		join,
 		joinByCode,
-		joinFriend: async (steamId, displayName, ask) => {
-			const sent = await run(`join-friend:${steamId}`, "/join", {
+		joinFriend: async (steamId, displayName) => {
+			const answer = await request(`join-friend:${steamId}`, "/join", {
 				friend: steamId,
 			});
-			if (sent) {
-				playSound(ask ? "item-paper" : "join");
-				toast.success(
-					ask
-						? `Asked to join ${displayName}'s party`
-						: `You joined ${displayName}'s party`
-				);
+			if (!answer) {
+				return false;
 			}
-			return sent;
+			// The friends list may be a minute old: only the party that came
+			// back says whether the friend's leader has to answer first.
+			const joined =
+				answer.party?.members.some((member) => member.steamId === steamId) ===
+				true;
+			playSound(joined ? "join" : "item-paper");
+			toast.success(
+				joined
+					? `You joined ${displayName}'s party`
+					: `Asked to join ${displayName}'s party`
+			);
+			friends.reload();
+			return true;
 		},
 		kick: (steamId) => run(`kick:${steamId}`, "/kick", { steamId }),
 		leave: async () => {

@@ -24,8 +24,9 @@ import { findSteamIdForUser } from "../store";
 // stream per tab, for the topics it asks for. A reconnect resumes with
 // Last-Event-ID (or `lastEventId=` when the tab opens a new stream for new
 // topics); a comment every 25 s keeps proxies from closing it. A stream
-// ends when the tab goes, when a write to it fails, or when the same tab
-// opens a new one; its bus listener and its place in the limits go with it.
+// ends when the tab goes, when a write to it fails, when the same tab opens a
+// new one, or when its merc is no longer a member of a party it follows; its
+// bus listener and its place in the limits go with it.
 
 const TAB = /^[A-Za-z0-9_-]{1,64}$/;
 const KEEPALIVE = ": keepalive\n\n";
@@ -69,7 +70,7 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 					staffOfSession(session)?.role === "admin" &&
 					(yield* readStaffStep(session, session.user.id)) === null;
 				const database = yield* Database;
-				const resolved = yield* database
+				const resolve = database
 					.run((db) =>
 						resolveTopics(db, topics, steamId, {
 							isStaff,
@@ -77,23 +78,42 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 						})
 					)
 					.pipe(orUnavailable("Live updates are not available right now"));
-				if (!(resolved instanceof Map)) {
-					return yield* refuse(resolved.status, resolved.error);
+				const asked = yield* resolve;
+				if (!(asked instanceof Map)) {
+					return yield* refuse(asked.status, asked.error);
 				}
 				const address = clientIp(c);
 				const owner = session ? session.user.id : `guest:${address}`;
 				const tab = c.req.query("tab");
-				let close = () => {};
+				const finished = Promise.withResolvers<void>();
+				let closed = false;
+				const close = () => {
+					closed = true;
+					finished.resolve();
+				};
 				const release = admitStream({
 					address,
-					close: () => close(),
+					close,
 					owner,
+					steamId,
 					tab: tab && TAB.test(tab) ? `${owner}|${tab}` : null,
+					topics: [...asked.keys()],
 				});
 				if (!release) {
 					return yield* refuse(429, "Too many live streams open", {
 						"Retry-After": "30",
 					});
+				}
+				// A merc may stop being a member during the check above. From here
+				// on that closes the stream, so one more look leaves no gap.
+				const resolved = topics.some(
+					(topic) => eventTopicAccess(topic) === "member"
+				)
+					? yield* resolve.pipe(Effect.onError(() => Effect.sync(release)))
+					: asked;
+				if (!(resolved instanceof Map)) {
+					release();
+					return yield* refuse(resolved.status, resolved.error);
 				}
 				const afterId = lastIdOf(
 					c.req.header("last-event-id"),
@@ -102,18 +122,12 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 				c.header("X-Accel-Buffering", "no");
 				c.header("Cache-Control", "no-store");
 				return streamSSE(c, async (stream) => {
-					const finished = new Promise<void>((resolve) => {
-						close = resolve;
-						stream.onAbort(resolve);
-					});
+					stream.onAbort(close);
 					// Events are written one after another, in order. A write that
 					// fails means the reader is gone: the stream ends.
 					let writing = Promise.resolve();
 					const write = (job: () => Promise<unknown>) => {
-						writing = writing.then(job).then(
-							() => undefined,
-							() => close()
-						);
+						writing = writing.then(job).then(() => undefined, close);
 					};
 					const send = (event: BusEvent) => {
 						const message: RenownStreamEvent = {
@@ -139,6 +153,9 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 							}),
 							retry: 3000,
 						});
+						if (closed) {
+							return;
+						}
 						const opened = eventBus().subscribe([...resolved.keys()], send, {
 							afterId,
 						});
@@ -148,7 +165,7 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 								stream.writeSSE({ data: ownMessage(EVENT_RESET, null) })
 							);
 						}
-						await finished;
+						await finished.promise;
 					} finally {
 						clearInterval(heartbeat);
 						subscription?.unsubscribe();

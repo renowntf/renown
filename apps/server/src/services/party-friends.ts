@@ -47,14 +47,18 @@ export function makeFriendsList(kit: PartyKit) {
 			const party = yield* kit.parties((collection) =>
 				collection.findOne({ memberIds: player.steamId })
 			);
-			// The parties friends are in, and how each leader lets friends
-			// join; whether each friend takes invites.
-			const theirs = yield* kit.parties((collection) =>
+			// The parties friends are in, without the members who are gone, and
+			// how each leader lets friends join; whether each friend takes
+			// invites.
+			const stored = yield* kit.parties((collection) =>
 				collection
 					.find({ memberIds: { $in: shown.filter((id) => onRenown.has(id)) } })
 					.limit(LISTED_FRIENDS)
 					.toArray()
 			);
+			const theirs = (yield* Effect.forEach(stored, (other) =>
+				kit.standing(other, now)
+			)).filter((other) => other !== null);
 			const settings = yield* kit.settingsFor([
 				...shown.filter((id) => onRenown.has(id)),
 				...theirs.map((other) => other.leaderId),

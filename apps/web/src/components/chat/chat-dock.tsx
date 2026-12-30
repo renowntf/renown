@@ -40,7 +40,8 @@ export function ChatDock({
 	const chat = useChat(userId, enabled);
 	const partyId =
 		enabled && userId && party && party.members.length > 1 ? party.id : null;
-	const partyChat = usePartyChat(partyId, chat.open);
+	const steamId = party?.members.find((member) => member.you)?.steamId ?? null;
+	const partyChat = usePartyChat(partyId, steamId, chat.open);
 	const dockRef = useDockWidth();
 	if (!enabled) {
 		return null;

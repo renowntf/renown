@@ -287,3 +287,40 @@ test("missions of the workshop move to the staying account", async () => {
 		"someone-else"
 	);
 });
+
+test("the notification switches move to the staying account, no browser does", async () => {
+	const browser = { _id: "a-browser", userId: join.fromUserId };
+	database.seed("renown_push_subscriptions", [browser]);
+	database.seed("renown_push_settings", [
+		{ _id: join.fromUserId, settings: { items: false }, updatedAt: LATE },
+	]);
+
+	await joinAccountData(db, join, NOW);
+	await joinAccountData(db, join, LATE);
+
+	expect(database.documents("renown_push_settings")).toEqual([
+		{ _id: join.intoUserId, settings: { items: false }, updatedAt: NOW },
+	]);
+	expect(database.documents("renown_push_subscriptions")).toEqual([browser]);
+});
+
+test("a notification switch the staying account set itself wins", async () => {
+	database.seed("renown_push_settings", [
+		{
+			_id: join.fromUserId,
+			settings: { items: false, party: false },
+			updatedAt: LATE,
+		},
+		{ _id: join.intoUserId, settings: { party: true }, updatedAt: LATE },
+	]);
+
+	await joinAccountData(db, join, NOW);
+
+	expect(database.documents("renown_push_settings")).toEqual([
+		{
+			_id: join.intoUserId,
+			settings: { items: false, party: true },
+			updatedAt: NOW,
+		},
+	]);
+});

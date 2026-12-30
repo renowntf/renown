@@ -9,7 +9,7 @@ import {
 } from "better-auth/api";
 import { z } from "zod";
 
-import { isTwoStep } from "./account-join";
+import { isTwoStep, readSignInMethods } from "./account-join";
 import { ADD_EMAIL_PATH, addEmail } from "./add-email";
 import { takeConfirmation } from "./second-step-store";
 import { linkSteam } from "./steam-link";
@@ -32,6 +32,9 @@ import {
 
 /** The state of a sign-in that connects Steam to a signed-in account. */
 const LINK_STATE = "link:";
+/** Starts the state in the address of such a trip, so it is still known once
+ *  the stored state is gone. It only picks the words of a late answer. */
+const LINK_TRIP = "link-";
 const startSteamQuerySchema = z.object({ link: z.literal("1").optional() });
 
 function webURL(path: string): string {
@@ -143,6 +146,25 @@ async function mayConnectSteam(
 	);
 }
 
+/** Where a Steam answer lands when its state is gone: too late, sent twice,
+ *  or a newer trip was started in this browser. */
+async function expiredPath(ctx: SteamCallbackContext): Promise<string> {
+	const session = await getSessionFromCtx(ctx);
+	if (!session) {
+		return "/account?steam=expired";
+	}
+	if (!ctx.query.state.startsWith(LINK_TRIP)) {
+		// Steam sent its answer again after this browser already signed in:
+		// nothing is wrong.
+		return "/";
+	}
+	const { steam } = await readSignInMethods(ctx, session.user.id);
+	const isConnected =
+		steam !== null &&
+		ctx.query["openid.claimed_id"].endsWith(`/${steam.accountId}`);
+	return `/account?steam=${isConnected ? "already" : "expired"}`;
+}
+
 export function steamOpenId() {
 	return {
 		endpoints: {
@@ -165,7 +187,7 @@ export function steamOpenId() {
 						}
 						value = `${LINK_STATE}${session.user.id}`;
 					}
-					const state = crypto.randomUUID();
+					const state = `${ctx.query.link ? LINK_TRIP : ""}${crypto.randomUUID()}`;
 					await ctx.context.internalAdapter.createVerificationValue({
 						expiresAt: new Date(Date.now() + 600_000),
 						identifier: `renown:steam:${state}`,
@@ -215,10 +237,8 @@ export function steamOpenId() {
 						if (!outcome) {
 							throw error;
 						}
-						// Steam sent its answer again after this browser
-						// already signed in: nothing is wrong.
-						if (outcome === "expired" && (await getSessionFromCtx(ctx))) {
-							throw ctx.redirect(webURL("/"));
+						if (outcome === "expired") {
+							throw ctx.redirect(webURL(await expiredPath(ctx)));
 						}
 						throw ctx.redirect(webURL(`/account?steam=${outcome}`));
 					}

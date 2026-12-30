@@ -53,7 +53,7 @@ const STEAM_OUTCOMES: Readonly<Record<string, SteamOutcomeNote>> = {
 	},
 	expired: {
 		good: false,
-		text: "Steam sign-in took too long or was opened twice. Sign in with Steam again.",
+		text: "Steam took too long or was opened twice, so nothing was changed. Press the Steam button to try again.",
 	},
 	failed: {
 		good: false,
@@ -61,7 +61,7 @@ const STEAM_OUTCOMES: Readonly<Record<string, SteamOutcomeNote>> = {
 	},
 	joined: {
 		good: true,
-		text: "Your Steam account and your email account are now one account. Rank, items and records stayed with it.",
+		text: "Your Steam account and your email account are now one account. Rank, items and records stayed with it. If this browser showed notifications, turn them on again below.",
 	},
 	"other-steam": {
 		good: false,

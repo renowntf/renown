@@ -31,7 +31,8 @@ export interface PartyFriends {
 }
 
 export interface PartyState {
-	/** Answers the invite link: join that party, or forget the link. */
+	/** Answers the invite link: join that party, or forget the link. A join
+	 * that is refused for now keeps it. */
 	answerLink: (accept: boolean) => Promise<void>;
 	/** The leader lets a friend who asked to join in (`accept`), or not. */
 	answerRequest: (steamId: string, accept: boolean) => Promise<boolean>;
@@ -59,12 +60,7 @@ export interface PartyState {
 	 * Joins a Steam friend's party from the friends list. Their leader's
 	 * invite mode may make it a request instead (matchmaking settings).
 	 */
-	joinFriend: (
-		steamId: string,
-		displayName: string,
-		/** True when the leader has to say yes first. */
-		ask: boolean
-	) => Promise<boolean>;
+	joinFriend: (steamId: string, displayName: string) => Promise<boolean>;
 	kick: (steamId: string) => Promise<boolean>;
 	leave: () => Promise<boolean>;
 	/** The code of an invite link this visit came with, waiting for a yes. */

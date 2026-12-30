@@ -11,7 +11,14 @@ import {
 	steamTrip,
 	userIdOf,
 } from "./account-linking-harness";
-import { addApp, codeNow, confirm, wait } from "./second-step-test-kit";
+import {
+	addApp,
+	addPasskey,
+	codeNow,
+	confirm,
+	enableApp,
+	wait,
+} from "./second-step-test-kit";
 
 installAccountLinkingHarness();
 beforeEach(() => {
@@ -69,4 +76,58 @@ test("a guarded email account that connects Steam keeps its guard", async () => 
 	});
 	expect(database.twoFactor).toHaveLength(1);
 	expect(database.twoFactor[0]).toMatchObject({ userId: steamUserId });
+});
+
+test("a join keeps the finished set-up of the email account", async () => {
+	const steam = (await steamTrip(STEAM_ID)).sessionCookie ?? "";
+	const steamUserId = await userIdOf(steam);
+	expect((await enableApp(steam)).status).toBe(200);
+	const app = await addApp(await signUp("merc@example.com"));
+	const finished = database.twoFactor.find((row) => row.verified === true);
+	wait(60_000);
+	await confirm(app.cookie, {
+		action: "methods",
+		code: codeNow(app.secret),
+		method: "app",
+	});
+
+	const linked = await steamTrip(STEAM_ID, {
+		link: true,
+		startCookie: app.cookie,
+	});
+
+	expect(linked.location).toBe("http://web.test/account?steam=joined");
+	expect(database.user).toHaveLength(1);
+	expect(database.user[0]).toMatchObject({
+		id: steamUserId,
+		twoFactorEnabled: true,
+	});
+	expect(database.twoFactor).toHaveLength(1);
+	expect(database.twoFactor[0]).toMatchObject({
+		id: finished?.id,
+		userId: steamUserId,
+		verified: true,
+	});
+});
+
+test("a join moves the passkey and not an unfinished set-up", async () => {
+	const steamUserId = await userIdOf((await steamTrip(STEAM_ID)).sessionCookie);
+	const email = await signUp("merc@example.com");
+	expect((await enableApp(email)).status).toBe(200);
+	const passkey = addPasskey((await userIdOf(email)) ?? "");
+	const options = await post("/second-step/passkey-options", {}, email);
+	const { challenge } = (await options.json()) as { challenge: string };
+	const confirmed = await confirm(email, {
+		action: "methods",
+		method: "passkey",
+		response: passkey.answer(challenge),
+	});
+	expect(confirmed.status).toBe(200);
+
+	const linked = await steamTrip(STEAM_ID, { link: true, startCookie: email });
+
+	expect(linked.location).toBe("http://web.test/account?steam=joined");
+	expect(database.twoFactor).toHaveLength(0);
+	expect(database.passkey).toHaveLength(1);
+	expect(database.passkey[0]).toMatchObject({ userId: steamUserId });
 });

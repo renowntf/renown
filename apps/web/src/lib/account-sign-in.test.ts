@@ -85,6 +85,18 @@ describe("the answer after connecting Steam", () => {
 		expect(steamOutcomeNote("<b>hi</b>")).toBeNull();
 	});
 
+	test("a late answer fits a merc who is signed in and connects Steam", () => {
+		const text = steamOutcomeNote("expired")?.text;
+		expect(text).toContain("took too long");
+		expect(text).not.toContain("Sign in");
+	});
+
+	test("a join says to turn notifications on again", () => {
+		expect(steamOutcomeNote("joined")?.text).toContain(
+			"notifications, turn them on again"
+		);
+	});
+
 	test("a join says the two accounts are one", () => {
 		expect(addEmailDoneLine(true)).toContain("now one");
 		expect(addEmailDoneLine(false)).toContain("Email added");

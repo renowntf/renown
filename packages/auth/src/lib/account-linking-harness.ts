@@ -163,10 +163,16 @@ export async function userIdOf(
 /**
  * One trip to Steam and back. `startCookie` is the session that asks (with
  * `link`), `returnCookie` the session the browser has when Steam answers.
+ * `onSteam` runs while the merc is on Steam's page.
  */
 export async function steamTrip(
 	steamId: string,
-	options: { link?: boolean; returnCookie?: string; startCookie?: string } = {}
+	options: {
+		link?: boolean;
+		onSteam?: () => unknown;
+		returnCookie?: string;
+		startCookie?: string;
+	} = {}
 ) {
 	const start = await auth.handler(
 		new Request(`${API}/steam${options.link ? "?link=1" : ""}`, {
@@ -198,6 +204,7 @@ export async function steamTrip(
 	})) {
 		callback.searchParams.set(key, value);
 	}
+	await options.onSteam?.();
 	const returnCookie = options.returnCookie ?? options.startCookie;
 	const answer = await auth.handler(
 		new Request(callback.toString(), {

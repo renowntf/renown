@@ -8,6 +8,7 @@ import {
 import type { StoredEnlistment } from "./enlistment";
 import { joinPlayerMissions } from "./player-mission-store";
 import type { StoredProfile } from "./portal-store";
+import { joinPushSettings } from "./push/push-store";
 import {
 	ENLISTMENTS,
 	RECRUIT_DRIVES,
@@ -176,6 +177,7 @@ export async function joinAccountData(
 	await moveAnnouncementMarks(db, join.fromUserId, join.steamId);
 	await joinTickets(db, join);
 	await joinPlayerMissions(db, join);
+	await joinPushSettings(db, join, now);
 }
 
 /** An account connected Steam: its place on the list is a Steam one now. */

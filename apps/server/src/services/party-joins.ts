@@ -9,12 +9,10 @@ import {
 	notifyPartyInvite,
 	notifyPartyJoined,
 } from "../notification-producers";
-import { keepPlaying } from "../party-presence";
 import { friendJoin, withoutRequest, withRequest } from "../party-requests";
 import {
 	INVITE_TTL_MS,
 	openRequests,
-	pruneParty,
 	publicInvite,
 	type StoredParty,
 	type StoredPartyRequest,
@@ -41,16 +39,7 @@ import { asMember, leaderOnly } from "./party-store";
  * joins from the friends list and the requests a leader answers.
  */
 export function makePartyJoins(kit: PartyKit) {
-	const { change, database, gates, parties, queue, save, tell } = kit;
-
-	/** A party read a moment ago without the members who are gone. */
-	const standing = (stored: StoredParty | null, now: number) =>
-		stored
-			? Effect.map(
-					database.run((db) => keepPlaying(db, stored, now)),
-					(party) => pruneParty(party, now)
-				)
-			: Effect.succeed(null);
+	const { change, database, gates, parties, queue, save, standing, tell } = kit;
 
 	/** Counts one invite or join request of the player; false when too many. */
 	const mayInvite = (player: PartyPlayer, now: number) =>

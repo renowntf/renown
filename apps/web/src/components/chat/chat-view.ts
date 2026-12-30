@@ -100,6 +100,38 @@ export function newestChatLines({
 }
 
 /**
+ * How many lines of a list read again the reader has not seen: those that
+ * came after the last line they had, by other mercs.
+ */
+export function missedChatLines({
+	before,
+	current,
+	lines,
+	steamId,
+}: {
+	/** The lines when the read was asked for. */
+	before: readonly ChatLine[];
+	/** The lines when the answer came. Those that arrived meanwhile were
+	 * counted as they came. */
+	current: readonly ChatLine[];
+	/** The list with the answer in it. */
+	lines: readonly ChatLine[];
+	/** The reader. */
+	steamId: string | null;
+}): number {
+	const had = new Set(current.map((line) => line.id));
+	const last = before.at(-1)?.id ?? "";
+	return lines.filter(
+		(line) => line.id > last && !had.has(line.id) && !isOwnLine(line, steamId)
+	).length;
+}
+
+/** True when this merc wrote the line. */
+export function isOwnLine(line: ChatLine, steamId: string | null): boolean {
+	return steamId !== null && line.author?.steamId === steamId;
+}
+
+/**
  * What stays in the field once the line `sent` was taken: the words typed
  * while it was on its way.
  */

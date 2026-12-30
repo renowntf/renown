@@ -11,8 +11,12 @@ export interface OpenStream {
 	close(): void;
 	/** The merc's user id, or `guest:<address>`. */
 	owner: string;
+	/** The signed-in merc's Steam ID, when there is one. */
+	steamId?: string;
 	/** The owner and the tab id, when the tab sent one. */
 	tab: string | null;
+	/** The topics it follows, as the bus names them. */
+	topics: readonly string[];
 }
 
 export const streamLimits: Record<keyof typeof EVENT_STREAM_LIMITS, number> = {
@@ -67,6 +71,26 @@ export function admitStream(stream: OpenStream): (() => void) | null {
 	return () => {
 		open.delete(stream);
 	};
+}
+
+/**
+ * A live stream ends with the membership: closes the streams on a members'
+ * topic whose merc is not one of `members`. The tab connects again by itself
+ * and goes on with the topics it may still follow (events/access.ts).
+ */
+export function closeForOthers(
+	topic: string,
+	members: readonly string[]
+): void {
+	for (const stream of [...open]) {
+		if (
+			stream.topics.includes(topic) &&
+			!(stream.steamId && members.includes(stream.steamId))
+		) {
+			open.delete(stream);
+			stream.close();
+		}
+	}
 }
 
 /** Closes every open stream: the API is stopping. */

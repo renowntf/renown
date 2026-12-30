@@ -2,6 +2,7 @@
 // in the tab's storage through a Steam sign-in, and taken off the address
 // once the player can answer it.
 
+import type { PartyAnswer } from "./party-request";
 import { searchWithoutParty } from "./party-roster";
 
 /** Where an invite link waits while a guest signs in with Steam. */
@@ -40,6 +41,24 @@ export function dropLinkFromAddress() {
 			`${pathname}${rest}${hash}`
 		);
 	}
+}
+
+/**
+ * Answers the kept invite link: `join` asks the API to let the player in,
+ * null is a No thanks. True when the link is done with. A join refused for
+ * now (a queue, a full party, no connection) keeps it for another try; only
+ * a 404 says that no party has the code.
+ */
+export async function answerStoredLink(
+	join: (() => Promise<PartyAnswer>) | null
+): Promise<boolean> {
+	const answer = await join?.();
+	if (answer?.kind === "refused" && answer.httpStatus !== 404) {
+		return false;
+	}
+	storeLink(null);
+	dropLinkFromAddress();
+	return true;
 }
 
 /** Puts text on the clipboard; false where the browser refuses. */

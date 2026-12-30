@@ -11,7 +11,10 @@ import {
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
-import { notifyPartyRemoved } from "../notification-producers";
+import {
+	closePartyInvite,
+	notifyPartyRemoved,
+} from "../notification-producers";
 import { fitSelection } from "../party-fit";
 import { withLeader, withWant } from "../party-lead";
 import { notReadyRefusal } from "../party-ready";
@@ -102,6 +105,9 @@ export function makePartyActions(kit: PartyKit) {
 				}
 				yield* save(kit.withoutInvite(party, steamId), now);
 				kit.news.note([steamId]);
+				yield* kit.tell((db) =>
+					closePartyInvite(db, steamId, party._id, new Date(now))
+				);
 			})
 		);
 
