@@ -89,7 +89,7 @@ jobs:
             mkdir -p "$GITHUB_WORKSPACE"/node_modules/@renown
             ln -s ../../packages/game-data "$GITHUB_WORKSPACE"/node_modules/@renown/game-data
           fi
-          cp "$GITHUB_WORKSPACE"/tools/site-shots.mjs .
+          cp "$GITHUB_WORKSPACE"/tools/site-shots.mjs "$GITHUB_WORKSPACE"/tools/site-shots-3d.mjs .
           HOME=/root node site-shots.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
