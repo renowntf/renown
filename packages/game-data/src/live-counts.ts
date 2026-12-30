@@ -17,8 +17,8 @@ export const LIVE_SERVERS_MAX = 20;
 export interface LiveServerCount {
 	/**
 	 * When something the server list shows and the counts do not last changed
-	 * (its address, its status, its held slots), in ms: a page that has the list
-	 * reads it again. It never says what. Missing from an older API.
+	 * (its address, its status, its held slots, the queue's too), in ms: a page
+	 * that has the list reads it again. It never says what. Missing from an older API.
 	 */
 	changedAt?: number;
 	label: string;

@@ -76,7 +76,8 @@ export function steamConnectUrl(address: unknown): string | null {
 /** What the server list needs of a live server (ActivityServer has it). */
 export interface ExpeditionServerSource {
 	connectAddress: string | null;
-	/** Slots held for mercs who dropped out; missing from an older API. */
+	/** Slots held for mercs who dropped out or whom the queue sent there;
+	 *  missing from an older API. */
 	heldSlots?: number;
 	id: string;
 	label: string;
@@ -95,7 +96,7 @@ export interface ExpeditionServerView {
 	connectAddress: string | null;
 	/** True when nobody new can get on: its open slots may all be held. */
 	full: boolean;
-	/** Slots held for mercs who dropped out. */
+	/** Slots held for mercs who dropped out or whom the queue sent there. */
 	held: number;
 	id: string;
 	label: string;

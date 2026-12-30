@@ -38,7 +38,7 @@ describe("Watch page answers", () => {
 
 	test("lists running public matches, fullest first, never a private or bot-only one", async () => {
 		database.seed("renown_server_access", [
-			{ _id: "expeditions-02", allow: [steamB], private: true },
+			{ _id: "teufort-01", allow: [steamB], private: true },
 		]);
 		await postJson(
 			"/api/renown/server-live",
@@ -47,7 +47,7 @@ describe("Watch page answers", () => {
 		);
 		await postJson(
 			"/api/renown/server-live",
-			report("expeditions-02", [merc(4, steamB)]),
+			report("teufort-01", [merc(4, steamB)]),
 			headers
 		);
 		// A server with only bots on it has no match for the website.
@@ -82,6 +82,26 @@ describe("Watch page answers", () => {
 		expect(text).not.toContain(steamA);
 		expect(text).not.toContain(steamB);
 		expect(text).not.toContain("203.0.113.10");
+	});
+
+	test("a server that was put to sleep shows no match", async () => {
+		database.seed("renown_server_heartbeats", [
+			{ asleepAt: new Date(), serverId: "expeditions-01" },
+		]);
+		for (const serverId of ["expeditions-01", "teufort-01"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one server at a time
+			await postJson(
+				"/api/renown/server-live",
+				report(serverId, [merc(3, steamA)]),
+				headers
+			);
+		}
+		const { answer } = await list();
+		expect(answer?.matches.map((match) => match.serverId)).toEqual([
+			"teufort-01",
+		]);
+		const one = await request("/api/renown/watch/expeditions-01");
+		expect(await one.json()).toEqual({ match: null });
 	});
 
 	test("offers the last finished public runs, with a report link only for a timed run", async () => {
@@ -389,14 +409,14 @@ describe("Watch page answers", () => {
 
 	test("a private, missing or ended match answers no match; a bad id is refused", async () => {
 		database.seed("renown_server_access", [
-			{ _id: "expeditions-02", allow: [steamB], private: true },
+			{ _id: "teufort-01", allow: [steamB], private: true },
 		]);
 		await postJson(
 			"/api/renown/server-live",
-			report("expeditions-02", [merc(4, steamB)]),
+			report("teufort-01", [merc(4, steamB)]),
 			headers
 		);
-		for (const serverId of ["expeditions-02", "expeditions-09"]) {
+		for (const serverId of ["teufort-01", "expeditions-09"]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one server at a time
 			const response = await request(`/api/renown/watch/${serverId}`);
 			expect(response.status).toBe(200);

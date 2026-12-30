@@ -14,6 +14,7 @@ import { eventBus, publishEvent } from "./events";
 import { heldCrew } from "./matchmaking-crew";
 import { onServerAccess } from "./server-access-store";
 import { liveServerType } from "./server-pool";
+import { isAsleep } from "./server-sleep";
 import { TICKET_TTL_MS } from "./services/queue-model";
 
 // Live counts (game-data live-counts.ts): the queue's lobby, the live
@@ -31,6 +32,7 @@ import { TICKET_TTL_MS } from "./services/queue-model";
 
 type LiveServer = Pick<
 	StoredServerHeartbeat,
+	| "asleepAt"
 	| "connectAddress"
 	| "crewHeld"
 	| "crewHeldUntil"
@@ -51,6 +53,8 @@ type KnownServer = LiveServer & {
 	changedAt: number;
 	/** The slots it held for mercs who dropped out, at its last heartbeat. */
 	held: number;
+	/** The slots the queue held there when it last worked the lobby out. */
+	queueHeld: number;
 };
 
 /** A moment's slack, so a deadline is past when its timer runs. */
@@ -69,6 +73,7 @@ function counts(now: number): LiveCounts {
 	const live = [...(servers?.values() ?? [])].filter(
 		(server) =>
 			server.private !== true &&
+			!isAsleep(server) &&
 			now - server.syncedAt.getTime() < ONLINE_WINDOW_MS
 	);
 	return buildLiveCounts({
@@ -140,6 +145,15 @@ onServerAccess((serverId, isPrivate) => {
 	}
 });
 
+/** A server was put to sleep (server-sleep.ts): it leaves the counts now. */
+export function noteServerAsleep(serverId: string, at: Date): void {
+	const known = servers?.get(serverId);
+	if (known) {
+		known.asleepAt = at;
+		republish(at.getTime());
+	}
+}
+
 /** How the lobby is worked out again when the waiting tickets run out. */
 export function onLobbyDeadline(refresh: () => void): void {
 	refreshLobby = refresh;
@@ -162,6 +176,7 @@ export async function loadLiveServers(db: Db, now: number): Promise<void> {
 				...row,
 				changedAt: row.syncedAt.getTime(),
 				held: heldCrew(row, now).length,
+				queueHeld: 0,
 			},
 		])
 	);
@@ -170,13 +185,23 @@ export async function loadLiveServers(db: Db, now: number): Promise<void> {
 
 /**
  * The queue worked its lobby out. `queuedMercs` is how many mercs wait on
- * any playlist, each counted once.
+ * any playlist, each counted once, and `heldSlots` how many slots the queue
+ * holds on each server: the server list shows them, so a new number moves the
+ * server's `changedAt` (#945).
  */
 export function noteLobby(
 	state: LobbyState,
 	queuedMercs: number,
+	heldSlots: ReadonlyMap<string, number>,
 	now: number
 ): void {
+	for (const server of servers?.values() ?? []) {
+		const queueHeld = heldSlots.get(server.serverId) ?? 0;
+		if (server.queueHeld !== queueHeld) {
+			server.queueHeld = queueHeld;
+			server.changedAt = now;
+		}
+	}
 	lobby = state.playlists.map((entry) => ({
 		openSlots: entry.openSlots,
 		playlistId: entry.playlistId,
@@ -190,9 +215,10 @@ export function noteLobby(
 
 /**
  * A server's heartbeat was stored. Without `private` (its access could not
- * be read) the server keeps the access it had. A new address, status or
- * number of held slots only moves `changedAt`: the counts are public and the
- * address is not theirs to say, so the site asks for the server list again.
+ * be read) the server keeps the access it had, and without `asleepAt` it
+ * sleeps on. A new address, status or number of held slots only moves
+ * `changedAt`: the counts are public and the address is not theirs to say, so
+ * the site asks for the server list again.
  */
 export function noteLiveServer(server: LiveServer, now: number): void {
 	servers ??= new Map();
@@ -205,9 +231,11 @@ export function noteLiveServer(server: LiveServer, now: number): void {
 		known.status === server.status;
 	servers.set(server.serverId, {
 		...server,
+		asleepAt: server.asleepAt === undefined ? known?.asleepAt : server.asleepAt,
 		changedAt: same ? known.changedAt : now,
 		held,
 		private: server.private ?? known?.private,
+		queueHeld: known?.queueHeld ?? 0,
 	});
 	republish(now);
 }

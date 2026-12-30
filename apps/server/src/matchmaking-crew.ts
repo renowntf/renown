@@ -140,6 +140,72 @@ export function hasHeldSlot(
 	);
 }
 
+/** What the queue holds on one server. */
+export type QueueHold = {
+	count: number;
+	parties: Set<string>;
+	/** The mercs the server reported when the oldest of its slots was held. */
+	playersBefore: number;
+	steamIds: Set<string>;
+};
+
+/** The slots the queue holds, by server. A hold that ended is none. */
+export function queueHolds(
+	tickets: readonly Pick<StoredQueueTicket, "_id" | "match" | "partyId">[],
+	now: number
+): Map<string, QueueHold> {
+	const holds = new Map<string, QueueHold>();
+	for (const ticket of tickets) {
+		if (hasHeldSlot(ticket, now)) {
+			const { playersAtHold, serverId } = ticket.match;
+			const hold = holds.get(serverId) ?? {
+				count: 0,
+				parties: new Set<string>(),
+				playersBefore: Number.POSITIVE_INFINITY,
+				steamIds: new Set<string>(),
+			};
+			hold.count += 1;
+			hold.steamIds.add(ticket._id);
+			if (ticket.partyId) {
+				hold.parties.add(ticket.partyId);
+			}
+			// A hold without a count is from an older version: nobody is
+			// taken to have joined for it.
+			hold.playersBefore = Math.min(
+				hold.playersBefore,
+				playersAtHold ?? Number.POSITIVE_INFINITY
+			);
+			holds.set(serverId, hold);
+		}
+	}
+	return holds;
+}
+
+/**
+ * The slots of a server that are kept and not taken yet: `queued` by the
+ * queue, `crew` for the mercs of its last run. A server reports how many
+ * players it has, not who they are, so each one beyond the count it had when
+ * the slots were held is taken to be a merc they were held for. A crew member
+ * who got a slot through the queue is counted by that slot, not twice.
+ */
+export function untakenSlots(
+	heartbeat: Pick<
+		StoredServerHeartbeat,
+		"crewHeld" | "crewHeldUntil" | "players"
+	>,
+	hold: QueueHold | undefined,
+	now: number
+): { crew: Set<string>; queued: number } {
+	const players = Math.max(0, Math.trunc(heartbeat.players));
+	const joined = hold ? Math.max(0, players - hold.playersBefore) : 0;
+	return {
+		crew: new Set(
+			heldCrew(heartbeat, now).filter((steamId) => !hold?.steamIds.has(steamId))
+		),
+		queued: hold ? Math.max(0, hold.count - joined) : 0,
+	};
+}
+
 /** The playlists a ticket waits on. */
 export function ticketPlaylists(
 	ticket: Pick<StoredQueueTicket, "playlistId" | "playlistIds">

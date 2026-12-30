@@ -113,6 +113,11 @@ export type StoredServerHeartbeat = {
 	/** The side of its AOT mission (#177); missing on MvM or before. */
 	aotSide?: AotSide | null;
 	aotVersion?: string | null;
+	/**
+	 * When Renown put it to sleep after this report (server-sleep.ts). Its next
+	 * real report ends it. Missing or null: it is awake.
+	 */
+	asleepAt?: Date | null;
 	buildCommit?: string | null;
 	/** Since when it sends no build; null while it does. */
 	buildMissingSince?: Date | null;

@@ -224,6 +224,7 @@ describe("Private servers: which server is taken", () => {
 			},
 		],
 		["that stopped reporting", { syncedAt: new Date(0) }],
+		["that was put to sleep since its last report", { asleepAt: new Date() }],
 		["an admin made private", { private: true }],
 	];
 	for (const [what, fields] of TAKEN) {

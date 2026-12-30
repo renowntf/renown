@@ -54,7 +54,7 @@ export function isLiveServer(server: Pick<ActivityServer, "status">): boolean {
 const whole = (value: number) => Math.max(0, Math.trunc(value));
 
 /** The slots anyone can take: not played on, and not held for a merc who
- *  dropped out. */
+ *  dropped out or whom the queue sent there. */
 export function openServerSlots(
 	server: Pick<ActivityServer, "heldSlots" | "maxPlayers" | "players">
 ): number {

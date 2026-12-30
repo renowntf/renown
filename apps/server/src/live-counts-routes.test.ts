@@ -235,6 +235,24 @@ describe("Live counts", () => {
 		);
 	});
 
+	test("a slot the queue holds, or lets go, sends the pages to the list again", async () => {
+		await heartbeat({ players: 0 });
+		const changedAt = async () => (await counts()).servers[0]?.changedAt;
+		expect(await changedAt()).toBe(START);
+		advance(10_000);
+		signIn(ada);
+		const joined = await postJson("/api/renown/queue", {
+			playlistId: "missions",
+		});
+		expect(await joined.json()).toMatchObject({
+			ticket: { match: { serverId: "teufort-01" } },
+		});
+		expect(await changedAt()).toBe(START + 10_000);
+		advance(10_000);
+		await postJson("/api/renown/queue/leave", {});
+		expect(await changedAt()).toBe(START + 20_000);
+	});
+
 	test("a private server is left out, and an outage answers 503", async () => {
 		database.seed("renown_server_access", [
 			{ _id: "teufort-01", allow: [], private: true },

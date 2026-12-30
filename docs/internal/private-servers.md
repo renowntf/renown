@@ -32,7 +32,7 @@ Every change is safe to send twice, and answers the same shape as the `GET`. Giv
 
 ## The rules
 
-**Which server is taken.** One that reported in the last 75 seconds, is live and public, and has no merc on, no run, no slot held for a merc who dropped out, no order or seat promised by the queue, and no admin hold. Of those, one of the server type with the most servers, then the lowest id. The choice is made in the queue's own turn, so the queue never seats a party on it at the same moment.
+**Which server is taken.** One that reported in the last 75 seconds, is live and public, and has no merc on, no run, no slot held for a merc who dropped out, no order or seat promised by the queue, and no admin hold, and that was not put to sleep since that report. Of those, one of the server type with the most servers, then the lowest id. The choice is made in the queue's own turn, so the queue never seats a party on it at the same moment.
 
 **The public pool keeps servers.** Opening one must leave at least `privateServers.keepPublic` other public servers (a tunable on the admin portal, 1 by default). With one game server in the pool, nobody can open a private one until this is 0.
 

@@ -15,6 +15,7 @@ import { isFresh } from "../lib/fresh";
 import { liveAvatars } from "../live-avatars";
 import { shortIdSchema } from "../schema-fields";
 import { privateServers } from "../server-access-store";
+import { asleepServers, isAsleep } from "../server-sleep";
 import { Database } from "../services/database";
 import { TIMED_RUNS, TIMER_PBS } from "../timer-store";
 import {
@@ -27,10 +28,11 @@ import { publicRadarOf, watchListChanges } from "./live-radar";
 
 // The public watch page (game-data live-watch.ts): the running matches on
 // public servers, and one of them as the live board draws it, for anyone.
-// A private server (server-access-store.ts) never shows. Nothing here holds
-// a Steam ID, a join address or one merc's own contracts, XP or haul, and
-// the radar streams in real time (live-radar.ts). A merc shows
-// as in the game: by their name and their Steam picture.
+// A private server (server-access-store.ts) never shows, nor one that was put
+// to sleep (server-sleep.ts). Nothing here holds a Steam ID, a join address or
+// one merc's own contracts, XP or haul, and the radar streams in real time
+// (live-radar.ts). A merc shows as in the game: by their name and their Steam
+// picture.
 
 const PUBLIC = { "Cache-Control": "public, max-age=2" } as const;
 
@@ -115,15 +117,20 @@ export async function readWatchMatches(
 	db: Db,
 	now: number
 ): Promise<WatchListMatch[]> {
-	const [rows, hidden] = await Promise.all([
+	const [rows, hidden, asleep] = await Promise.all([
 		db
 			.collection<StoredLiveMatch>("renown_live_matches")
 			.find({ syncedAt: { $gte: new Date(now - LIVE_KEEP_MS) } })
 			.toArray(),
 		privateServers(db),
+		asleepServers(db),
 	]);
 	return rows
-		.filter((stored) => !hidden.has(stored._id) && mercsOf(stored) > 0)
+		.filter(
+			(stored) =>
+				!(hidden.has(stored._id) || asleep.has(stored._id)) &&
+				mercsOf(stored) > 0
+		)
 		.map((stored): WatchListMatch => {
 			const mission = missionOf(stored.missionId, stored.mode);
 			return {
@@ -366,10 +373,13 @@ export function registerLiveWatchRoutes(app: Hono<AppEnv>): void {
 								.collection<StoredServerHeartbeat>("renown_server_heartbeats")
 								.findOne(
 									{ serverId },
-									{ projection: { location: 1, pingUrl: 1 } }
+									{ projection: { asleepAt: 1, location: 1, pingUrl: 1 } }
 								)
 						)
 						.pipe(Effect.orElseSucceed(() => null));
+					if (where && isAsleep(where)) {
+						return null;
+					}
 					const view: LiveMatch = {
 						...liveMatchFor(
 							stored,

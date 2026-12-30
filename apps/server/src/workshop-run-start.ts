@@ -18,6 +18,7 @@ import {
 import { writeServerAccess } from "./server-access-store";
 import { SERVER_ORDERS } from "./server-orders";
 import { isFree, serverTypeOf } from "./server-pool";
+import { isAsleep } from "./server-sleep";
 import {
 	endWorkshopRun,
 	HEARTBEATS,
@@ -165,6 +166,7 @@ export async function serverForParty(
 		(row) =>
 			Boolean(row.connectAddress) &&
 			serverTypeOf(row) !== null &&
+			!isAsleep(row) &&
 			!claimed.has(row.serverId)
 	);
 	const promised = new Set([

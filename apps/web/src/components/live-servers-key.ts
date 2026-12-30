@@ -4,8 +4,8 @@ import type { LiveCounts } from "@renown/game-data";
 // heartbeat a game server sends that changes them is pushed on the topic
 // `live-counts`. Only a change the list shows sends it asking again: a
 // server that came or went, changed map, gained or lost a merc, or has a new
-// address, status or held slot (its `changedAt`). A change in the queue or the
-// chat alone does not.
+// address, status or held slot (its `changedAt`), a slot the queue holds too.
+// Any other change in the queue or the chat does not.
 
 /** What of the live counts the server list shows, as one string. */
 export function liveServersKey(counts: LiveCounts): string {

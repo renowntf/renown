@@ -27,7 +27,7 @@ The contract lives in `packages/game-data/src` - `chat.ts` (lines, limits, refus
 | `POST /api/renown/chat/report` | signed-in merc with a Steam ID | `{ lineId, reason, note? }`. One report per line and merc, never on your own line. |
 | `GET /api/renown/chat/party` | signed-in merc with a Steam ID | `PartyChatAnswer` - `lines`, `hasOlder` and `partyId` (null and no lines for a merc in no party). Only lines written since the merc joined the party. |
 | `POST /api/renown/chat/party` | signed-in merc with a Steam ID | `{ text }`. The global chat's checks (chat-post.ts `withChatTurn`, `muteRefusal`): same text rules, the same rate places, mutes, a repeat check within the party. No mentions, replies or notices. 409 `You are not in a party`. Lines in `renown_party_chat_lines` with `partyId`, TTL 14 days, pushed as `party.chat.line` on `party:<partyId>`. |
-| `GET /api/renown/live-counts` | anyone | `LiveCounts` - `queued`, `playing`, `inChat`, and per playlist and server. A server's `changedAt` moves when its address, status or held slots change; the counts never say which, and the page then reads the server list again. |
+| `GET /api/renown/live-counts` | anyone | `LiveCounts` - `queued`, `playing`, `inChat`, and per playlist and server. A server's `changedAt` moves when its address, status or held slots (the queue's too) change; the counts never say which, and the page then reads the server list again. |
 | `GET /api/renown/events?topics=...` | anyone | The event stream (below). |
 
 Writes take JSON from Renown's own pages only.

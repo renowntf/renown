@@ -36,7 +36,7 @@ A merc can start 6 times a minute and 40 times an hour.
 
 **Nothing the maker typed reaches a server.** The file has the map, the credits and the waves, and one comment line that the API writes. The game server checks the whole file before TF2 reads it.
 
-**Which server is taken.** First the one the party is on, when nobody else is on it and the first wave has not started. The rest of the party may still walk in while it loads (#891). Else an empty public one, chosen as a [private server](./private-servers.md) is: no merc, no run, no held slot, no order or seat promised by the queue, no admin hold, and `privateServers.keepPublic` other public servers must be left. With one game server in the pool, an empty server is taken only when that tunable is 0. A server is taken only when its plugin said in its heartbeat that it plays workshop missions, so an older plugin is never chosen.
+**Which server is taken.** First the one the party is on, when nobody else is on it and the first wave has not started. The rest of the party may still walk in while it loads (#891). Else an empty public one, chosen as a [private server](./private-servers.md) is: no merc, no run, no held slot, no order or seat promised by the queue, no admin hold, not put to sleep since its last report, and `privateServers.keepPublic` other public servers must be left. With one game server in the pool, an empty server is taken only when that tunable is 0. A server is taken only when its plugin said in its heartbeat that it plays workshop missions, so an older plugin is never chosen.
 
 **One each.** No merc is in two open runs; a unique index holds that. The party is the one at the start: a merc who joins it later is not on the server's list.
 

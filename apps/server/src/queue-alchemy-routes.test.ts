@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
 
 import {
 	alchemyFleet,
@@ -26,6 +33,50 @@ import {
 
 useRenownRoutes();
 
+// After the harness: it sets the environment this module reads as it loads.
+const { forgetLiveCounts } = await import("./live-counts");
+
+/** A report of the empty `teufort-01` at a time. */
+async function reportAt(
+	at: number,
+	sequence: number,
+	fields: Record<string, unknown> = {}
+): Promise<void> {
+	const now = new Date(at);
+	setSystemTime(now);
+	const response = await postJson(
+		"/api/renown/server-heartbeat",
+		{
+			...heartbeat({ players: 0, status: "quiet" }),
+			sequence,
+			syncedAt: now.toISOString(),
+			...fields,
+		},
+		{ authorization: `Bearer ${syncToken}` }
+	);
+	expect(response.status).toBe(202);
+}
+
+/** The servers the server list and the live counts show now. */
+async function shownServers(): Promise<{
+	counted: string[];
+	listed: string[];
+}> {
+	const list = (await (await request("/api/renown/activity")).json()) as {
+		servers: { id: string }[];
+	};
+	const counts = (await (await request("/api/renown/live-counts")).json()) as {
+		servers: { serverId: string }[];
+	};
+	return {
+		counted: counts.servers.map((server) => server.serverId),
+		listed: list.servers.map((server) => server.id),
+	};
+}
+
+const SHOWN = { counted: ["teufort-01"], listed: ["teufort-01"] };
+const HIDDEN = { counted: [], listed: [] };
+
 /**
  * Four minutes of heartbeats of the empty `teufort-01`, in the last minutes of
  * its paid hour. Answers how often Alchemy was told to put it to sleep.
@@ -35,21 +86,48 @@ async function sleepsWhileEmpty(start: number): Promise<number> {
 	alchemy.statuses.set("teufort-01", "active");
 	database.clear("renown_server_heartbeats");
 	for (let beat = 0; beat <= 8; beat++) {
-		const now = new Date(start + beat * 30_000);
-		setSystemTime(now);
-		const response = await postJson(
-			"/api/renown/server-heartbeat",
-			{
-				...heartbeat({ players: 0, status: "quiet" }),
-				sequence: 105 + beat,
-				syncedAt: now.toISOString(),
-			},
-			{ authorization: `Bearer ${syncToken}` }
-		);
-		expect(response.status).toBe(202);
+		await reportAt(start + beat * 30_000, 105 + beat);
 	}
 	return alchemy.calls.filter((call) => call.endsWith("/hibernate")).length;
 }
+
+describe("A server Renown put to sleep", () => {
+	beforeEach(() => {
+		resetQueue();
+		forgetLiveCounts();
+	});
+	afterEach(() => {
+		forgetLiveCounts();
+		setSystemTime();
+	});
+
+	test("is not shown, whatever it still reports on its way down, and shows as soon as it wakes", async () => {
+		const start = Date.now();
+		await reportAt(start - 30_000, 104);
+		expect(await shownServers()).toEqual(SHOWN);
+		// The sleep is sent at the seventh report; two more come after it.
+		expect(await sleepsWhileEmpty(start)).toBe(1);
+		expect(await shownServers()).toEqual(HIDDEN);
+		// It wakes, and counts its reports from the start again.
+		await reportAt(start + 270_000, 1);
+		expect(await shownServers()).toEqual(SHOWN);
+	});
+
+	test("shows again when it did not sleep after all", async () => {
+		const start = Date.now();
+		expect(await sleepsWhileEmpty(start)).toBe(1);
+		// Still up more than 2 minutes after the sleep, in its next paid hour.
+		await reportAt(start + 330_000, 130);
+		expect(await shownServers()).toEqual(SHOWN);
+	});
+
+	test("shows again when a merc got on it", async () => {
+		const start = Date.now();
+		expect(await sleepsWhileEmpty(start)).toBe(1);
+		await reportAt(start + 250_000, 114, { players: 1, status: "live" });
+		expect(await shownServers()).toEqual(SHOWN);
+	});
+});
 
 describe("Queue and lobby", () => {
 	beforeEach(resetQueue);

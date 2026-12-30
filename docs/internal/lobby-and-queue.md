@@ -163,6 +163,8 @@ A merc can queue while they play on a Renown server, but not in the middle of a 
 - **Held slots.** For `renown_crew_hold` seconds (5 minutes by default, 0 turns it off) the server keeps a slot for every crew member who is not on it: through the map change, after a crash, or after a look at the website. A stranger who would take a held slot is turned away with a message saying when to try again. Crew members always get in.
 - **When it ends.** The hold ends when its time is up, or once no crew member has been connected for a minute, so an empty server is never kept closed. An admin can end it with `sm_renown_crew_release`.
 
+The server list counts both kinds of kept slot in `heldSlots`: these, and the ones the queue gave a party that is still on its way (#945). It says how many, never for whom. A merc who arrived is not counted again, and one who has both kinds counts once (`untakenSlots` in `matchmaking-crew.ts`, which the queue uses too). A queued merc's own Join goes by their ticket, so a full count never stops them.
+
 The server reports the held slots with its heartbeat (`crewHeld`, `crewHeldUntil`), and the party and queue answers carry the offer as `rejoin`. Ship the API before the plugin: an older API refuses a heartbeat with these fields.
 
 ## Crashes, leavers and no-shows
@@ -256,6 +258,7 @@ Alchemy bills a woken server for at least one hour, so the queue leans toward wa
 - A failed wake is not repeated for 30 seconds, and a refused one not for a minute. A wake that failed without a clear answer may have started the server, so it counts against the start limits.
 
 - An empty server goes back to sleep before its next paid hour starts (`alchemy-fleet-idle.ts`). Every heartbeat tells the API whether anyone is on the server. A server with nobody on it, no slot held for a crew and nobody queued for it or on the way stays up while its paid hour lasts, ready for the next party. Once it has been empty for 3 minutes and its paid hour ends within 5 minutes, Renown puts it to sleep. Alchemy's own idle sleep stays on as the backstop. Always-on Expedition servers, servers with auto-hibernate off and servers outside every pool are never put to sleep this way.
+- A server Renown put to sleep is marked on its last report (`asleepAt`, `server-sleep.ts`), which still looks fresh for up to 3 minutes. From then on the server list, the live counts, the watch page, private servers and workshop missions leave it out (#944). The first report of its next run ends the mark, so a woken server is offered at once. A report from on its way down does not: it still counts on from the last one. A server that has a merc on, or still reports 2 minutes later, did not sleep and shows again.
 
 The counts of starts live in the memory of the API process and begin again when it restarts. The queue assumes one API process. The time a server was woken is worked out from its heartbeat count, so a restart of the API does not lose it.
 

@@ -14,10 +14,11 @@ import {
 } from "./matchmaking-model";
 import {
 	groupTickets,
-	hasHeldSlot,
 	heldCrew,
 	playableEntry,
+	queueHolds,
 	ticketPlaylists,
+	untakenSlots,
 } from "./matchmaking-crew";
 import { isAwaited } from "./matchmaking-line";
 import {
@@ -60,38 +61,7 @@ export function planPlaylist(
 	context: PlanContext = {}
 ): PlaylistPlan {
 	const entries = context.entries ?? [];
-	const holds = new Map<
-		string,
-		{
-			count: number;
-			parties: Set<string>;
-			playersBefore: number;
-			steamIds: Set<string>;
-		}
-	>();
-	for (const ticket of snapshot.held) {
-		if (hasHeldSlot(ticket, now)) {
-			const { playersAtHold, serverId } = ticket.match;
-			const hold = holds.get(serverId) ?? {
-				count: 0,
-				parties: new Set<string>(),
-				playersBefore: Number.POSITIVE_INFINITY,
-				steamIds: new Set<string>(),
-			};
-			hold.count += 1;
-			hold.steamIds.add(ticket._id);
-			if (ticket.partyId) {
-				hold.parties.add(ticket.partyId);
-			}
-			// A hold without a count is from an older version: nobody is
-			// taken to have joined for it.
-			hold.playersBefore = Math.min(
-				hold.playersBefore,
-				playersAtHold ?? Number.POSITIVE_INFINITY
-			);
-			holds.set(serverId, hold);
-		}
-	}
+	const holds = queueHolds(snapshot.held, now);
 	const liveOrders = (context.orders ?? []).filter(
 		(order) => order.expiresAt.getTime() > now
 	);
@@ -112,13 +82,7 @@ export function planPlaylist(
 	for (const heartbeat of live) {
 		const players = Math.max(0, Math.trunc(heartbeat.players));
 		const hold = holds.get(heartbeat.serverId);
-		const joined = hold ? Math.max(0, players - hold.playersBefore) : 0;
-		const stillHeld = hold ? Math.max(0, hold.count - joined) : 0;
-		// A crew member who got a slot through the queue is counted by that
-		// slot, not twice.
-		const crew = new Set(
-			heldCrew(heartbeat, now).filter((steamId) => !hold?.steamIds.has(steamId))
-		);
+		const { crew, queued: stillHeld } = untakenSlots(heartbeat, hold, now);
 		// A server still switching over reports the team of what it ran.
 		const seats =
 			serverTypeOf(heartbeat) === playlistId

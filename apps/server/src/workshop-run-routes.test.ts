@@ -196,6 +196,23 @@ describe("Workshop missions: which server is taken", () => {
 		});
 	}
 
+	test("not one that was put to sleep, until it reports again", async () => {
+		database.seed(
+			"renown_server_heartbeats",
+			database
+				.documents("renown_server_heartbeats")
+				.map((row) =>
+					row.serverId === SERVER ? { ...row, asleepAt: new Date() } : row
+				)
+		);
+		expect((await desk()).free).toBe(false);
+		expect((await start()).response.status).toBe(409);
+		expect(runs()).toHaveLength(0);
+		// It woke up: its first report counts from the start again.
+		await report();
+		expect((await start()).response.status).toBe(200);
+	});
+
 	test("never the last public one", async () => {
 		database.seed(
 			"renown_server_heartbeats",

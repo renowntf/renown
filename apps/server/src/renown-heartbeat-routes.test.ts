@@ -169,6 +169,66 @@ describe("Renown route invariants", () => {
 		expect(free).not.toHaveProperty("heldSlots");
 	});
 
+	test("the list counts the slots the queue holds and nobody took yet", async () => {
+		const [both, sent, dropped] = [
+			"76561198000000011",
+			"76561198000000012",
+			"76561198000000013",
+		];
+		let sequence = 0;
+		const listed = async (players: number) => {
+			sequence += 1;
+			const accepted = await postJson(
+				"/api/renown/server-heartbeat",
+				{
+					connectAddress: "expeditions.example.test:27015",
+					crewHeld: [both, dropped],
+					crewHeldUntil: new Date(Date.now() + 120_000).toISOString(),
+					label: "Expeditions | Chicago",
+					map: "mvm_ghost_town",
+					maxPlayers: 10,
+					missionId: "caliginous-caper",
+					mode: "expedition",
+					players,
+					sequence,
+					serverId: "teufort-01",
+					status: "live",
+					syncedAt: new Date().toISOString(),
+				},
+				{ authorization: `Bearer ${syncToken}` }
+			);
+			expect(accepted.status).toBe(202);
+			const text = await (await request("/api/renown/activity")).text();
+			for (const steamId of [both, sent, dropped]) {
+				expect(text).not.toContain(steamId);
+			}
+			return activityResponseSchema.parse(JSON.parse(text)).servers[0];
+		};
+		const holds = (expiresAt: Date) =>
+			database.seed("renown_queue_tickets", [
+				...[both, sent].map((_id) => ({
+					_id,
+					match: { expiresAt, playersAtHold: 5, serverId: "teufort-01" },
+				})),
+				{
+					_id: "76561198000000014",
+					match: { expiresAt, playersAtHold: 0, serverId: "expeditions-02" },
+				},
+			]);
+
+		// Two by the queue and two for the crew, one merc in both.
+		holds(new Date(Date.now() + 60_000));
+		expect(await listed(5)).toMatchObject({ heldSlots: 3, players: 5 });
+		// One of the queue's mercs arrived.
+		expect(await listed(6)).toMatchObject({ heldSlots: 2, players: 6 });
+		// The queue's holds ran out: the crew's stay.
+		holds(new Date(Date.now() - 1000));
+		expect(await listed(5)).toMatchObject({ heldSlots: 2 });
+		// The queue cannot be read: the list still answers.
+		downCollections.add("renown_queue_tickets");
+		expect(await listed(5)).toMatchObject({ heldSlots: 2 });
+	});
+
 	test("takes the reports of a restarted game server whose counter starts over", async () => {
 		const before = Date.now() - 20_000;
 		const heartbeat = {

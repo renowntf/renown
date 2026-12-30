@@ -21,6 +21,7 @@ import {
 	TICKET_IDLE_MS,
 	ticketPlaylists,
 } from "../matchmaking";
+import { queueHolds } from "../matchmaking-crew";
 import type { FleetStatus } from "./fleet";
 import {
 	conductOf,
@@ -201,8 +202,18 @@ export const viewQueue = (
 			generatedAt: new Date(now).toISOString(),
 			playlists: lobby,
 		};
+		// The slots held on each server, those given out just now too.
+		const heldSlots = new Map<string, number>();
+		for (const [serverId, hold] of queueHolds(snapshot.held, now)) {
+			heldSlots.set(serverId, hold.count);
+		}
+		for (const round of rounds) {
+			for (const { serverId } of round.seats ? round.plan.seats.values() : []) {
+				heldSlots.set(serverId, (heldSlots.get(serverId) ?? 0) + 1);
+			}
+		}
 		// The live counts follow every lobby worked out (live-counts.ts).
-		noteLobby(state, waitingIds.size, now);
+		noteLobby(state, waitingIds.size, heldSlots, now);
 		return {
 			lobby: state,
 			plans,

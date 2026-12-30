@@ -24,6 +24,7 @@ import {
 } from "./server-access-store";
 import { SERVER_ORDERS } from "./server-orders";
 import { isFree, serverTypeOf } from "./server-pool";
+import { isAsleep } from "./server-sleep";
 import { Database } from "./services/database";
 import { ONLINE_WINDOW_MS } from "./store";
 
@@ -337,6 +338,7 @@ async function publicPool(
 		(row) =>
 			Boolean(row.connectAddress) &&
 			serverTypeOf(row) !== null &&
+			!isAsleep(row) &&
 			!claimed.has(row.serverId)
 	);
 	const ofType = (row: StoredRow) =>

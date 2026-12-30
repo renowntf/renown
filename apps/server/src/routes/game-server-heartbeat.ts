@@ -12,7 +12,7 @@ import {
 	route,
 } from "../http";
 import { softly } from "../lib/or-default";
-import { noteLiveServer } from "../live-counts";
+import { noteLiveServer, noteServerAsleep } from "../live-counts";
 import { crewHold } from "../matchmaking";
 import { heartbeatAnnouncements } from "../notification-producers";
 import { settleHeartbeat } from "../private-server-store";
@@ -20,6 +20,7 @@ import { serverHeartbeatSchema } from "../schemas";
 import type { ServerAccess } from "../server-access-store";
 import { heartbeatBuildFields } from "../server-builds";
 import { holdsSlot } from "../server-orders";
+import { endsSleep, markAsleep } from "../server-sleep";
 import { Database } from "../services/database";
 import { Fleet } from "../services/fleet";
 import { Queue, type ServerRoster } from "../services/queue";
@@ -118,6 +119,7 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							{ serverId: heartbeat.serverId },
 							{
 								projection: {
+									asleepAt: 1,
 									buildMissingSince: 1,
 									sequence: 1,
 									syncedAt: 1,
@@ -128,6 +130,9 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 					if (isStaleHeartbeat(existing, heartbeat, now)) {
 						return yield* refuse(409, "Stale heartbeat");
 					}
+					// The first report of a server that woke up offers it again;
+					// one from on its way down does not (server-sleep.ts).
+					const awake = endsSleep(existing, heartbeat, now);
 					// Private or public (server-access-store.ts), after the rules
 					// of a party's workshop run (workshop-run-store.ts) or a Pass
 					// holder's server ran (private-server-store.ts).
@@ -199,6 +204,9 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									aotReady: heartbeat.aotReady ?? null,
 									// The side of its AOT mission (#177).
 									aotSide: heartbeat.aotSide ?? null,
+									// Written only when it ends, so a sleep that is marked
+									// at this moment stays.
+									...(awake ? { asleepAt: null } : {}),
 									sequence: heartbeat.sequence,
 									serverType: heartbeat.serverType ?? null,
 									slots: heartbeat.slots ?? null,
@@ -213,6 +221,7 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 					// The live counts follow each stored heartbeat (live-counts.ts).
 					noteLiveServer(
 						{
+							asleepAt: awake ? null : (existing?.asleepAt ?? undefined),
 							connectAddress: heartbeat.connectAddress || null,
 							...crewHold(heartbeat, now),
 							label: heartbeat.label,
@@ -270,7 +279,7 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							() => true
 						)
 					));
-				yield* (yield* Fleet)
+				const slept = yield* (yield* Fleet)
 					.idle({
 						connectAddress: heartbeat.connectAddress || null,
 						empty,
@@ -288,6 +297,23 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							(): string | null => null
 						)
 					);
+				if (slept) {
+					// Its last report still looks fresh: nobody is sent there.
+					const asleepAt = new Date(yield* Clock.currentTimeMillis);
+					yield* database
+						.run((db) => markAsleep(db, heartbeat.serverId, asleepAt))
+						.pipe(
+							Effect.tap(() =>
+								Effect.sync(() =>
+									noteServerAsleep(heartbeat.serverId, asleepAt)
+								)
+							),
+							softly(
+								"Renown could not mark a server that was put to sleep",
+								(): null => null
+							)
+						);
+				}
 				// A private server turns away everyone not on `allow`; a public
 				// one (the default) never turns anyone away.
 				return c.json(
