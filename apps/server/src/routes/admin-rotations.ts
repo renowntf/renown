@@ -34,6 +34,9 @@ import { readRenownConfig } from "../store";
 const rotationEditSchema = z
 	.object({
 		entryIds: z.array(z.string().min(1).max(200)).max(50).nullable(),
+		// The missions the staff page showed for the window. A page from before
+		// this sends none.
+		expected: z.array(z.string().min(1).max(200)).max(50).optional(),
 		key: z.string().min(1).max(40),
 		playlistId: z.string().refine(isPlaylistId),
 	})
@@ -83,6 +86,19 @@ export function registerRotationRoutes(app: Hono<AppEnv>): void {
 				);
 				if ("problem" in plan) {
 					return yield* refuse(400, plan.problem);
+				}
+				const { expected } = edit;
+				if (expected) {
+					const shown = rotationAnswer(now, config, [])
+						.playlists.find((playlist) => playlist.id === playlistId)
+						?.windows.find((window) => window.key === edit.key)
+						?.entries.map((entry) => entry.id);
+					if (shown?.join("\n") !== expected.join("\n")) {
+						return yield* refuse(
+							409,
+							"Someone changed this window after you opened the page. It shows the missions as they are now: look again, then make your change."
+						);
+					}
 				}
 				yield* savePlaylistOverride({
 					at: now,

@@ -17,6 +17,7 @@ import {
 } from "@simplewebauthn/browser";
 
 import { authClient } from "./auth-client";
+import { reachRenown } from "./offline";
 import { askForStep } from "./second-step";
 
 const FALLBACK = "That did not work. Try again.";
@@ -29,13 +30,14 @@ interface Init {
 	query?: Record<string, string>;
 }
 
-type Answer<T> = { data: T } | { body: unknown; message: string; status: number };
+type Answer<T> =
+	| { data: T }
+	| { body: unknown; message: string; status: number };
 
 async function send<T>(path: string, init: Init): Promise<Answer<T>> {
-	const { data, error } = await authClient.$fetch<T>(path, {
-		method: "GET",
-		...init,
-	});
+	const { data, error } = await reachRenown(() =>
+		authClient.$fetch<T>(path, { method: "GET", ...init })
+	);
 	return error
 		? { body: error, message: error.message || FALLBACK, status: error.status }
 		: { data: data as T };
@@ -97,7 +99,9 @@ export async function readSecondStep(): Promise<SecondStepStatus> {
 	return status;
 }
 
-async function answerPasskey(optionsJSON: PublicKeyCredentialRequestOptionsJSON) {
+async function answerPasskey(
+	optionsJSON: PublicKeyCredentialRequestOptionsJSON
+) {
 	const answer = await startAuthentication({ optionsJSON }).catch(
 		(error: unknown) => {
 			throw passkeyProblem(error);

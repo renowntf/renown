@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	birthdayPhase,
+	birthdaySent,
 	parseBirthdayStatus,
 	shareInFlight,
 	takeTurns,
@@ -12,6 +13,17 @@ import {
 // panel, a failed answer says so with a retry, and loading shows nothing.
 
 const STATUS = parseBirthdayStatus({ cake: [], friends: [] });
+
+describe("a slice of cake that was not sent", () => {
+	test("a refusal keeps the API's reason; an outage has none", () => {
+		const error = "You have sent 10 slices today";
+		expect(birthdaySent(409, { error })).toEqual({ refusal: error });
+		expect(birthdaySent(503, { error: "Down" })).toEqual({ refusal: null });
+		expect(birthdaySent(200, "not a status")).toEqual({ refusal: null });
+		const sent = birthdaySent(200, { cake: [], friends: [] });
+		expect("status" in sent).toBe(true);
+	});
+});
 
 describe("birthday phase", () => {
 	test("each answer has its own phase", () => {

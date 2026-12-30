@@ -13,7 +13,11 @@ import {
 	CommitLink,
 	ServerBuildList,
 } from "@/components/admin/admin-server-build-list";
-import { LoadFailed, LoadWait } from "@/components/admin/admin-wait";
+import {
+	LoadFailed,
+	LoadWait,
+	RefreshFailed,
+} from "@/components/admin/admin-wait";
 
 import "../../styles/admin-server-cap.css";
 
@@ -84,6 +88,7 @@ export function AdminServerBuilds() {
 					</span>
 				) : null}
 			</div>
+			{failed ? <RefreshFailed onRetry={() => void load()} /> : null}
 			<p className="admin-section__note">
 				The Renown plugin and AOT builds each server reported in its last
 				heartbeat. A server matches master when master changed no game code

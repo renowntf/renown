@@ -5,10 +5,10 @@ import {
 	GONE,
 	linkCodeFromHash,
 	linkRefusal,
-	OFFLINE,
 	parseCurrentLink,
 	parseLinkPreview,
 } from "./discord-link";
+import { OFFLINE } from "./offline";
 
 // The Discord link page's reads: the code from the address, the API's
 // answers and its refusals. Example data only: the names and codes are made up.

@@ -240,6 +240,11 @@ export function AdminAnnouncements() {
 	async function takeDown(announcement: Announcement) {
 		if (await send("DELETE", `/${encodeURIComponent(announcement.id)}`)) {
 			setMessage("Taken down.");
+			// Its open form goes too: Save would put it live again.
+			if (editing === announcement.id) {
+				setDraft(BLANK);
+				setEditing(null);
+			}
 		}
 		setEnding(null);
 	}

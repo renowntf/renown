@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { OFFLINE } from "@/lib/offline";
 import { useSession } from "@/lib/use-session";
 
 import Loader from "./loader";
@@ -23,7 +24,7 @@ export default function SignUpForm({
 			password: "",
 		},
 		onSubmit: async ({ value }) => {
-			await authClient.signUp.email(
+			const call = authClient.signUp.email(
 				{
 					email: value.email,
 					name: value.name,
@@ -40,6 +41,10 @@ export default function SignUpForm({
 					},
 				}
 			);
+			await call.catch(() => {
+				// The call never reached the API: no answer, so no onError.
+				toast.error(OFFLINE);
+			});
 		},
 		validators: {
 			onSubmit: z.object({

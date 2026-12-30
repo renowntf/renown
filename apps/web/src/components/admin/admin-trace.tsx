@@ -13,6 +13,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { TfDropdown } from "@/components/portal/tf-dropdown";
 import { SkelLines } from "@/components/skeleton-bars";
+import { reachRenown } from "@/lib/offline";
 
 import {
 	TRACE_KINDS,
@@ -76,7 +77,9 @@ function addressOf(search: TraceSearch): string {
 async function loadTrace(search: TraceSearch, signal: AbortSignal) {
 	const url = new URL("/api/renown/admin/trace", env.NEXT_PUBLIC_SERVER_URL);
 	url.search = traceParams(search).toString();
-	const response = await fetch(url, { credentials: "include", signal });
+	const response = await reachRenown(() =>
+		fetch(url, { credentials: "include", signal })
+	);
 	const body = (await response.json().catch(() => null)) as {
 		error?: string;
 		events?: TraceRow[];

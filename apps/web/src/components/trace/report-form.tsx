@@ -14,6 +14,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { TfDropdown } from "@/components/portal/tf-dropdown";
+import { reachRenown } from "@/lib/offline";
 import { BUILD_CONTEXT, clientContext } from "@/lib/trace/trace-send";
 import {
 	lastErrorId,
@@ -50,14 +51,13 @@ function cameFrom(): string | null {
 }
 
 async function sendReport(body: object): Promise<string> {
-	const response = await fetch(
-		new URL("/api/renown/reports", env.NEXT_PUBLIC_SERVER_URL),
-		{
+	const response = await reachRenown(() =>
+		fetch(new URL("/api/renown/reports", env.NEXT_PUBLIC_SERVER_URL), {
 			body: JSON.stringify(body),
 			credentials: "include",
 			headers: { "content-type": "application/json" },
 			method: "POST",
-		}
+		})
 	);
 	const answer = (await response.json().catch(() => null)) as {
 		error?: string;

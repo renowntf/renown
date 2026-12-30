@@ -124,6 +124,27 @@ describe("Stats > MvM stats", () => {
 		expect(html).not.toContain('aria-busy="true"');
 	});
 
+	test("a picked board on its way, or not loaded: its pickers stay", () => {
+		answer(store.gateRead, only("mvmStats"));
+		loads.community = ready({
+			...COMMUNITY,
+			career: { damage: 5200, headshots: 7 },
+		});
+		const draw = () =>
+			render(<Screen authenticated season={SEASON} steamId={MERC} />);
+		const waiting = draw();
+		expect(waiting).toContain("Stat boards");
+		expect(waiting).toContain("Reading the board");
+		loads.board = { retry: () => undefined, status: "failed" };
+		const failed = draw();
+		expect(failed).toContain("Stat boards");
+		expect(failed).toContain("This board did not load.");
+		expect(failed).toContain("Try again</button>");
+		// An API without these boards: nothing, as before.
+		loads.board = { status: "missing" };
+		expect(draw()).not.toContain("Stat boards");
+	});
+
 	test("class stats: each class with a count, and the merc's place in it", () => {
 		answer(store.gateRead, only("mvmStats"));
 		loads.community = ready(COMMUNITY);

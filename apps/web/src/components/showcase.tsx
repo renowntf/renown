@@ -98,6 +98,7 @@ function Case({
 	onLook,
 	plaque,
 	sub,
+	waiting,
 }: {
 	children?: ReactNode;
 	empty?: boolean;
@@ -105,6 +106,8 @@ function Case({
 	onLook?: () => void;
 	plaque?: string;
 	sub?: string;
+	/** What stands here is not known yet: the plaque is blank. */
+	waiting?: boolean;
 }) {
 	return (
 		<span className="sc-case" data-empty={empty ?? false}>
@@ -122,7 +125,7 @@ function Case({
 				<span className="sc-case__glass">{children}</span>
 			)}
 			<span className="sc-case__plaque">
-				<b>{plaque ?? "Empty case"}</b>
+				<b>{plaque ?? (waiting ? "\u00a0" : "Empty case")}</b>
 				{sub ? <small>{sub}</small> : null}
 			</span>
 		</span>
@@ -134,11 +137,14 @@ export function ShowcaseShelf({
 	keys,
 	look = true,
 	owner,
+	waiting = false,
 }: {
 	keys: readonly string[];
 	/** A tap on a case shows its item up close (not in the picker). */
 	look?: boolean;
 	owner?: string;
+	/** The saved showcase is on its way: no case is called empty yet. */
+	waiting?: boolean;
 }) {
 	const [looking, setLooking] = useState<ShowcaseFace | null>(null);
 	const cases = Array.from(
@@ -164,7 +170,7 @@ export function ShowcaseShelf({
 								{face.art}
 							</Case>
 						) : (
-							<Case empty />
+							<Case empty waiting={waiting} />
 						)}
 					</li>
 				);
@@ -271,7 +277,7 @@ export function ShowcaseEditor({
 				<span id="sc-title">Your showcase</span>
 			</Rule>
 			<div className="sc-row">
-				<ShowcaseShelf keys={slots} />
+				<ShowcaseShelf keys={slots} waiting={!ready} />
 				<button
 					className="rn-btn sc-edit"
 					data-sound="expand"

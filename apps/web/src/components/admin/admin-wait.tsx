@@ -32,6 +32,16 @@ export function LoadFailed({
 	);
 }
 
+/** Over a panel whose last read again failed: what it shows is older. */
+export function RefreshFailed({ onRetry }: Readonly<{ onRetry: () => void }>) {
+	return (
+		<LoadFailed
+			onRetry={onRetry}
+			text="Could not refresh this. What you see can be out of date."
+		/>
+	);
+}
+
 /** What the API refused, in its own words. */
 export function Refused({ text }: Readonly<{ text: string }>) {
 	return (

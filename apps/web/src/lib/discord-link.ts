@@ -6,6 +6,7 @@
 // which Steam account asked, and the Discord user finishes the link there.
 
 import { filledText, isoTime, isRecord } from "./api-read";
+import { OFFLINE } from "./offline";
 
 export const DISCORD_LINK_PATH = "/api/renown/discord/link";
 export const DISCORD_LINK_PREVIEW_PATH = `${DISCORD_LINK_PATH}/preview`;
@@ -111,8 +112,6 @@ export type LinkResult<T> =
 	| { data: T; ok: true }
 	| { ok: false; refusal: LinkRefusal };
 
-export const OFFLINE =
-	"Could not reach Renown. Check your connection and try again.";
 export const GONE =
 	"This link was already used or has ended. Run /link in Discord again.";
 

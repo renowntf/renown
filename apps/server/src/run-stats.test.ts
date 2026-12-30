@@ -14,6 +14,7 @@ import {
 	shapeCompetitive,
 	shapeMapTotalsBoard,
 	shapeMapTotalsSheet,
+	stillPlayed,
 	TtlCache,
 } from "./run-stats";
 
@@ -71,6 +72,38 @@ describe("competitive match", () => {
 		expect(competitiveMatch("map", "mvm_decoy")).toMatchObject({
 			map: "mvm_decoy",
 		});
+	});
+});
+
+describe("runs still played", () => {
+	const startedAt = "2026-11-30T11:40:00.000Z";
+	const running = [
+		{ mode: "rift", runId: "mvm_decoy-1", serverId: "one", startedAt },
+		{ mode: "expedition", runId: "ctf_2fort-1", serverId: "two", startedAt },
+		{ mode: "rift", runId: null, serverId: "three", startedAt },
+	];
+	const playing = [
+		{ completed: { $ne: true }, runId: "mvm_decoy-1", serverId: "one" },
+		...["two", "three"].map((serverId) => ({
+			completed: { $ne: true },
+			serverId,
+			syncedAt: { $gte: new Date(startedAt) },
+		})),
+	];
+
+	test("an unfinished row of a running match is one, by its run or its time", () => {
+		expect(stillPlayed(running)).toEqual(playing);
+	});
+
+	test("they stay out of every answer until they end", () => {
+		const live = stillPlayed(running);
+		for (const pipeline of [
+			competitivePipeline("map", "mvm_decoy", live),
+			mapTotalsPipeline("mvm_decoy", live),
+			mapTotalsPipeline(null, live),
+		]) {
+			expect(body(pipeline[0], "$match").$nor).toEqual(playing);
+		}
 	});
 });
 

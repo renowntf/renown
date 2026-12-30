@@ -25,6 +25,7 @@ import {
 	type DiscordLinkCalls,
 	type DiscordLinkState,
 	declineOffer,
+	keepsCode,
 	openLinkPage,
 	type ReadyState,
 	unlinkCurrent,
@@ -45,17 +46,15 @@ function dropCodeFromAddress(): void {
 	window.history.replaceState(null, "", PAGE_PATH);
 }
 
-/** True while the page still has a use for its code. */
-function keepsCode(state: DiscordLinkState): boolean {
-	return state.kind === "ready" && (state.offer ?? state.waiting) !== null;
-}
-
 export function DiscordLinkPanel() {
 	const [state, setState] = useState<DiscordLinkState>({ kind: "loading" });
 	const [code, setCode] = useState<string | null>(null);
 	// Counts the looks that found nothing new, so the next one is set.
 	const [looks, setLooks] = useState(0);
+	/** Counts the presses of Try again: each opens the page once more. */
+	const [tries, setTries] = useState(0);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `tries` opens the page again.
 	useEffect(() => {
 		let live = true;
 		const found = linkCodeFromHash(window.location.hash);
@@ -72,7 +71,7 @@ export function DiscordLinkPanel() {
 		return () => {
 			live = false;
 		};
-	}, []);
+	}, [tries]);
 
 	// While the Discord user has not answered, look again every few seconds.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `looks` sets the next look after one that changed nothing.
@@ -135,6 +134,10 @@ export function DiscordLinkPanel() {
 							return next;
 						});
 					}
+				},
+				onRetry: () => {
+					setState({ kind: "loading" });
+					setTries((count) => count + 1);
 				},
 				onUnlink: () => {
 					step((ready) => unlinkCurrent(CALLS, ready));

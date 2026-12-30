@@ -15,8 +15,9 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
+import { SkelLines } from "@/components/skeleton-bars";
 import { useTimeZone } from "@/lib/time-zone/store";
 
 import { adminWrite, shortWhen } from "./admin-api";
@@ -222,13 +223,39 @@ export function AdminTradesPage() {
 	const asked = useSearchParams().get("merc") ?? "";
 	const merc = STEAM_ID.test(asked) ? asked : "";
 	const mayChange = useStaff()?.role === "admin";
-	const { data, failed, reload } = useAdminRead(
+	const { current, data, failed, reload } = useAdminRead(
 		merc ? `${PATH}?merc=${merc}` : PATH,
 		parseAdminTrades
 	);
 	const [taking, setTaking] = useState<AdminTrade | null>(null);
 	if (!data) {
 		return failed ? <LoadFailed onRetry={reload} /> : <LoadWait />;
+	}
+	// Another merc's rows never stand under this merc's heading.
+	let trades: ReactNode = null;
+	if (current && data.trades.length > 0) {
+		trades = (
+			<Rows testId="admin-trades">
+				{data.trades.map((trade) => (
+					<TradeRow
+						key={trade.id}
+						mayTake={mayChange}
+						onTake={() => setTaking(trade)}
+						trade={trade}
+					/>
+				))}
+			</Rows>
+		);
+	} else if (current) {
+		trades = <Empty>No trades here.</Empty>;
+	} else if (!failed) {
+		trades = (
+			<SkelLines
+				height={22}
+				label="Loading the trades"
+				widths={["100%", "100%", "72%"]}
+			/>
+		);
 	}
 	return (
 		<>
@@ -239,20 +266,7 @@ export function AdminTradesPage() {
 				</div>
 				<FindMerc key={merc} merc={merc} />
 				{failed ? <LoadFailed onRetry={reload} /> : null}
-				{data.trades.length === 0 ? (
-					<Empty>No trades here.</Empty>
-				) : (
-					<Rows testId="admin-trades">
-						{data.trades.map((trade) => (
-							<TradeRow
-								key={trade.id}
-								mayTake={mayChange}
-								onTake={() => setTaking(trade)}
-								trade={trade}
-							/>
-						))}
-					</Rows>
-				)}
+				{trades}
 			</section>
 			<TradeRulesForm
 				mayChange={mayChange}

@@ -7,6 +7,7 @@ import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
 import { useMailSending } from "@/lib/mail-client";
+import { OFFLINE } from "@/lib/offline";
 import { takeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
 
@@ -35,7 +36,7 @@ export default function SignInForm({
 			password: "",
 		},
 		onSubmit: async ({ value }) => {
-			await authClient.signIn.email(
+			const call = authClient.signIn.email(
 				{
 					email: value.email,
 					password: value.password,
@@ -53,6 +54,10 @@ export default function SignInForm({
 					},
 				}
 			);
+			await call.catch(() => {
+				// The call never reached the API: no answer, so no onError.
+				toast.error(OFFLINE);
+			});
 		},
 		validators: {
 			onSubmit: z.object({

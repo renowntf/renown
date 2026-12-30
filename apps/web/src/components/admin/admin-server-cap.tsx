@@ -19,7 +19,7 @@ import { steppedFetch } from "@/lib/second-step";
 import { useTimeZone } from "@/lib/time-zone/store";
 
 import { shortWhen } from "./admin-api";
-import { LoadFailed, LoadWait } from "./admin-wait";
+import { LoadFailed, LoadWait, RefreshFailed } from "./admin-wait";
 
 import "../../styles/enlist.css";
 import "../../styles/admin-server-cap.css";
@@ -157,6 +157,7 @@ export function AdminServerCap() {
 					</span>
 				)}
 			</div>
+			{failed ? <RefreshFailed onRetry={() => void load()} /> : null}
 			<p className="admin-section__note">
 				The most game servers the queue keeps running at once, across every
 				playlist. At the cap players keep their place in line and no new server

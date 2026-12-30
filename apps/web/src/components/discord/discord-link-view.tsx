@@ -22,6 +22,8 @@ import type { DiscordLinkState } from "./discord-link-flow";
 export interface DiscordLinkActions {
 	onDecline: () => void;
 	onLink: () => void;
+	/** Opens the page again after a call that failed. */
+	onRetry: () => void;
 	onUnlink: () => void;
 }
 
@@ -116,8 +118,8 @@ function Waiting({ waiting }: { waiting: LinkPreview }) {
 			</ol>
 			<p className="rn-account__note" data-good={false} role="status">
 				Nothing is linked yet. Only {waiting.discordName} can finish it, in
-				Discord, before {zoneWords(waiting.expiresAt, WHEN, zone)}.
-				This page shows the link as it is made.
+				Discord, before {zoneWords(waiting.expiresAt, WHEN, zone)}. This page
+				shows the link as it is made.
 			</p>
 		</div>
 	);
@@ -213,9 +215,14 @@ function Body({
 			);
 		case "failed":
 			return (
-				<p className="rn-account__note" data-good={false} role="alert">
-					{state.text}
-				</p>
+				<>
+					<p className="rn-account__note" data-good={false} role="alert">
+						{state.text}
+					</p>
+					<button className="rn-btn" onClick={actions.onRetry} type="button">
+						Try again
+					</button>
+				</>
 			);
 		default:
 			// Ready: the code's offer, if any, then the current link.

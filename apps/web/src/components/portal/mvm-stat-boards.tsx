@@ -6,7 +6,8 @@
 //
 // A board (board-gate.tsx, kind mvmStats): left out whole until the chosen
 // stat has rows. The picker lists only the stats and scopes with rows, from
-// the community totals (one read).
+// the community totals (one read). While a picked board is on its way, or did
+// not load, the pickers stay.
 //
 // One region's mercs (region-filter.tsx): a picked region keeps the board,
 // and the picker, with no rows.
@@ -18,7 +19,8 @@ import {
 	STAT_SCOPES,
 	type StatScope,
 } from "@renown/game-data";
-import { useContext, useId, useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
+import { useContext, useId } from "react";
 
 import { Board } from "../board-gate";
 
@@ -31,6 +33,7 @@ import {
 	statPickerGroups,
 	statsWithRows,
 } from "../mvm-stats-view";
+import { SkelLines } from "../skeleton-bars";
 import { recordsHref } from "../timer-view";
 import { useCommunityStats, useStatBoard } from "../use-mvm-stats";
 import { ScopePicks } from "./mvm-stats";
@@ -55,8 +58,14 @@ export function MvmStatBoards({
 	/** The running season, from the season config, to name the season scope. */
 	season: Pick<SeasonConfig, "id" | "label">;
 }) {
-	const [picked, setStat] = useState<CatalogStatKey>(DEFAULT_BOARD_STAT);
-	const [pickedScope, setScope] = useState<StatScope>("career");
+	const [picked, setStat] = useBackState<CatalogStatKey>(
+		"mvm:board-stat",
+		DEFAULT_BOARD_STAT
+	);
+	const [pickedScope, setScope] = useBackState<StatScope>(
+		"mvm:board-scope",
+		"career"
+	);
 	const statLabelId = useId();
 	const region = useContext(RecordsRegion);
 	const community = useCommunityStats();
@@ -88,7 +97,8 @@ export function MvmStatBoards({
 		};
 	});
 	const rest = rows.slice(3);
-	const boardRows = region ? 1 : rows;
+	const unread = board.status === "loading" || board.status === "failed";
+	const boardRows = region || unread ? 1 : rows;
 
 	return (
 		<Board kind="mvmStats" rows={shown.length > 0 ? boardRows : []}>
@@ -137,6 +147,25 @@ export function MvmStatBoards({
 					<b>{heading.label}</b>
 					<small>Top 50 · {heading.unit}</small>
 				</p>
+				{board.status === "loading" ? (
+					<SkelLines
+						height={40}
+						label="Reading the board"
+						widths={["100%", "100%", "100%"]}
+					/>
+				) : null}
+				{board.status === "failed" ? (
+					<div className="rn-callout" role="alert">
+						<strong>This board did not load.</strong>
+						<button
+							className="rn-btn rn-btn--sm"
+							onClick={board.retry}
+							type="button"
+						>
+							Try again
+						</button>
+					</div>
+				) : null}
 				<Podium entries={places} key={`${stat}-${scope}`} />
 				{region && answer && rows.length === 0 ? (
 					<RegionEmpty region={region} />

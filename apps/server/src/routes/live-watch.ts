@@ -79,6 +79,15 @@ function isStillLive(
 	);
 }
 
+/** Sessions of one Expedition overlap by more than this. */
+const SAME_MATCH_MS = 30_000;
+
+/** When an Expedition merc's own session began, or null for any other run. */
+function sessionStart(row: Document): number | null {
+	const session = RUN_ID.exec(String(row.runId));
+	return session?.[2] === "s" ? Number(session[3]) * 1000 : null;
+}
+
 function mercsOf(stored: StoredLiveMatch): number {
 	return stored.players.filter((player) => !player.bot).length;
 }
@@ -152,8 +161,30 @@ export async function readWatchRecent(
 	const live = new Map(running.map((stored) => [stored._id, stored]));
 	const runs = new Map<
 		string,
-		{ first: Document; mercs: Set<string>; wave: number; won: boolean }
+		{
+			/** An Expedition: the earliest start of its mercs' sessions. */
+			began: number | null;
+			first: Document;
+			mercs: Set<string>;
+			wave: number;
+			won: boolean;
+		}
 	>();
+	// The rows come newest first, so a session is of the match on its server
+	// that began before the session ended.
+	const matchOf = (row: Document, began: number | null) => {
+		if (began === null || !(row.syncedAt instanceof Date)) {
+			return;
+		}
+		const ended = row.syncedAt.getTime();
+		return [...runs.values()].find(
+			(run) =>
+				run.began !== null &&
+				run.first.serverId === row.serverId &&
+				run.first.map === row.map &&
+				run.began + SAME_MATCH_MS < ended
+		);
+	};
 	for (const row of rows) {
 		if (
 			typeof row.runId !== "string" ||
@@ -166,13 +197,17 @@ export async function readWatchRecent(
 			continue;
 		}
 		const id = `${row.serverId}:${row.runId}`;
-		let run = runs.get(id);
+		const began = sessionStart(row);
+		let run = runs.get(id) ?? matchOf(row, began);
 		if (!run) {
 			if (runs.size >= RECENT_MAX) {
 				continue;
 			}
-			run = { first: row, mercs: new Set(), wave: 0, won: false };
+			run = { began, first: row, mercs: new Set(), wave: 0, won: false };
 			runs.set(id, run);
+		}
+		if (began !== null && run.began !== null) {
+			run.began = Math.min(run.began, began);
 		}
 		if (typeof row.steamId === "string") {
 			run.mercs.add(row.steamId);

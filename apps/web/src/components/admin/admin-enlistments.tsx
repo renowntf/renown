@@ -8,6 +8,7 @@ import { useState } from "react";
 import { DownloadButton } from "@/components/download-button";
 import { ENLIST_REGIONS } from "@/components/enlistment";
 import { readWithProgress, saveBlob } from "@/lib/download-file";
+import { reachRenown } from "@/lib/offline";
 import { steppedFetch } from "@/lib/second-step";
 
 import { adminUrl } from "./admin-api";
@@ -37,9 +38,11 @@ function parseSummary(value: unknown): EnlistmentSummary | null {
 /** Fetches the notice list and saves it. It holds player data, so the API
  * wants it confirmed first. */
 async function saveNoticeList(report: (progress: number) => void) {
-	const response = await steppedFetch(
-		adminUrl("/api/renown/admin/enlistments?format=csv"),
-		{ cache: "no-store", credentials: "include" }
+	const response = await reachRenown(() =>
+		steppedFetch(adminUrl("/api/renown/admin/enlistments?format=csv"), {
+			cache: "no-store",
+			credentials: "include",
+		})
 	);
 	if (!response.ok) {
 		const body = (await response.json().catch(() => null)) as {

@@ -101,8 +101,8 @@ export function FriendsPanel({
 	});
 
 	async function slice(friend: BirthdayFriend) {
-		const ok = await birthday.giveSlice(friend.steamId, wrap);
-		if (ok) {
+		const sent = await birthday.giveSlice(friend.steamId, wrap);
+		if ("status" in sent) {
 			setWrapping(false);
 			playSound("item-drop");
 			toast.success(
@@ -110,7 +110,7 @@ export function FriendsPanel({
 			);
 		} else {
 			playSound("error");
-			toast.error("Could not send it. Try again in a minute.");
+			toast.error(sent.refusal ?? "Could not send it. Try again in a minute.");
 		}
 	}
 

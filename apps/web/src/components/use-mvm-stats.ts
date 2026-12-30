@@ -30,31 +30,43 @@ import { useEffect, useState } from "react";
 import { statBoardPath } from "./mvm-stats-view";
 
 export type StatLoad<T> =
+	/** The API did not answer: `retry` asks again. */
+	| { retry: () => void; status: "failed" }
 	| { status: "loading" }
 	| { status: "missing" }
 	| { data: T; status: "ready" };
 
 const KEEP_MS = 30_000;
 
+/** An answer the API could not give now (busy, down): asking again helps. A
+ * 404 is an API from before these stats, which has none. */
+function isOutage(status: number): boolean {
+	return status === 429 || status >= 500;
+}
+
 const shared = new Map<string, { at: number; promise: Promise<unknown> }>();
 
 function loadAnswer<T>(
 	path: string,
 	parse: (value: unknown) => T | null
-): Promise<T | null> {
+): Promise<T | null | "failed"> {
 	const known = shared.get(path);
 	if (known && Date.now() - known.at < KEEP_MS) {
-		return known.promise as Promise<T | null>;
+		return known.promise as Promise<T | null | "failed">;
 	}
 	const promise = fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
 		cache: "no-store",
 	})
-		.then((response) => (response.ok ? response.json() : null))
-		.then((value: unknown) => (value === null ? null : parse(value)))
+		.then(async (response) => {
+			if (isOutage(response.status)) {
+				throw new Error(`The API answered ${response.status}`);
+			}
+			return response.ok ? parse(await response.json()) : null;
+		})
 		.catch(() => {
-			// No answer: try again next time.
+			// No answer: ask again next time.
 			shared.delete(path);
-			return null;
+			return "failed" as const;
 		});
 	shared.set(path, { at: Date.now(), promise });
 	return promise;
@@ -65,6 +77,8 @@ function useStatAnswer<T>(
 	parse: (value: unknown) => T | null
 ): StatLoad<T> {
 	const [load, setLoad] = useState<StatLoad<T>>({ status: "loading" });
+	const [tries, setTries] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `tries` asks again
 	useEffect(() => {
 		if (!path) {
 			setLoad({ status: "missing" });
@@ -73,14 +87,22 @@ function useStatAnswer<T>(
 		let live = true;
 		setLoad({ status: "loading" });
 		loadAnswer(path, parse).then((data) => {
-			if (live) {
-				setLoad(data ? { data, status: "ready" } : { status: "missing" });
+			if (!live) {
+				return;
 			}
+			if (data === "failed") {
+				setLoad({
+					retry: () => setTries((count) => count + 1),
+					status: "failed",
+				});
+				return;
+			}
+			setLoad(data ? { data, status: "ready" } : { status: "missing" });
 		});
 		return () => {
 			live = false;
 		};
-	}, [path, parse]);
+	}, [path, parse, tries]);
 	return load;
 }
 

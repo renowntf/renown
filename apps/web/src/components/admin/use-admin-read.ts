@@ -2,7 +2,8 @@
 
 // One staff read for one panel: the parsed answer, whether the last read
 // failed, and a way to read again. A read again keeps the answer on the page
-// until the new one is in.
+// until the new one is in; `current` is false while that answer is another
+// address's (another merc, another page of rows).
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -10,6 +11,8 @@ import { adminRead } from "./admin-api";
 import { useRefreshTurn } from "./admin-refresh";
 
 export interface AdminRead<T> {
+	/** The answer is the one for the address asked for now. */
+	current: boolean;
 	data: T | null;
 	failed: boolean;
 	reload: () => void;
@@ -24,7 +27,9 @@ export function useAdminRead<T>(
 	const turn = useRefreshTurn();
 	const [own, setOwn] = useState(0);
 	const [data, setData] = useState<T | null>(null);
-	const [failed, setFailed] = useState(false);
+	const [dataPath, setDataPath] = useState<string | null>(null);
+	/** The address whose last read failed. */
+	const [failedPath, setFailedPath] = useState<string | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: turn and own read again
 	useEffect(() => {
 		if (path === null) {
@@ -38,14 +43,20 @@ export function useAdminRead<T>(
 			}
 			if ("data" in answer) {
 				setData(answer.data);
+				setDataPath(path);
 			}
-			setFailed("error" in answer);
+			setFailedPath("error" in answer ? path : null);
 		});
 		return () => controller.abort();
 	}, [own, parse, path, turn]);
 	const reload = useCallback(() => {
-		setFailed(false);
+		setFailedPath(null);
 		setOwn((value) => value + 1);
 	}, []);
-	return { data, failed, reload };
+	return {
+		current: data !== null && dataPath === path,
+		data,
+		failed: failedPath !== null && failedPath === path,
+		reload,
+	};
 }

@@ -34,6 +34,7 @@ describe("your own shelf", () => {
 		expect(html).toMatch(WAITING_BUTTON);
 		expect(html).not.toContain("Fill your showcase");
 		expect(html).not.toContain("cases filled");
+		expect(html).not.toContain("Empty case");
 	});
 
 	test("failed: it says so and offers another try, not the picker", () => {
@@ -47,6 +48,7 @@ describe("your own shelf", () => {
 	test("ready: the picker opens from an empty or a filled shelf", () => {
 		const empty = shelf("ready");
 		expect(empty).toContain("0 of 6 cases filled");
+		expect(empty).toContain("Empty case");
 		expect(empty).toContain("Fill your showcase</button>");
 		expect(empty).not.toContain("disabled");
 		expect(shelf("ready", ["grade:1"])).toContain("Change showcase</button>");

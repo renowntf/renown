@@ -17,9 +17,11 @@ import {
 	shapeCompetitive,
 	shapeMapTotalsBoard,
 	shapeMapTotalsSheet,
+	stillPlayed,
 	TtlCache,
 } from "../run-stats";
 import { Database } from "../services/database";
+import { LIVE_KEEP_MS, type StoredLiveMatch } from "./live";
 
 // Public run stats (game-data run-stats.ts): win ratios and clear times by
 // mission, map or merc, and the totals of every map. The aggregations and
@@ -55,9 +57,25 @@ const competitiveCache = new TtlCache<CompetitiveStats>(TTL_MS, 500);
 const boardCache = new TtlCache<MapTotalsBoard>(TTL_MS, 1);
 const sheetCache = new TtlCache<MapTotalsSheet>(TTL_MS, 200);
 
-function aggregate(pipeline: Document[]) {
+/** Runs a pipeline that leaves out the runs played on a server at `now`. */
+function aggregate(
+	now: number,
+	pipelineFor: (playing: ReturnType<typeof stillPlayed>) => Document[]
+) {
 	return Effect.gen(function* () {
 		const database = yield* Database;
+		const running = yield* database.run((db) =>
+			db
+				.collection<StoredLiveMatch>("renown_live_matches")
+				.find(
+					{ syncedAt: { $gte: new Date(now - LIVE_KEEP_MS) } },
+					{ projection: { mode: 1, runId: 1, startedAt: 1 } }
+				)
+				.toArray()
+		);
+		const pipeline = pipelineFor(
+			stillPlayed(running.map((match) => ({ ...match, serverId: match._id })))
+		);
 		const [facet] = yield* database.run((db) =>
 			db
 				.collection(RUN_SESSIONS)
@@ -89,8 +107,8 @@ export function registerRunStatsRoutes(app: Hono<AppEnv>): void {
 				if (kept) {
 					return c.json(kept, 200, PUBLIC);
 				}
-				const facet = yield* aggregate(
-					competitivePipeline(query.scope, id)
+				const facet = yield* aggregate(now, (playing) =>
+					competitivePipeline(query.scope, id, playing)
 				).pipe(orUnavailable("Could not read the run stats"));
 				const answer = shapeCompetitive(facet, query.scope, id, new Date(now));
 				competitiveCache.set(key, answer, now);
@@ -108,9 +126,9 @@ export function registerRunStatsRoutes(app: Hono<AppEnv>): void {
 				if (kept) {
 					return c.json(kept, 200, PUBLIC);
 				}
-				const facet = yield* aggregate(mapTotalsPipeline(null)).pipe(
-					orUnavailable("Could not read the map stats")
-				);
+				const facet = yield* aggregate(now, (playing) =>
+					mapTotalsPipeline(null, playing)
+				).pipe(orUnavailable("Could not read the map stats"));
 				const answer = shapeMapTotalsBoard(facet, new Date(now));
 				boardCache.set("all", answer, now);
 				return c.json(answer, 200, PUBLIC);
@@ -131,9 +149,9 @@ export function registerRunStatsRoutes(app: Hono<AppEnv>): void {
 				if (kept) {
 					return c.json(kept, 200, PUBLIC);
 				}
-				const facet = yield* aggregate(mapTotalsPipeline(map)).pipe(
-					orUnavailable("Could not read the map stats")
-				);
+				const facet = yield* aggregate(now, (playing) =>
+					mapTotalsPipeline(map, playing)
+				).pipe(orUnavailable("Could not read the map stats"));
 				const answer = shapeMapTotalsSheet(facet, map, new Date(now));
 				sheetCache.set(map, answer, now);
 				return c.json(answer, 200, PUBLIC);

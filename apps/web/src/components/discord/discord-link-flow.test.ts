@@ -13,6 +13,7 @@ import {
 	DECLINED,
 	type DiscordLinkCalls,
 	declineOffer,
+	keepsCode,
 	linkedNote,
 	NOT_FINISHED,
 	NOTHING_TO_UNLINK,
@@ -93,6 +94,16 @@ const WAITING: ReadyState = {
 	offer: null,
 	waiting: ASKED,
 };
+
+describe("keepsCode", () => {
+	test("while the code still has a use, and after a call that failed", () => {
+		expect(keepsCode(READY)).toBe(true);
+		expect(keepsCode(WAITING)).toBe(true);
+		expect(keepsCode({ kind: "failed", text: "No answer" })).toBe(true);
+		expect(keepsCode({ ...READY, offer: null })).toBe(false);
+		expect(keepsCode({ hadCode: true, kind: "guest" })).toBe(false);
+	});
+});
 
 describe("openLinkPage", () => {
 	test("with no code: the current link only, and no preview", async () => {

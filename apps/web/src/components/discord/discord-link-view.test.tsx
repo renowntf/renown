@@ -22,7 +22,12 @@ const LATER_WORDS = /soon|coming|later|todo/i;
 function draw(state: DiscordLinkState): string {
 	return renderToStaticMarkup(
 		<DiscordLinkView
-			actions={{ onDecline: NONE, onLink: NONE, onUnlink: NONE }}
+			actions={{
+				onDecline: NONE,
+				onLink: NONE,
+				onRetry: NONE,
+				onUnlink: NONE,
+			}}
 			state={state}
 		/>
 	);
@@ -131,6 +136,7 @@ describe("DiscordLinkView", () => {
 	test("a failed read shows why and nothing as linked or not", () => {
 		const html = draw({ kind: "failed", text: "Could not reach Renown." });
 		expect(html).toContain("Could not reach Renown.");
+		expect(html).toContain("Try again</button>");
 		expect(html).not.toContain("Not linked");
 	});
 

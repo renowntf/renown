@@ -106,6 +106,27 @@ describe("Admin portal: playlist rotations", () => {
 		expect(await servedMissions()).toEqual(ids);
 	});
 
+	test("a page left open does not overwrite a change made since", async () => {
+		signIn(admin, "admin");
+		const { current } = missionsOf(await rotations());
+		const ids = current.entries.map((entry) => entry.id);
+		const wanted = [...ids].reverse();
+		const edit = (entryIds: string[], expected: string[]) =>
+			send("POST", "/api/renown/admin/rotations", {
+				entryIds,
+				expected,
+				key: current.key,
+				playlistId: "missions",
+			});
+		expect((await edit(wanted, ids)).response.status).toBe(200);
+		// The other page still shows the first order.
+		const late = await edit(ids.slice(1), ids);
+		expect(late.response.status).toBe(409);
+		expect(await servedMissions()).toEqual(wanted);
+		expect((await edit(ids, wanted)).response.status).toBe(200);
+		expect(await servedMissions()).toEqual(ids);
+	});
+
 	test("a window that ran or a mission from outside the pool is refused", async () => {
 		signIn(admin, "admin");
 		const { current, playlist } = missionsOf(await rotations());

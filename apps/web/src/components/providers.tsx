@@ -5,6 +5,7 @@ import { useBackScroll } from "@renown/ui/hooks/use-back";
 import { useEffect } from "react";
 
 import { wakePage } from "@/lib/early-tap";
+import { loadStylesFirst } from "@/lib/late-styles";
 
 import { MusicBox } from "./music-box";
 import { ScrollFades } from "./scroll-fades";
@@ -14,6 +15,11 @@ import { SoundBoard } from "./sound-board";
 import { ThemeProvider } from "./theme-provider";
 import { ToastLayer } from "./toast-layer";
 import { TraceCatcher } from "./trace/trace-catcher";
+
+// Before any late part of the page asks for its stylesheet.
+if (typeof window !== "undefined") {
+	loadStylesFirst(window);
+}
 
 /** Back and Forward come back to the same place on the screen. */
 function BackScroll() {

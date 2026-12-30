@@ -150,11 +150,34 @@ export function shareInFlight<T>(ask: () => Promise<T>): () => Promise<T> {
 
 const askBirthday = shareInFlight(readBirthday);
 
+/** A call's answer: the new status, or what the API said against it. Without
+ * its words, trying again may help. */
+export type BirthdaySent =
+	| { status: BirthdayStatus }
+	| { refusal: string | null };
+
+/** What an answer to a write means. Only a 409 is about the ask itself. */
+export function birthdaySent(httpStatus: number, body: unknown): BirthdaySent {
+	const status = httpStatus === 200 ? parseBirthdayStatus(body) : null;
+	if (status) {
+		return { status };
+	}
+	const said = (body as { error?: unknown } | null)?.error;
+	return {
+		refusal: httpStatus === 409 && typeof said === "string" ? said : null,
+	};
+}
+
+/** True when the API did it. */
+async function worked(sent: Promise<BirthdaySent>): Promise<boolean> {
+	return "status" in (await sent);
+}
+
 async function send(
 	path: string,
 	method: "POST" | "PUT",
 	body?: unknown
-): Promise<BirthdayStatus | null> {
+): Promise<BirthdaySent> {
 	try {
 		const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
 			body: body === undefined ? undefined : JSON.stringify(body),
@@ -162,9 +185,12 @@ async function send(
 			headers: { "content-type": "application/json" },
 			method,
 		});
-		return response.ok ? parseBirthdayStatus(await response.json()) : null;
+		return birthdaySent(
+			response.status,
+			await response.json().catch(() => null)
+		);
 	} catch {
-		return null;
+		return { refusal: null };
 	}
 }
 
@@ -197,7 +223,7 @@ export interface BirthdayState {
 	 *  only the parcel being opened waits (birthday-view-cake.tsx). */
 	busy: boolean;
 	/** Sends a friend a slice of cake in the paper picked. */
-	giveSlice: (steamId: string, wrap: CakeWrap) => Promise<boolean>;
+	giveSlice: (steamId: string, wrap: CakeWrap) => Promise<BirthdaySent>;
 	/** Opens this year's crate. */
 	open: () => Promise<boolean>;
 	phase: BirthdayPhase;
@@ -251,22 +277,22 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 	}, [authenticated, asked]);
 
 	const ask = useCallback(
-		async (call: () => Promise<BirthdayStatus | null>) => {
-			const next = await inTurn(call);
-			if (next) {
-				setStatus(next);
+		async (call: () => Promise<BirthdaySent>) => {
+			const sent = await inTurn(call);
+			if ("status" in sent) {
+				setStatus(sent.status);
 			}
-			return next !== null;
+			return sent;
 		},
 		[inTurn]
 	);
 
 	const run = useCallback(
-		async (call: () => Promise<BirthdayStatus | null>) => {
+		async (call: () => Promise<BirthdaySent>) => {
 			setBusy(true);
-			const ok = await ask(call);
+			const sent = await ask(call);
 			setBusy(false);
-			return ok;
+			return sent;
 		},
 		[ask]
 	);
@@ -275,14 +301,16 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 		busy,
 		giveSlice: (steamId, wrap) =>
 			run(() => send(`${PATH}/cake`, "POST", { steamId, wrap })),
-		open: () => run(() => send(`${PATH}/open`, "POST")),
+		open: () => worked(run(() => send(`${PATH}/open`, "POST"))),
 		phase: birthdayPhase({ authenticated, failed, status, steam }),
 		retry,
 		save: (birthday, show) =>
-			run(() => send(PATH, "PUT", { ...birthday, show })),
+			worked(run(() => send(PATH, "PUT", { ...birthday, show }))),
 		status,
 		steam,
 		unwrap: (fromSteamId) =>
-			ask(() => send(`${PATH}/unwrap`, "POST", { steamId: fromSteamId })),
+			worked(
+				ask(() => send(`${PATH}/unwrap`, "POST", { steamId: fromSteamId }))
+			),
 	};
 }

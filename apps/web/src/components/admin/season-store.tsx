@@ -320,15 +320,20 @@ export function SeasonProvider({
 				setExit(href);
 			}
 		};
-		// Closing or reloading the page: the browser asks in its own words.
-		const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
 		window.addEventListener("click", onClick, true);
-		window.addEventListener("beforeunload", onUnload);
-		return () => {
-			window.removeEventListener("click", onClick, true);
-			window.removeEventListener("beforeunload", onUnload);
-		};
+		return () => window.removeEventListener("click", onClick, true);
 	}, [guarded]);
+
+	// Closing or reloading the page: the browser asks in its own words. Off
+	// Season too, where Back leads with the edits still kept here.
+	useEffect(() => {
+		if (!dirty) {
+			return;
+		}
+		const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener("beforeunload", onUnload);
+		return () => window.removeEventListener("beforeunload", onUnload);
+	}, [dirty]);
 
 	const go = (href: string) => router.push(href as "/");
 	const store: SeasonStore = {

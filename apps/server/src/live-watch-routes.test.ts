@@ -284,6 +284,28 @@ describe("Watch page answers", () => {
 		expect(await recentIds()).toEqual([`expeditions-01:${map}-s1764540000`]);
 	});
 
+	test("the sessions of one Expedition are one match, the one before it another", async () => {
+		const map = mission.mapId;
+		/** A session from and to so many minutes ago. */
+		const session = (from: number, to: number, steamId: string) => {
+			const start = Math.floor((Date.now() - from * 60_000) / 1000);
+			return ranRow(`${map}-s${start}`, to, { mode: "expedition", steamId });
+		};
+		const rows = [
+			session(60, 10, steamA),
+			// Joined later, left earlier.
+			session(40, 20, steamB),
+			// The Expedition before, on the same server.
+			session(90, 61, steamA),
+		];
+		database.seed("renown_run_sessions", rows);
+		const recent = (await list()).answer?.recent ?? [];
+		expect(recent.map((run) => [run.id, run.players])).toEqual([
+			[`expeditions-01:${rows[0]?.runId}`, 2],
+			[`expeditions-01:${rows[2]?.runId}`, 1],
+		]);
+	});
+
 	test("a live match that names no run hides only what was synced since it began", async () => {
 		await postJson(
 			"/api/renown/server-live",

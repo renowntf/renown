@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { adminRead, adminWrite } from "./admin-api";
 import { RotationWindowRow } from "./admin-rotation-window";
-import { LoadFailed, LoadWait } from "./admin-wait";
+import { LoadFailed, LoadWait, RefreshFailed } from "./admin-wait";
 
 import "../../styles/chat-panel.css";
 import "../../styles/chat-admin.css";
@@ -117,15 +117,14 @@ export function AdminRotations() {
 		setMessage("");
 		const error = await adminWrite(PATH, {
 			entryIds,
+			// What this page showed: an edit made since then is not overwritten.
+			expected: window.entries.map((entry) => entry.id),
 			key: window.key,
 			playlistId: playlist.id,
 		});
-		if (error) {
-			setMessage(error);
-		} else {
-			const reread = await load();
-			setMessage("data" in reread ? done : reread.error);
-		}
+		// Refused too: the window may have changed since this page read it.
+		await load();
+		setMessage(error ?? done);
 		setBusy(false);
 	}
 
@@ -178,6 +177,7 @@ export function AdminRotations() {
 					Refresh
 				</button>
 			</div>
+			{failed ? <RefreshFailed onRetry={() => void load()} /> : null}
 			<p className="admin-section__note">
 				Game servers load a window&apos;s missions in this order and the Play
 				screen lists them. A change pins the window as you leave it; Reset gives

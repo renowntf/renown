@@ -44,6 +44,17 @@ export type DiscordLinkState =
 	| { kind: "failed"; text: string }
 	| ReadyState;
 
+/**
+ * True while the page still has a use for its code. A call that failed
+ * settled nothing, so Try again and a reload go on with the same code.
+ */
+export function keepsCode(state: DiscordLinkState): boolean {
+	return (
+		state.kind === "failed" ||
+		(state.kind === "ready" && (state.offer ?? state.waiting) !== null)
+	);
+}
+
 /** The API calls the page makes, as discord-link-api.ts makes them. */
 export interface DiscordLinkCalls {
 	askLink: (code: string) => Promise<LinkResult<LinkPreview>>;

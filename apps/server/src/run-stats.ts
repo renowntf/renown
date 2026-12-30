@@ -34,13 +34,42 @@ type Stage = Record<string, unknown>;
 /** Not the runs a cheat was used in (#485): neither won nor lost. */
 const COUNTS: Stage = { invalid: { $ne: true } };
 
+/** What the run stats read of a match a server plays now. */
+export interface RunningMatch {
+	mode: string;
+	runId?: string | null;
+	serverId: string;
+	startedAt: string;
+}
+
+/**
+ * The rows of runs that are still played. A run is reported from its first
+ * wave on, so until it ends its rows look like a lost run's. The mercs of an
+ * Expedition report sessions of their own: there the time tells.
+ */
+export function stillPlayed(running: readonly RunningMatch[]): Stage[] {
+	return running.map(({ mode, runId, serverId, startedAt }) => ({
+		completed: { $ne: true },
+		serverId,
+		...(runId && mode !== "expedition"
+			? { runId }
+			: { syncedAt: { $gte: new Date(startedAt) } }),
+	}));
+}
+
+/** The rows that count, without the runs still played. */
+function ended(playing: readonly Stage[]): Stage {
+	return playing.length > 0 ? { ...COUNTS, $nor: playing } : COUNTS;
+}
+
 /** Which merc rows an answer reads. */
 export function competitiveMatch(
 	scope: CompetitiveScope,
-	id: string | null
+	id: string | null,
+	playing: readonly Stage[] = []
 ): Stage {
 	// Blitz starts at a late wave: its clears and times are not comparable.
-	const match: Stage = { ...COUNTS, playlistId: { $ne: "blitz" } };
+	const match: Stage = { ...ended(playing), playlistId: { $ne: "blitz" } };
 	if (id === null) {
 		return match;
 	}
@@ -116,7 +145,8 @@ const COMPETITIVE_GROUP = {
 /** Win ratio and clear times: overall, by mission and by map. */
 export function competitivePipeline(
 	scope: CompetitiveScope,
-	id: string | null
+	id: string | null,
+	playing: readonly Stage[] = []
 ): Stage[] {
 	const lines = (key: string, extra: Stage = {}): Stage[] => [
 		{ $group: { _id: key, ...COMPETITIVE_GROUP, ...extra } },
@@ -124,7 +154,7 @@ export function competitivePipeline(
 		{ $limit: COMPETITIVE_LINE_LIMIT },
 	];
 	return [
-		...runStages(competitiveMatch(scope, id)),
+		...runStages(competitiveMatch(scope, id, playing)),
 		{
 			$facet: {
 				maps: lines("$map"),
@@ -136,7 +166,10 @@ export function competitivePipeline(
 }
 
 /** Totals by map, or by mission on one map, with the mercs counted apart. */
-export function mapTotalsPipeline(map: string | null): Stage[] {
+export function mapTotalsPipeline(
+	map: string | null,
+	playing: readonly Stage[] = []
+): Stage[] {
 	const totals = {
 		clears: { $sum: "$completed" },
 		lastPlayedAt: { $max: "$lastPlayedAt" },
@@ -175,7 +208,7 @@ export function mapTotalsPipeline(map: string | null): Stage[] {
 	}
 	// Blitz runs are real runs: they count in the totals.
 	return [
-		...runStages(map === null ? { ...COUNTS } : { ...COUNTS, map }),
+		...runStages(map === null ? ended(playing) : { ...ended(playing), map }),
 		{ $facet: facet },
 	];
 }

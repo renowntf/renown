@@ -12,10 +12,10 @@ import {
 	type LinkPreview,
 	type LinkResult,
 	linkRefusal,
-	OFFLINE,
 	parseCurrentLink,
 	parseLinkPreview,
 } from "@/lib/discord-link";
+import { OFFLINE } from "@/lib/offline";
 
 const FAILED: LinkResult<never> = {
 	ok: false,
