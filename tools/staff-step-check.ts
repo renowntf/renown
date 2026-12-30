@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { sleep } from "bun";
 import { totpCode, totpStep } from "../packages/auth/src/lib/second-step-totp";
+import { secretOf } from "./authenticator";
 import { type Phone, type Screen, startPhone } from "./phone-browser";
 import { walkTimeZones } from "./time-zone-walk";
 
@@ -33,7 +34,6 @@ const API = "http://localhost:3000";
 const SITE = "http://localhost:3001";
 const DAY = 86_400_000;
 const HALF_HOUR = 30 * 60_000;
-const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 const SCREENS: Record<string, Screen> = {
 	"1440-light": { height: 900, mobile: false, scheme: "light", width: 1440 },
@@ -107,17 +107,6 @@ async function person(name: string, role: string) {
 		.collection("account")
 		.insertOne({ ...row, accountId: steamId, providerId: "steam", userId: _id });
 	return { cookie: await signIn(_id), id: _id };
-}
-
-/** The app's secret, from the key the page shows for typing in by hand. */
-function secretOf(key: string): string {
-	let bits = "";
-	for (const letter of key.replaceAll(" ", "")) {
-		const at = BASE32.indexOf(letter);
-		bits += at < 0 ? "" : at.toString(2).padStart(5, "0");
-	}
-	const bytes = bits.match(/.{8}/g) ?? [];
-	return Buffer.from(bytes.map((byte) => Number.parseInt(byte, 2))).toString();
 }
 
 const button = (words: string) =>

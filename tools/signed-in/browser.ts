@@ -101,8 +101,13 @@ export async function openScreen(
 	return context;
 }
 
-/** Signs in through the site's own form. */
-export async function signIn(context: BrowserContext, merc: Merc) {
+/** Signs in through the site's own form. onCode gives the code of the merc's
+ * authenticator app, for an account that has one. */
+export async function signIn(
+	context: BrowserContext,
+	merc: Merc,
+	onCode?: (page: Page) => Promise<string>
+) {
 	const page = await context.newPage();
 	await page.goto(`${SITE}/login`, { timeout: WAIT_MS });
 	// Typed before the page runs, the words would be lost.
@@ -110,6 +115,12 @@ export async function signIn(context: BrowserContext, merc: Merc) {
 	await page.fill("#email", merc.email);
 	await page.fill("#password", merc.password);
 	await page.click("form:has(#password) button[type='submit']");
+	if (onCode) {
+		const step = page.locator('[data-testid="sign-in-code"]');
+		await step.waitFor({ timeout: WAIT_MS });
+		await step.locator('[data-testid="step-code"]').fill(await onCode(page));
+		await step.locator("button[type='submit']").click();
+	}
 	await page.waitForURL((url) => url.pathname !== "/login", {
 		timeout: WAIT_MS,
 	});

@@ -1,6 +1,8 @@
 // What the API of a signed-in check wrote into its empty database, for a
 // check that has to know the API did its part before it says that a browser
-// showed nothing. Only a MongoDB on this machine (dev-steam-guard.ts).
+// showed nothing. It also gives a made-up merc what only time or the owner
+// gives: an older account, the role of an admin. Only a MongoDB on this
+// machine (dev-steam-guard.ts).
 
 import { createRequire } from "node:module";
 
@@ -9,14 +11,22 @@ import { devSteamRefusal } from "../dev-steam-guard";
 const fromAuth = createRequire(
 	new URL("../../packages/auth/package.json", import.meta.url)
 );
-const { MongoClient } = fromAuth("mongodb") as typeof import("mongodb");
+const { MongoClient, ObjectId } = fromAuth(
+	"mongodb"
+) as typeof import("mongodb");
+
+const DAY_MS = 86_400_000;
 
 export interface Records {
+	/** Makes this merc an admin, as the owner's Team page does. */
+	admin: (userId: string) => Promise<void>;
 	/** How many browsers of this merc the API sends to. */
 	browsers: (userId: string) => Promise<number>;
 	close: () => Promise<void>;
 	/** How many "joined your party" lines this merc's bell has. */
 	joins: (steamId: string) => Promise<number>;
+	/** Makes this merc's account this many days old. */
+	older: (userId: string, days: number) => Promise<void>;
 	/** Puts Australium bars in this merc's wallet; makes it as the API does
 	 * (bar-store.ts) when the merc never earned one. */
 	pay: (steamId: string, bars: number) => Promise<void>;
@@ -46,8 +56,17 @@ export async function openRecords(): Promise<Records> {
 	}
 	const mongo = await new MongoClient(address).connect();
 	const db = mongo.db();
+	const change = async (userId: string, fields: Record<string, unknown>) => {
+		const { matchedCount } = await db
+			.collection("user")
+			.updateOne({ _id: new ObjectId(userId) }, { $set: fields });
+		if (matchedCount !== 1) {
+			throw new Error(`No account ${userId}`);
+		}
+	};
 	const wallets = db.collection<Wallet>("renown_cosmetics");
 	return {
+		admin: (userId) => change(userId, { role: "admin" }),
 		browsers: (userId) =>
 			db.collection("renown_push_subscriptions").countDocuments({ userId }),
 		close: () => mongo.close(),
@@ -55,6 +74,8 @@ export async function openRecords(): Promise<Records> {
 			db
 				.collection("renown_notifications")
 				.countDocuments({ kind: "party_joined", steamId }),
+		older: (userId, days) =>
+			change(userId, { createdAt: new Date(Date.now() - days * DAY_MS) }),
 		async pay(steamId, bars) {
 			const now = new Date();
 			await wallets.updateOne(
