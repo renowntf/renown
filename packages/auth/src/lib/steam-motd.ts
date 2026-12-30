@@ -6,7 +6,11 @@ import type { GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { z } from "zod";
 
-import { motdDestination, withMotdFlag } from "./steam-openid-verify";
+import {
+	motdDestination,
+	steamFailureOutcome,
+	withMotdFlag,
+} from "./steam-openid-verify";
 import { signInSteamUser } from "./steam-user";
 
 // MOTD sign-in: a merc who opens a Renown page in TF2's MOTD window lands on
@@ -69,7 +73,11 @@ function keepPrivate(ctx: GenericEndpointContext): void {
 	ctx.setHeader("Referrer-Policy", "no-referrer");
 }
 
-/** Signs the ticket's merc in. Null when the ticket does not sign anyone in. */
+/**
+ * Signs the ticket's merc in and answers the page to go to: the ticket's own,
+ * or for a banned account the account page, which says so. Null when the
+ * ticket does not sign anyone in.
+ */
 async function spendTicket(
 	ctx: GenericEndpointContext,
 	take: TakeMotdTicket,
@@ -79,7 +87,14 @@ async function spendTicket(
 	if (!record || typeof record.steamId !== "string") {
 		return null;
 	}
-	await signInSteamUser(ctx, record.steamId);
+	try {
+		await signInSteamUser(ctx, record.steamId);
+	} catch (error) {
+		if (steamFailureOutcome(error) !== "banned") {
+			throw error;
+		}
+		return webURL(withMotdFlag("/account?steam=banned"));
+	}
 	return webURL(motdDestination(record));
 }
 

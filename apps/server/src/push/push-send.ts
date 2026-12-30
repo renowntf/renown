@@ -120,7 +120,7 @@ export function announcementNotice(announcement: Announcement): PushNotice {
 /**
  * The browsers of these that get a notice of this category: only where its
  * switch is on, and only while the session the browser signed in with still
- * exists. One whose session is gone is forgotten.
+ * stands. One whose session is gone or ran out is forgotten.
  */
 async function browsersFor(
 	db: Db,
@@ -133,7 +133,8 @@ async function browsersFor(
 		]),
 		readLiveSessions(
 			db,
-			browsers.flatMap((browser) => browser.sessionId ?? [])
+			browsers.flatMap((browser) => browser.sessionId ?? []),
+			new Date()
 		),
 	]);
 	const isSignedOut = ({ sessionId }: StoredPushSubscription) =>

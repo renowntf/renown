@@ -93,18 +93,24 @@ export function motdDestination(
 
 /** The callback's state is missing, used, or out of time. */
 export const STEAM_STATE_EXPIRED = "Steam sign-in state expired";
+/** What Better Auth's admin plugin answers when a banned account signs in. */
+const BANNED_USER = "BANNED_USER";
 
 /** What the account page says when a Steam round trip fails. */
-export type SteamFailure = "expired" | "failed" | "unreachable";
+export type SteamFailure = "banned" | "expired" | "failed" | "unreachable";
 
-/** The failure a merc can retry from the account page, or null for
- *  anything else (a redirect, or a fault that must stay a fault). */
+/** The failure the account page has words for: one a merc can retry, or a
+ *  banned account. Null for anything else (a redirect, or a fault that must
+ *  stay a fault). */
 export function steamFailureOutcome(error: unknown): SteamFailure | null {
 	if (!(error instanceof APIError)) {
 		return null;
 	}
 	if (error.status === "SERVICE_UNAVAILABLE") {
 		return "unreachable";
+	}
+	if (error.status === "FORBIDDEN" && error.body?.code === BANNED_USER) {
+		return "banned";
 	}
 	if (error.status !== "UNAUTHORIZED") {
 		return null;

@@ -44,7 +44,7 @@ import {
 	readSignInWays,
 	type SignInWays,
 } from "@/lib/read-sign-in-ways";
-import { SUPPORT_HREF } from "@/lib/site-links";
+import { REPORT_HREF, SUPPORT_HREF } from "@/lib/site-links";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
 
@@ -153,7 +153,13 @@ export default function AccountPage() {
 					) : null}
 					{note && !note.good ? (
 						<>
-							<SteamSignInButton label="Sign in with Steam" />
+							{note.report ? (
+								<Link className="rn-btn rn-btn--go" href={REPORT_HREF}>
+									Send a report
+								</Link>
+							) : (
+								<SteamSignInButton label="Sign in with Steam" />
+							)}
 							<Link className="rn-textlink" href="/login">
 								Other ways to sign in
 							</Link>
@@ -195,6 +201,11 @@ export default function AccountPage() {
 					>
 						{note.text}
 					</p>
+				) : null}
+				{note?.report ? (
+					<Link className="rn-textlink" href={REPORT_HREF}>
+						Send a report
+					</Link>
 				) : null}
 
 				<AccountWays

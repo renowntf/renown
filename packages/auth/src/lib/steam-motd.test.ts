@@ -12,6 +12,7 @@ mock.module("@renown/env/server", () => ({
 
 const { betterAuth } = await import("better-auth");
 const { memoryAdapter } = await import("better-auth/adapters/memory");
+const { admin } = await import("better-auth/plugins");
 const { hashMotdTicket, steamMotdEndpoints } = await import("./steam-motd");
 
 // The MOTD sign-in, end to end through Better Auth: a ticket minted the way
@@ -31,6 +32,7 @@ const auth = betterAuth({
 	baseURL: "http://renown.test",
 	database: memoryAdapter(database),
 	plugins: [
+		admin(),
 		{
 			endpoints: steamMotdEndpoints(async (ticket) => {
 				const hash = hashMotdTicket(ticket);
@@ -238,6 +240,27 @@ test("a ticket lands on the page it was asked for", async () => {
 	expect(await match.json()).toEqual({
 		url: "http://web.test/match?runId=srv1-run42&ingame=1",
 	});
+});
+
+test("a banned merc lands on the page that says so, signed out", async () => {
+	await exchange(await mintTicket());
+	Object.assign(database.user[0] ?? {}, { banned: true });
+	database.session.length = 0;
+	const banned = "http://web.test/account?steam=banned&ingame=1";
+
+	const response = await exchange(await mintTicket());
+	expect(response.status).toBe(200);
+	expect(await response.json()).toEqual({ url: banned });
+	expect(sessionCookieOf(response)).toBeUndefined();
+
+	const ticket = await mintTicket();
+	const old = await auth.handler(
+		new Request(`http://renown.test/api/auth/steam/motd?ticket=${ticket}`)
+	);
+	expect(old.status).toBe(302);
+	expect(old.headers.get("location")).toBe(banned);
+	expect(sessionCookieOf(old)).toBeUndefined();
+	expect(database.session).toHaveLength(0);
 });
 
 test("the old ?ticket= form still signs in once, without a referrer", async () => {

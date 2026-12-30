@@ -228,7 +228,7 @@ export function steamOpenId() {
 						return await finishSteamSignIn(ctx);
 					} catch (error) {
 						// A failed round trip lands back on the site with plain
-						// words and a Steam button, never on a bare error page.
+						// words and the way on, never on a bare error page.
 						const outcome = steamFailureOutcome(error);
 						if (!outcome) {
 							throw error;

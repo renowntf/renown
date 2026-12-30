@@ -285,6 +285,67 @@ describe("the monthly report", () => {
 		expect(sent).toHaveLength(1);
 	});
 
+	test("a wrong key costs nobody their report, however long it takes", async () => {
+		database.seed("renown_mail_settings", [chose(ada), chose(ben)]);
+		for (const status of [401, 403]) {
+			answer = () => new Response("wrong key", { status });
+			for (let hours = 0; hours < 15; hours += 1) {
+				await round();
+				advance(HOUR);
+			}
+			expect(database.documents("renown_monthly_mails")).toEqual([]);
+		}
+		sent = [];
+		answer = () => Response.json({ emailId: "example" });
+		for (let hours = 0; hours < 30; hours += 1) {
+			await round();
+			advance(HOUR);
+		}
+		expect(receivers()).toEqual([
+			`${ada.id}@example.com`,
+			`${ben.id}@example.com`,
+		]);
+	});
+
+	test("one without a clear answer keeps its place", async () => {
+		database.seed("renown_mail_settings", [chose(ada)]);
+		answer = () =>
+			new Response("busy", { headers: { "retry-after": "0" }, status: 503 });
+		await round();
+		expect(database.documents("renown_monthly_mails")).toHaveLength(1);
+		sent = [];
+		answer = () => Response.json({ emailId: "example" });
+		advance(HOUR);
+		await round();
+		expect(sent).toEqual([]);
+	});
+
+	test("a wrong key does not start an earlier try afresh", async () => {
+		database.seed("renown_mail_settings", [chose(ada)]);
+		// Tried 5 hours ago without a clear answer: it may have arrived.
+		const firstAt = new Date(DECEMBER - 5 * HOUR);
+		database.seed("renown_monthly_mails", [
+			{
+				_id: `${ada.steamId}:2026-11`,
+				firstAt,
+				month: "2026-11",
+				sentAt: null,
+				steamId: ada.steamId,
+				triedAt: firstAt,
+			},
+		]);
+		answer = () => new Response("wrong key", { status: 401 });
+		await round();
+		expect(sent).toHaveLength(1);
+		expect(database.documents("renown_monthly_mails")[0]?.firstAt).toEqual(
+			firstAt
+		);
+		answer = () => Response.json({ emailId: "example" });
+		advance(16 * HOUR);
+		await round();
+		expect(sent).toHaveLength(1);
+	});
+
 	test("no log line names an address", async () => {
 		const lines: string[] = [];
 		const spies: Mock<typeof console.log>[] = (

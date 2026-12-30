@@ -160,7 +160,9 @@ describe("a notification in a merc's browsers", () => {
 	});
 
 	test("a browser that is gone or signed out is forgotten", async () => {
-		database.seed("session", [{ _id: "live-session" }]);
+		database.seed("session", [
+			{ _id: "live-session", expiresAt: new Date(now().getTime() + 60_000) },
+		]);
 		await turnOn(ada, "signed-in", "live-session");
 		await turnOn(ada, "signed-out", "ended-session");
 		await notify(ada.steamId, READY);
@@ -171,6 +173,24 @@ describe("a notification in a merc's browsers", () => {
 		answer = () => Promise.resolve("gone");
 		await notify(ada.steamId, { ...READY, dedupeKey: "queue_ready:second" });
 		await settle();
+		expect(kept()).toEqual([]);
+	});
+
+	test("a browser whose sign-in ran out is forgotten", async () => {
+		database.seed("session", [
+			{ _id: "short-session", expiresAt: new Date(now().getTime() + 60_000) },
+		]);
+		await turnOn(ada, "ada-pc", "short-session");
+		await notify(ada.steamId, READY);
+		await settle();
+		expect(sent).toHaveLength(1);
+
+		// The row is still there: nobody came back to clear it.
+		advance(60_000);
+		await notify(ada.steamId, { ...READY, dedupeKey: "queue_ready:second" });
+		await settle();
+		expect(database.documents("session")).toHaveLength(1);
+		expect(sent).toHaveLength(1);
 		expect(kept()).toEqual([]);
 	});
 

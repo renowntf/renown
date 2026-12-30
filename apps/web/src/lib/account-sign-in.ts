@@ -35,6 +35,8 @@ export function isStandInEmail(email: string): boolean {
 
 export interface SteamOutcomeNote {
 	good: boolean;
+	/** The way on is a report, the one way to staff without signing in. */
+	report?: true;
 	text: string;
 }
 
@@ -42,6 +44,11 @@ const STEAM_OUTCOMES: Readonly<Record<string, SteamOutcomeNote>> = {
 	already: {
 		good: true,
 		text: "This Steam account was already connected.",
+	},
+	banned: {
+		good: false,
+		report: true,
+		text: "This Steam account is banned from Renown, so it cannot sign in. If you think the ban is wrong, send a report.",
 	},
 	confirm: {
 		good: false,

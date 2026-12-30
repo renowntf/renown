@@ -10,6 +10,7 @@ import { type MailConfig, mailConfig } from "./config";
 import {
 	claimMonthlyMail,
 	createMailIndexes,
+	giveBackMonthlyMail,
 	type MailReader,
 	markMonthlyMailSent,
 	readChosenAfter,
@@ -27,8 +28,10 @@ import { unsubscribeHeaders, unsubscribeUrl } from "./unsubscribe-link";
 // next to those who turned it on (mail-store.ts). A round looks through them a
 // few at a time and sends each report once. Its place in
 // `renown_monthly_mails` is taken before it is sent, and a later try carries
-// the same idempotency key, so a merc never gets a month twice. No line this
-// writes names an address; the sender logs only its domain.
+// the same idempotency key, so a merc never gets a month twice. Only a sender
+// that refused us surely sent nothing: that place is given back, and the
+// report goes out once the key is right. No line this writes names an address;
+// the sender logs only its domain.
 
 const BATCH = 25;
 const ROUND_EVERY = "1 hour";
@@ -44,16 +47,21 @@ export const monthlyMailTuning = {
 	pauseMs: 2000,
 };
 
-/** What a try came to. "down" means the sender takes no mail of ours now. */
-type Outcome = "down" | "failed" | "sent" | "skipped";
+/**
+ * What a try came to. "down" and "refused" mean the sender takes no mail of
+ * ours now: one gave no clear answer, so the report may have arrived, the
+ * other turned our key away, so it did not.
+ */
+type Outcome = "down" | "failed" | "refused" | "sent" | "skipped";
 
 function outcomeOf(result: SendResult): Outcome {
 	if (result.ok || result.status === ALREADY_THERE) {
 		return "sent";
 	}
-	return result.reason === "timeout" ||
-		result.reason === "unavailable" ||
-		SENDER_REFUSED.includes(result.status)
+	if (SENDER_REFUSED.includes(result.status)) {
+		return "refused";
+	}
+	return result.reason === "timeout" || result.reason === "unavailable"
 		? "down"
 		: "failed";
 }
@@ -110,6 +118,9 @@ async function sendReport(
 	if (outcome === "sent") {
 		await markMonthlyMailSent(db, reader.steamId, month.key, now);
 	}
+	if (outcome === "refused") {
+		await giveBackMonthlyMail(db, reader.steamId, month.key, now);
+	}
 	return outcome;
 }
 
@@ -155,7 +166,7 @@ export const monthlyMailRound = Effect.fn("monthlyMailRound")(function* () {
 				.pipe(
 					softly("A monthly report could not be made", (): Outcome => "failed")
 				);
-			if (outcome === "down") {
+			if (outcome === "down" || outcome === "refused") {
 				yield* Effect.logWarning(
 					"The mail sender takes no mail now: the monthly reports wait for the next round"
 				);

@@ -11,10 +11,14 @@ export type AuthSession = NonNullable<
  * The session of a request, read once for its log and its route. A sign-in or
  * sign-out is a request of its own (/api/auth/*) that Better Auth answers, so
  * no answer here is older than the request it belongs to.
+ *
+ * It only reads. A sign-in is renewed by /api/auth alone, because only its
+ * answer carries the new cookie: renewed here, the sign-in would live on in
+ * the database while the browser's cookie ran out.
  */
 export const readRequestSession = oncePerRequest(
 	async (headers): Promise<AuthSession | null> =>
-		await auth.api.getSession({ headers })
+		await auth.api.getSession({ headers, query: { disableRefresh: true } })
 );
 
 /** Better Auth sessions, read from the cookies of a request. */

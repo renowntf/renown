@@ -200,6 +200,24 @@ export async function claimMonthlyMail(
 	return again.modifiedCount === 1;
 }
 
+/**
+ * Gives back a report claimed at `claimedAt` that surely did not go out, so
+ * the next round starts afresh. One that was tried before stays as it is: the
+ * earlier try may have arrived, and its window must not start again.
+ */
+export async function giveBackMonthlyMail(
+	db: Db,
+	steamId: string,
+	month: string,
+	claimedAt: Date
+): Promise<void> {
+	await monthlyMails(db).deleteOne({
+		_id: monthlyMailId(steamId, month),
+		firstAt: claimedAt,
+		sentAt: null,
+	});
+}
+
 export async function markMonthlyMailSent(
 	db: Db,
 	steamId: string,

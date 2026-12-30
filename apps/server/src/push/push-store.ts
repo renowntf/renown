@@ -11,8 +11,8 @@ import type { PushTarget } from "./web-push";
 // `renown_push_subscriptions` holds one document per browser, keyed by a hash
 // of its push address, so a browser belongs to one account at a time: the
 // last one that turned it on. It names the session it was made in, and it is
-// removed when that session ends (signed out here, or everywhere), when the
-// merc turns it off and when the push service says it is gone.
+// removed when that session ends (signed out here or everywhere, or run out),
+// when the merc turns it off and when the push service says it is gone.
 // `renown_push_settings` holds the switches, one document per account.
 
 export const PUSH_SUBSCRIPTIONS = "renown_push_subscriptions";
@@ -118,17 +118,24 @@ export function readSubscriptionsAfter(
 		.toArray();
 }
 
-/** The sessions of these that still exist. */
+/**
+ * The sessions of these that still sign someone in. One that ran out can stay
+ * in the database: it goes only when its browser comes back.
+ */
 export async function readLiveSessions(
 	db: Db,
-	sessionIds: readonly string[]
+	sessionIds: readonly string[],
+	now: Date
 ): Promise<Set<string>> {
 	if (sessionIds.length === 0) {
 		return new Set();
 	}
 	const rows = await db
-		.collection<{ _id: string | ObjectId }>("session")
-		.find({ _id: { $in: sessionIds.flatMap(storedUserIds) } })
+		.collection<{ _id: string | ObjectId; expiresAt: Date }>("session")
+		.find({
+			_id: { $in: sessionIds.flatMap(storedUserIds) },
+			expiresAt: { $gt: now },
+		})
 		.limit(sessionIds.length)
 		.toArray();
 	return new Set(rows.map((row) => String(row._id)));

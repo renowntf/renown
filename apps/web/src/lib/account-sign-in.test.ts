@@ -66,6 +66,7 @@ describe("the answer after connecting Steam", () => {
 			expect(steamOutcomeNote(outcome)?.good).toBe(true);
 		}
 		for (const outcome of [
+			"banned",
 			"other-steam",
 			"taken",
 			"signin",
@@ -83,6 +84,15 @@ describe("the answer after connecting Steam", () => {
 		expect(steamOutcomeNote(["connected"])).toBeNull();
 		expect(steamOutcomeNote("toString")).toBeNull();
 		expect(steamOutcomeNote("<b>hi</b>")).toBeNull();
+	});
+
+	test("a banned account is told so, with the report as the way on", () => {
+		const note = steamOutcomeNote("banned");
+		expect(note?.text).toContain("is banned");
+		expect(note?.text).toContain("send a report");
+		expect(note?.report).toBe(true);
+		// Trying again helps with every other answer, so those show no report.
+		expect(steamOutcomeNote("failed")?.report).toBeUndefined();
 	});
 
 	test("a late answer fits a merc who is signed in and connects Steam", () => {
