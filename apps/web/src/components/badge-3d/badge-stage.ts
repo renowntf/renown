@@ -2,7 +2,10 @@
 // to side, as it does when TF2 shows it, and spinning once round when it is
 // clicked, tapped or pressed: a quick whole turn that overshoots a little and
 // springs back to rest. It loads when the badge scrolls into view, and draws
-// only while it is on screen.
+// only while it is on screen. When the browser takes its canvas back, the
+// picture of the badge shows again (lib/lost-3d.ts).
+
+import { type Watch3D, watch3d } from "@/lib/lost-3d";
 
 import type { BadgeParts } from "./badge-model";
 
@@ -121,13 +124,13 @@ async function build(
 
 /**
  * Shows the live badge of `level` inside `host` while it is on screen.
- * `onDrawn` is called once its first frame is in, so the picture under it can
- * go. Answers its handle: the spin, and the function that takes it away.
+ * `onLive` is told true once its first frame is in, so the picture under it can
+ * go, and false when the picture must show again. Answers its handle: the spin, and the function that takes it away.
  */
 export function showBadge(
 	host: HTMLElement,
 	level: number,
-	onDrawn: () => void
+	onLive: (live: boolean) => void
 ): ShownBadge {
 	if (
 		typeof IntersectionObserver === "undefined" ||
@@ -139,6 +142,7 @@ export function showBadge(
 	// Its own canvas each time: one whose context was let go cannot be reused.
 	const canvas = document.createElement("canvas");
 	let stage: Stage | null = null;
+	let watch: Watch3D | null = null;
 	let asked = false;
 	let stopped = false;
 	let seen = false;
@@ -159,7 +163,7 @@ export function showBadge(
 			stage.draw((now - started) / 1000);
 			if (!shown) {
 				shown = true;
-				onDrawn();
+				onLive(true);
 			}
 		}
 		frame = requestAnimationFrame(tick);
@@ -168,6 +172,16 @@ export function showBadge(
 		if (stage && seen && frame === 0) {
 			frame = requestAnimationFrame(tick);
 		}
+	}
+	/** The browser took the canvas back: the picture stands in for good. */
+	function lose() {
+		cancelAnimationFrame(frame);
+		frame = 0;
+		stage?.end();
+		stage = null;
+		shown = false;
+		canvas.remove();
+		onLive(false);
 	}
 	async function start() {
 		asked = true;
@@ -178,6 +192,7 @@ export function showBadge(
 				return;
 			}
 			stage = made;
+			watch = watch3d(canvas, { onLost: lose });
 			made.fit();
 			host.append(canvas);
 			wake();
@@ -210,6 +225,7 @@ export function showBadge(
 			sight.disconnect();
 			sizer.disconnect();
 			cancelAnimationFrame(frame);
+			watch?.stop();
 			stage?.end();
 			canvas.remove();
 		},

@@ -48,9 +48,11 @@ export function Currency3D({
 		}
 		const stop = watchIcon(
 			target,
-			() => {
-				box.current?.setAttribute("data-live", "");
-				watchFrameRate();
+			(live) => {
+				box.current?.toggleAttribute("data-live", live);
+				if (live) {
+					watchFrameRate();
+				}
 			},
 			kind
 		);

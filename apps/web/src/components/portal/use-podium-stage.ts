@@ -2,12 +2,14 @@
 // starts three.js once the podium comes near the screen, and stands each
 // classed place's merc up in its TF2 loadout (podium-stage.ts). Low
 // performance mode (lib/low-perf) keeps the outline; turning it on or off
-// decides again.
+// decides again. When the browser takes the canvas back, the outlines stand in
+// (lib/lost-3d.ts).
 
 import type { TfClassId } from "@renown/game-data";
 import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
@@ -49,6 +51,7 @@ export function usePodiumStage(
 	const stageRef = useRef<PodiumStage | null>(null);
 	// Low performance mode switched: decide 3D or flat again.
 	const lowPerf = useLowPerf().on;
+	const watch = useWatch3d();
 	const [decidedFor, setDecidedFor] = useState(lowPerf);
 	if (decidedFor !== lowPerf) {
 		setDecidedFor(lowPerf);
@@ -118,6 +121,15 @@ export function usePodiumStage(
 			return;
 		}
 		let cancelled = false;
+		// Flat takes the canvas away, and the cleanup below the stage.
+		const unwatch = watch(
+			canvas,
+			() => {
+				cancelled = true;
+				setMode("flat");
+			},
+			() => setMode("3d")
+		);
 		const reducedMotion = prefersReducedMotion();
 		// The stage's own code comes with three.js, not with the page.
 		Promise.all([loadMercKit(), import("./podium-stage")])
@@ -151,11 +163,12 @@ export function usePodiumStage(
 			});
 		return () => {
 			cancelled = true;
+			unwatch();
 			stageRef.current?.dispose();
 			stageRef.current = null;
 			setDrawn(NOTHING_DRAWN);
 		};
-	}, [live, canvasRef, zones]);
+	}, [live, canvasRef, zones, watch]);
 
 	useEffect(() => {
 		if (stageVersion > 0) {

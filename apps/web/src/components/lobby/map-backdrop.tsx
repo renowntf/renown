@@ -7,10 +7,13 @@
 // the player's choice), when WebGL is missing, the visitor asks for less
 // motion, or the map has no 3D version yet
 // (MAP_SCENES). The scene waits for the page to load, the photograph to be
-// drawn and the browser to be idle, so it never holds up the first view.
+// drawn and the browser to be idle, so it never holds up the first view. When
+// the browser takes the 3D canvas back, the photograph shows again
+// (lib/lost-3d.ts).
 
 import { useEffect, useRef, useState } from "react";
 
+import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { useLowPerf } from "@/lib/low-perf/store";
 
@@ -217,7 +220,11 @@ export function MapBackdrop({
 	);
 	const live = mapId !== null;
 	const lowPerf = useLowPerf().on;
+	const watch = useWatch3d();
+	// Counts up when the scene is built again, on a canvas of its own.
+	const [build, setBuild] = useState(0);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new build is a new canvas in canvasRef
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!(live && canvas && mapId) || lowPerf || keepsPhoto()) {
@@ -226,6 +233,16 @@ export function MapBackdrop({
 		}
 		let scene: MapScene | null = null;
 		let cancelled = false;
+		const unwatch = watch(
+			canvas,
+			() => {
+				cancelled = true;
+				scene?.dispose();
+				scene = null;
+				setState("failed");
+			},
+			() => setBuild((count) => count + 1)
+		);
 		const start = () => {
 			if (cancelled) {
 				return;
@@ -240,6 +257,9 @@ export function MapBackdrop({
 				firstShot: devShot() ?? shotOf(missionId ?? mapId),
 				lightUrl: `/assets/maps/3d/${mapId}-light.webp`,
 				onFade: (visible) => {
+					if (cancelled) {
+						return;
+					}
 					canvas.dataset.visible = String(visible);
 					setState("on");
 					if (visible) {
@@ -267,9 +287,10 @@ export function MapBackdrop({
 		return () => {
 			cancelled = true;
 			stopWaiting();
+			unwatch();
 			scene?.dispose();
 		};
-	}, [live, mapId, missionId, lowPerf]);
+	}, [live, mapId, missionId, lowPerf, watch, build]);
 
 	if (!live) {
 		return null;
@@ -281,6 +302,7 @@ export function MapBackdrop({
 			className="lb__map"
 			data-state={state}
 			data-testid="lobby-map-3d"
+			key={build}
 			ref={canvasRef}
 		/>
 	);

@@ -4,10 +4,12 @@
 // all, three.js started only once the lineup comes near the screen, the
 // stage (lineup-stage.ts) given the mercs to stand up, and the taunts and
 // the victory taunts played on their models. Low performance mode (lib/
-// low-perf) keeps it flat, and turning the mode on or off redecides.
+// low-perf) keeps it flat, and turning the mode on or off redecides. When the
+// browser takes the canvas back, the outlines stand in (lib/lost-3d.ts).
 
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
@@ -63,6 +65,7 @@ export function useLineupCanvas({
 	const [stageVersion, setStageVersion] = useState(0);
 	const [drawn, setDrawn] = useState<ReadonlySet<number>>(NO_COLUMNS);
 	const lowPerf = useLowPerf().on;
+	const watch = useWatch3d();
 
 	// Decide, and start three.js only once the lineup comes near the screen.
 	useEffect(() => {
@@ -101,12 +104,21 @@ export function useLineupCanvas({
 			return;
 		}
 		let cancelled = false;
+		const unwatch = watch(
+			canvas,
+			() => {
+				cancelled = true;
+				stageRef.current?.dispose();
+				stageRef.current = null;
+				setDrawn(NO_COLUMNS);
+				setMode("flat");
+			},
+			() => setMode("3d")
+		);
 		const reducedMotion = prefersReducedMotion();
 		// The stage's own code comes now too, not with the page.
 		import("./lineup-stage")
-			.then(({ createLineupStage }) =>
-				createLineupStage(canvas, reducedMotion)
-			)
+			.then(({ createLineupStage }) => createLineupStage(canvas, reducedMotion))
 			.then((stage) => {
 				if (cancelled) {
 					stage.dispose();
@@ -123,10 +135,11 @@ export function useLineupCanvas({
 			});
 		return () => {
 			cancelled = true;
+			unwatch();
 			stageRef.current?.dispose();
 			stageRef.current = null;
 		};
-	}, [mode]);
+	}, [mode, watch]);
 
 	useEffect(() => {
 		const stage = stageRef.current;

@@ -44,9 +44,11 @@ export function Badge3D({
 		if (!(host && moving) || lowPerfOn()) {
 			return;
 		}
-		const badge = showBadge(host, level, () => {
-			host.setAttribute("data-live", "");
-			watchFrameRate();
+		const badge = showBadge(host, level, (live) => {
+			host.toggleAttribute("data-live", live);
+			if (live) {
+				watchFrameRate();
+			}
 		});
 		shown.current = badge;
 		return () => {

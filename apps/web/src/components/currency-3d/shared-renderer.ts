@@ -9,9 +9,13 @@
 // loading (the top bar's purse is in view from the start). Icons off screen
 // are skipped and the loop stops when none is in view. With reduced motion
 // nothing turns, so three.js is not loaded and the still picture stays; if it
-// is switched on later, each live icon rests on one still frame.
+// is switched on later, each live icon rests on one still frame. When the
+// browser takes the renderer's canvas back, every icon shows its still picture
+// again, and turns again once it is given back (lib/lost-3d.ts).
 
 import type * as Three from "three";
+
+import { REBUILDS, watch3d } from "@/lib/lost-3d";
 
 import { afterPageLoad } from "../shell/warm-later";
 import {
@@ -32,7 +36,7 @@ interface Icon {
 	drawn: boolean;
 	height: number;
 	kind: CurrencyKind;
-	onDrawn: () => void;
+	onLive: (live: boolean) => void;
 	/** When a click set the bar spinning (performance.now()), or null. */
 	spunAt: number | null;
 	visible: boolean;
@@ -80,6 +84,10 @@ async function startEngine(): Promise<Engine | null> {
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
 		renderer.toneMappingExposure = 1.05;
 		renderer.setClearColor(0x00_00_00, 0);
+		watch3d(renderer.domElement, {
+			onBack: startAgain,
+			onLost: () => loseEngine(renderer),
+		});
 		ready = { renderer, stages: new Map(), THREE };
 		return ready;
 	} catch {
@@ -89,6 +97,38 @@ async function startEngine(): Promise<Engine | null> {
 }
 
 const building = new Map<CurrencyKind, Promise<BarStage | null>>();
+let rebuilds = REBUILDS;
+
+/** The context is gone: a copy of it would be empty, so the stills show. */
+function loseEngine(renderer: Three.WebGLRenderer) {
+	ready = null;
+	engine = Promise.resolve(null);
+	building.clear();
+	renderWidth = 0;
+	renderHeight = 0;
+	cancelAnimationFrame(frameId);
+	frameId = 0;
+	renderer.dispose();
+	for (const icon of icons) {
+		icon.spunAt = null;
+		if (icon.drawn) {
+			icon.drawn = false;
+			icon.onLive(false);
+		}
+	}
+}
+
+/** The context is back: a new renderer for the icons in view. */
+function startAgain() {
+	if (rebuilds <= 0) {
+		return;
+	}
+	rebuilds -= 1;
+	engine = null;
+	for (const icon of icons) {
+		startIcon(icon);
+	}
+}
 
 /** Builds a kind's stage once; null where it cannot be built. */
 function stageFor(gl: Engine, kind: CurrencyKind): Promise<BarStage | null> {
@@ -165,14 +205,15 @@ function copyTo(gl: Engine, group: Icon[]) {
 		ctx.drawImage(source, box.x, box.y, box.w, box.h);
 		if (!icon.drawn) {
 			icon.drawn = true;
-			icon.onDrawn();
+			icon.onLive(true);
 		}
 	}
 }
 
 function draw(gl: Engine, seconds: number, only?: Icon[]) {
 	const visible = only ?? [...icons].filter((icon) => icon.visible);
-	if (visible.length === 0) {
+	// A lost context draws nothing, and loseEngine is about to be told.
+	if (visible.length === 0 || gl.renderer.getContext().isContextLost()) {
 		return;
 	}
 	fitRenderer(gl, visible);
@@ -245,6 +286,17 @@ function measure(icon: Icon, box: { width: number; height: number }) {
 	icon.height = Math.max(1, Math.round(box.height * ratio));
 }
 
+/** Starts the renderer and the icon's stage, for an icon in view. */
+function startIcon(icon: Icon) {
+	if (!icon.visible || stillOnly()) {
+		return;
+	}
+	engine ??= startEngine();
+	engine
+		.then((gl) => (gl ? stageFor(gl, icon.kind) : null))
+		.then(() => wake(icon));
+}
+
 function watchers() {
 	if (!observer) {
 		observer = new IntersectionObserver((entries) => {
@@ -255,12 +307,7 @@ function watchers() {
 				}
 				icon.visible = entry.isIntersecting;
 				measure(icon, entry.boundingClientRect);
-				if (icon.visible && !stillOnly()) {
-					engine ??= startEngine();
-					engine
-						.then((gl) => (gl ? stageFor(gl, icon.kind) : null))
-						.then(() => wake(icon));
-				}
+				startIcon(icon);
 			}
 		});
 	}
@@ -304,13 +351,13 @@ export function spinIcon(canvas: HTMLCanvasElement): boolean {
 }
 
 /**
- * Draws the live `kind` into `canvas` while it is on screen. `onDrawn` is
- * called once its first frame is in, so the still under it can go. Returns
- * the function that stops it.
+ * Draws the live `kind` into `canvas` while it is on screen. `onLive` is told
+ * true once its first frame is in, so the still under it can go, and false when
+ * the still must show again. Returns the function that stops it.
  */
 export function watchIcon(
 	canvas: HTMLCanvasElement,
-	onDrawn: () => void,
+	onLive: (live: boolean) => void,
 	kind: CurrencyKind = "bar"
 ): () => void {
 	const ctx = canDrawLive() ? canvas.getContext("2d") : null;
@@ -323,7 +370,7 @@ export function watchIcon(
 		drawn: false,
 		height: 0,
 		kind,
-		onDrawn,
+		onLive,
 		spunAt: null,
 		visible: false,
 		width: 0,

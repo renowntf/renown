@@ -40,9 +40,11 @@ export function BadgeModel3D({
 		if (!(host && moving) || broken || lowPerfOn()) {
 			return;
 		}
-		const stop = showModel(host, badgeModelFile(name), () => {
-			host.setAttribute("data-live", "");
-			watchFrameRate();
+		const stop = showModel(host, badgeModelFile(name), (live) => {
+			host.toggleAttribute("data-live", live);
+			if (live) {
+				watchFrameRate();
+			}
 		});
 		return () => {
 			stop();
@@ -61,6 +63,7 @@ export function BadgeModel3D({
 			role="img"
 		>
 			{/* biome-ignore lint/performance/noImgElement: the model's own still */}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: a missing file, not a click */}
 			<img
 				alt=""
 				draggable={false}

@@ -1,10 +1,12 @@
 // A showcase model (#263) live: the item's GLB on its stage
 // (badge-model-stage.ts), swaying gently to and fro. Drag it with a finger or
 // the mouse to turn it round; let go and it settles back into its sway.
-// three.js loads only once it is on screen, and it draws only while seen.
+// three.js loads only once it is on screen, and it draws only while seen. When
+// the browser takes its canvas back, the still shows again (lib/lost-3d.ts).
 
 import type * as Three from "three";
 
+import { type Watch3D, watch3d } from "@/lib/lost-3d";
 import { modelFiles } from "@/lib/model-files";
 import { loadStageKit } from "@/lib/tf-stage/kit";
 
@@ -50,12 +52,12 @@ function letGo({ model, renderer, stage }: Live) {
 }
 
 /** Shows the model at `file` inside `host` while it is on screen.
- * `onDrawn` is called once its first frame is in, so the still under it can
- * go. Answers the function that takes it away. */
+ * `onLive` is told true once its first frame is in, so the still under it can
+ * go, and false when the still must show again. Answers the function that takes it away. */
 export function showModel(
 	host: HTMLElement,
 	file: string,
-	onDrawn: () => void
+	onLive: (live: boolean) => void
 ): () => void {
 	if (
 		typeof IntersectionObserver === "undefined" ||
@@ -65,6 +67,7 @@ export function showModel(
 	}
 	const canvas = document.createElement("canvas");
 	let live: Live | null = null;
+	let watch: Watch3D | null = null;
 	let asked = false;
 	let stopped = false;
 	let seen = false;
@@ -101,7 +104,7 @@ export function showModel(
 			live.renderer.render(live.stage.scene, live.stage.camera);
 			if (!shown) {
 				shown = true;
-				onDrawn();
+				onLive(true);
 			}
 		}
 		frame = requestAnimationFrame(tick);
@@ -110,6 +113,19 @@ export function showModel(
 		if (live && seen && frame === 0) {
 			frame = requestAnimationFrame(tick);
 		}
+	}
+	/** The browser took the canvas back: the still stands in for good. */
+	function lose() {
+		cancelAnimationFrame(frame);
+		frame = 0;
+		if (live) {
+			letGo(live);
+			live = null;
+		}
+		shown = false;
+		dragging = null;
+		canvas.remove();
+		onLive(false);
 	}
 	async function start() {
 		asked = true;
@@ -128,6 +144,7 @@ export function showModel(
 				return;
 			}
 			live = made;
+			watch = watch3d(canvas, { onLost: lose });
 			fit();
 			host.append(canvas);
 			wake();
@@ -182,6 +199,7 @@ export function showModel(
 		host.removeEventListener("pointermove", move);
 		host.removeEventListener("pointerup", up);
 		host.removeEventListener("pointercancel", up);
+		watch?.stop();
 		if (live) {
 			letGo(live);
 			live = null;
