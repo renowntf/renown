@@ -43,7 +43,7 @@ export async function alertStaleStaffSync(
 					body: `${server.label} has not fetched its admins and bans since ${since.slice(11, 16)} UTC. Players can still join with its last good list; new bans and admin changes wait until it syncs again.`,
 					dedupeKey: `staff-sync:${server.id}:${since}`,
 					kind: "announcement",
-					link: "/admin#admin-staff",
+					link: "/admin/servers/staff",
 					title: `Staff sync stopped on ${server.label}`,
 				},
 				now

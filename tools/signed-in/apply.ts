@@ -289,7 +289,7 @@ async function readAnswer(seat: Seat, accepted: boolean): Promise<void> {
 }
 
 /** The bell has the answer too, and a press on it opens the apply page. */
-async function readBell({ name, page }: Seat, accepted: boolean) {
+async function readBell({ name, page, role }: Seat, accepted: boolean) {
 	const word = accepted ? "accepted" : "declined";
 	await openPlay(page);
 	await press(byId(page, "notification-bell"));
@@ -310,6 +310,11 @@ async function readBell({ name, page }: Seat, accepted: boolean) {
 		`${name}: a press on the answer in the bell opens the apply page`
 	);
 	await shown(byId(page, "apply-own").locator("li"));
+	const open = byId(page, `apply-role-${role}`);
+	must(
+		(await open.getAttribute("aria-current")) === "page",
+		`${name}: and the open role there is ${role}`
+	);
 	await shot(page, `${name}-7-from-the-bell`);
 }
 

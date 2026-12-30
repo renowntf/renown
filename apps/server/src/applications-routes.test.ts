@@ -192,6 +192,8 @@ describe("staff's answer", () => {
 			.documents("renown_notifications")
 			.filter((each) => each.steamId === ada.steamId);
 		expect(told).toHaveLength(1);
+		// The press on it opens the role it is about.
+		expect(told[0]?.link).toBe(`/apply?role=${entry?.role}`);
 		signIn(ada);
 		const [mine] = (await own()).applications;
 		expect(mine?.reason).toBe(entry?.reason as string);

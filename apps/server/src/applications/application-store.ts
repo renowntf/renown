@@ -82,8 +82,7 @@ export interface Applicant {
 	userId: string;
 }
 
-const applications = (db: Db) =>
-	db.collection<StoredApplication>(APPLICATIONS);
+const applications = (db: Db) => db.collection<StoredApplication>(APPLICATIONS);
 
 export const ensureApplicationIndexes = Effect.gen(function* () {
 	const database = yield* Database;
@@ -330,7 +329,7 @@ export async function answerApplication(
 			body: answer.reason ? `${result} ${answer.reason}` : result,
 			dedupeKey: `application:${id}`,
 			kind: "announcement",
-			link: "/apply",
+			link: `/apply?role=${stored.role}`,
 			// The reason is staff's words: read on the site, not a lock screen.
 			pushBody: result,
 			title: `${role} application`,
