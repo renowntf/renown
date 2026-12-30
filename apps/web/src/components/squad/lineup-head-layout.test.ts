@@ -5,6 +5,7 @@ import {
 	hangTags,
 	PLAIN_RULES,
 	restingHead,
+	slideInside,
 	stackTags,
 	standingHead,
 	TAG_GAP,
@@ -161,6 +162,15 @@ describe("a tag at the side of a narrow room", () => {
 	test("keeps its tail when its merc is over the edge", () => {
 		const gone = tag(0, 420, 300);
 		expect(stackTags([gone], [], rules).get(0)?.slide).toBe(-38);
+	});
+
+	test("comes in further when a taunt takes its head to the edge", () => {
+		const hung = tag(0, 330, 300);
+		expect(slideInside(hung, 0, 390)).toBe(0);
+		expect(slideInside({ ...hung, x: 345.5 }, 0, 390)).toBe(-9.5);
+		// Back from the edge it hangs as it was stacked.
+		expect(slideInside(hung, 0, 390)).toBe(0);
+		expect(slideInside({ ...hung, x: 345.5 }, -20, 390)).toBe(-20);
 	});
 
 	test("stays put in a room not measured yet", () => {

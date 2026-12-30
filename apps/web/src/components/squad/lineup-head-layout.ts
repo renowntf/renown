@@ -235,14 +235,19 @@ function rectOf(tag: TagBox, shift: TagShift): TagRect {
 }
 
 /** The slide nearest to this one that keeps a tag inside the room, as far as
- * its tail lets it go. */
-function slideInside(tag: TagBox, slide: number, width?: number): number {
+ * its tail lets it go. The tags are stacked once, and a taunt moves the head
+ * after that: lineup-heads.tsx asks again on every frame. */
+export function slideInside(
+	tag: Pick<TagBox, "width" | "x">,
+	slide: number,
+	width?: number
+): number {
 	const half = tag.width / 2;
 	if (!width || tag.width + 2 * EDGE_ROOM > width) {
 		return slide;
 	}
-	const least = Math.ceil(EDGE_ROOM + half - tag.x);
-	const most = Math.floor(width - EDGE_ROOM - half - tag.x);
+	const least = EDGE_ROOM + half - tag.x;
+	const most = width - EDGE_ROOM - half - tag.x;
 	const tail = Math.max(0, half - TAIL_ROOM);
 	const kept = Math.min(most, Math.max(least, slide));
 	return Math.min(tail, Math.max(-tail, kept));

@@ -32,6 +32,7 @@ import {
 	hangTags,
 	PLAIN_RULES,
 	restingHead,
+	slideInside,
 	standingHead,
 	TAG_GAP,
 	type TagBox,
@@ -108,6 +109,36 @@ function pointsOf(layer: HTMLElement | null): Map<number, HTMLElement> {
 	return points;
 }
 
+/** A tag as it was last hung: what its slide is worked out from while its
+ * head moves. */
+interface HungTag {
+	/** The slide it has now, as `slide` or less far out. */
+	now: number;
+	/** From its head to the middle of its box. */
+	off: number;
+	/** The slide it was stacked with. */
+	slide: number;
+	width: number;
+}
+
+/** Keeps a tag inside the room while a taunt takes its head to the edge. */
+function followInside(
+	node: HTMLElement,
+	tag: HungTag | undefined,
+	x: number,
+	width: number
+) {
+	if (!tag) {
+		return;
+	}
+	const box = { width: tag.width, x: snap(x) + tag.off };
+	const slide = slideInside(box, tag.slide, width);
+	if (slide !== tag.now) {
+		tag.now = slide;
+		node.style.setProperty("--sq-slide", `${slide}px`);
+	}
+}
+
 interface InvitePlus {
 	box: TagBox;
 	node: HTMLElement;
@@ -145,6 +176,11 @@ function invitePluses(layer: HTMLElement | null): InvitePlus[] {
 	return pluses;
 }
 
+/** A tag's box, and where its head is from the room's left. */
+interface HeadBox extends TagBox {
+	head: number;
+}
+
 /** A tag's box for stacking, hung over a head at `x`, `y`: the tag and the
  * green check that stands out of its corner. Null for a tag put away. */
 function boxOf(
@@ -152,7 +188,7 @@ function boxOf(
 	key: number,
 	x: number,
 	y: number
-): TagBox | null {
+): HeadBox | null {
 	const tag = node.querySelector<HTMLElement>(".sq-tag");
 	if (!tag || tag.offsetWidth === 0) {
 		return null;
@@ -163,6 +199,7 @@ function boxOf(
 		: 0;
 	const over = check ? Math.max(0, -check.offsetTop) : 0;
 	return {
+		head: x,
 		height: tag.offsetHeight + over,
 		key,
 		width: tag.offsetWidth + out,
@@ -174,15 +211,16 @@ function boxOf(
 /** Stacks the tags and tells each point how far its tag slides and steps
  * (squad-heads.css --sq-slide, --sq-step), and which tags lie over which
  * (--sq-z): the lower a tag hangs on the screen, the nearer the front, so the
- * long tail of a tag higher up passes behind it, not over its name. */
+ * long tail of a tag higher up passes behind it, not over its name. Gives
+ * each tag as it hangs now, by the place it stands for. */
 function shiftTags(
 	points: ReadonlyMap<number, HTMLElement>,
-	tags: (TagBox & { rank: number })[],
-	yours: TagBox | null,
+	tags: (HeadBox & { rank: number })[],
+	yours: HeadBox | null,
 	pluses: readonly InvitePlus[],
 	big: boolean,
 	width: number
-) {
+): Map<number, HungTag> {
 	// The ranks from the front, each from the left, then the Invite pluses.
 	tags.sort((a, b) => a.rank - b.rank || a.key - b.key);
 	const shifts = hangTags(
@@ -191,7 +229,8 @@ function shiftTags(
 		[],
 		{ ...(big ? BIG_SQUAD_RULES : PLAIN_RULES), width }
 	);
-	const bottoms = [...tags, ...(yours ? [yours] : [])]
+	const boxes = [...tags, ...(yours ? [yours] : [])];
+	const bottoms = boxes
 		.map((box) => ({
 			bottom: box.y - (shifts.get(box.key)?.step ?? 0),
 			key: box.key,
@@ -210,6 +249,13 @@ function shiftTags(
 	for (const plus of pluses) {
 		move(plus.node, plus.box.key);
 	}
+	return new Map(
+		boxes.map((box) => {
+			const slide = shifts.get(box.key)?.slide ?? 0;
+			const off = box.x - box.head;
+			return [box.key, { now: slide, off, slide, width: box.width }];
+		})
+	);
 }
 
 export function HeadTags({
@@ -245,6 +291,8 @@ export function HeadTags({
 	const layer = useRef<HTMLOListElement>(null);
 	/** The points by place, as of the last time the tags were hung. */
 	const nodes = useRef(new Map<number, HTMLElement>());
+	/** The tags by place, as of then too. */
+	const hung = useRef(new Map<number, HungTag>());
 	/** The head each tag is stacked by, by place (restingHead). */
 	const rest = useRef(new Map<number, StageHead>());
 
@@ -281,8 +329,8 @@ export function HeadTags({
 	const settle = useCallback(() => {
 		const { big: many, drawn: standing, room: size, spots: all } = now.current;
 		nodes.current = pointsOf(layer.current);
-		const tags: (TagBox & { rank: number })[] = [];
-		let yours: TagBox | null = null;
+		const tags: (HeadBox & { rank: number })[] = [];
+		let yours: HeadBox | null = null;
 		for (const [index, node] of nodes.current) {
 			const spot = all[index];
 			if (!spot) {
@@ -294,7 +342,7 @@ export function HeadTags({
 			const crown = Math.round(head?.crown ?? 0);
 			putAt(node, point.x, point.y);
 			node.style.setProperty("--sq-crown", `${crown}px`);
-			const box = boxOf(node, index, point.x, point.y - crown);
+			const box = boxOf(node, index, snap(point.x), point.y - crown);
 			if (box && spot.forward) {
 				yours = box;
 			} else if (box) {
@@ -302,7 +350,7 @@ export function HeadTags({
 				tags.push({ ...box, rank: head?.paired ? -1 : spot.place.rank });
 			}
 		}
-		shiftTags(
+		hung.current = shiftTags(
 			nodes.current,
 			tags,
 			yours,
@@ -330,6 +378,8 @@ export function HeadTags({
 				const node = nodes.current.get(head.column);
 				if (node && now.current.drawn.has(head.column)) {
 					putAt(node, head.x, head.y);
+					const tag = hung.current.get(head.column);
+					followInside(node, tag, head.x, now.current.room.width);
 				}
 			}
 			rest.current = next;
