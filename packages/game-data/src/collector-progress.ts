@@ -23,7 +23,7 @@
 // the points drop later (tokens leave the Book when they are spent).
 
 import { AOT_ONLY_ROBOTS } from "./aot-robots";
-import { AOT_MISSION_ROUTES, AOT_POOL_ROUTES } from "./aot-routes";
+import { AOT_BOOK_ROUTES } from "./aot-routes";
 import {
 	COLLECTOR_MILESTONES,
 	COLLECTOR_POINTS,
@@ -131,8 +131,7 @@ const MAP_MISSIONS: ReadonlyMap<string, readonly string[]> = (() => {
 	for (const mission of [
 		...MVM_MISSIONS,
 		...WORKSHOP_MISSIONS,
-		...AOT_MISSION_ROUTES,
-		...AOT_POOL_ROUTES,
+		...AOT_BOOK_ROUTES,
 	]) {
 		const list = maps.get(mission.mapId) ?? [];
 		const key = missionKey(mission.popfile);

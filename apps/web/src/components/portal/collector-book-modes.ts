@@ -5,11 +5,7 @@
 // Missions, Attack in Invasion), a pool map in Expeditions too.
 
 import type { MvmRobotSighting } from "@renown/game-data";
-import {
-	AOT_MISSION_ROUTES,
-	AOT_POOL_ROUTES,
-	isExpeditionAotMap,
-} from "@renown/game-data";
+import { AOT_BOOK_ROUTES, isExpeditionAotMap } from "@renown/game-data";
 
 export type BookMode =
 	| "mvm"
@@ -40,8 +36,6 @@ export function bookModesOf(
 	return BOOK_MODES.filter((mode) => used.has(mode.id));
 }
 
-const AOT_ROUTES_ALL = [...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES];
-
 /** The modes a stock Mann vs. Machine mission runs in. */
 export const STOCK_MODES: readonly BookMode[] = ["mvm", "expeditions"];
 
@@ -50,7 +44,7 @@ export const STOCK_MODES: readonly BookMode[] = ["mvm", "expeditions"];
 export function aotModesOf(popfiles: Iterable<string>): BookMode[] {
 	const wanted = new Set(popfiles);
 	const modes = new Set<BookMode>();
-	for (const route of AOT_ROUTES_ALL) {
+	for (const route of AOT_BOOK_ROUTES) {
 		if (!wanted.has(route.popfile)) {
 			continue;
 		}

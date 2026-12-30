@@ -6,6 +6,7 @@ import { AOT_POOL_ROUTES } from "./aot-routes";
 import { isExpeditionAotMap } from "./expeditions";
 import { FULL_ROSTER_LABEL } from "./full-roster";
 import { cycleItem, dayIndex } from "./lib/rotation-calendar";
+import { seededRandom, shuffleWith } from "./lib/seeded";
 import { findMapById } from "./maps";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { objectiveSubtitle, playlistObjective } from "./objective-playlists";
@@ -93,10 +94,28 @@ export function expeditionPool(
 }
 
 /**
- * The day's Expedition picks; Raid and Escort keep off their maps. While
- * Smissmas is on, one of two picks is a Smissmas map, the next one each day:
- * by the pool's own order, which has them last, a season could pass without
- * one (issue #2). With one pick a day they get no place of their own.
+ * The pool in the order the days take it: an MvM map, a normal map, an MvM
+ * map, and so on. `slot` counts every pick of every day, so no map comes back
+ * before its half has run out.
+ */
+function expeditionPick(
+	stock: readonly RotationCandidate[],
+	normal: readonly RotationCandidate[],
+	slot: number
+): RotationCandidate {
+	if (stock.length === 0 || normal.length === 0) {
+		return cycleItem(stock.length > 0 ? stock : normal, slot);
+	}
+	return cycleItem(slot % 2 === 0 ? stock : normal, Math.floor(slot / 2));
+}
+
+/**
+ * The day's Expedition picks; Raid and Escort keep off their maps. With two
+ * picks a day that is one MvM map and one normal map, each half shuffled once
+ * so that sister maps (cp_gorge and cp_gorge_event) do not follow each other.
+ * While Smissmas is on, the normal map is a Smissmas map, the next one each
+ * day: in the pool's own order a season could pass without one (issue #2).
+ * With one pick a day they get no place of their own.
  */
 export function expeditionCandidates(
 	candidates: readonly RotationCandidate[],
@@ -106,15 +125,29 @@ export function expeditionCandidates(
 	const pool = expeditionPool(candidates, [startsAt], config);
 	const day = dayIndex(startsAt);
 	const count = dailyExpeditionCount(config.operation);
-	const seasonal = pool.filter((candidate) =>
-		isSmissmasMap(rotationCandidateMapId(candidate))
+	const seasonal =
+		count < 2
+			? []
+			: pool.filter((candidate) =>
+					isSmissmasMap(rotationCandidateMapId(candidate))
+				);
+	// Shuffled before the season's maps leave it, so they do not move the rest.
+	const others = shuffleWith(seededRandom("expeditions"), pool).filter(
+		(candidate) => !seasonal.includes(candidate)
 	);
-	if (seasonal.length === 0 || seasonal.length === pool.length || count < 2) {
-		return pickDistinctCandidates(pool, day, count);
+	const stock = others.filter((candidate) => candidate.kind === "stock");
+	const normal = others.filter((candidate) => candidate.kind === "aot");
+	if (others.length === 0) {
+		return pickDistinctCandidates(seasonal, day, count);
 	}
-	const others = pool.filter((candidate) => !seasonal.includes(candidate));
+	const order = Array.from({ length: others.length * 2 }, (_, index) =>
+		expeditionPick(stock, normal, day * count + index)
+	);
+	if (seasonal.length === 0) {
+		return pickDistinctCandidates(order, 0, count);
+	}
 	return [
 		cycleItem(seasonal, day),
-		...pickDistinctCandidates(others, day, count - 1),
+		...pickDistinctCandidates(order, 0, count - 1),
 	];
 }

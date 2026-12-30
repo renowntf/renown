@@ -9,9 +9,8 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import {
-	AOT_MISSION_ROUTES,
+	AOT_BOOK_ROUTES,
 	AOT_ONLY_ROBOTS,
-	AOT_POOL_ROUTES,
 	aotSightingsOf,
 	COLLECTOR_POINTS,
 	HALLOWEEN_BOSS_POINTS,
@@ -92,9 +91,7 @@ export function robotsChapter(
 	const cleared = new Set(
 		[
 			...MVM_MISSIONS.map((mission) => mission.id),
-			...[...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES].map(
-				(route) => route.popfile
-			),
+			...AOT_BOOK_ROUTES.map((route) => route.popfile),
 		].filter((id) => isCleared(id))
 	);
 	/** A robot's entry. A stock robot AOT sends too walks in on both, and

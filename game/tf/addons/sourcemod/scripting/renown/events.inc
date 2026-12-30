@@ -72,7 +72,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         AddStat(client, Stat_Captures, 1);
         return;
     }
-    if (StrEqual(name, "mvm_wave_complete", false) || StrEqual(name, "mvm_adv_wave_complete_no_gates", false))
+    if (StrEqual(name, "mvm_wave_complete", false))
     {
         // An advanced mission fires both events for one clear, in the same
         // tick: clear the wave once (#183).

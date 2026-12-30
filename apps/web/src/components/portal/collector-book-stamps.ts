@@ -2,12 +2,12 @@
 // edge, for Mann Co. maps, Attack on Teufort maps and Workshop maps. The maps
 // come from the pools the game runs, not from a list kept here: every stock
 // mission (Missions, Expeditions, Raid, Escort, the Gauntlet), every AOT
-// route on both sides (Defend in Missions, Attack in Invasion) and the AOT
-// map pool's, and every Workshop map.
+// route on both sides (Defend in Missions, Attack in Invasion), the AOT pool
+// maps with a contract of their own, and every Workshop map.
 
 import type { AotRouteDefinition, PortalSnapshot } from "@renown/game-data";
 import {
-	AOT_MISSION_ROUTES,
+	AOT_BOOK_ROUTES,
 	AOT_POOL_ROUTES,
 	AOT_ROUTES,
 	findMapById,
@@ -33,11 +33,9 @@ function missionCount(count: number): string {
 /** TF2's Community quality, the green of items made by the community. */
 const COMMUNITY_GREEN = "#70b04a";
 
-/** Every AOT route a stamp counts: both sides, and the map pool's. */
-const STAMP_AOT_ROUTES: readonly AotRouteDefinition[] = [
-	...AOT_MISSION_ROUTES,
-	...AOT_POOL_ROUTES,
-];
+/** Every AOT route a stamp counts: both sides, and the pool maps whose own
+ * contract shows a clear. */
+const STAMP_AOT_ROUTES = AOT_BOOK_ROUTES;
 
 /** Where a map's AOT routes are played, in words: "defend it on RED in
  * Missions, or attack it from BLU in Invasion". */
