@@ -9,6 +9,7 @@ import {
 	eventKeys,
 	filterByCategory,
 	frontCard,
+	fuseTime,
 	isRead,
 	itemsToPop,
 	keepFirstSeen,
@@ -364,6 +365,17 @@ describe("small helpers", () => {
 		expect(timeAgo(ago(5 * 60_000), NOW)).toBe("5 min ago");
 		expect(timeAgo(ago(3 * 3_600_000), NOW)).toBe("3 h ago");
 		expect(timeAgo(ago(26 * 3_600_000), NOW)).toBe("1 day ago");
+	});
+
+	test("a long wait reads as a clock, the last minute as seconds", () => {
+		expect([600, 577, 61, 60, 59, 0].map(fuseTime)).toEqual([
+			"10:00",
+			"9:37",
+			"1:01",
+			"1:00",
+			"59s",
+			"0s",
+		]);
 	});
 
 	test("sounds come from the kind", () => {

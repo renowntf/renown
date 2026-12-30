@@ -30,6 +30,7 @@ import {
 	CARD_SHOW_MS,
 	cardActions,
 	frontCard,
+	fuseTime,
 	type LeadState,
 	notificationIcon,
 	notificationSound,
@@ -117,9 +118,9 @@ export function NotificationCardFace({
 				<span
 					className="nt-card__fuse"
 					role="img"
-					aria-label={`${secondsLeft} seconds left`}
+					aria-label={`${fuseTime(secondsLeft)} left`}
 				>
-					<i>{secondsLeft}s</i>
+					<i>{fuseTime(secondsLeft)}</i>
 				</span>
 			) : null}
 		</>

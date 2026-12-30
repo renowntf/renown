@@ -103,13 +103,15 @@
 	}
 
 	/* The list takes the map's height and never adds to it. The padding keeps
-	 * the tilted stamps and their marks whole inside the scroll area. */
+	 * the tilted stamps and their marks whole inside the scroll area. It only
+	 * scrolls down: a tilted stamp a pixel too wide made it scroll sideways
+	 * too, and its right side faded out (scroll-fade.css). */
 	.mpick__list {
 		position: relative;
 		contain: size;
 		padding: 14px 8px 0 6px;
 		margin-right: -8px;
-		overflow-y: auto;
+		overflow: hidden auto;
 		overscroll-behavior: contain;
 	}
 
@@ -129,6 +131,25 @@
 	.pt-sheet.mpick .jb-bar {
 		gap: 8px 14px;
 		margin-bottom: 18px;
+	}
+
+	/* AOT side and Sort by fit one line, from the left as the chips do. */
+	.pt-sheet.mpick .jb-bar__end {
+		gap: 8px 14px;
+		justify-content: flex-start;
+	}
+
+	.pt-sheet.mpick .jb-bar .ct-sort {
+		margin-left: 0;
+	}
+
+	.pt-sheet.mpick .jb-bar .ct-sort .tf-drop {
+		min-width: 0;
+	}
+
+	/* The open list ends with its box, inside the scroll area. */
+	.pt-sheet.mpick .jb-bar .jb-side + .ct-sort .tf-drop__list {
+		left: auto;
 	}
 
 	.pt-sheet.mpick .jb-bar .rn-picks {

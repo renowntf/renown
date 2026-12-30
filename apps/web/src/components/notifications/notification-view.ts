@@ -413,6 +413,13 @@ const KIND_ICONS: Readonly<Record<NotificationKind, string>> = {
 	trade_offer: "/assets/renown/tf/icons/backpack/crafting/token_primary.webp",
 };
 
+/** The time left on a card that waits for an answer: 9:37, then 45s. */
+export function fuseTime(seconds: number): string {
+	return seconds < 60
+		? `${seconds}s`
+		: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** The card's picture: its own, or its kind's. */
 export function notificationIcon(item: RenownNotification): string {
 	return item.icon ?? KIND_ICONS[item.kind];
