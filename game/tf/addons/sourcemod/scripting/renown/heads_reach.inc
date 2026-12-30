@@ -115,7 +115,7 @@ Action AnswerRenownHeadCall(int client, const char[] menu, const char[] item)
     {
         return Plugin_Continue;
     }
-    g_HeadTaken[slot][client] = true;
+    TakeRenownHeadCopy(client, slot);
     CollectRenownHead(client, slot);
     LogMessage("Renown heads: a merc collected a %s head (%s) with a MEDIC call", g_RobotIds[g_HeadRobot[slot]], g_RenownHeadSizeIds[g_HeadSize[slot]]);
     RenownTrace("head_called", "client=%d slot=%d robot=%s", client, slot, g_RobotIds[g_HeadRobot[slot]]);

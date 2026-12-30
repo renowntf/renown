@@ -102,6 +102,7 @@
 #include "renown/class_mastery.inc"
 #include "renown/sync_payouts.inc"
 #include "renown/sync_payout_ids.inc"
+#include "renown/sync_again.inc"
 #include "renown/birthdays.inc"
 #include "renown/daily_duty.inc"
 #include "renown/contract_rotation.inc"
@@ -191,7 +192,7 @@ public void OnPluginStart()
     g_KeyHintTextMessage = GetUserMessageId("KeyHintText");
     g_Drops = new ArrayList(5);
     g_DisabledObjectiveFlags = new ArrayList();
-    g_ReviveMarkers = new ArrayList(4);
+    g_ReviveMarkers = new ArrayList(5);
     InitRenownSpellFriendlyFire();
     g_Skeletons = new ArrayList();
     g_RenownSpawnLocations = new ArrayList(4);
@@ -415,6 +416,10 @@ public void OnClientDisconnect(int client)
             if (g_RunActive)
             {
                 BankRenownLeavingMerc(client);
+            }
+            else
+            {
+                BankRenownLateHeadSack(client, false);
             }
             SavePlayerState(client);
             SyncPlayer(client);

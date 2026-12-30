@@ -252,9 +252,30 @@ public Action OnRenownMotdClosed(int client, const char[] command, int args)
     ForgetRenownMotdOpen(client);
     ResendRenownMotdHud(client);
     OnRenownJoinMotdClosed(client);
+    FinishRenownEndScreen(client);
+    return Plugin_Continue;
+}
+
+// Escape reports no close: the merc's first move tells (motd_hud.inc). What
+// waits for a close goes on now. A window from before the end screens is not
+// an end screen.
+void OnRenownMotdLeft(int client)
+{
+    OnRenownJoinMotdClosed(client);
+    OnRenownGauntletMotdClosed(client, "closed_htmlpage", 0);
+    if (g_RenownMotdOpenedAt[client] >= g_EndScreenOpenedAt)
+    {
+        FinishRenownEndScreen(client);
+    }
+}
+
+// The merc is done with their end screen: it holds the map no longer, and
+// the rating menu gets its turn.
+void FinishRenownEndScreen(int client)
+{
     if (!IsRenownEndScreenOpen(client))
     {
-        return Plugin_Continue;
+        return;
     }
     g_EndScreenUserId[client] = 0;
     float shown = GetEngineTime() - g_RenownMotdOpenedAt[client];
@@ -264,7 +285,6 @@ public Action OnRenownMotdClosed(int client, const char[] command, int args)
         RenownChat(client, "{cmd}!endscreen{reset} opens the end screen again");
     }
     AskRenownRatingAfterEndScreen(client);
-    return Plugin_Continue;
 }
 
 void AskRenownRatingAfterEndScreen(int client)

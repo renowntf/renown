@@ -11,6 +11,9 @@ void SetupNativeReviveSupport()
 #endif
 }
 
+// A loop: it plays until StopReviveBeam stops it.
+#define RENOWN_REVIVE_HEAL_SOUND ")weapons/medigun_heal.wav"
+
 public void RenownReviveMapStart()
 {
     PrecacheScriptSound("WeaponMedigun.HealingTarget");
@@ -100,6 +103,7 @@ void RegisterReviveMarker(int marker, int owner)
         g_ReviveMarkers.Set(record, owner, 1);
         g_ReviveMarkers.Set(record, view_as<int>(0.0), 2);
         g_ReviveMarkers.Set(record, -1, 3);
+        g_ReviveMarkers.Set(record, 0, 4);
         SDKHook(marker, SDKHook_StartTouch, OnReviveMarkerStartTouch);
         SDKHook(marker, SDKHook_EndTouch, OnReviveMarkerEndTouch);
     }

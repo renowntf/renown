@@ -52,6 +52,8 @@
 #define RENOWN_HEAD_TICK 0.1
 // Heads on the ground at once; past it the oldest goes.
 #define RENOWN_HEAD_MAX_LIVE 48
+// Takers remembered per head: more than join and leave in its 60 seconds.
+#define RENOWN_HEAD_TAKERS 32
 // How close a merc must come: their feet within this many units sideways,
 // and the head between their feet and the top of their head.
 #define RENOWN_HEAD_REACH 48.0
@@ -87,6 +89,9 @@ bool g_HeadBoss[RENOWN_HEAD_MAX_LIVE];
 char g_HeadIcon[RENOWN_HEAD_MAX_LIVE][RENOWN_ROBOT_ICON_LENGTH];
 // Which mercs picked up the head in a slot: it is hidden from them.
 bool g_HeadTaken[RENOWN_HEAD_MAX_LIVE][MAXPLAYERS + 1];
+// Their Steam account ids, for a merc who comes back while it still lies there.
+int g_HeadTakers[RENOWN_HEAD_MAX_LIVE][RENOWN_HEAD_TAKERS];
+int g_HeadTakerCount[RENOWN_HEAD_MAX_LIVE];
 // The slot + 1 of a head prop or its outline, by entity index (0 for none),
 // so the transmit hook finds its head at once.
 int g_HeadSlotOfEntity[2049];
@@ -142,13 +147,42 @@ void ResetRenownHeadSlots()
 
 void ClearRenownHeadTaken(int slot)
 {
+    g_HeadTakerCount[slot] = 0;
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
         g_HeadTaken[slot][client] = false;
     }
 }
 
-// A merc left: whoever takes their client slot next sees every head.
+void TakeRenownHeadCopy(int client, int slot)
+{
+    g_HeadTaken[slot][client] = true;
+    AddRenownHeadTaker(slot, GetSteamAccountID(client, false));
+}
+
+// A bot has no account (0) and is not remembered.
+void AddRenownHeadTaker(int slot, int account)
+{
+    if (account != 0 && g_HeadTakerCount[slot] < RENOWN_HEAD_TAKERS)
+    {
+        g_HeadTakers[slot][g_HeadTakerCount[slot]++] = account;
+    }
+}
+
+bool IsRenownHeadTaker(int slot, int account)
+{
+    for (int index = 0; index < g_HeadTakerCount[slot]; index++)
+    {
+        if (g_HeadTakers[slot][index] == account)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A merc left: whoever takes their client slot next sees every head, but the
+// merc's own account stays with the heads they took.
 void ForgetRenownHeadsTakenBy(int client)
 {
     for (int slot = 0; slot < RENOWN_HEAD_MAX_LIVE; slot++)
@@ -270,7 +304,17 @@ public Action Timer_RenownHeads(Handle timer)
 // they may respawn in time.
 bool CanRenownMercTakeHead(int client, int slot)
 {
-    return IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam() && !g_HeadTaken[slot][client] && CanRenownSackTake(client, g_RobotIds[g_HeadRobot[slot]], g_HeadSize[slot]);
+    if (!IsRenownPlayer(client) || GetClientTeam(client) != RenownMercTeam() || g_HeadTaken[slot][client])
+    {
+        return false;
+    }
+    if (IsRenownHeadTaker(slot, GetSteamAccountID(client, false)))
+    {
+        // They took it, left and came back: hidden from them again.
+        g_HeadTaken[slot][client] = true;
+        return false;
+    }
+    return CanRenownSackTake(client, g_RobotIds[g_HeadRobot[slot]], g_HeadSize[slot]);
 }
 
 // Whether any merc in the server can still take a copy of this head.
@@ -299,7 +343,7 @@ int CollectRenownHeadCopies(int entity, int slot)
         {
             continue;
         }
-        g_HeadTaken[slot][client] = true;
+        TakeRenownHeadCopy(client, slot);
         CollectRenownHead(client, slot);
         taken++;
     }

@@ -21,8 +21,10 @@
 //
 // A merc who leaves the run early keeps what they picked up: the sack banks
 // as they go, under a run id of its own (BankRenownLeavingHeadSack), so a sack
-// from the same run after a rejoin banks too. A sack from a run that was
-// started over without ending is dropped at the next pick-up.
+// from the same run after a rejoin banks too. So do heads picked up after the
+// run ended, when the merc leaves or the next run starts
+// (BankRenownLateHeadSack). A sack from a run that was started over without
+// ending is dropped at the next pick-up.
 
 // Keep in step with HEAD_LIMITS.sack in robot-heads.ts.
 #define RENOWN_HEAD_SACK_KINDS 64
@@ -192,6 +194,36 @@ void BankRenownLeavingHeadSack(int client)
     char bankRunId[RENOWN_HEAD_RUN_LENGTH];
     FormatRenownLeavingHeadRunId(runId, GetTime(), bankRunId, sizeof(bankRunId));
     CloseRenownHeadSack(client, bankRunId, false);
+}
+
+// Heads lie around for a while after the last robot, so a merc can pick some
+// up when the run is over and its sack is banked. They bank as for a merc who
+// leaves, under the run they were picked up in.
+void BankRenownLateHeadSack(int client, bool announce)
+{
+    if (g_HeadSackKinds[client] == 0)
+    {
+        return;
+    }
+    char bankRunId[RENOWN_HEAD_RUN_LENGTH];
+    FormatRenownLeavingHeadRunId(g_HeadSackRun[client], GetTime(), bankRunId, sizeof(bankRunId));
+    CloseRenownHeadSack(client, bankRunId, announce);
+}
+
+// The next run starts. A run started over without ending leaves its sacks be.
+void BankRenownLateHeadSacks()
+{
+    if (g_RunActive)
+    {
+        return;
+    }
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client))
+        {
+            BankRenownLateHeadSack(client, true);
+        }
+    }
 }
 
 // "<run>-left-<time>", the run cut short to fit (the API takes 64 characters).

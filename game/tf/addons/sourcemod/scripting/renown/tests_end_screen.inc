@@ -96,6 +96,21 @@ public void RenownTest_EndScreen()
     AssertFalse("closed end screen", IsRenownEndScreenOpen(merc));
     AssertFalse("a closed end screen releases the map", RenownEndScreensHoldMap());
 
+    // Escape reports no close: the first move after a quiet look tells.
+    g_EndScreenUserId[merc] = GetClientUserId(merc);
+    g_RenownMotdOpenedAt[merc] = g_EndScreenOpenedAt - 5.0;
+    g_RenownMotdHudQuiet[merc] = true;
+    g_RenownJoinMotdUserId[merc] = GetClientUserId(merc);
+    LookRenownMotdHud(merc, IN_FORWARD);
+    AssertEq("the join window is over, so the team menu had its turn", g_RenownJoinMotdUserId[merc], 0);
+    AssertTrue("a window from before the run end is not the end screen", IsRenownEndScreenOpen(merc));
+    g_RenownMotdOpenedAt[merc] = g_EndScreenOpenedAt;
+    LookRenownMotdHud(merc, 0);
+    AssertTrue("a merc who only reads keeps it open", IsRenownEndScreenOpen(merc));
+    LookRenownMotdHud(merc, IN_FORWARD);
+    AssertFalse("one who moves again closed it with Escape", IsRenownEndScreenOpen(merc));
+    AssertFalse("and that releases the map too", RenownEndScreensHoldMap());
+
     KickClient(merc);
     SetConVarString(g_CvarPublicMotdUrl, savedSite);
     SetConVarFloat(g_CvarEndScreenHold, savedHold);

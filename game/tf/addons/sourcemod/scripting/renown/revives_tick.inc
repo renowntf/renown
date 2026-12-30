@@ -63,6 +63,8 @@ void TickRenownReviveMarkers()
         if (helperCount == 0)
         {
             StopRenownRevivePrompt(owner);
+            // The beam hangs on the last helper: it must not follow them away.
+            StopReviveBeam(record);
             continue;
         }
 

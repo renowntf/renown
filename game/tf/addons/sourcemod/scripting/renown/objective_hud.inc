@@ -356,8 +356,8 @@ void WarnObjectiveHealth(int slot)
     EmitSoundToAll(OBJECTIVE_HEALTH_SOUND);
 }
 
-// A Tank, a Halloween boss or a robot with a boss bar: TF2 draws its own.
-bool IsTF2BossOnBar()
+// A Tank or a Halloween boss: it writes its own health to monster_resource.
+bool IsTF2BossEntityUp()
 {
     static const char bosses[][] = { "tank_boss", "headless_hatman", "eyeball_boss", "merasmus" };
     for (int index = 0; index < sizeof(bosses); index++)
@@ -366,6 +366,16 @@ bool IsTF2BossOnBar()
         {
             return true;
         }
+    }
+    return false;
+}
+
+// One of those or a robot with a boss bar: TF2 draws its own.
+bool IsTF2BossOnBar()
+{
+    if (IsTF2BossEntityUp())
+    {
+        return true;
     }
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -414,6 +424,12 @@ void DrawObjectiveHealth()
         if (taken != -1)
         {
             SetEntProp(taken, Prop_Send, "m_iBossState", OBJECTIVE_HEALTH_STATE_NORMAL);
+            // A robot's bar comes from the robot, so nobody would write over
+            // the objective's last health and it would stay up for good.
+            if (!IsTF2BossEntityUp())
+            {
+                SetEntProp(taken, Prop_Send, "m_iBossHealthPercentageByte", 0);
+            }
         }
         g_ObjectiveHealthBar = 0;
         return;

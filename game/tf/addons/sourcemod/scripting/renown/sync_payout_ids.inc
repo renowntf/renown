@@ -115,17 +115,20 @@ void GetRenownPaidIds(int client, Cookie cookie, char paid[RENOWN_PAID_PAYOUTS_L
     }
 }
 
-void AddRenownPayoutHeaders(int client, HTTPRequest request)
+// The merc's syncs from here on hold their payouts: they are the last ones.
+bool AreRenownPayoutsHeld(int client)
 {
-    char paid[RENOWN_PAID_PAYOUTS_LENGTH];
-    GetRenownPaidIds(client, g_CookiePaidPayouts, paid);
-    request.SetHeader("X-Renown-Payouts", "%s", paid);
+    return g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client];
+}
+
+void SetRenownPayoutHeaders(HTTPRequest request, const char[] payouts, const char[] grants, bool held)
+{
+    request.SetHeader("X-Renown-Payouts", "%s", payouts);
     // Only a plugin that sends this gets owed XP sent again.
-    GetRenownPaidIds(client, g_CookiePaidXpGrants, paid);
-    request.SetHeader("X-Renown-Xp-Grants", "%s", paid);
+    request.SetHeader("X-Renown-Xp-Grants", "%s", grants);
     // This plugin can hand out the tokens picked on the site (tokens.inc).
     request.SetHeader("X-Renown-Token-Grants", "1");
-    if (g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client])
+    if (held)
     {
         request.SetHeader("X-Renown-Payouts-Hold", "1");
     }
@@ -157,7 +160,7 @@ bool TakeRenownXpGrants(int client, JSONObject birthday, int caller)
 // Notes an id in its cookie. False when it may not be paid now, or is paid.
 static bool TakeRenownPaidId(int client, Cookie cookie, const char[] id, int caller)
 {
-    if (!IsRenownPayoutId(id) || g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client] || ((caller >> 16) & 0x7F) != g_RenownPayoutsEpoch)
+    if (!IsRenownPayoutId(id) || AreRenownPayoutsHeld(client) || ((caller >> 16) & 0x7F) != g_RenownPayoutsEpoch)
     {
         return false;
     }

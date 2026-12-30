@@ -64,6 +64,9 @@ public void RenownTest_BarDropCaps()
     // The longest id there can be still fits the API's 48 characters.
     FormatRenownFoundBarsId("1764800000", 2147483647, 65535, 2147483647, id, sizeof(id));
     AssertStrEq("the longest id", id, "1764800000-2147483647-65535-2147483647");
+    AssertTrue("bars of this match", IsRenownFoundBarsOfMatch(id, "mvm_decoy-1764800000"));
+    AssertFalse("bars that waited since an older match", IsRenownFoundBarsOfMatch(id, "mvm_decoy-1764800001"));
+    AssertFalse("no match before the first run", IsRenownFoundBarsOfMatch(id, ""));
 #if defined _ripext_included_
     JSONObject grant = new JSONObject();
     WriteRenownFoundBarsGrant(grant, BarGrant_BarBundle, 3, id);

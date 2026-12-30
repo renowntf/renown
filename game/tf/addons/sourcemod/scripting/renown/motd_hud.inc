@@ -22,6 +22,8 @@
 // its place, says nothing. The game takes no input while the window has the
 // focus, so the first move or attack after a quiet look means it is gone.
 #define RENOWN_MOTD_HUD_WATCH_STEP 0.5
+// The window needs a moment to come up: moves before that tell nothing.
+#define RENOWN_MOTD_HUD_SETTLE_SECONDS 1.5
 #define RENOWN_MOTD_HUD_INPUT (IN_ATTACK | IN_ATTACK2 | IN_JUMP | IN_DUCK | IN_FORWARD | IN_BACK | IN_MOVELEFT | IN_MOVERIGHT)
 
 // Whose window is watched, by user id, until when (engine time), and whether
@@ -49,7 +51,8 @@ public Action Timer_RenownMotdHudWatch(Handle timer, int client)
     int userId = g_RenownMotdHudWatch[client];
     if (userId != 0 && GetClientOfUserId(userId) == client && IsClientInGame(client)
         && GetEngineTime() < g_RenownMotdHudWatchUntil[client]
-        && !LookRenownMotdHud(client, GetClientButtons(client)))
+        && (GetEngineTime() < g_RenownMotdOpenedAt[client] + RENOWN_MOTD_HUD_SETTLE_SECONDS
+            || !LookRenownMotdHud(client, GetClientButtons(client))))
     {
         return Plugin_Continue;
     }
@@ -73,6 +76,7 @@ bool LookRenownMotdHud(int client, int buttons)
         return false;
     }
     ResendRenownMotdHud(client);
+    OnRenownMotdLeft(client);
     return true;
 }
 

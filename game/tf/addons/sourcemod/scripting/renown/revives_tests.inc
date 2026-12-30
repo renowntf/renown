@@ -377,5 +377,18 @@ public void RenownTest_ReviveHud()
     AssertStrEq("downed merc, two helpers", text, "Heavy and 1 more are reviving you  52%");
     FormatRenownReviveOwnerLine("100% Heavy", 2, 7, text, sizeof(text));
     AssertStrEq("a name with a percent sign", text, "100% Heavy and 2 more are reviving you  7%");
+
+    // The heal sound is a loop: it may stop only with the helper's last beam.
+    int helper = MaxClients + 1;
+    AssertFalse("no beam, no heal sound", IsReviveHealSoundOn(helper));
+    int record = g_ReviveMarkers.Push(INVALID_ENT_REFERENCE);
+    g_ReviveMarkers.Set(record, 0, 1);
+    g_ReviveMarkers.Set(record, 0, 2);
+    g_ReviveMarkers.Set(record, -1, 3);
+    g_ReviveMarkers.Set(record, helper, 4);
+    AssertTrue("a beam on the helper has the heal sound", IsReviveHealSoundOn(helper));
+    AssertFalse("nobody else has it", IsReviveHealSoundOn(helper + 1));
+    g_ReviveMarkers.Erase(record);
+    AssertFalse("gone with the beam", IsReviveHealSoundOn(helper));
 }
 #endif

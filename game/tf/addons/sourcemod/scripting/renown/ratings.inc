@@ -311,7 +311,7 @@ void SendRenownMatchRating(int client)
     payload.SetInt("wave", g_RatingWave);
     SetRenownRatingAnswers(payload, matchAnswer, missionAnswer);
     payload.SetString("syncedAt", GetIsoTimestamp());
-    PostRenownMatchRating(payload);
+    StartRenownRatingSend(payload);
 #endif
 }
 
@@ -325,37 +325,113 @@ void SetRenownRatingAnswers(JSONObject payload, int matchAnswer, int missionAnsw
     payload.SetString("missionRating", missionAnswer >= 0 ? g_RatingIds[missionAnswer] : "");
 }
 
-// Posts a rating. The payload goes with the request and is deleted once it
-// is answered.
-void PostRenownMatchRating(JSONObject payload)
+RenownApiOutage g_RatingSendOutage;
+int g_RatingSendSerial;
+// Steam ID to the serial of that merc's newest rating.
+StringMap g_RatingNewest;
+
+// Sends a rating, again while the API restarts. Takes over the payload.
+void StartRenownRatingSend(JSONObject payload)
+{
+    PostRenownMatchRating(PackRenownRating(payload, GetTime()));
+}
+
+DataPack PackRenownRating(JSONObject payload, int now)
+{
+    if (g_RatingNewest == null)
+    {
+        g_RatingNewest = new StringMap();
+    }
+    char steamId[32];
+    payload.GetString("steamId", steamId, sizeof(steamId));
+    g_RatingNewest.SetValue(steamId, ++g_RatingSendSerial);
+    DataPack rating = new DataPack();
+    rating.WriteCell(g_RatingSendSerial);
+    rating.WriteCell(now);
+    rating.WriteCell(payload);
+    return rating;
+}
+
+JSONObject GetRenownRatingPayload(DataPack rating)
+{
+    rating.Reset();
+    rating.ReadCell();
+    rating.ReadCell();
+    return view_as<JSONObject>(rating.ReadCell());
+}
+
+void DropRenownRating(DataPack rating)
+{
+    JSONObject payload = GetRenownRatingPayload(rating);
+    delete payload;
+    delete rating;
+}
+
+// Seconds until a rating that met a restart goes again. -1 when the API would
+// find it too old by then, or when the merc has changed the answer since: the
+// old one must not land on top of the new one.
+float GetRenownRatingResendDelay(DataPack rating, int now)
+{
+    char steamId[32];
+    GetRenownRatingPayload(rating).GetString("steamId", steamId, sizeof(steamId));
+    rating.Reset();
+    int serial = rating.ReadCell();
+    int ratedAt = rating.ReadCell();
+    int newest;
+    g_RatingNewest.GetValue(steamId, newest);
+    return serial == newest ? GetRenownTimerResendDelay(g_RatingSendOutage, ratedAt, now) : -1.0;
+}
+
+void PostRenownMatchRating(DataPack rating)
 {
     char url[256], token[256], serverId[64];
     if (!GetRenownServerEndpoint("/match-rating", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)))
     {
-        delete payload;
+        DropRenownRating(rating);
         return;
     }
     HTTPRequest request = NewRenownServerRequest(url, token);
-    request.Post(payload, OnRenownMatchRatingResponse, payload);
+    request.Post(GetRenownRatingPayload(rating), OnRenownMatchRatingResponse, rating);
 }
 
 public void OnRenownMatchRatingResponse(HTTPResponse response, any data)
 {
-    JSONObject payload = view_as<JSONObject>(data);
+    DataPack rating = view_as<DataPack>(data);
+    JSONObject payload = GetRenownRatingPayload(rating);
     // An API from before the second question refuses the field it does not
     // know: it gets the match answer alone, as its one rating.
     if (response.Status == HTTPStatus_BadRequest && payload.HasKey("missionRating"))
     {
         LogMessage("Renown rating: the API refused the two answers, sending the match rating alone");
         payload.Remove("missionRating");
-        PostRenownMatchRating(payload);
+        PostRenownMatchRating(rating);
         return;
     }
-    delete payload;
-    if (response.Status != HTTPStatus_Accepted)
+    if (NoteRenownApiRestart(g_RatingSendOutage, response, "match rating"))
     {
-        LogError("Renown match rating was refused with HTTP status %d", response.Status);
+        float delay = GetRenownRatingResendDelay(rating, GetTime());
+        if (delay > 0.0)
+        {
+            // Not on the map: the vote for the next map follows the rating.
+            CreateTimer(delay, Timer_RenownRatingAgain, rating);
+            return;
+        }
     }
+    else
+    {
+        NoteRenownApiBack(g_RatingSendOutage, "match rating");
+        if (response.Status != HTTPStatus_Accepted)
+        {
+            LogError("Renown match rating was refused with HTTP status %d", response.Status);
+        }
+    }
+    DropRenownRating(rating);
+}
+
+public Action Timer_RenownRatingAgain(Handle timer, DataPack rating)
+{
+    PostRenownMatchRating(rating);
+    return Plugin_Stop;
 }
 #endif
 

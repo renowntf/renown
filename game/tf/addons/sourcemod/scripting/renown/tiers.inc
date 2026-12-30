@@ -12,6 +12,8 @@ char g_RenownMatchRunId[sizeof(g_RunId)];
 
 void StartRenownRun()
 {
+    // Before the new run id: heads taken since the last run ended.
+    BankRenownLateHeadSacks();
     // A run can be started over without the old one ending first.
     OnRenownExtractionRunEnded(false);
     VoidRenownTimer("the run was restarted", true);

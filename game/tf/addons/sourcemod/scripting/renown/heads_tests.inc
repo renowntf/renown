@@ -20,6 +20,7 @@ void RunRenownHeadTests()
     RunRenownTestSuite("robots met after a map change", RenownTest_RobotsMetNextMap);
     RunRenownTestSuite("robot head rules", RenownTest_HeadRules);
     RunRenownTestSuite("robot head sack", RenownTest_HeadSack);
+    RunRenownTestSuite("robot head takers", RenownTest_HeadTakers);
     RunRenownTestSuite("robot head sacks kept until the API answers", RenownTest_HeadStore);
     RunRenownTestSuite("robot head rules match game-data", RenownTest_HeadParity);
     RunRenownTestSuite("a charged robot's head", RenownTest_HeadCharged);
@@ -195,6 +196,17 @@ public void RenownTest_HeadSack()
     BankRenownLeavingHeadSack(merc);
     AssertTrue("leaving with an empty sack changes nothing", StrContains(g_HeadPendingRun[merc], "renown-test-heads-1-left-") == 0);
 
+    // Heads picked up after the run ended bank too, whatever run is next.
+    AddRenownHeadToSack(merc, "medic", RENOWN_HEAD_SIZE_ROBOT);
+    strcopy(g_RunId, sizeof(g_RunId), RENOWN_HEADS_TEST_RUN_B);
+    BankRenownLateHeadSack(merc, false);
+    AssertEq("a late sack closes", g_HeadSackKinds[merc], 0);
+    AssertTrue("under the run it is from", StrContains(g_HeadPendingRun[merc], "renown-test-heads-1-left-") == 0);
+    AssertTrue("with the late head", StrContains(g_HeadPending[merc], "\"sack\":[{\"robot\":\"medic\",\"size\":\"robot\",\"count\":1}]}") != -1);
+    ResetRenownHeadClient(merc);
+    BankRenownLateHeadSack(merc, false);
+    AssertStrEq("without late heads nothing banks", g_HeadPending[merc], "");
+
     // The slot's next merc starts with nothing.
     AddRenownHeadToSack(merc, "scout", RENOWN_HEAD_SIZE_ROBOT);
     ResetRenownHeadClient(merc);
@@ -202,6 +214,27 @@ public void RenownTest_HeadSack()
     AssertStrEq("and no closed one", g_HeadPending[merc], "");
 
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+}
+
+// A merc who comes back while a head still lies there has had their copy.
+public void RenownTest_HeadTakers()
+{
+    int slot = RENOWN_HEAD_MAX_LIVE - 1;
+    ClearRenownHeadTaken(slot);
+    AssertFalse("a new head has no takers", IsRenownHeadTaker(slot, 1001));
+    AddRenownHeadTaker(slot, 1001);
+    AddRenownHeadTaker(slot, 0);
+    ForgetRenownHeadsTakenBy(1);
+    AssertTrue("a leave does not forget the account", IsRenownHeadTaker(slot, 1001));
+    AssertFalse("another merc may take it", IsRenownHeadTaker(slot, 1002));
+    AssertFalse("a bot is nobody's account", IsRenownHeadTaker(slot, 0));
+    for (int account = 2000; account < 2000 + RENOWN_HEAD_TAKERS; account++)
+    {
+        AddRenownHeadTaker(slot, account);
+    }
+    AssertEq("the list stops when it is full", g_HeadTakerCount[slot], RENOWN_HEAD_TAKERS);
+    ClearRenownHeadTaken(slot);
+    AssertFalse("the next head in the slot starts over", IsRenownHeadTaker(slot, 1001));
 }
 
 int CountRenownHeadTestRows()

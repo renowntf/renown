@@ -99,10 +99,12 @@ void StartReviveBeam(int record, int marker, int helper)
         return;
     }
     int existing = EntRefToEntIndex(g_ReviveMarkers.Get(record, 3));
-    if (existing != INVALID_ENT_REFERENCE && IsValidEntity(existing))
+    if (existing != INVALID_ENT_REFERENCE && IsValidEntity(existing) && g_ReviveMarkers.Get(record, 4) == helper)
     {
         return;
     }
+    // The helper it was on stepped away, or TF2 removed the beam.
+    StopReviveBeam(record);
     int beam = CreateEntityByName("info_particle_system");
     if (beam == -1)
     {
@@ -134,8 +136,19 @@ void StartReviveBeam(int record, int marker, int helper)
     }
     ActivateEntity(beam);
     AcceptEntityInput(beam, "Start");
-    EmitSoundToAll(")weapons/medigun_heal.wav", helper);
+    // A channel of its own, so the stop does not cut the helper's own sounds.
+    if (!IsReviveHealSoundOn(helper))
+    {
+        EmitSoundToAll(RENOWN_REVIVE_HEAL_SOUND, helper, SNDCHAN_STATIC);
+    }
     g_ReviveMarkers.Set(record, EntIndexToEntRef(beam), 3);
+    g_ReviveMarkers.Set(record, helper, 4);
+}
+
+// One helper can stand at two markers: they share one heal sound.
+bool IsReviveHealSoundOn(int helper)
+{
+    return g_ReviveMarkers.FindValue(helper, 4) != -1;
 }
 
 void StopReviveBeam(int record)
@@ -159,6 +172,12 @@ void StopReviveBeam(int record)
         AcceptEntityInput(beam, "Kill");
     }
     g_ReviveMarkers.Set(record, -1, 3);
+    int helper = g_ReviveMarkers.Get(record, 4);
+    g_ReviveMarkers.Set(record, 0, 4);
+    if (helper > 0 && !IsReviveHealSoundOn(helper))
+    {
+        StopSound(helper, SNDCHAN_STATIC, RENOWN_REVIVE_HEAL_SOUND);
+    }
 }
 
 

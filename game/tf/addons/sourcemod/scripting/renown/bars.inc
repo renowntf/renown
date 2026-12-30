@@ -417,13 +417,17 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any caller)
         SendRenownBarGrants(client);
         return;
     }
-    bool levels = false, crystals = false, found = false;
+    bool levels = false, crystals = false, found = false, olderMatch = false;
     for (int index = 0; index < sent && index < g_RenownBarGrantCount[client]; index++)
     {
         switch (g_RenownBarGrantKinds[client][index])
         {
             case BarGrant_ChaosCrystal: crystals = true;
-            case BarGrant_GoldBar, BarGrant_BarBundle: found = true;
+            case BarGrant_GoldBar, BarGrant_BarBundle:
+            {
+                found = true;
+                olderMatch = olderMatch || IsRenownFoundBarsFromBefore(g_RenownBarGrantIds[client][index]);
+            }
             default: levels = true;
         }
     }
@@ -434,7 +438,7 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any caller)
         JSONObject data = view_as<JSONObject>(response.Data);
         SetRenownBars(client, ReadRenownJsonInt(data, "bars", -1));
         AnnounceRenownBarsPaid(client, ReadRenownJsonInt(data, "paid", 0), levels, crystals, found);
-        NoteRenownBarDropCap(client, data);
+        NoteRenownBarDropCap(client, data, olderMatch);
     }
     // Grants queued while this one was out, or next in SQLite.
     SendRenownBarGrants(client);

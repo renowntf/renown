@@ -140,14 +140,7 @@ void SyncPlayer(int client)
     // What the merc earned in surge events, for the API to pay (surges.inc).
     AddRenownSurgeSync(client, payload);
 
-    HTTPRequest request = NewRenownServerRequest(url, token);
-    // The payouts paid so far, for the API to send no more
-    // (sync_payout_ids.inc).
-    AddRenownPayoutHeaders(client, request);
-    // The answer can name achievements this merc just reached. It is matched
-    // to the merc by user ID, because the slot can change hands meanwhile.
-    request.Post(payload, OnRenownSyncResponse, GetRenownSyncCaller(client));
-    delete payload;
+    PostRenownSync(client, NewRenownServerRequest(url, token), payload);
 #else
     // Install REST in Pawn (sm-ripext) to enable JSON sync. SQLite remains
     // authoritative and safe when the extension is intentionally absent.
@@ -157,6 +150,11 @@ void SyncPlayer(int client)
 #if defined _ripext_included_
 public void OnRenownSyncResponse(HTTPResponse response, any caller)
 {
+    // A last report goes again through an API restart (sync_again.inc).
+    if (AnswerRenownSyncAgain(response, caller))
+    {
+        return;
+    }
     int client = GetRenownSyncCallerClient(caller);
     if (!IsRenownHttpSuccess(response))
     {

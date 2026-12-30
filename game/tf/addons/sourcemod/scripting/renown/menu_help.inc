@@ -96,6 +96,14 @@ void ShowRenownHelpTopic(int client, int topic)
     {
         return;
     }
+    Panel panel = BuildRenownHelpPanel(client, topic);
+    panel.Send(client, RenownHelpPanelHandler, MENU_TIME_FOREVER);
+    delete panel;
+}
+
+// Client 0 is nobody, for the tests: no bars and no tokens.
+Panel BuildRenownHelpPanel(int client, int topic)
+{
     Panel panel = new Panel();
     SetRenownPanelHead(panel, g_RenownHelpTopicLabels[topic], "How it works");
     switch (topic)
@@ -104,17 +112,17 @@ void ShowRenownHelpTopic(int client, int topic)
         case 1: DrawRenownHelpCommands(panel);
         case 2: DrawRenownHelpRecordCommands(panel);
         case 3: DrawRenownHelpBars(panel, client);
-        case 4: DrawRenownHelpTokens(panel, client);
+        case 4: DrawRenownHelpTokens(panel, client > 0 ? CountPlayerTokens(client) : 0);
         case 5: DrawRenownHelpSpells(panel);
     }
     DrawRenownPanelFooter(panel);
-    panel.Send(client, RenownHelpPanelHandler, MENU_TIME_FOREVER);
-    delete panel;
+    return panel;
 }
 
 // Every server runs one of these: Missions (Blitz, Elite Ops), Expeditions
 // (Raid, Escort), Gauntlet, Invasion, and AOT on normal TF2 maps. TF2 cuts
-// a long menu short, so each panel stays within about 450 characters.
+// a long menu short, Back and Exit first, so each panel stays within
+// RENOWN_MENU_MAX_BYTES. RenownTest_HelpAndArmory measures them.
 void DrawRenownHelpModes(Panel panel)
 {
     panel.DrawText("Missions: MvM waves on the clock. Faster");
@@ -134,32 +142,32 @@ void DrawRenownHelpModes(Panel panel)
 // list is on renown.tf/docs/commands.
 void DrawRenownHelpCommands(Panel panel)
 {
-    panel.DrawText("Type these in chat:");
+    panel.DrawText("Type in chat:");
     panel.DrawText("!renown  the menu");
-    panel.DrawText("!live  this match      !playlist  modifiers");
-    panel.DrawText("!contracts  contracts  !ranks  boards");
-    panel.DrawText("!rank  your place      !nations  countries");
-    panel.DrawText("!seasonboard, !careerboard  top mercs");
-    panel.DrawText("!shop  spells, imprints, Mann Co. Store");
-    panel.DrawText("!pass  season pass     !merc  your merc");
-    panel.DrawText("!stats  your career    !mastery  class ranks");
-    panel.DrawText("!tokens  craft tokens  !spells  buy, equip");
-    panel.DrawText("!armory  imprints      !settings  HUD, markers");
-    panel.DrawText("!guide  this guide     !site  renown.tf");
+    panel.DrawText("!live  this match   !playlist  modifiers");
+    panel.DrawText("!contracts  contracts   !ranks  boards");
+    panel.DrawText("!rank  your place   !nations  countries");
+    panel.DrawText("!seasonboard   !careerboard");
+    panel.DrawText("!shop  spells, store");
+    panel.DrawText("!pass  season pass   !merc  your merc");
+    panel.DrawText("!stats  career   !mastery  class ranks");
+    panel.DrawText("!tokens  craft   !spells  buy, equip");
+    panel.DrawText("!armory  imprints   !settings  HUD");
+    panel.DrawText("!guide  this guide   !site  renown.tf");
 }
 
 void DrawRenownHelpRecordCommands(Panel panel)
 {
-    panel.DrawText("Type these in chat:");
-    panel.DrawText("!wr  record     !top  top 10     !pb  your best");
-    panel.DrawText("!splits  wave times     !records  all of these");
-    panel.DrawText("!hud  timer     !panel  stars     !trails  trail");
+    panel.DrawText("Type in chat:");
+    panel.DrawText("!wr  record   !top  top 10   !pb  your best");
+    panel.DrawText("!splits  wave times   !records  all of these");
+    panel.DrawText("!hud  timer   !panel  stars   !trails  trail");
     panel.DrawText("!callout  mark a place for your squad");
-    panel.DrawText("!markers  mark the last robots   !spot  once");
-    panel.DrawText("!arrows  the way to the objective, on or off");
-    panel.DrawText("!endscreen  last run    !rate  rate the match");
-    panel.DrawText("!g <text>  chat with every Renown server");
-    panel.DrawText("!perk  Gauntlet perks   !version  server build");
+    panel.DrawText("!markers  the last robots   !spot  once");
+    panel.DrawText("!arrows  the way to the objective");
+    panel.DrawText("!endscreen  last run   !rate  match");
+    panel.DrawText("!g <text>  chat with all Renown servers");
+    panel.DrawText("!perk  Gauntlet perks   !version  build");
 }
 
 // Also !bars. The amounts are what the API pays (game-data BAR_EARNINGS).
@@ -174,25 +182,25 @@ void DrawRenownHelpBars(Panel panel, int client)
     }
     else
     {
-        panel.DrawText("Your Australium bars are not loaded yet.");
+        panel.DrawText("Your bars are not loaded yet.");
     }
     panel.DrawText(" ");
     panel.DrawText("How to get them:");
     DrawRenownPanelLine(panel, "- %d for every career level you gain", RENOWN_BARS_CAREER_LEVEL);
     DrawRenownPanelLine(panel, "- %d for every season level you gain", RENOWN_BARS_SEASON_LEVEL);
     DrawRenownPanelLine(panel, "- %d from the crystal a Cursed robot drops", RENOWN_CHAOS_KILL_BARS);
-    panel.DrawText("  (the purple ones in Expeditions; first to grab it)");
+    panel.DrawText("  (purple, in Expeditions, first to grab it)");
     panel.DrawText("- some level rewards on renown.tf");
     panel.DrawText(" ");
     panel.DrawText("Spend them in !spells, !armory and the");
     panel.DrawText("Mann Co. Store on renown.tf.");
-    panel.DrawText("Each item is bought once and kept for good.");
+    panel.DrawText("Each item is yours for good.");
     panel.DrawText("Bars are earned in play only, never sold.");
 }
 
-void DrawRenownHelpTokens(Panel panel, int client)
+void DrawRenownHelpTokens(Panel panel, int tokens)
 {
-    DrawRenownPanelLine(panel, "You hold %d tokens.", CountPlayerTokens(client));
+    DrawRenownPanelLine(panel, "You hold %d tokens.", tokens);
     panel.DrawText(" ");
     panel.DrawText("Robots drop tokens as small gems.");
     panel.DrawText("Walk over one to take it: only you get it.");
@@ -208,18 +216,18 @@ void DrawRenownHelpTokens(Panel panel, int client)
 void DrawRenownHelpSpells(Panel panel)
 {
     panel.DrawText("Spells work in Expeditions only.");
-    panel.DrawText("Buy a spell once with Australium bars in !spells,");
-    panel.DrawText("then equip one at a time there.");
+    panel.DrawText("Buy them with bars in !spells,");
+    panel.DrawText("and equip one at a time.");
     panel.DrawText(" ");
     panel.DrawText("Cast it with TF2's spell key (H by default).");
     DrawRenownPanelLine(panel, "One charge, back %d seconds after you cast.", RoundToFloor(RENOWN_SPELL_RECHARGE));
     panel.DrawText("Spells never hurt you or your team.");
     panel.DrawText(" ");
     panel.DrawText("Some Expeditions roll a spell modifier:");
-    panel.DrawText("Spell Drops: books on the map, walk over one");
-    panel.DrawText("for a random spell, one cast.");
-    DrawRenownPanelLine(panel, "Wild Magic: a random spell, a new one %d", RoundToFloor(RENOWN_WILD_MAGIC_REROLL));
-    panel.DrawText("seconds after each cast, and it never runs out.");
+    panel.DrawText("Spell Drops: books on the map, each a random");
+    panel.DrawText("spell, one cast.");
+    DrawRenownPanelLine(panel, "Wild Magic: a new random spell %d seconds", RoundToFloor(RENOWN_WILD_MAGIC_REROLL));
+    panel.DrawText("after each cast, without end.");
 }
 
 #if defined RENOWN_TESTS
@@ -231,6 +239,14 @@ public void RenownTest_HelpAndArmory()
     AssertEq("no topic for the old currency", FindRenownHelpTopic("shards"), -1);
     AssertEq("first guide topic", FindRenownHelpTopic("modes"), 0);
     AssertEq("unknown guide topic", FindRenownHelpTopic("nope"), -1);
+    for (int topic = 0; topic < RENOWN_HELP_TOPIC_COUNT; topic++)
+    {
+        // A radio panel holds 512 bytes.
+        Panel panel = BuildRenownHelpPanel(0, topic);
+        int bytes = 512 - panel.TextRemaining;
+        delete panel;
+        AssertTrue(g_RenownHelpTopicLabels[topic], bytes > 0 && bytes <= RENOWN_MENU_MAX_BYTES);
+    }
     int golden = FindRenownShopItemByAttribute("turn to gold on kill");
     AssertTrue("Golden finish found by its saved id", golden >= 0);
     AssertTrue("Golden finish sets TF2's turn to gold", golden >= 0 && StrEqual(g_RenownShopTf2Attributes[golden], "turn to gold"));

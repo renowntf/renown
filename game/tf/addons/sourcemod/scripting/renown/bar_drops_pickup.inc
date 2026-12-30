@@ -91,6 +91,19 @@ void FormatRenownFoundBarsId(const char[] match, int at, int userId, int serial,
     FormatEx(id, maxlen, "%s-%d-%d-%d", match, at, userId, serial);
 }
 
+// Whether the bars with this id were found in the match of this run id.
+bool IsRenownFoundBarsOfMatch(const char[] id, const char[] runId)
+{
+    char match[sizeof(g_RenownBarDropMatch)], found[sizeof(g_RenownBarDropMatch)];
+    return GetRenownBarDropMatch(runId, match, sizeof(match)) && SplitString(id, "-", found, sizeof(found)) != -1 && StrEqual(found, match);
+}
+
+// Whether they were found in a match before this one.
+bool IsRenownFoundBarsFromBefore(const char[] id)
+{
+    return !IsRenownFoundBarsOfMatch(id, g_RenownMatchRunId);
+}
+
 // From AwardDrop, once CanRenownTakeFoundBars said yes. The API's answer tells
 // the merc how much it paid.
 void AwardRenownFoundBars(int client, RenownDropKind kind, int bars)
@@ -130,8 +143,9 @@ void WriteRenownFoundBarsGrant(JSONObject grant, RenownBarGrantKind kind, int ba
 }
 
 // The API cut a pickup: it counts across servers and restarts, so it knows
-// better than the counts here.
-void NoteRenownBarDropCap(int client, JSONObject answer)
+// better than the counts here. Bars that waited for the API may be from an
+// older match, whose limit says nothing about this one.
+void NoteRenownBarDropCap(int client, JSONObject answer, bool olderMatch)
 {
     char cap[8], finder[32];
     if (!ReadRenownJsonString(answer, "dropCap", cap, sizeof(cap)))
@@ -143,6 +157,10 @@ void NoteRenownBarDropCap(int client, JSONObject answer)
     {
         g_RenownBarDropFullDay.SetValue(finder, GetTime() / 86400);
         RenownChat(client, "You found all the gold you can today");
+        return;
+    }
+    if (olderMatch)
+    {
         return;
     }
     g_RenownBarDropTaken.SetValue(finder, RENOWN_BAR_DROP_MATCH_CAP);

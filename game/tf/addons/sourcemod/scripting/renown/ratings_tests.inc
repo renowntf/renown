@@ -70,7 +70,25 @@ void RunRenownRatingTests()
     SetRenownRatingAnswers(payload, 0, 2);
     payload.GetString("missionRating", value, sizeof(value));
     AssertStrEq("the mission answer", value, "bad");
-    delete payload;
+
+    // A rating that met an API restart goes again, but never over a newer one.
+    RenownApiOutage savedOutage;
+    savedOutage = g_RatingSendOutage;
+    g_RatingSendOutage.tries = 1;
+    int now = 1800000000;
+    payload.SetString("steamId", "rating-test");
+    DataPack first = PackRenownRating(payload, now);
+    AssertTrue("a rating goes again in 2 s", GetRenownRatingResendDelay(first, now) == 2.0);
+    AssertTrue("not once it is too old for the API", GetRenownRatingResendDelay(first, now + 290) < 0.0);
+    JSONObject changed = new JSONObject();
+    changed.SetString("steamId", "rating-test");
+    DataPack second = PackRenownRating(changed, now + 5);
+    AssertTrue("nor once the merc changed the answer", GetRenownRatingResendDelay(first, now + 5) < 0.0);
+    AssertTrue("the new answer still does", GetRenownRatingResendDelay(second, now + 5) == 2.0);
+    DropRenownRating(first);
+    DropRenownRating(second);
+    g_RatingNewest.Remove("rating-test");
+    g_RatingSendOutage = savedOutage;
 #endif
 
     strcopy(g_RatingRunId, sizeof(g_RatingRunId), savedRunId);
