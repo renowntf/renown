@@ -111,6 +111,11 @@ export interface StoredGroupMember {
 
 /** What came of a lobby group once it closed. */
 export interface StoredGroupOutcome {
+	/**
+	 * Mercs who readied and stay in a party with someone outside the group.
+	 * Missing on a group closed before this was kept.
+	 */
+	elsewhere?: string[];
 	/** A refusal of the queue for the party or a merc, by Steam ID. */
 	failures: Record<string, string>;
 	/** Ready mercs left out: they already had a match on their ticket. */

@@ -3,7 +3,14 @@ import { teamSize } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
-import { closeGroup, partyOnServer, planGroup } from "../post-match-lobby";
+import {
+	closeGroup,
+	type PartySince,
+	partyOnServer,
+	planGroup,
+	readyElsewhere,
+	readyMembers,
+} from "../post-match-lobby";
 import type { StoredGroup, StoredRequeue } from "../post-match-model";
 import {
 	settleCountdown,
@@ -13,6 +20,7 @@ import {
 import {
 	type ActingPlayer,
 	actingPlayer,
+	partyOf,
 	postMatchPlayers,
 	ticketsOf,
 	withMatch,
@@ -84,7 +92,8 @@ const heldByCrew = (playlistId: PlaylistId, now: number): StoredRequeue => ({
  * auto-queue. A party with a merc still on the run's server is not queued: a
  * search could seat it on another server and pull them out of the crew they
  * play with. The server holds the slots of those who left (crew hold), so
- * they rejoin there, and the leader may still press Queue again. A refusal
+ * they rejoin there, and the leader may still press Queue again. A merc who
+ * went on in a party with someone else after readying stays in it. A refusal
  * of the queue is kept on the group's outcome.
  */
 export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
@@ -112,7 +121,23 @@ export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
 			group.memberIds,
 			now
 		);
-		const plan = planGroup(group, withMatch(tickets, now), seats, staying);
+		const parties = new Map<string, PartySince>();
+		for (const { steamId } of readyMembers(group)) {
+			const party = yield* db(kit, (database) =>
+				partyOf(database, steamId, now)
+			);
+			if (party) {
+				parties.set(steamId, party.party.members);
+			}
+		}
+		const elsewhere = readyElsewhere(group, parties);
+		const plan = planGroup(
+			group,
+			withMatch(tickets, now),
+			seats,
+			staying,
+			elsewhere
+		);
 		const { outcome } = plan;
 		const { playlistId } = group;
 		const playerOf = (steamId: string) =>
@@ -172,9 +197,9 @@ export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
 			);
 		}
 		const readied = new Set(
-			group.members
-				.filter((member) => member.readyAt && !member.leftAt)
+			readyMembers(group)
 				.map((member) => member.steamId)
+				.filter((steamId) => !elsewhere.has(steamId))
 		);
 		for (const steamId of outcome.stayed ?? []) {
 			if (readied.has(steamId) && !outcome.failures[steamId]) {

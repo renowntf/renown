@@ -27,7 +27,7 @@ Renown has one chat for everyone: a merc writes on renown.tf or types `!g hello`
 - **Text is text.** Colour codes and control characters are cut from a line. An emote is a picture from the site's own list, a mention is the handle in bold, and a link stays plain text.
 - **Pictures come from Steam only.** A line shows its writer's Steam picture. Any other account picture is left out.
 - **A private server is not named.** A line written on a private server shows "Private server" and no map.
-- **Kept 14 days.** The chat opens with the newest 200 lines; "Older lines" loads more.
+- **Kept 14 days.** The chat opens with the newest 200 lines; "Older lines" loads more. If that fails, the chat says so and the button tries again.
 - **A muted or banned merc cannot write**, on the site or in game. The refusal says so, with the reason the admin gave. It says "by Admin", never the admin's name.
 - **A gag on a game server** covers the global chat there too, until staff lift it.
 - **Nothing sold, nothing in combat.** The chat only talks.
@@ -39,6 +39,7 @@ Renown has one chat for everyone: a merc writes on renown.tf or types `!g hello`
 - **Reply and Report:** each line has Reply and Report. A report picks a reason (spam, abuse or harassment, cheating talk, slur or hate, something else) and can add a note. You can report a line once, and never your own.
 - **Next to a name:** Admin or Mod for staff, the class of the merc's last match, their career level and their title.
 - **Try again** shows when the chat could not be read. The Party tab has it too.
+- **No answer.** When a line gets no answer for 10 seconds, the chat says so and your words stay in the box. Look if the line is there before you send it again.
 - **A name opens a profile.** Press a merc's name on a line to open their [profile](/docs/profiles-and-activity), once they have one.
 
 ## Party chat
@@ -47,7 +48,7 @@ In a party of two or more, the chat panel has two tabs: **Global** and **Party**
 
 - **You see what was said since you joined.** A merc who joins later never sees older party lines. Leave the party and its chat goes with it.
 - **The same rules.** The same length, rate limit, word filter and mutes as the global chat. A mute or ban from chat covers the party chat too.
-- **New lines while you look elsewhere.** A red number on the Party tab, and on the Chat button, counts the party lines you have not seen yet.
+- **New lines while you look elsewhere.** A red number on the Party tab, and on the Chat button, counts the party lines you have not seen yet. A lost connection does not clear it: once you are back, it also counts what came meanwhile.
 - **On a phone** the chat is the same drawer, half the screen tall, with the tabs at the top.
 - Party lines have no Reply, Report or mentions, and are kept 14 days. There is no party chat command in game yet: `!g` still writes to the global chat.
 

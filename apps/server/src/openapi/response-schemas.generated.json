@@ -796,6 +796,10 @@
 			},
 			"steamId": {
 				"type": "string"
+			},
+			"yours": {
+				"type": "boolean",
+				"description": "You sent this invite, so you may take it back. Missing on a join request and from an older API."
 			}
 		},
 		"required": [

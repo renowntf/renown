@@ -88,7 +88,7 @@ A party is up to 32 mercs who queue and play together, like a TF2 party. A party
 - **Inviting.** Invite friends lists the player's Steam friends, who is online or in TF2, and who has a Renown account. A friend with an account gets an invite on every screen. For a friend without one, Send link copies the invite link and opens a Steam chat with them. The link lets anyone in while there is room.
 - **Steam friends.** Steam lists friends only when the player's friends list is public. Otherwise the sheet says so, and the invite link still works.
 - **Party code.** Every party has an 8 character code, shown with a Copy code button at the top of the party sheet. A merc on their own opens Join with code from the lobby's party line, types the code or pastes the whole invite link, and lands in that party. A wrong code says "No party has this code" under the box, and too many tries in a minute say "Too many tries. Wait a moment."
-- **Leader.** Any member can invite. Only the leader picks missions, starts the queue, removes a member or hands the lead over. When the leader leaves or is gone, the longest-standing member leads. There is no voting: the other members suggest missions instead (below).
+- **Leader.** Any member can invite, and can take their own invite back with Withdraw invite. Only the leader picks missions, starts the queue, removes a member or hands the lead over. When the leader leaves or is gone, the longest-standing member leads. There is no voting: the other members suggest missions instead (below).
 - **An away leader passes it on.** A leader who did nothing on the site for 5 minutes, while the party is not in the queue, hands the lead to the longest-standing member who is here (not away, active within 5 minutes). If nobody is, the lead stays. The old leader stays in the party.
 - **Telling the party.** Every change of leader (away, left, promoted) shows for 2 minutes as a Party leader card: "You lead the party now" for the new leader, "New party leader" for the rest.
 - **Away and gone.** A member whose browser has not asked for 90 seconds shows as away, and drops out after 5 minutes with a notification that says so. The site keeps asking from a background tab, so you can look at something else. A member who plays in TF2 with no site open stays: while a game server reported them in the last 5 minutes they show as away. An unanswered invite runs out after 10 minutes. An empty party is removed.
@@ -162,7 +162,7 @@ The squad lineup stands the mercs side by side on a RED stage in their own TF2 c
 
 | Where | What it shows |
 | --- | --- |
-| Party (Play screen, the party section) | Every member, the leader a step in front, **Ready** or **Not ready** on each member before the queue, and **Away** on a member who is not on the site. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite). |
+| Party (Play screen, the party section) | Every member, the leader a step in front, **Ready** or **Not ready** on each member before the queue, and **Away** on a member who is not on the site. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite, for the leader and the merc who sent it). |
 | Queue (the same section while queued) | The lobby: who waits with you, **Slot held** once the match is ready, and **Not in queue** for a member who left it. Nothing else goes on the plates while the queue runs: its clock and stage show on the Play block and the queue bar. In a party of two or more, a member the game server saw arrive on the party's match gets a green check (**In the server**) while the queue holds their slot. A player on their own never gets the check. |
 | End screen (top, before the loot) | The squad in scoreboard order with damage, robots, credits and XP, their ribbon, and a gold **MVP** ribbon; on a clear the MVP plays the proud pose. |
 
@@ -249,6 +249,7 @@ A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-q
 - A merc who is still on the run's server plays on there with the crew, ready or not. They are asked too: with Ready up they are in the party, which stays theirs after they leave the server. Until they answer, their line says "Still on the server, playing on there" and is marked in blue, not green, and a ready merc who left the server does not wait for them.
 - When everyone still in the ready check is ready, or the timer ends, the ready mercs become one party and queue together for the same playlist.
 - A party with a merc still on the run's server is not queued: they play on there, and the ready mercs who left rejoin them while the server holds their slots. The leader can still press Find a game. The old party leader leads it when ready, else the first merc to ready. Mercs who join it leave the party they were in.
+- A merc who went into a party with someone from outside the run after they readied, such as by a friend's invite, stays in that party and does not count as ready.
 - The party is as big as the playlist's team allows (6, or 10 with Big Squad) and the party size limit. Past that, the first mercs to ready form the party and the others queue on their own.
 - One ready merc queues alone. With nobody ready the ready check closes.
 - A ready merc whose ticket already has a match keeps it and stays out. A ready merc who is still searching leaves that search and goes with the party.
@@ -269,6 +270,7 @@ A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-q
 | Nobody readied up | The timer ran out with nobody ready |
 | You skipped the ready check | You pressed Skip or Back out |
 | You already have a match | Your ticket had a match before the ready check ended |
+| You are in another party now | You readied, then went into a party with someone from outside the run |
 | Stayed on the server with the crew | You are still on the run's server and in no new party |
 
 ## Crashes, leavers and no-shows

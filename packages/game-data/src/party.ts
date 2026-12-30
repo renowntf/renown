@@ -127,6 +127,9 @@ export interface PartyPending {
 	image: string | null;
 	sentAt: string;
 	steamId: string;
+	/** You sent this invite, so you may take it back. Missing on a join
+	 * request and from an older API. */
+	yours?: boolean;
 }
 
 export interface Party {

@@ -123,6 +123,7 @@ describe("Parties", () => {
 				image: AVATAR,
 				sentAt: expect.any(String),
 				steamId: second.steamId,
+				yours: true,
 			},
 		]);
 		// Inviting twice changes nothing.
@@ -181,6 +182,29 @@ describe("Parties", () => {
 		signIn(second);
 		expect((await status()).invites).toEqual([]);
 		expect((await post("/join", { partyId })).response.status).toBe(404);
+	});
+
+	test("who sent an invite can take it back, another member cannot (#936)", async () => {
+		await partyUp(second, third);
+		const friend = mercs[3] as (typeof mercs)[number];
+		setSteamFriends([friend.steamId]);
+		forgetSteamFriends();
+		signIn(second);
+		const sent = await post("/invite", { steamId: friend.steamId });
+		expect(sent.data.party?.pending.map((one) => one.yours)).toEqual([true]);
+
+		signIn(third);
+		const seen = (await status()).party?.pending ?? [];
+		expect(seen.map((one) => one.yours)).toEqual([false]);
+		expect(seen[0]).not.toHaveProperty("invitedBy");
+		expect(
+			(await post("/kick", { steamId: friend.steamId })).response.status
+		).toBe(403);
+
+		signIn(second);
+		const taken = await post("/kick", { steamId: friend.steamId });
+		expect(taken.response.status).toBe(200);
+		expect(taken.data.party?.pending).toEqual([]);
 	});
 
 	test("strangers cannot be invited, and nobody without an account", async () => {

@@ -1,7 +1,8 @@
 // The party as the squad lineup stands it (squad-lineup.tsx): each member
 // with what a click on their plate offers (the leader promotes or kicks, you
-// leave), each invite still out with its "Withdraw", and each empty place as
-// an Invite button. The home lobby stands this room (lobby-squad.tsx).
+// leave), each invite still out with its "Withdraw" (for the leader and for
+// who sent it), and each empty place as an Invite button. The home lobby
+// stands this room (lobby-squad.tsx).
 
 import type { PartyMember, PartyPending, PartyStatus } from "@renown/game-data";
 
@@ -67,7 +68,7 @@ function pendingActions(
 	party: PartyState
 ): readonly LineupAction[] {
 	const key = `kick:${pending.steamId}`;
-	return isPartyLeader(status)
+	return isPartyLeader(status) || pending.yours
 		? [
 				{
 					danger: true,

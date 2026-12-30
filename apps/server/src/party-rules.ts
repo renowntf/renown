@@ -315,6 +315,8 @@ export function publicParty(
 			image: invite.image,
 			sentAt: invite.sentAt.toISOString(),
 			steamId: invite.steamId,
+			// Only a yes or no: who sent an invite is not shown to the party.
+			yours: invite.invitedBy === viewerId,
 		})),
 		requests: openRequests(party, now).map((request) => ({
 			displayName: request.displayName,

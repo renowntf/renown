@@ -37,8 +37,15 @@ export interface PartyChatState {
 	hasOlder: boolean;
 	lines: readonly ChatLine[];
 	loadingOlder: boolean;
+	/** The last try for older lines failed. */
+	olderFailed: boolean;
 	/** The party the lines are from; null while the merc is in none. */
 	partyId: string | null;
+	/** True while the page has no connection: the lines and the unread number
+	 * stay as they were. */
+	paused: boolean;
+	/** The merc who reads them. */
+	readerId: string | null;
 	/** The room the panel shows while the merc is in a party. */
 	room: ChatRoom;
 	status: "idle" | "loading" | "ready" | "error";
@@ -52,7 +59,10 @@ const INITIAL: PartyChatState = {
 	hasOlder: false,
 	lines: [],
 	loadingOlder: false,
+	olderFailed: false,
 	partyId: null,
+	paused: false,
+	readerId: null,
 	room: "global",
 	status: "idle",
 	unread: 0,
@@ -172,6 +182,34 @@ export function followPartyChat(
 	};
 }
 
+/**
+ * Keeps the chat of the party the merc is in now. Without a connection
+ * nothing is followed and nothing is forgotten, so the first read after it
+ * counts what the merc missed. Another party, none, or another reader starts
+ * from nothing. Returns how to stop.
+ */
+export function keepPartyChat({
+	enabled,
+	partyId,
+	steamId,
+}: {
+	enabled: boolean;
+	partyId: string | null;
+	steamId: string | null;
+}): (() => void) | undefined {
+	if (!enabled) {
+		change({ paused: true });
+		return;
+	}
+	const { partyId: kept, readerId, room } = store.get();
+	change(
+		kept === partyId && readerId === steamId
+			? { paused: false }
+			: { ...INITIAL, partyId, readerId: steamId, room }
+	);
+	return partyId ? followPartyChat(partyId, steamId) : undefined;
+}
+
 export const partyChatActions = {
 	async loadOlder(): Promise<void> {
 		const current = store.get();
@@ -179,11 +217,12 @@ export const partyChatActions = {
 		if (!(first && current.hasOlder) || current.loadingOlder) {
 			return;
 		}
-		change({ loadingOlder: true });
+		change({ loadingOlder: true, olderFailed: false });
 		const answer = await readPartyChat(first.id);
 		const same = answer.ok && answer.data.partyId === current.partyId;
 		change({
 			loadingOlder: false,
+			olderFailed: !answer.ok && store.get().partyId === current.partyId,
 			// A newer read may have replaced the list this page belongs above.
 			...(answer.ok && same && store.get().lines[0]?.id === first.id
 				? {
@@ -223,11 +262,14 @@ export const partyChatActions = {
 };
 
 /** The party the merc is in while it has two or more members, else null, as
- * the chat dock on every page follows it. */
+ * the chat dock on every page follows it. Null without a connection too. */
 export function usePartyId(): string | null {
 	return useSyncExternalStore(
 		store.subscribe,
-		() => store.get().partyId,
+		() => {
+			const { partyId, paused } = store.get();
+			return paused ? null : partyId;
+		},
 		() => null
 	);
 }
@@ -235,12 +277,13 @@ export function usePartyId(): string | null {
 /**
  * The party chat for the dock. `partyId` is the merc's party while it has
  * two or more members, else null, `steamId` the merc's own. `open` says
- * whether the panel is open.
+ * whether the panel is open, `enabled` whether the page has a connection.
  */
 export function usePartyChat(
 	partyId: string | null,
 	steamId: string | null,
-	open: boolean
+	open: boolean,
+	enabled: boolean
 ): PartyChatState {
 	const state = useSyncExternalStore(store.subscribe, store.get, () => INITIAL);
 	useEffect(() => {
@@ -249,15 +292,12 @@ export function usePartyChat(
 			change({ room });
 		}
 	}, []);
-	// Another party, or none: its lines are not this one's.
-	useEffect(() => {
-		if (store.get().partyId !== partyId) {
-			change({ ...INITIAL, partyId, room: store.get().room });
-		}
-		return partyId ? followPartyChat(partyId, steamId) : undefined;
-	}, [partyId, steamId]);
+	useEffect(
+		() => keepPartyChat({ enabled, partyId, steamId }),
+		[enabled, partyId, steamId]
+	);
 	// The party room on screen: what came is read.
-	const looking = open && partyId !== null && state.room === "party";
+	const looking = enabled && open && partyId !== null && state.room === "party";
 	useEffect(() => {
 		watching = looking;
 		if (looking && store.get().unread > 0) {

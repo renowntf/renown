@@ -146,6 +146,7 @@ function parsePending(value: unknown): PartyPending | null {
 		image: text(value.image),
 		sentAt: text(value.sentAt) ?? "",
 		steamId,
+		...(value.yours === true ? { yours: true } : {}),
 	};
 }
 

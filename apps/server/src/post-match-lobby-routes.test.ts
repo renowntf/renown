@@ -211,6 +211,47 @@ describe("Continue with this lobby", () => {
 		expect(left.data.rematch?.outcome).toBe("You left the lobby");
 		expect(await partyIdOf(ada)).toBe(await partyIdOf(bo));
 	});
+
+	test("a merc who joined a friend's party after readying stays in it (#926)", async () => {
+		await runEndsFor("run-1", ada, bo, cy);
+		await act(ada, "ready");
+		await act(bo, "ready");
+		await act(cy, "ready");
+		advance(100);
+		// Dee played no part in the run.
+		const code = await partyUp(dee);
+		signIn(ada);
+		expect((await post("/join", { code })).response.status).toBe(200);
+		advance(60_000);
+		const { rematch } = await look(ada);
+		expect(rematch?.outcome).toBe("You are in another party now");
+		expect(rematch?.members.map((member) => member.ready)).toEqual([
+			false,
+			true,
+			true,
+		]);
+		expect(await partyIdOf(ada)).not.toBeNull();
+		expect(await partyIdOf(ada)).toBe(await partyIdOf(dee));
+		expect(ticketOf(ada)).toBeNull();
+		// The others go on together without her.
+		expect((await look(bo)).rematch?.outcome).toBe("Lobby queued, 2 mercs");
+		expect(await partyIdOf(cy)).toBe(await partyIdOf(bo));
+	});
+
+	test("a party of the run's own mercs, made after readying, goes on as one", async () => {
+		await runEndsFor("run-1", ada, bo, cy);
+		await act(ada, "ready");
+		await act(bo, "ready");
+		await act(cy, "ready");
+		advance(100);
+		const code = await partyUp(bo);
+		signIn(ada);
+		expect((await post("/join", { code })).response.status).toBe(200);
+		advance(60_000);
+		expect((await look(ada)).rematch?.outcome).toBe("Lobby queued, 3 mercs");
+		expect(await partyIdOf(ada)).toBe(await partyIdOf(cy));
+		expect(await partyIdOf(bo)).toBe(await partyIdOf(cy));
+	});
 });
 
 describe("A party after a run", () => {

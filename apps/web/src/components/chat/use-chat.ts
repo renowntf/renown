@@ -45,6 +45,8 @@ export interface ChatState {
 	lines: readonly ChatLine[];
 	loadingOlder: boolean;
 	me: ChatMe | null;
+	/** The last try for older lines failed. */
+	olderFailed: boolean;
 	open: boolean;
 	/** The line the next post answers. */
 	replyTo: ChatLine | null;
@@ -57,6 +59,7 @@ const INITIAL: ChatState = {
 	lines: [],
 	loadingOlder: false,
 	me: null,
+	olderFailed: false,
 	open: false,
 	replyTo: null,
 	status: "idle",
@@ -195,10 +198,11 @@ export const chatActions = {
 		if (!(first && current.hasOlder) || current.loadingOlder) {
 			return;
 		}
-		change({ loadingOlder: true });
+		change({ loadingOlder: true, olderFailed: false });
 		const answer = await readChat(first.id);
 		change({
 			loadingOlder: false,
+			olderFailed: !answer.ok,
 			// A newer read may have replaced the list this page belongs above.
 			...(answer.ok && store.get().lines[0]?.id === first.id
 				? {

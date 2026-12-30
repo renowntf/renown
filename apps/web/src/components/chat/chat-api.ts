@@ -23,6 +23,7 @@ import {
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import { limited } from "@/lib/request-limit";
 import { noteRefusedRead, steppedFetch } from "@/lib/second-step";
 
 export type ChatResult<T> =
@@ -30,17 +31,33 @@ export type ChatResult<T> =
 	| { error: string; ok: false; status: number };
 
 const OFFLINE = "Could not reach Renown. Check your connection.";
+const LATE = "Renown did not answer in time. Try again.";
+/** The API may have taken the line all the same. */
+const LATE_POST =
+	"Renown did not answer in time. Check the chat before you send it again.";
 
-const read = (input: URL, init: RequestInit) => fetch(input, init);
+/** Each request has its own time limit, so the time a merc takes to confirm
+ * it is them does not count. The answer is read here in full: the limit can
+ * no longer cut off one that waits for the confirm sheet. */
+async function timed(input: URL, init: RequestInit): Promise<Response> {
+	const response = await fetch(input, {
+		...init,
+		signal: limited(init.signal ?? undefined),
+	});
+	const text = await response.text();
+	return new Response(text || null, { status: response.status });
+}
+const steppedTimed = (input: URL, init: RequestInit) =>
+	steppedFetch(input, init, { fetchImpl: timed });
 
 async function call(
 	path: string,
 	init: { body?: unknown; method?: string; signal?: AbortSignal } = {}
-): Promise<{ body: unknown; status: number } | null> {
+): Promise<{ body: unknown; status: number } | "late" | "offline"> {
 	try {
 		const method = init.method ?? "GET";
 		// A change the API wants confirmed asks first, then goes out again.
-		const send = method === "GET" ? read : steppedFetch;
+		const send = method === "GET" ? timed : steppedTimed;
 		const response = await send(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
 			...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
 			cache: "no-store",
@@ -55,8 +72,10 @@ async function call(
 			noteRefusedRead(response.status, body);
 		}
 		return { body, status: response.status };
-	} catch {
-		return null;
+	} catch (error) {
+		return error instanceof Error && error.name === "TimeoutError"
+			? "late"
+			: "offline";
 	}
 }
 
@@ -74,8 +93,9 @@ export async function ask<T>(
 	fallback: string
 ): Promise<ChatResult<T>> {
 	const answer = await call(path, init);
-	if (!answer) {
-		return { error: OFFLINE, ok: false, status: 0 };
+	if (typeof answer === "string") {
+		const error = answer === "late" ? LATE : OFFLINE;
+		return { error, ok: false, status: 0 };
 	}
 	const data =
 		answer.status >= 200 && answer.status < 300 ? parse(answer.body) : null;
@@ -131,8 +151,9 @@ export async function postChat(
 	path = "/api/renown/chat"
 ): Promise<{ line: ChatLine } | { refusal: ChatPostRefusal }> {
 	const answer = await call(path, { body: post, method: "POST" });
-	if (!answer) {
-		return { refusal: { error: OFFLINE, reason: "invalid" } };
+	if (typeof answer === "string") {
+		const error = answer === "late" ? LATE_POST : OFFLINE;
+		return { refusal: { error, reason: "invalid" } };
 	}
 	const line =
 		answer.status === 201 && isRecord(answer.body)

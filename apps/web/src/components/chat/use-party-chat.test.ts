@@ -116,6 +116,62 @@ async function following(run: () => Promise<void>): Promise<void> {
 
 const unread = () => chat.partyChatStore.get().unread;
 
+test("a lost connection keeps the unread number and adds what was missed (#930)", async () => {
+	chat.partyChatStore.set(start);
+	let stop = chat.keepPartyChat({
+		enabled: true,
+		partyId: PARTY,
+		steamId: ME,
+	});
+	try {
+		await settle();
+		say(PARTY_CHAT_EVENTS.line, line(3));
+		expect(unread()).toBe(1);
+
+		stop?.();
+		// The page shows no party while it has no connection.
+		stop = chat.keepPartyChat({ enabled: false, partyId: null, steamId: null });
+		expect(unread()).toBe(1);
+		expect(chat.partyChatStore.get().lines).toHaveLength(3);
+
+		stored = [line(1), line(2), line(3), line(4), line(5, ME)];
+		stop = chat.keepPartyChat({ enabled: true, partyId: PARTY, steamId: ME });
+		await settle();
+		expect(chat.partyChatStore.get().lines).toHaveLength(5);
+		expect(unread()).toBe(2);
+	} finally {
+		stop?.();
+		await settle();
+		chat.partyChatStore.set(start);
+	}
+});
+
+test("another party, no party or another reader starts at zero (#930)", async () => {
+	const kept = {
+		...start,
+		lines: [line(1)],
+		partyId: PARTY,
+		paused: true,
+		readerId: ME,
+		status: "ready",
+		unread: 3,
+	} as const;
+	const back = (partyId: string | null, steamId: string | null) => {
+		chat.partyChatStore.set(kept);
+		chat.keepPartyChat({ enabled: true, partyId, steamId })?.();
+		return unread();
+	};
+	try {
+		expect(back(PARTY, ME)).toBe(3);
+		expect(back("example-party-2", ME)).toBe(0);
+		expect(back(null, ME)).toBe(0);
+		expect(back(PARTY, FRIEND)).toBe(0);
+	} finally {
+		await settle();
+		chat.partyChatStore.set(start);
+	}
+});
+
 test("lines missed while the stream was gone are counted once", async () => {
 	await following(async () => {
 		// What was said before the page opened is not new.

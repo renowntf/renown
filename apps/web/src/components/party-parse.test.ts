@@ -73,3 +73,20 @@ describe("party-parse reads when each member arrived", () => {
 		expect(parsed?.party?.members[0]).not.toHaveProperty("arrived");
 	});
 });
+
+test("an invite is the reader's own only when the API says so (#936)", () => {
+	const answer = answerWith([{ displayName: "One", steamId: "1" }]);
+	const parsed = parsePartyStatus({
+		...answer,
+		party: {
+			...answer.party,
+			pending: [
+				{ displayName: "Two", steamId: "2", yours: true },
+				{ displayName: "Three", steamId: "3", yours: false },
+				{ displayName: "Four", steamId: "4" },
+			],
+		},
+	});
+	const yours = parsed?.party?.pending.map((invite) => invite.yours);
+	expect(yours).toEqual([true, undefined, undefined]);
+});

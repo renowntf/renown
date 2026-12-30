@@ -192,6 +192,34 @@ export function groupDue(
 	);
 }
 
+/** Who is in a merc's party now, and since when. */
+export type PartySince = readonly Pick<
+	StoredGroupMember,
+	"joinedAt" | "steamId"
+>[];
+
+/**
+ * The ready mercs who stay in the party they are in now (`parties`, by merc):
+ * it has someone from outside the group, and it changed after they readied,
+ * as when they took a friend's invite (#926). A party of the group's own
+ * mercs does not count: it goes on in the group's party.
+ */
+export function readyElsewhere(
+	group: StoredGroup,
+	parties: ReadonlyMap<string, PartySince>
+): Set<string> {
+	const elsewhere = readyMembers(group).filter(({ readyAt, steamId }) => {
+		const party = parties.get(steamId) ?? [];
+		return (
+			party.some((member) => !group.memberIds.includes(member.steamId)) &&
+			party.some(
+				(member) => member.joinedAt.getTime() > (readyAt?.getTime() ?? 0)
+			)
+		);
+	});
+	return new Set(elsewhere.map((member) => member.steamId));
+}
+
 /** What the group makes of its ready mercs, and who falls back. */
 export interface GroupPlan {
 	/** Mercs who left or did not ready: their own auto-queue, if on. */
@@ -209,17 +237,21 @@ export interface GroupPlan {
  * day, and the party cap); the ready mercs past that, and a merc who is the
  * only one ready, are queued on their own, unless they are on the server:
  * then they play on there, as everyone does who stayed and did not ready.
+ * Those in a party of their own (`elsewhere`) do not count as ready.
  */
 export function planGroup(
 	group: StoredGroup,
 	inMatch: ReadonlySet<string>,
 	seats: number,
-	staying: ReadonlySet<string> = new Set()
+	staying: ReadonlySet<string> = new Set(),
+	elsewhere: ReadonlySet<string> = new Set()
 ): GroupPlan {
 	const stayed = activeMembers(group)
 		.filter((member) => staying.has(member.steamId))
 		.map((member) => member.steamId);
-	const ready = readyMembers(group);
+	const ready = readyMembers(group).filter(
+		(member) => !elsewhere.has(member.steamId)
+	);
 	const held = ready.filter((member) => inMatch.has(member.steamId));
 	const free = ready.filter((member) => !inMatch.has(member.steamId));
 	const settled = new Set([
@@ -230,6 +262,7 @@ export function planGroup(
 		.filter((member) => !settled.has(member.steamId))
 		.map((member) => member.steamId);
 	const outcome: StoredGroupOutcome = {
+		elsewhere: [...elsewhere],
 		failures: {},
 		inMatch: held.map((member) => member.steamId),
 		party: [],
@@ -307,6 +340,9 @@ export function outcomeLine(group: StoredGroup, viewer: string): string | null {
 	if (outcome.party.includes(viewer)) {
 		return partyLine(outcome, viewer);
 	}
+	if (outcome.elsewhere?.includes(viewer)) {
+		return "You are in another party now";
+	}
 	if (outcome.stayed?.includes(viewer)) {
 		return "Stayed on the server with the crew";
 	}
@@ -344,6 +380,7 @@ export function publicGroup(
 	const stayed = new Set(
 		group.state === "open" ? staying : (group.outcome?.stayed ?? [])
 	);
+	const elsewhere = new Set(group.outcome?.elsewhere ?? []);
 	const members: PostMatchRematchMember[] = group.members.map((member) => {
 		const here = stayed.has(member.steamId) && !member.leftAt;
 		return {
@@ -351,7 +388,10 @@ export function publicGroup(
 			image: member.image,
 			leader: member.leader,
 			left: Boolean(member.leftAt),
-			ready: Boolean(member.readyAt) && !member.leftAt,
+			ready:
+				Boolean(member.readyAt) &&
+				!member.leftAt &&
+				!elsewhere.has(member.steamId),
 			stayed: here,
 			steamId: member.steamId,
 			you: member.steamId === viewer,

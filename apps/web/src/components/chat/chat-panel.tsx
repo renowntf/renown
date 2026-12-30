@@ -32,7 +32,7 @@ import { RecordsNav } from "../portal/records-parts";
 import { siteNow } from "../site-clock";
 import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
-import { ChatFailed } from "./chat-failed";
+import { ChatFailed, OlderLines } from "./chat-failed";
 import { ChatLineRow } from "./chat-line";
 import {
 	ChatLineActions,
@@ -169,6 +169,11 @@ export function ChatPanel({
 			heightBefore.current = null;
 		}
 	}, [oldest]);
+	useLayoutEffect(() => {
+		if (view.olderFailed) {
+			heightBefore.current = null;
+		}
+	}, [view.olderFailed]);
 
 	// The list arrives: start at the newest line, with the keys on the list.
 	useLayoutEffect(() => {
@@ -301,14 +306,11 @@ export function ChatPanel({
 					tabIndex={0}
 				>
 					{view.hasOlder ? (
-						<button
-							className="ch-btn ch-panel__older"
-							disabled={view.loadingOlder}
-							onClick={loadOlder}
-							type="button"
-						>
-							Older lines
-						</button>
+						<OlderLines
+							failed={view.olderFailed}
+							loading={view.loadingOlder}
+							onLoad={loadOlder}
+						/>
 					) : null}
 					{view.status === "loading" && lines.length === 0 ? (
 						<SkelLines
