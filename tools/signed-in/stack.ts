@@ -51,6 +51,9 @@ export interface Stack {
 	calls: () => number;
 	/** Makes a made-up account with a Steam ID nobody has. */
 	merc: (number: number, name: string) => Merc;
+	/** The game server's report that it is up, as the plugin sends it. A full
+	 *  one, until the fields say otherwise: a search waits for it. */
+	serverUp: (fields?: Record<string, unknown>) => Promise<void>;
 	/** A game server's report of one merc, as the plugin sends it. */
 	sync: (merc: Merc, fields?: Record<string, unknown>) => Promise<Response>;
 }
@@ -154,10 +157,21 @@ export async function startStack(): Promise<Stack> {
 	}
 
 	const sequences = new Map<string, number>();
-	const post = async (path: string, body: unknown, cookie = "") => {
+	let reports = 0;
+	const post = async (
+		path: string,
+		body: unknown,
+		cookie = "",
+		more: Record<string, string> = {}
+	) => {
 		const response = await fetch(`http://127.0.0.1:${API_PORT}${path}`, {
 			body: JSON.stringify(body),
-			headers: { "content-type": "application/json", cookie, origin: SITE },
+			headers: {
+				"content-type": "application/json",
+				cookie,
+				origin: SITE,
+				...more,
+			},
 			method: "POST",
 		});
 		if (!response.ok) {
@@ -205,6 +219,29 @@ export async function startStack(): Promise<Stack> {
 			}
 			const { steamId, userId } = JSON.parse(made.stdout) as Merc;
 			return { email, name, password, steamId, userId };
+		},
+		async serverUp(fields = {}) {
+			reports += 1;
+			await post(
+				"/api/renown/server-heartbeat",
+				{
+					connectAddress: "203.0.113.5:27015",
+					label: "Example Missions",
+					map: "mvm_decoy",
+					maxPlayers: 6,
+					missionId: "",
+					mode: "rift",
+					players: 6,
+					playlistId: "missions",
+					sequence: reports,
+					serverId: SERVER_ID,
+					status: "live",
+					syncedAt: new Date().toISOString(),
+					...fields,
+				},
+				"",
+				{ authorization: `Bearer ${syncToken}` }
+			);
 		},
 		async sync(merc, fields = {}) {
 			const sequence = (sequences.get(merc.steamId) ?? 0) + 1;
