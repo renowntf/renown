@@ -5,6 +5,7 @@
 import {
 	findMapById,
 	MVM_MISSIONS,
+	parseRotationContractId,
 	steamRequiredLine,
 } from "@renown/game-data";
 
@@ -80,6 +81,23 @@ export function rerollBlock(
 		};
 	}
 	return null;
+}
+
+/** Why one order's button is off: the board's reason, or that this order is
+ * itself a reroll. The API swaps each order only once a day. */
+export function orderRerollBlock(
+	board: RerollBlock | null,
+	contract: RotationContract
+): RerollBlock | null {
+	if (board) {
+		return board;
+	}
+	return (parseRotationContractId(contract.id)?.reroll ?? 0) > 0
+		? {
+				long: "You rerolled this order already. Each order can be rerolled once a day.",
+				short: "Rerolled already",
+			}
+		: null;
 }
 
 /** "2 rerolls left", or the free reroll and the Contract Rerolls held. */

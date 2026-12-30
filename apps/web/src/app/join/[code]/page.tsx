@@ -1,3 +1,4 @@
+import { PLAY_PATH } from "@renown/game-data";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,16 +6,18 @@ import { notFound } from "next/navigation";
 import { JoinRedirect } from "@/components/join-redirect";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { NO_SUCH_CALL_UP } from "@/lib/call-up";
-import { loadCallUp } from "@/lib/share-data";
+import { callUpWords, noCallUpWords } from "@/lib/call-up-words";
+import { loadCallUp, loadPlayOpen } from "@/lib/share-data";
 import { pageMeta } from "@/lib/site";
 
 // A friend's call-up: renown.tf/join/NAME (or an older random code). The
 // short address is what gets pasted into Discord or Steam chat, so it
 // carries its own link preview, named after the friend who sent it. A
 // visitor is sent straight on to the recruiting office and the friend's name
-// is kept for the enlistment; a crawler, which runs no script, reads the
-// preview from this page. A link nobody has says so, instead of sending the
-// visitor on with a name that will credit no one.
+// is kept for the enlistment, or to Play once the servers are open; a crawler,
+// which runs no script, reads the preview from this page. A link nobody has
+// says so, instead of sending the visitor on with a name that will credit no
+// one.
 
 const CALL_UP_CODE = /^[A-Za-z0-9-]{3,32}$/;
 
@@ -22,26 +25,26 @@ type Params = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { code } = await params;
-	const answer = CALL_UP_CODE.test(code) ? await loadCallUp(code) : null;
+	const [answer, open] = await Promise.all([
+		CALL_UP_CODE.test(code) ? loadCallUp(code) : null,
+		loadPlayOpen(),
+	]);
 	if (answer === NO_SUCH_CALL_UP) {
 		return pageMeta({
-			description:
-				"Nobody on Renown has this call-up link. You can still enlist without it.",
+			description: noCallUpWords(open).description,
 			noIndex: true,
 			path: `/join/${encodeURIComponent(code)}`,
 			siteCard: false,
 			title: "Call-up not found",
 		});
 	}
-	const sender = answer;
+	const { description, title } = callUpWords(open, answer?.name ?? null);
 	return pageMeta({
-		description: sender
-			? `${sender.name} called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to join their squad, earn XP and get them their recruiter credit.`
-			: "A friend called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to hold your place, earn XP and get them their recruiter credit.",
+		description,
 		noIndex: true,
 		path: `/join/${encodeURIComponent(code)}`,
 		siteCard: false,
-		title: sender ? `${sender.name} called you up` : "You've been called up",
+		title,
 	});
 }
 
@@ -50,12 +53,15 @@ export default async function JoinPage({ params }: Params) {
 	if (!CALL_UP_CODE.test(code)) {
 		notFound();
 	}
-	const sender = await loadCallUp(code);
+	const [sender, open] = await Promise.all([loadCallUp(code), loadPlayOpen()]);
 	if (sender === NO_SUCH_CALL_UP) {
-		return <NoSuchCallUp code={code} />;
+		return <NoSuchCallUp code={code} open={open} />;
 	}
-	// Without script the name rides along in the address.
-	const target = `/enlist?by=${encodeURIComponent(code)}` as Route;
+	const words = callUpWords(open, sender?.name ?? null);
+	// Without script the name rides along to the enlistment in the address.
+	const target = open
+		? PLAY_PATH
+		: (`/enlist?by=${encodeURIComponent(code)}` as Route);
 	return (
 		<main
 			style={{
@@ -68,22 +74,21 @@ export default async function JoinPage({ params }: Params) {
 			}}
 		>
 			<div>
-				<p className="rn-eyebrow">Mann Co. recruitment drive</p>
-				<h1 style={{ margin: "8px 0 16px" }}>
-					{sender ? `${sender.name} called you up` : "You've been called up"}
-				</h1>
+				<p className="rn-eyebrow">{words.eyebrow}</p>
+				<h1 style={{ margin: "8px 0 16px" }}>{words.title}</h1>
 				<Link className="rn-btn" href={target}>
-					Open the recruiting office
+					{words.button}
 				</Link>
 			</div>
-			<JoinRedirect code={code} />
+			<JoinRedirect code={code} open={open} />
 		</main>
 	);
 }
 
-function NoSuchCallUp({ code }: { code: string }) {
+function NoSuchCallUp({ code, open }: { code: string; open: boolean }) {
+	const words = noCallUpWords(open);
 	return (
-		<SoloFrame kicker="Mann Co. recruitment drive" testId="call-up-missing">
+		<SoloFrame kicker={words.kicker} testId="call-up-missing">
 			<section
 				aria-labelledby="renown-call-up-title"
 				className="rn-paper rn-form rn-lost"
@@ -97,12 +102,9 @@ function NoSuchCallUp({ code }: { code: string }) {
 					Nobody has the link <b>renown.tf/join/{code}</b>. Check it against
 					what your friend sent you: one wrong letter is enough.
 				</p>
-				<p>
-					You can enlist without it. Your friend gets recruiter credit only
-					through their own link, so ask for it again first if that matters.
-				</p>
-				<Link className="rn-btn rn-btn--go" href="/enlist">
-					Enlist without it
+				<p>{words.line}</p>
+				<Link className="rn-btn rn-btn--go" href={words.href}>
+					{words.button}
 				</Link>
 				<div className="rn-form__row">
 					<Link className="rn-textlink" href="/">

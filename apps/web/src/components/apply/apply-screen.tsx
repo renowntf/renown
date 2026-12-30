@@ -49,10 +49,12 @@ function RolePart({
 	answer,
 	onSent,
 	role,
+	userId,
 }: Readonly<{
 	answer: ApplicationsAnswer;
 	onSent: (answer: ApplicationsAnswer) => void;
 	role: ApplicationRole;
+	userId: string;
 }>) {
 	const view = answer.roles.find((each) => each.role === role);
 	if (!view) {
@@ -63,7 +65,12 @@ function RolePart({
 			<NeedsList checks={view.checks} />
 			<StateNote state={view.state} />
 			{view.state.kind === "ready" ? (
-				<ApplyForm key={role} onSent={onSent} role={role} />
+				<ApplyForm
+					key={`${userId}:${role}`}
+					onSent={onSent}
+					role={role}
+					userId={userId}
+				/>
 			) : null}
 			<OwnApplications applications={answer.applications} />
 		</>
@@ -113,6 +120,7 @@ export function ApplyScreen({ role }: Readonly<{ role: ApplicationRole }>) {
 				answer={read.answer}
 				onSent={(answer) => setRead({ answer, kind: "ready" })}
 				role={role}
+				userId={userId}
 			/>
 		);
 	} else {

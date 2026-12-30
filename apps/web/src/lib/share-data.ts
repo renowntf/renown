@@ -20,6 +20,7 @@ import {
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
 
+import { ENLISTMENT_PATH, parseGateAnswer } from "@/components/parse-play-seed";
 import { timerMissionId } from "@/components/records-routes";
 import {
 	parseTimerBoard,
@@ -58,6 +59,14 @@ export async function loadCallUpSender(
 ): Promise<CallUpSender | null> {
 	const answer = await loadCallUp(code);
 	return answer === NO_SUCH_CALL_UP ? null : answer;
+}
+
+/** True once play is open. False before that, and when the API cannot say. */
+export async function loadPlayOpen(): Promise<boolean> {
+	const gate = await readApi(ENLISTMENT_PATH, parseGateAnswer, {
+		revalidateSeconds: 30,
+	});
+	return gate?.open === true;
 }
 
 export function loadPlayer(steamId: string): Promise<TimerPlayer | null> {

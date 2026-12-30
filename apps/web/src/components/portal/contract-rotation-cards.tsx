@@ -15,6 +15,7 @@ import { useMarks } from "../shell/new-marks";
 import { newMarkProps } from "../shell/new-marks-touch";
 import { CardBody, DoneStamp, Pay } from "./contract-rotation-parts";
 import {
+	orderRerollBlock,
 	photoMapId,
 	placeOf,
 	type RerollBlock,
@@ -38,7 +39,7 @@ export function noteOf(
 
 export function DailyCard({
 	authenticated,
-	block,
+	block: boardBlock,
 	busy,
 	contract,
 	fresh,
@@ -50,6 +51,7 @@ export function DailyCard({
 	tracking,
 }: {
 	authenticated: boolean;
+	/** Why no order can be rerolled now. */
 	block: RerollBlock | null;
 	busy: boolean;
 	contract: RotationContract;
@@ -69,6 +71,7 @@ export function DailyCard({
 	const isNew = useMarks().fresh.has(orderThing(contract.id));
 	const [confirming, setConfirming] = useState(false);
 	const place = placeOf(contract);
+	const block = orderRerollBlock(boardBlock, contract);
 	// A started order loses its progress: ask once more before throwing it out.
 	useEffect(() => {
 		if (!confirming) {

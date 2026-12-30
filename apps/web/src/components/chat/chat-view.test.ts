@@ -2,18 +2,22 @@ import { describe, expect, test } from "bun:test";
 import type { ChatLine, ChatMe, LiveCounts } from "@renown/game-data";
 
 import {
+	asksForChat,
 	CHAT_LINES_KEPT,
 	chatLineParts,
 	composerState,
 	continuesRun,
+	leftAfterSend,
 	liveCountChips,
 	mergeChatLines,
 	nameInitial,
 	namesMerc,
+	newestChatLines,
 	pickerGroups,
 	safeAvatar,
 	secondsLeft,
 	siteLink,
+	withoutChatAsk,
 	withoutChatLine,
 } from "./chat-view";
 
@@ -57,6 +61,102 @@ describe("The emote picker", () => {
 		const pass = pickerGroups(["ho_ho_ho", "not_an_emote"]).at(-1);
 		expect(pass?.label).toBe("Season pass");
 		expect(pass?.emotes.map((emote) => emote.label)).toEqual(["Ho Ho Ho"]);
+	});
+});
+
+describe("The newest page read again", () => {
+	const words = (lines: readonly ChatLine[]) => lines.map((l) => l.text);
+
+	test("a line removed while the reader was away goes, older lines stay", () => {
+		const before = [line(1), line(2), line(5), line(6), line(7)];
+		const read = newestChatLines({
+			before,
+			current: before,
+			hadOlder: false,
+			page: [line(5), line(7), line(8)],
+			pageHasOlder: true,
+		});
+		expect(words(read.lines)).toEqual([
+			"line 1",
+			"line 2",
+			"line 5",
+			"line 7",
+			"line 8",
+		]);
+		expect(read.hasOlder).toBe(false);
+	});
+
+	test("with a gap before the page the older lines go and can be loaded", () => {
+		const before = [line(1), line(2)];
+		const read = newestChatLines({
+			before,
+			current: before,
+			hadOlder: false,
+			page: [line(50), line(51)],
+			pageHasOlder: true,
+		});
+		expect(words(read.lines)).toEqual(["line 50", "line 51"]);
+		expect(read.hasOlder).toBe(true);
+	});
+
+	test("what changed while the read was on its way still counts", () => {
+		const read = newestChatLines({
+			before: [line(5), line(6)],
+			// Line 6 was removed and line 8 was pushed.
+			current: [line(5), line(8)],
+			hadOlder: true,
+			page: [line(5), line(6), line(7)],
+			pageHasOlder: true,
+		});
+		expect(words(read.lines)).toEqual(["line 5", "line 7", "line 8"]);
+	});
+
+	test("the first read keeps a line pushed before it, and an empty page clears the rest", () => {
+		const first = newestChatLines({
+			before: [],
+			current: [line(3)],
+			hadOlder: false,
+			page: [line(1), line(2)],
+			pageHasOlder: true,
+		});
+		expect(words(first.lines)).toEqual(["line 1", "line 2", "line 3"]);
+		expect(first.hasOlder).toBe(true);
+		const emptied = newestChatLines({
+			before: [line(1), line(2)],
+			current: [line(1), line(2)],
+			hadOlder: true,
+			page: [],
+			pageHasOlder: false,
+		});
+		expect(emptied).toEqual({ hasOlder: false, lines: [] });
+	});
+});
+
+describe("The field after a line was sent", () => {
+	test("is empty, or keeps the words typed while it was on its way", () => {
+		expect(leftAfterSend("need a medic", "need a medic")).toBe("");
+		expect(leftAfterSend("need a medic", "need a medic on Rottenburg")).toBe(
+			"on Rottenburg"
+		);
+		expect(leftAfterSend("need a medic", "ready up")).toBe("ready up");
+	});
+});
+
+describe("A link that asks for the chat", () => {
+	test("is told from any other link, and leaves the rest of the address", () => {
+		expect(asksForChat("?chat=open")).toBe(true);
+		expect(asksForChat("?chat=closed")).toBe(false);
+		expect(asksForChat("")).toBe(false);
+		expect(
+			withoutChatAsk({ hash: "", pathname: "/", search: "?chat=open" })
+		).toBe("/");
+		expect(
+			withoutChatAsk({
+				hash: "#top",
+				pathname: "/records",
+				search: "?view=achievements&chat=open",
+			})
+		).toBe("/records?view=achievements#top");
 	});
 });
 

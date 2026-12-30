@@ -92,6 +92,10 @@
 	text-transform: uppercase;
 }
 
+.ch-panel__note .ch-btn {
+	margin-top: 12px;
+}
+
 .ch-panel__wait {
 	padding: 10px 8px;
 }

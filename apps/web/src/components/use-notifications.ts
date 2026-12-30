@@ -20,6 +20,11 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { answerPushes, clearDonePushes } from "@/lib/push/push-shown";
+import {
+	lateCopies,
+	withCopies,
+	withoutOldMarks,
+} from "./notifications/notification-copies";
 import { readMarks, writeMarks } from "./notifications/notification-marks";
 import {
 	carryCards,
@@ -146,6 +151,37 @@ function allItems(current: StoreState): RenownNotification[] {
 	);
 }
 
+/** Every notice held, before copies and dismissed ones are taken out. */
+function known(current: StoreState): RenownNotification[] {
+	return [
+		...(current.answer?.items ?? []),
+		...current.states,
+		...current.events,
+	];
+}
+
+/** The API's copy of a notice that was read or put away before it came gets
+ * the same marks, here and at the API. */
+function markLateCopies(current: StoreState): NotificationLedger {
+	const { answer, ledger, states } = current;
+	const items = answer?.items ?? [];
+	const dismissed = lateCopies(items, states, ledger.dismissed);
+	const read = lateCopies(items, states, ledger.read);
+	if (dismissed.length > 0) {
+		void send("/dismiss", { ids: dismissed });
+	}
+	if (read.length > 0) {
+		void send("/read", { ids: read });
+	}
+	return dismissed.length + read.length > 0
+		? {
+				...ledger,
+				dismissed: new Set([...ledger.dismissed, ...dismissed]),
+				read: new Set([...ledger.read, ...read]),
+			}
+		: ledger;
+}
+
 /** Changes the store, pops cards for anything new, and tells the screens. */
 function update(change: (current: StoreState) => StoreState) {
 	const now = Date.now();
@@ -163,21 +199,18 @@ function update(change: (current: StoreState) => StoreState) {
 				dismissed: new Set([...next.ledger.dismissed, ...ended]),
 			},
 		};
-		const known = new Set(next.answer?.items.map((item) => item.id));
-		const toSend = ended.filter((id) => known.has(id));
+		const listed = new Set(next.answer?.items.map((item) => item.id));
+		const toSend = ended.filter((id) => listed.has(id));
 		if (toSend.length > 0) {
 			void send("/dismiss", { ids: toSend });
 		}
 	}
+	next = { ...next, ledger: markLateCopies(next) };
 	const items = allItems(next);
 	// A card whose notice the API's copy replaced stays, under the new id.
 	next = {
 		...next,
-		cards: carryCards(
-			next.cards,
-			[...(next.answer?.items ?? []), ...next.states, ...next.events],
-			items
-		),
+		cards: carryCards(next.cards, known(next), items),
 	};
 	const fresh = itemsToPop(items, new Set(next.popped), next.ledger, now);
 	if (fresh.length > 0) {
@@ -230,7 +263,8 @@ export const notificationActions = {
 			cards: current.cards.filter((card) => card !== id),
 		}));
 	},
-	dismiss(ids: readonly string[]) {
+	dismiss(asked: readonly string[]) {
+		const ids = withCopies(asked, known(state));
 		update((current) => ({
 			...current,
 			cards: current.cards.filter((card) => !ids.includes(card)),
@@ -252,7 +286,8 @@ export const notificationActions = {
 		}));
 		void send("/read", { all: true }).then(() => refreshNow?.());
 	},
-	markRead(ids: readonly string[]) {
+	markRead(asked: readonly string[]) {
+		const ids = withCopies(asked, known(state));
 		update((current) => ({
 			...current,
 			ledger: {
@@ -273,6 +308,13 @@ export const notificationActions = {
 			cards: withoutNews(current.cards, allItems(current)),
 		}));
 	},
+	/** Asks again after a failed read, for the list's "Try again". */
+	retry() {
+		if (state.status === "error") {
+			update((current) => ({ ...current, status: "loading" }));
+		}
+		refreshNow?.();
+	},
 	/** The open list shows every notice, so no news needs a card any more. */
 	setListOpen(open: boolean) {
 		update((current) => ({
@@ -290,6 +332,9 @@ export const notificationActions = {
 	setLocal(next: readonly RenownNotification[], queueSeen = false) {
 		update((current) => ({
 			...current,
+			ledger: queueSeen
+				? withoutOldMarks(current.ledger, next)
+				: current.ledger,
 			queueSeen,
 			states: keepFirstSeen(current.states, next),
 		}));
@@ -413,6 +458,8 @@ export interface NotificationsView {
 	items: RenownNotification[];
 	ledger: NotificationLedger;
 	listOpen: boolean;
+	/** When the store last changed: what ages and end times are read against. */
+	now: number;
 	status: NotificationsStatus;
 	unread: number;
 }
@@ -437,6 +484,7 @@ export function useNotifications(): NotificationsView {
 			items,
 			ledger: current.ledger,
 			listOpen: current.listOpen,
+			now: current.now,
 			status: current.status,
 			unread: unreadCount(
 				current.answer,

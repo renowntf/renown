@@ -19,7 +19,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Store } from "@/lib/shared-store";
 
 import { postPartyChat, readPartyChat } from "./chat-api";
-import { mergeChatLines } from "./chat-view";
+import { mergeChatLines, newestChatLines } from "./chat-view";
 import { followStream } from "./event-stream";
 import { chatActions } from "./use-chat";
 
@@ -52,7 +52,11 @@ const INITIAL: PartyChatState = {
 	unread: 0,
 };
 
-const store = new Store<PartyChatState>(INITIAL);
+export const partyChatStore = new Store<PartyChatState>(INITIAL);
+const store = partyChatStore;
+
+/** Reads the newest lines again while a party's chat is followed. */
+let readAgain: (() => void) | null = null;
 
 /** True while the party room is on screen, so a new line is read at once. */
 let watching = false;
@@ -71,6 +75,7 @@ function savedRoom(): ChatRoom | null {
 }
 
 async function load(partyId: string, signal: AbortSignal): Promise<void> {
+	const before = store.get().lines;
 	const answer = await readPartyChat(null, signal);
 	if (signal.aborted || store.get().partyId !== partyId) {
 		return;
@@ -85,16 +90,24 @@ async function load(partyId: string, signal: AbortSignal): Promise<void> {
 	// The API already sees another party (or none): the party status on the
 	// page catches up in a moment and follows the right one.
 	const same = answer.data.partyId === partyId;
+	const { hasOlder, lines: current } = store.get();
 	change({
+		...(same
+			? newestChatLines({
+					before,
+					current,
+					hadOlder: hasOlder,
+					page: answer.data.lines,
+					pageHasOlder: answer.data.hasOlder,
+				})
+			: { hasOlder: false, lines: [] }),
 		error: null,
-		hasOlder: same && answer.data.hasOlder,
-		lines: same ? mergeChatLines(store.get().lines, answer.data.lines) : [],
 		status: "ready",
 	});
 }
 
 /** Follows one party's chat. Returns how to stop. */
-function follow(partyId: string): () => void {
+export function followPartyChat(partyId: string): () => void {
 	const controller = new AbortController();
 	const unfollow = followStream({
 		onEvent(event) {
@@ -118,9 +131,14 @@ function follow(partyId: string): () => void {
 		onReset: () => void load(partyId, controller.signal),
 		topics: [`party:${partyId}`],
 	});
+	const again = () => void load(partyId, controller.signal);
+	readAgain = again;
 	change({ status: store.get().status === "ready" ? "ready" : "loading" });
-	void load(partyId, controller.signal);
+	again();
 	return () => {
+		if (readAgain === again) {
+			readAgain = null;
+		}
 		controller.abort();
 		unfollow();
 	};
@@ -138,13 +156,21 @@ export const partyChatActions = {
 		const same = answer.ok && answer.data.partyId === current.partyId;
 		change({
 			loadingOlder: false,
-			...(answer.ok && same
+			// A newer read may have replaced the list this page belongs above.
+			...(answer.ok && same && store.get().lines[0]?.id === first.id
 				? {
 						hasOlder: answer.data.hasOlder,
 						lines: mergeChatLines(store.get().lines, answer.data.lines),
 					}
 				: {}),
 		});
+	},
+	/** Asks again after the party chat could not be read. */
+	retry(): void {
+		if (store.get().status === "error" && readAgain) {
+			change({ error: null, status: "loading" });
+			readAgain();
+		}
 	},
 	/** Posts a line to the party. Null when it was taken, else why not. */
 	async send(text: string): Promise<ChatPostRefusal | null> {
@@ -198,7 +224,7 @@ export function usePartyChat(
 		if (store.get().partyId !== partyId) {
 			change({ ...INITIAL, partyId, room: store.get().room });
 		}
-		return partyId ? follow(partyId) : undefined;
+		return partyId ? followPartyChat(partyId) : undefined;
 	}, [partyId]);
 	// The party room on screen: what came is read.
 	const looking = open && partyId !== null && state.room === "party";
@@ -206,6 +232,10 @@ export function usePartyChat(
 		watching = looking;
 		if (looking && store.get().unread > 0) {
 			change({ unread: 0 });
+		}
+		// The first read may have failed long before the reader looks.
+		if (looking) {
+			partyChatActions.retry();
 		}
 		return () => {
 			watching = false;

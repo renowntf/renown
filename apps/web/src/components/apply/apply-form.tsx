@@ -1,8 +1,8 @@
 "use client";
 
 // The application form: the merc's own words, and a link to their work when
-// the role asks for one. The draft stays in the tab, so Back and a reload
-// keep it; it goes once sent.
+// the role asks for one. The draft stays in the tab for this account, so Back
+// and a reload keep it; it goes once sent.
 
 import {
 	APPLICATION_ROLE_INFO,
@@ -16,6 +16,8 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { readAccountDraft, saveAccountDraft } from "@/lib/tab-draft";
+
 import { sendApplication } from "./apply-api";
 
 interface Draft {
@@ -24,12 +26,12 @@ interface Draft {
 }
 
 const EMPTY: Draft = { text: "", work: "" };
-const draftKey = (role: ApplicationRole) => `rn-apply-draft-${role}`;
+const draftName = (role: ApplicationRole) => `rn-apply-draft-${role}`;
 
-function readDraft(role: ApplicationRole): Draft {
+function readDraft(role: ApplicationRole, userId: string): Draft {
 	try {
 		const draft = JSON.parse(
-			window.sessionStorage.getItem(draftKey(role)) ?? "null"
+			readAccountDraft(draftName(role), userId) || "null"
 		);
 		return typeof draft?.text === "string" && typeof draft.work === "string"
 			? { text: draft.text, work: draft.work }
@@ -39,35 +41,30 @@ function readDraft(role: ApplicationRole): Draft {
 	}
 }
 
-function saveDraft(role: ApplicationRole, draft: Draft | null) {
-	try {
-		if (draft) {
-			window.sessionStorage.setItem(draftKey(role), JSON.stringify(draft));
-		} else {
-			window.sessionStorage.removeItem(draftKey(role));
-		}
-	} catch {
-		// Storage refused: the draft lives only on the page.
-	}
+function saveDraft(role: ApplicationRole, userId: string, draft: Draft | null) {
+	saveAccountDraft(draftName(role), userId, draft ? JSON.stringify(draft) : "");
 }
 
 export function ApplyForm({
 	onSent,
 	role,
+	userId,
 }: Readonly<{
 	onSent: (answer: ApplicationsAnswer) => void;
 	role: ApplicationRole;
+	/** The account whose draft this is. */
+	userId: string;
 }>) {
 	const info = APPLICATION_ROLE_INFO[role];
 	const [draft, setDraft] = useState(EMPTY);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [sending, setSending] = useState(false);
-	useEffect(() => setDraft(readDraft(role)), [role]);
+	useEffect(() => setDraft(readDraft(role, userId)), [role, userId]);
 
 	const edit = (next: Partial<Draft>) => {
 		const whole = { ...draft, ...next };
 		setDraft(whole);
-		saveDraft(role, whole);
+		saveDraft(role, userId, whole);
 	};
 
 	const submit = async (event: FormEvent) => {
@@ -82,7 +79,7 @@ export function ApplyForm({
 		const sent = await sendApplication(input);
 		setSending(false);
 		if (sent.kind === "ready") {
-			saveDraft(role, null);
+			saveDraft(role, userId, null);
 			onSent(sent.answer);
 			return;
 		}

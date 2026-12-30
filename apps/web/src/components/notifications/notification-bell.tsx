@@ -6,10 +6,7 @@
 // shared Credenza picks, and closes either one).
 
 import type { RenownNotification } from "@renown/game-data";
-import {
-	NOTIFICATION_CATEGORIES,
-	notificationKindInfo,
-} from "@renown/game-data";
+import { NOTIFICATION_CATEGORIES } from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaClose,
@@ -23,16 +20,12 @@ import { useRef, useState } from "react";
 
 import { playSound } from "../sound";
 import { notificationActions, useNotifications } from "../use-notifications";
-import { NotificationIcon } from "./notification-cards";
 import { runNotificationAction } from "./notification-center";
+import { NotificationList } from "./notification-list";
 import {
-	cardActions,
 	categoryCounts,
 	filterByCategory,
-	isExpired,
-	isRead,
 	type NotificationFilter,
-	timeAgo,
 } from "./notification-view";
 
 import "../../styles/notifications.css";
@@ -47,83 +40,10 @@ function BellIcon() {
 	);
 }
 
-function Row({
-	item,
-	now,
-	read,
-	run,
-}: {
-	item: RenownNotification;
-	now: number;
-	read: boolean;
-	run: (
-		item: RenownNotification,
-		action: Parameters<typeof runNotificationAction>[1]
-	) => void;
-}) {
-	const { actionable } = notificationKindInfo(item.kind);
-	const actions =
-		actionable && !isExpired(item, now)
-			? cardActions(item).filter((a) => a.id !== "view")
-			: [];
-	return (
-		<li
-			className="nt-row"
-			data-kind={item.kind}
-			data-read={read ? "true" : undefined}
-		>
-			<button
-				className="nt-row__open"
-				data-sound="click"
-				onClick={() => run(item, "open")}
-				type="button"
-			>
-				<NotificationIcon item={item} />
-				<span className="nt-row__text">
-					<b>{item.title}</b>
-					{item.body ? <span>{item.body}</span> : null}
-					<small>{timeAgo(item.createdAt, now)}</small>
-				</span>
-				{read ? null : (
-					<i aria-label="Unread" className="nt-row__dot" role="img" />
-				)}
-			</button>
-			{actions.length > 0 ? (
-				<div className="nt-row__actions">
-					{actions.map((action) => (
-						<button
-							className={`nt-btn ${action.id === "accept" ? "nt-btn--go" : ""}`}
-							data-sound="click"
-							key={action.id}
-							onClick={() => run(item, action.id)}
-							type="button"
-						>
-							{action.label}
-						</button>
-					))}
-				</div>
-			) : null}
-			<button
-				aria-label={`Dismiss: ${item.title}`}
-				className="nt-row__dismiss"
-				data-sound="panel-close"
-				onClick={() => notificationActions.dismiss([item.id])}
-				title="Dismiss"
-				type="button"
-			>
-				<svg aria-hidden="true" viewBox="0 0 16 16">
-					<path d="M4 4l8 8M12 4l-8 8" />
-				</svg>
-			</button>
-		</li>
-	);
-}
-
 export function NotificationBell() {
 	const router = useRouter();
 	const view = useNotifications();
 	const [filter, setFilter] = useState<NotificationFilter>("all");
-	const [now, setNow] = useState(() => Date.now());
 	const root = useRef<HTMLDivElement>(null);
 	const open = view.listOpen;
 
@@ -132,9 +52,6 @@ export function NotificationBell() {
 	function setOpen(next: boolean) {
 		if (next === open) {
 			return;
-		}
-		if (next) {
-			setNow(Date.now());
 		}
 		notificationActions.setListOpen(next);
 		playSound(next ? "panel-open" : "panel-close");
@@ -243,26 +160,13 @@ export function NotificationBell() {
 					}
 					panelProps={{ "aria-label": "Notifications", role: "dialog" }}
 				>
-					{shown.length > 0 ? (
-						<ol className="nt-list">
-							{shown.map((item) => (
-								<Row
-									item={item}
-									key={item.id}
-									now={now}
-									read={isRead(item, view.ledger)}
-									run={run}
-								/>
-							))}
-						</ol>
-					) : (
-						<p className="nt-empty">
-							<b>Nothing here, maggot!</b>
-							<span>
-								No offers, no invites, no medals. Get out there and earn some.
-							</span>
-						</p>
-					)}
+					<NotificationList
+						items={shown}
+						onDismiss={(id) => notificationActions.dismiss([id])}
+						onRetry={notificationActions.retry}
+						run={run}
+						view={view}
+					/>
 				</CredenzaContent>
 			</Credenza>
 		</div>

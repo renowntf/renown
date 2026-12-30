@@ -15,7 +15,6 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 
 import { usePushSync } from "../../lib/push/push-client";
-import { leavesSite } from "../../lib/site";
 import { useSession } from "../../lib/use-session";
 import { playSound } from "../sound";
 import {
@@ -25,6 +24,7 @@ import {
 import { askForCounter } from "../trade-door";
 import type { PartyState } from "../use-party";
 import { leaveLiveTrade, type TradeBoardState } from "../use-trades";
+import { followLink } from "./follow-link";
 import { NotificationCards } from "./notification-cards";
 import {
 	endedInvites,
@@ -33,37 +33,8 @@ import {
 	TRADE_LINK,
 	tradeNotifications,
 } from "./notification-producers";
-import { safeLink } from "./notification-view";
 
 type Navigate = (path: string) => void;
-
-/** Opens a notice's link: a hash on this page, a page of the site, the
- * manual in this tab, or a third-party site in a new tab. */
-export function followLink(link: string | null, navigate: Navigate) {
-	const target = safeLink(link);
-	if (!target) {
-		return;
-	}
-	const url = new URL(target, window.location.origin);
-	if (url.origin !== window.location.origin) {
-		if (leavesSite(url.toString())) {
-			window.open(url.toString(), "_blank", "noopener");
-		} else {
-			window.location.assign(url.toString());
-		}
-		return;
-	}
-	if (
-		url.pathname === window.location.pathname &&
-		url.search === window.location.search
-	) {
-		if (url.hash) {
-			window.location.hash = url.hash;
-		}
-		return;
-	}
-	navigate(`${url.pathname}${url.search}${url.hash}`);
-}
 
 type Handler = (
 	item: RenownNotification,

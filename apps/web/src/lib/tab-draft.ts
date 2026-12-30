@@ -26,6 +26,25 @@ export function saveDraft(key: string | undefined, text: string) {
 	}
 }
 
+const accountDraftKey = (name: string, userId: string | null) =>
+	`${name}:${userId ?? "guest"}`;
+
+/** What this account typed in the form `name`; a guest (null) has a draft of
+ * their own. Words kept before drafts had an owner go unread. */
+export function readAccountDraft(name: string, userId: string | null): string {
+	saveDraft(name, "");
+	return readDraft(accountDraftKey(name, userId));
+}
+
+/** Keeps the draft of the form `name` for this account only. */
+export function saveAccountDraft(
+	name: string,
+	userId: string | null,
+	text: string
+) {
+	saveDraft(accountDraftKey(name, userId), text);
+}
+
 /** A staff answer's key in the control room: each ticket and each staff
  * member has its own, so an answer never turns up in another ticket. */
 export function staffDraftKey(

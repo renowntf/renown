@@ -24,7 +24,13 @@ import { isRecord } from "@/lib/api-read";
 import { Store } from "@/lib/shared-store";
 
 import { postChat, readChat } from "./chat-api";
-import { mergeChatLines, withoutChatLine } from "./chat-view";
+import {
+	asksForChat,
+	mergeChatLines,
+	newestChatLines,
+	withoutChatAsk,
+	withoutChatLine,
+} from "./chat-view";
 import { followStream } from "./event-stream";
 
 const STORE_KEY = "renown:chat";
@@ -56,7 +62,11 @@ const INITIAL: ChatState = {
 	status: "idle",
 };
 
-const store = new Store<ChatState>(INITIAL);
+export const chatStore = new Store<ChatState>(INITIAL);
+const store = chatStore;
+
+/** Reads the newest lines again while the chat is followed. */
+let readAgain: (() => void) | null = null;
 
 function change(next: Partial<ChatState>): void {
 	store.set({ ...store.get(), ...next });
@@ -83,6 +93,7 @@ function wasOpen(): boolean {
 }
 
 async function load(signal: AbortSignal): Promise<void> {
+	const before = store.get().lines;
 	const answer = await readChat(null, signal);
 	if (signal.aborted) {
 		return;
@@ -95,18 +106,32 @@ async function load(signal: AbortSignal): Promise<void> {
 		);
 		return;
 	}
+	const { hasOlder, lines: current, replyTo } = store.get();
+	const page = answer.data.lines;
+	const newest = newestChatLines({
+		before,
+		current,
+		hadOlder: hasOlder,
+		page,
+		pageHasOlder: answer.data.hasOlder,
+	});
+	const start = page[0]?.id;
+	const replyGone =
+		replyTo !== null &&
+		start !== undefined &&
+		replyTo.id >= start &&
+		!newest.lines.some((line) => line.id === replyTo.id);
 	change({
+		...newest,
 		error: null,
-		hasOlder: answer.data.hasOlder,
-		// Lines the stream pushed while this was on its way stay.
-		lines: mergeChatLines(store.get().lines, answer.data.lines),
 		me: answer.data.me,
+		replyTo: replyGone ? null : replyTo,
 		status: "ready",
 	});
 }
 
 /** Follows the chat while the panel is open. Returns how to stop. */
-function follow(): () => void {
+export function followChat(): () => void {
 	const controller = new AbortController();
 	let unfollowOwn: (() => void) | null = null;
 	const reload = async () => {
@@ -147,9 +172,14 @@ function follow(): () => void {
 		onReset: () => void reload(),
 		topics: ["chat"],
 	});
+	const again = () => void reload();
+	readAgain = again;
 	change({ status: store.get().status === "ready" ? "ready" : "loading" });
 	void reload();
 	return () => {
+		if (readAgain === again) {
+			readAgain = null;
+		}
 		controller.abort();
 		unfollow();
 		unfollowOwn?.();
@@ -167,7 +197,8 @@ export const chatActions = {
 		const answer = await readChat(first.id);
 		change({
 			loadingOlder: false,
-			...(answer.ok
+			// A newer read may have replaced the list this page belongs above.
+			...(answer.ok && store.get().lines[0]?.id === first.id
 				? {
 						hasOlder: answer.data.hasOlder,
 						lines: mergeChatLines(store.get().lines, answer.data.lines),
@@ -181,6 +212,13 @@ export const chatActions = {
 	},
 	replyTo(line: ChatLine | null): void {
 		change({ replyTo: line });
+	},
+	/** Asks again after the chat could not be read. */
+	retry(): void {
+		if (store.get().status === "error" && readAgain) {
+			change({ error: null, status: "loading" });
+			readAgain();
+		}
 	},
 	/** Posts a line. Null when it was taken, else why not. */
 	async send(text: string): Promise<ChatPostRefusal | null> {
@@ -215,14 +253,21 @@ export const chatActions = {
 /**
  * The chat for the dock. `userId` is the signed-in account (null for a
  * guest): when it changes, the reader's standing is read again. `deepLink`
- * opens the panel for a notification's link (`/?chat=open`).
+ * opens the panel for a link that asks for it (`/?chat=open`).
  */
 export function useChat(userId: string | null, enabled: boolean): ChatState {
 	const state = useSyncExternalStore(store.subscribe, store.get, () => INITIAL);
 	// The panel as it was left on this device, or as a link asks for it.
 	useEffect(() => {
-		const asked =
-			new URLSearchParams(window.location.search).get("chat") === "open";
+		const asked = asksForChat(window.location.search);
+		if (asked) {
+			// Asked once: a reload or Back later does not open it again.
+			window.history.replaceState(
+				window.history.state,
+				"",
+				withoutChatAsk(window.location)
+			);
+		}
 		// On a phone the panel covers the page, so it opens only when asked.
 		const covers =
 			typeof window.matchMedia === "function" &&
@@ -237,7 +282,7 @@ export function useChat(userId: string | null, enabled: boolean): ChatState {
 		if (!(open && enabled)) {
 			return;
 		}
-		return follow();
+		return followChat();
 	}, [open, enabled, userId]);
 	return state;
 }

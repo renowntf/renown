@@ -76,13 +76,15 @@ function OwnItem({
 function Signed({
 	answer,
 	onSent,
+	userId,
 }: Readonly<{
 	answer: SubmissionsAnswer;
 	onSent: (answer: SubmissionsAnswer) => void;
+	userId: string;
 }>) {
 	return (
 		<>
-			<SubmitForm onSent={onSent} />
+			<SubmitForm key={userId} onSent={onSent} userId={userId} />
 			{answer.submissions.length > 0 ? (
 				<section aria-labelledby="cr-own" className="cr-part">
 					<h2 id="cr-own">Your items</h2>
@@ -139,6 +141,7 @@ export function SubmitScreen() {
 			<Signed
 				answer={read.answer}
 				onSent={(answer) => setRead({ answer, kind: "ready" })}
+				userId={userId}
 			/>
 		);
 	} else {
@@ -169,8 +172,8 @@ export function SubmitScreen() {
 			<p className="rn-eyebrow">Steam Workshop</p>
 			<h1 id="renown-submit-title">Submit an item</h1>
 			<p>
-				Send a TF2 map or another item you published on the Workshop. Staff
-				look at each one. An accepted item goes on your creator page.
+				Send a TF2 map or another item you published on the Workshop. Staff look
+				at each one. An accepted item goes on your creator page.
 			</p>
 			{body}
 		</section>

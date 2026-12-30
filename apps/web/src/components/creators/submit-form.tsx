@@ -1,7 +1,8 @@
 "use client";
 
 // The form for a Workshop item: its address, and where its missions are. The
-// draft stays in the tab, so Back and a reload keep it; it goes once sent.
+// draft stays in the tab for this account, so Back and a reload keep it; it
+// goes once sent.
 
 import {
 	SUBMISSION_LINK_MAX,
@@ -9,6 +10,8 @@ import {
 	submissionProblem,
 } from "@renown/game-data";
 import { type FormEvent, useEffect, useState } from "react";
+
+import { readAccountDraft, saveAccountDraft } from "@/lib/tab-draft";
 
 import { sendSubmission } from "./creators-api";
 
@@ -18,13 +21,11 @@ interface Draft {
 }
 
 const EMPTY: Draft = { link: "", missions: "" };
-const DRAFT_KEY = "rn-creator-draft";
+const DRAFT_NAME = "rn-creator-draft";
 
-function readDraft(): Draft {
+function readDraft(userId: string): Draft {
 	try {
-		const draft = JSON.parse(
-			window.sessionStorage.getItem(DRAFT_KEY) ?? "null"
-		);
+		const draft = JSON.parse(readAccountDraft(DRAFT_NAME, userId) || "null");
 		return typeof draft?.link === "string" && typeof draft.missions === "string"
 			? { link: draft.link, missions: draft.missions }
 			: EMPTY;
@@ -33,30 +34,27 @@ function readDraft(): Draft {
 	}
 }
 
-function saveDraft(draft: Draft | null) {
-	try {
-		if (draft) {
-			window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-		} else {
-			window.sessionStorage.removeItem(DRAFT_KEY);
-		}
-	} catch {
-		// Storage refused: the draft lives only on the page.
-	}
+function saveDraft(userId: string, draft: Draft | null) {
+	saveAccountDraft(DRAFT_NAME, userId, draft ? JSON.stringify(draft) : "");
 }
 
 export function SubmitForm({
 	onSent,
-}: Readonly<{ onSent: (answer: SubmissionsAnswer) => void }>) {
+	userId,
+}: Readonly<{
+	onSent: (answer: SubmissionsAnswer) => void;
+	/** The account whose draft this is. */
+	userId: string;
+}>) {
 	const [draft, setDraft] = useState(EMPTY);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [sending, setSending] = useState(false);
-	useEffect(() => setDraft(readDraft()), []);
+	useEffect(() => setDraft(readDraft(userId)), [userId]);
 
 	const edit = (next: Partial<Draft>) => {
 		const whole = { ...draft, ...next };
 		setDraft(whole);
-		saveDraft(whole);
+		saveDraft(userId, whole);
 	};
 
 	const submit = async (event: FormEvent) => {
@@ -72,7 +70,7 @@ export function SubmitForm({
 		setSending(false);
 		if (sent.kind === "ready") {
 			setDraft(EMPTY);
-			saveDraft(null);
+			saveDraft(userId, null);
 			onSent(sent.answer);
 			return;
 		}

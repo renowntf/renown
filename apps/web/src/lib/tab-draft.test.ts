@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { chatDraftKey, readDraft, saveDraft, staffDraftKey } from "./tab-draft";
+import {
+	chatDraftKey,
+	readAccountDraft,
+	readDraft,
+	saveAccountDraft,
+	saveDraft,
+	staffDraftKey,
+} from "./tab-draft";
 
 const before = Object.getOwnPropertyDescriptor(globalThis, "window");
 
@@ -50,6 +57,26 @@ describe("a draft in the tab", () => {
 		standIn(null);
 		expect(() => saveDraft("a", "need a medic")).not.toThrow();
 		expect(readDraft("a")).toBe("");
+	});
+});
+
+describe("a form's draft", () => {
+	test("is only for the account that typed it, and a guest has their own", () => {
+		saveAccountDraft("form", "u1", "why I want to help");
+		expect(readAccountDraft("form", "u1")).toBe("why I want to help");
+		expect(readAccountDraft("form", "u2")).toBe("");
+		expect(readAccountDraft("form", null)).toBe("");
+		saveAccountDraft("form", null, "typed as a guest");
+		expect(readAccountDraft("form", "u1")).toBe("why I want to help");
+		expect(readAccountDraft("form", null)).toBe("typed as a guest");
+		saveAccountDraft("form", "u1", "");
+		expect(readAccountDraft("form", "u1")).toBe("");
+	});
+
+	test("from before drafts had an owner is taken away, not shown", () => {
+		saveDraft("form", "from another account");
+		expect(readAccountDraft("form", "u1")).toBe("");
+		expect(kept.has("form")).toBe(false);
 	});
 });
 

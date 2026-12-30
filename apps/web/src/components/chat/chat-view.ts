@@ -51,6 +51,79 @@ export function withoutChatLine(
 		: current;
 }
 
+/**
+ * The list once the newest page is read again. That page is the truth about
+ * its own stretch: a line that is not on it was removed. What the reader
+ * sees change while the read is on its way still counts, and older lines stay
+ * only when no gap opened between them and the page.
+ */
+export function newestChatLines({
+	before,
+	current,
+	hadOlder,
+	page,
+	pageHasOlder,
+}: {
+	/** The lines when the read was asked for. */
+	before: readonly ChatLine[];
+	/** The lines now that the answer is in. */
+	current: readonly ChatLine[];
+	/** The list had older lines to load. */
+	hadOlder: boolean;
+	/** The newest page as the API answered it, oldest first. */
+	page: readonly ChatLine[];
+	pageHasOlder: boolean;
+}): { hasOlder: boolean; lines: ChatLine[] } {
+	const asked = new Set(before.map((line) => line.id));
+	const shown = new Set(current.map((line) => line.id));
+	const oldest = before[0]?.id;
+	const newest = before.at(-1)?.id;
+	const start = page[0]?.id;
+	const joinedAt =
+		pageHasOlder &&
+		start !== undefined &&
+		newest !== undefined &&
+		newest >= start
+			? start
+			: null;
+	const older =
+		joinedAt === null ? [] : current.filter((line) => line.id < joinedAt);
+	const pushed = current.filter(
+		(line) => !asked.has(line.id) && (oldest === undefined || line.id > oldest)
+	);
+	// A line taken off while the read was on its way stays off.
+	const read = page.filter((line) => !asked.has(line.id) || shown.has(line.id));
+	return {
+		hasOlder: older.length > 0 ? hadOlder : pageHasOlder,
+		lines: mergeChatLines([...older, ...pushed], read),
+	};
+}
+
+/**
+ * What stays in the field once the line `sent` was taken: the words typed
+ * while it was on its way.
+ */
+export function leftAfterSend(sent: string, now: string): string {
+	return now.startsWith(sent) ? now.slice(sent.length).trimStart() : now;
+}
+
+/** True when a link's query asks for the open chat (`/?chat=open`). */
+export function asksForChat(search: string): boolean {
+	return new URLSearchParams(search).get("chat") === "open";
+}
+
+/** The address without that question, once the chat is open. */
+export function withoutChatAsk({
+	hash,
+	pathname,
+	search,
+}: Pick<Location, "hash" | "pathname" | "search">): string {
+	const query = new URLSearchParams(search);
+	query.delete("chat");
+	const rest = query.toString();
+	return `${pathname}${rest ? `?${rest}` : ""}${hash}`;
+}
+
 /** A line cut into text, emotes and mentions, for drawing each as it is. */
 export function chatLineParts(text: string): ChatToken[] {
 	return chatTokens(text, isChatEmote);

@@ -26,7 +26,12 @@ import {
 import { readDraft, saveDraft } from "@/lib/tab-draft";
 import { LinkSteamPanel } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
-import { composerState, pickerGroups, secondsLeft } from "./chat-view";
+import {
+	composerState,
+	leftAfterSend,
+	pickerGroups,
+	secondsLeft,
+} from "./chat-view";
 import { chatActions } from "./use-chat";
 import { type ChatRoom, partyChatActions } from "./use-party-chat";
 
@@ -127,6 +132,8 @@ export function ChatComposer({
 	room: ChatRoom;
 }) {
 	const [text, setText] = useState(() => readDraft(draftKey));
+	/** The words in the field now, for a send that began with fewer. */
+	const typed = useRef(text);
 	const [sending, setSending] = useState(false);
 	const [problem, setProblem] = useState("");
 	/** When the rate limit lets the merc write again, in ms. */
@@ -147,6 +154,7 @@ export function ChatComposer({
 	}, [replyTo]);
 
 	function write(words: string) {
+		typed.current = words;
 		setText(words);
 		saveDraft(draftKey, words);
 	}
@@ -162,7 +170,7 @@ export function ChatComposer({
 			: chatActions.send(text));
 		setSending(false);
 		if (!refusal) {
-			write("");
+			write(leftAfterSend(text, typed.current));
 			setPicking(false);
 			field.current?.focus();
 			return;

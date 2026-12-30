@@ -267,6 +267,11 @@
 	color: var(--rn-tan);
 }
 
+.nt-empty .nt-btn {
+	justify-self: center;
+	margin-top: 8px;
+}
+
 /* ---------- Announcement strips ---------- */
 
 /* Under a screen's title one shows at a time: notifications-queue.css. */

@@ -4,9 +4,10 @@
 // attaches what leads staff to it on its own: the error id (from the error
 // screen, else this tab's last error), the match id, the API calls of the
 // last steps, the page they came from, this build and the browser. The API
-// adds the signed-in account and its Steam id. The draft stays in the tab,
-// so Back and Forward keep it; it goes once sent. Its id goes with it, so the
-// same draft sent twice is one report (report-draft.ts).
+// adds the signed-in account and its Steam id. The draft stays in the tab for
+// this account (or the guest), so Back and Forward keep it; it goes once sent.
+// Its id goes with it, so the same draft sent twice is one report
+// (report-draft.ts).
 
 import { env } from "@renown/env/web";
 import Link from "next/link";
@@ -20,6 +21,7 @@ import {
 	readRequestIds,
 	sessionStore,
 } from "@/lib/trace/trace-trail";
+import { useSession } from "@/lib/use-session";
 
 import { CopyId } from "./copy-id";
 import {
@@ -79,9 +81,15 @@ export function ReportForm({
 	errorId: string | null;
 	matchId: string | null;
 }) {
-	const [category, setCategory] = useState<ReportCategory>(
-		givenErrorId ? "bug" : matchId ? "match" : "bug"
-	);
+	const { data: session, isPending } = useSession();
+	/** Whose draft this is; undefined until the session is known. */
+	const owner = isPending ? undefined : (session?.user.id ?? null);
+	const shownFor = useRef<string | null | undefined>(undefined);
+	/** Words typed before the session was known. */
+	const early = useRef<ReportDraft | null>(null);
+	const firstCategory: ReportCategory =
+		matchId && !givenErrorId ? "match" : "bug";
+	const [category, setCategory] = useState<ReportCategory>(firstCategory);
 	const [text, setText] = useState("");
 	const [errorId, setErrorId] = useState(givenErrorId);
 	const [from, setFrom] = useState<string | null>(null);
@@ -92,12 +100,24 @@ export function ReportForm({
 	const draftId = useRef<string | null>(null);
 
 	useEffect(() => {
-		const draft = readReportDraft();
-		if (draft) {
-			draftId.current = draft.id;
-			setCategory(draft.category);
-			setText(draft.text);
+		if (owner === undefined) {
+			return;
 		}
+		const typed = early.current;
+		early.current = null;
+		const same = shownFor.current === owner;
+		shownFor.current = owner;
+		if (typed) {
+			saveReportDraft(owner, typed);
+		} else if (!same) {
+			const draft = readReportDraft(owner);
+			draftId.current = draft?.id ?? null;
+			setCategory(draft?.category ?? firstCategory);
+			setText(draft?.text ?? "");
+		}
+	}, [owner, firstCategory]);
+
+	useEffect(() => {
 		setErrorId((given) => given ?? lastErrorId(sessionStore()));
 		setFrom(cameFrom());
 	}, []);
@@ -111,7 +131,11 @@ export function ReportForm({
 		const draft = { category, id: idOfDraft(), text, ...next };
 		setCategory(draft.category);
 		setText(draft.text);
-		saveReportDraft(draft);
+		if (owner === undefined) {
+			early.current = draft;
+		} else {
+			saveReportDraft(owner, draft);
+		}
 	}
 
 	async function submit(event: FormEvent) {
@@ -134,7 +158,10 @@ export function ReportForm({
 				url: window.location.pathname,
 			});
 			draftId.current = null;
-			saveReportDraft(null);
+			early.current = null;
+			if (owner !== undefined) {
+				saveReportDraft(owner, null);
+			}
 			setReportId(sentAs);
 		} catch (error) {
 			setProblem(error instanceof Error ? error.message : String(error));

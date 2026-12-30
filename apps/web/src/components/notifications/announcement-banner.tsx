@@ -24,7 +24,7 @@ import {
 	nextInQueue,
 	queuePlace,
 } from "./announcement-queue";
-import { followLink } from "./notification-center";
+import { followLink } from "./follow-link";
 import { TitanPromoStrip, useTitanPromo } from "./titan-promo";
 
 import "../../styles/notifications.css";

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { cosmeticItem } from "@renown/game-data";
 import type { DailyRotation, RotationContract } from "../contract-rotation";
 import {
+	orderRerollBlock,
 	photoMapId,
 	placeOf,
 	REROLL_SOURCES,
@@ -79,6 +80,16 @@ describe("contract rotation rules", () => {
 				"UTC"
 			)
 		).toBeNull();
+	});
+
+	test("an order that is itself a reroll cannot be rerolled again", () => {
+		const first = contract({ id: "daily-2026-12-03-robots" });
+		const second = contract({ id: "daily-2026-12-03-r1-tanks" });
+		expect(orderRerollBlock(null, first)).toBeNull();
+		expect(orderRerollBlock(null, second)?.short).toBe("Rerolled already");
+		// What stops every order comes first.
+		const board = { long: "Sign in.", short: "Sign in to reroll" };
+		expect(orderRerollBlock(board, second)).toBe(board);
 	});
 
 	test("the rerolls note counts rerolls or names the free one", () => {

@@ -31,6 +31,7 @@ import { chatDraftKey } from "@/lib/tab-draft";
 import { RecordsNav } from "../portal/records-parts";
 import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
+import { ChatFailed } from "./chat-failed";
 import { ChatLineRow } from "./chat-line";
 import {
 	ChatLineActions,
@@ -315,11 +316,7 @@ export function ChatPanel({
 							widths={CHAT_WAIT}
 						/>
 					) : null}
-					{view.status === "error" ? (
-						<p className="ch-panel__note" role="alert">
-							{view.error ?? "Chat is not available right now"}
-						</p>
-					) : null}
+					<ChatFailed chat={chat} party={party} room={room} />
 					{view.status === "ready" && lines.length === 0 ? (
 						<p className="ch-panel__note">
 							{room === "party"
