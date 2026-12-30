@@ -196,6 +196,29 @@ function missing(
 	return short ? { code: "not-held", itemId: short.itemId, side } : null;
 }
 
+/** The first thing on a side its merc does not have free, or null. Holds
+ * nothing: for what has to be known before anything else is looked at. */
+export async function freeProblem(
+	db: Db,
+	put: {
+		rules: TradeRules;
+		side: TradeSide;
+		stacks: readonly TradeStack[];
+		steamId: string;
+		tradeId: string;
+	},
+	now: Date
+): Promise<TradeProblem | null> {
+	const { rules, side, stacks, steamId, tradeId } = put;
+	const wallet = await readWallet(db, steamId);
+	const free = await freeGoods(db, steamId, wallet, {
+		exceptTrade: tradeId,
+		now,
+		rules,
+	});
+	return missing(stacks, free, side);
+}
+
 /**
  * Holds one side's goods for a trade, or answers what stops it. Bars and
  * items already in another open trade cannot be held twice: every hold asks

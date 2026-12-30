@@ -135,7 +135,7 @@ A closed trade and its history rows go after 365 days, and what the two mercs wr
 On, in this order:
 
 1. Every API server runs a version with the trades routes.
-2. Set `RENOWN_TRADING=staff` on all of them. The routes answer admins and mods only, everybody else still gets a 404, and the site shows nothing.
+2. Set `RENOWN_TRADING=staff` on all of them. The routes answer admins and mods who passed two-step sign-in, and they can trade with each other only. Everybody else still gets a 404, and the site shows nothing. Bar spending of every merc looks at open trades from this step on, so watch that Store purchases go through as before.
 3. Two of the staff try an offer, a live trade, a trade taken back and the stop below.
 4. Set `RENOWN_TRADING=on` on all of them.
 5. Set `TRADING_LIVE` to true, change `api-routes.test.ts` with it, and deploy the site.

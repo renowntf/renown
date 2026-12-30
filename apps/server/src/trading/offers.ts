@@ -14,6 +14,7 @@ import { notifyDb } from "../notification-store";
 import { TRADE_LINK } from "./drive-trade";
 import {
 	freeGoods,
+	freeProblem,
 	goodsProblem,
 	holdGoods,
 	OFFER_ID,
@@ -262,6 +263,11 @@ export async function createOffer(
 		goodsProblem(draft.give, rules, "a") ??
 		(await askProblem(db, to, draft.get, rules, now, draft.counterOf)) ??
 		(await receiveProblem(db, steamId, give, get, "a")) ??
+		(await freeProblem(
+			db,
+			{ rules, side: "a", stacks: give, steamId, tradeId: id },
+			now
+		)) ??
 		// A private backpack is not told about here: accepting looks again.
 		(hidesGoods ? null : await receiveProblem(db, to, get, give, "b"));
 	const expiresAt = new Date(now.getTime() + TRADE_OFFER_DAYS * DAY_MS);

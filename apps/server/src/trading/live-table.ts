@@ -9,6 +9,7 @@ import type { Db } from "mongodb";
 
 import { driveTrade } from "./drive-trade";
 import {
+	freeProblem,
 	goodsProblem,
 	holdGoods,
 	limitsNow,
@@ -27,6 +28,7 @@ import {
 } from "./live-write";
 import { namesOf, problemWords, type TradeNames, traderName } from "./names";
 import { readTradeRules, whyNoTrades } from "./rules-store";
+import { readChoices } from "./trade-choices";
 import { takeCount } from "./trade-counts";
 import {
 	givesOf,
@@ -92,23 +94,26 @@ export async function putItems(
 		};
 	}
 	await dropClosedHolds(db, steamId, now);
+	const partner = otherSide(side);
+	const { hidesGoods } = await readChoices(db, trade[partner]);
+	const put = { rules, side, stacks, steamId, tradeId: id };
 	const problem =
 		goodsProblem(items, rules, side) ??
-		(await receiveProblem(
-			db,
-			trade[otherSide(side)],
-			givesOf(trade, otherSide(side)),
-			stacks,
-			otherSide(side)
-		)) ??
+		(await freeProblem(db, put, now)) ??
+		// A private backpack is not told about here: Make trade looks again.
+		(hidesGoods
+			? null
+			: await receiveProblem(
+					db,
+					trade[partner],
+					givesOf(trade, partner),
+					stacks,
+					partner
+				)) ??
 		(await holdGoods(
 			db,
 			{
-				rules,
-				side,
-				stacks,
-				steamId,
-				tradeId: id,
+				...put,
 				// Dropped when the trade closes; this is for one that never does.
 				until: new Date(now.getTime() + 86_400_000),
 			},

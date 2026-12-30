@@ -80,7 +80,7 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades",
 		route(
 			Effect.fn("GET /api/renown/admin/trades")(function* (c) {
-				yield* requireTradingOpen();
+				yield* requireTradingOpen(c);
 				yield* requireArea(c, "players");
 				const merc = c.req.query("merc")?.trim() || null;
 				if (merc && !STEAM_ID.test(merc)) {
@@ -99,7 +99,7 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades/rules",
 		route(
 			Effect.fn("POST /api/renown/admin/trades/rules")(function* (c) {
-				yield* requireTradingOpen();
+				yield* requireTradingOpen(c);
 				const by = yield* requireAdmin(c, "critical");
 				yield* requireOwnSite(c, "Trades are set on Renown only");
 				yield* requireJson(c, "Trade rules take JSON");
@@ -123,7 +123,7 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades/:id/reverse",
 		route(
 			Effect.fn("POST /api/renown/admin/trades/:id/reverse")(function* (c) {
-				yield* requireTradingOpen();
+				yield* requireTradingOpen(c);
 				const by = yield* requireAdmin(c, "critical");
 				yield* requireOwnSite(c, "Trades are set on Renown only");
 				yield* requireJson(c, "Taking a trade back takes JSON");
@@ -160,7 +160,7 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades/reports",
 		route(
 			Effect.fn("GET /api/renown/admin/trades/reports")(function* (c) {
-				yield* requireTradingOpen();
+				yield* requireTradingOpen(c);
 				yield* requireArea(c, "players");
 				const database = yield* Database;
 				const reports = yield* database
@@ -176,7 +176,7 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/trades/reports/:id/words")(
 				function* (c) {
-					yield* requireTradingOpen();
+					yield* requireTradingOpen(c);
 					const by = yield* requireArea(c, "players");
 					yield* requireOwnSite(c, "Reports are read on Renown only");
 					yield* requireJson(c, "Reports take JSON");
@@ -200,7 +200,7 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/trades/reports/:id/close")(
 				function* (c) {
-					yield* requireTradingOpen();
+					yield* requireTradingOpen(c);
 					yield* requireArea(c, "players");
 					yield* requireOwnSite(c, "Reports are closed on Renown only");
 					yield* requireJson(c, "Reports take JSON");

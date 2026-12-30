@@ -1,4 +1,8 @@
-import { parseTradeRules, type TradeRules } from "@renown/game-data";
+import {
+	parseTradeRules,
+	staffRoleOf,
+	type TradeRules,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { upsertOnce } from "../lib/mongo-once";
@@ -7,6 +11,7 @@ import { userOfSteamId } from "../staff-users";
 import type { StoredRules } from "./rules-log";
 import { TRADE_RULES } from "./trade-model";
 import { steamWait } from "./trade-waits";
+import { tradingForStaff } from "./trading-open";
 
 // Reading the rules Admin sets for trades (one document, `rules`; rules-log.ts
 // writes it), who may trade, and the running number of offers (`offers`).
@@ -56,6 +61,12 @@ export async function whyNoTrades(
 ): Promise<string | null> {
 	if (!(rules.bars || rules.heads || rules.items)) {
 		return "Trading is closed right now. Your open offers are kept.";
+	}
+	if (
+		tradingForStaff() &&
+		!staffRoleOf((await userOfSteamId(db, steamId))?.role)
+	) {
+		return "Only staff can trade right now.";
 	}
 	if (await isBanned(db, steamId, now)) {
 		return "You are banned, so you cannot trade.";

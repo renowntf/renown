@@ -12,7 +12,10 @@ import {
 	refuse,
 	requireJson,
 	requireSession,
+	route,
 } from "../http";
+import { requireStaffStep } from "../second-step-guard";
+import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { requireSteamId } from "../steam-required";
 import { readTradeRules } from "../trading/rules-store";
@@ -24,7 +27,8 @@ import { requireOwnSite } from "./queue";
 
 // What every trade route asks first. Trading is behind RENOWN_TRADING, off by
 // default: while it is off, each of them answers 404 to everybody, before it
-// looks at who asks. With "staff", only admins and mods get in, to try it.
+// looks at who asks. With "staff", only admins and mods who passed their second
+// step get in, to try it with each other; everybody else still gets the 404.
 
 export const TRADES_UNAVAILABLE = "Trading is not available right now";
 
@@ -32,12 +36,23 @@ export const TRADES_UNAVAILABLE = "Trading is not available right now";
 const tradingRuns = () =>
 	env.RENOWN_TRADING === "on" || env.RENOWN_TRADING === "staff";
 
-/** A 404 answer while trading is switched off. */
-export const requireTradingOpen = Effect.fnUntraced(function* () {
+/** A 404 answer while trading is switched off, and to everybody but staff
+ * while only they try it. */
+export const requireTradingOpen = Effect.fnUntraced(function* (c: AppContext) {
 	const on = tradingRuns();
-	setTradingOpen(on);
+	const forStaff = env.RENOWN_TRADING === "staff";
+	setTradingOpen(on, forStaff);
 	if (!on) {
 		return yield* refuse(404, "Not found", PRIVATE);
+	}
+	if (forStaff) {
+		const auth = yield* Auth;
+		const session = yield* auth.session(c.req.raw.headers);
+		const staff = staffOfSession(session);
+		if (!(session && staff)) {
+			return yield* refuse(404, "Not found", PRIVATE);
+		}
+		yield* requireStaffStep(session, staff.id);
 	}
 });
 
@@ -49,22 +64,34 @@ export const TRADE_PATHS = [
 	"/api/renown/admin/trades/*",
 ] as const;
 
-/** The same 404 before anything else is asked of a request: its size, its
- * session or its role. index.ts puts it in front of the size limits. */
-export const closedTradesAnswer: MiddlewareHandler<AppEnv> = async (c, next) =>
-	tradingRuns()
-		? await next()
-		: c.json({ error: "Not found" }, 404, PRIVATE);
+const openAnswer = route(
+	Effect.fn("Whether trading is open")(function* (c) {
+		yield* requireTradingOpen(c);
+		return new Response();
+	})
+);
+
+/** The same 404 before anything else is asked of a request, its size too.
+ * index.ts puts it in front of the size limits. */
+export const closedTradesAnswer: MiddlewareHandler<AppEnv> = async (
+	c,
+	next
+) => {
+	if (env.RENOWN_TRADING !== "on") {
+		const answer = await openAnswer(c);
+		if (!answer.ok) {
+			return answer;
+		}
+	}
+	await next();
+};
 
 /** The signed-in merc: their Steam id, and when this browser signed in. */
 export const requireTraderSession = Effect.fnUntraced(function* (
 	c: AppContext
 ) {
-	yield* requireTradingOpen();
+	yield* requireTradingOpen(c);
 	const session = yield* requireSession(c, PRIVATE);
-	if (env.RENOWN_TRADING === "staff" && !staffOfSession(session)) {
-		return yield* refuse(404, "Not found", PRIVATE);
-	}
 	const steamId = yield* requireSteamId(session.user.id, "trades", PRIVATE, {
 		steam64: true,
 	});
@@ -78,7 +105,7 @@ export const requireTrader = Effect.fnUntraced(function* (c: AppContext) {
 });
 
 const requireChange = Effect.fnUntraced(function* (c: AppContext) {
-	yield* requireTradingOpen();
+	yield* requireTradingOpen(c);
 	yield* requireOwnSite(c, "Trades are made on Renown only");
 	yield* requireJson(c, "Trades take JSON");
 	const trader = yield* requireTraderSession(c);

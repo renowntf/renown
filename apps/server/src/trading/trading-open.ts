@@ -4,11 +4,19 @@
 // spending their bars.
 
 let open = false;
+let staffOnly = false;
 
-export function setTradingOpen(on: boolean): void {
+/** `forStaff` while only staff try it out: then nobody else can be traded
+ * with either (rules-store.ts). */
+export function setTradingOpen(on: boolean, forStaff = false): void {
 	open = on;
+	staffOnly = on && forStaff;
 }
 
 export function tradingOpen(): boolean {
 	return open;
+}
+
+export function tradingForStaff(): boolean {
+	return staffOnly;
 }

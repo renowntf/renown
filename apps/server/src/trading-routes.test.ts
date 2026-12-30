@@ -13,6 +13,7 @@ import {
 	admin,
 	ben,
 	cal,
+	database,
 	mod,
 	request,
 	send,
@@ -20,6 +21,7 @@ import {
 } from "./chat-routes-harness";
 import { testEnv } from "./renown-routes-harness";
 import { TEST_ORIGIN } from "./test-helpers/route-app";
+import { signInStaff } from "./test-helpers/staff-session";
 import {
 	ADA_GIVES,
 	AFTER,
@@ -76,12 +78,70 @@ async function traded() {
 }
 
 describe("switched on for staff only", () => {
-	test("a merc finds nothing, an admin and a mod trade", async () => {
+	/** Ada is an admin and Ben a mod; Cal stays a merc. */
+	const staffTry = () => {
 		testEnv.RENOWN_TRADING = "staff";
-		signIn(ada);
-		expect((await request(TRADES)).status).toBe(404);
-		expect((await post(`${TRADES}/offers`, deal)).response.status).toBe(404);
+		const roles = new Map([
+			[ada.id, "admin"],
+			[ben.id, "mod"],
+		]);
+		database.seed(
+			"user",
+			database
+				.documents("user")
+				.map((user) => ({ ...user, role: roles.get(String(user._id)) }))
+		);
+	};
+
+	test("a guest and a merc find nothing, whatever they send", async () => {
+		staffTry();
+		const big = { reason: "a".repeat(40_000) };
+		for (const merc of [null, cal]) {
+			signIn(merc);
+			for (const path of [TRADES, `${TRADES}/live/x`, STAFF]) {
+				expect([path, (await request(path)).status]).toEqual([path, 404]);
+			}
+			for (const [path, body] of [
+				[`${TRADES}/offers`, deal],
+				[`${TRADES}/offers`, big],
+				[`${TRADES}/choices`, {}],
+				[`${STAFF}/rules`, big],
+				[`${STAFF}/reports/x/words`, {}],
+			] as const) {
+				const { response } = await post(path, body);
+				expect([path, response.status]).toEqual([path, 404]);
+			}
+			const plain = await request(`${TRADES}/offers`, {
+				body: "x",
+				headers: SITE,
+				method: "POST",
+			});
+			expect(plain.status).toBe(404);
+		}
+	});
+
+	test("staff need their second step first", async () => {
+		staffTry();
+		signInStaff("admin");
+		expect((await request(TRADES)).status).toBe(403);
+		expect((await post(`${TRADES}/offers`, deal)).response.status).toBe(403);
+		signInStaff("admin", new Date());
+		expect((await request(TRADES)).status).toBe(200);
+	});
+
+	test("staff trade with staff, and with nobody else", async () => {
+		staffTry();
 		signIn(ada, "admin");
+		const cannot = `${cal.name} cannot trade right now.`;
+		const outside = await post(`${TRADES}/offers`, {
+			...deal,
+			get: [],
+			to: cal.steamId,
+		});
+		expect(outside.data.error).toBe(cannot);
+		const invite = await post(`${TRADES}/live`, { with: cal.steamId });
+		expect(invite.data.error).toBe(cannot);
+		expect(database.documents("renown_notifications")).toEqual([]);
 		const { data, response } = await post(`${TRADES}/offers`, deal);
 		expect(response.status).toBe(200);
 		const offer = parseTradeOffer(data.offer);

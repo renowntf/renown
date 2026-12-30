@@ -33,6 +33,7 @@ import {
 	now,
 	offered,
 	refused,
+	THIRD,
 	tradeRow,
 	useTrades,
 } from "./test-helpers/trade-kit";
@@ -280,6 +281,78 @@ test("a private backpack shows nothing and can still get offers", async () => {
 	signIn(ben);
 	expect((await hide(false)).response.status).toBe(200);
 	expect((await seen(ada)).hidden).toBe(false);
+});
+
+describe("putting items down at the counter", () => {
+	const hide = (merc: TestMerc) =>
+		addRow("renown_trade_choices", {
+			_id: merc.steamId,
+			hidesGoods: true,
+			updatedAt: now,
+		});
+	/** Ada's invite, which Ben has not answered. */
+	async function invited(): Promise<string> {
+		await online(ben);
+		const started = await startLive(db, ada.steamId, ben.steamId, now);
+		if (isRefusal(started)) {
+			throw new Error(started.error);
+		}
+		return started._id;
+	}
+	const put = async (id: string, stacks: TradeStack[]) =>
+		(await putItems(db, ada.steamId, id, stacks, now))?.refused?.error ?? null;
+
+	test("tells nothing of the other merc for an item one does not have", async () => {
+		const id = await invited();
+		// Ben has the frame and not the third item. Ada has neither.
+		const frame = await put(id, [item(FRAME)]);
+		const third = await put(id, [item(THIRD)]);
+		expect(frame).not.toBeNull();
+		expect(frame).not.toContain(ben.name);
+		expect(frame?.replace(FRAME.name, "")).toBe(third?.replace(THIRD.name, ""));
+		// The same words when Ben keeps the backpack private.
+		hide(ben);
+		expect(await put(id, [item(FRAME)])).toBe(frame);
+		expect(await put(id, [item(THIRD)])).toBe(third);
+		expect(tradeRow(id).aGives).toEqual([]);
+	});
+
+	test("nor does an offer", async () => {
+		const words = async (give: TradeStack) =>
+			refused(
+				await createOffer(
+					db,
+					ada.steamId,
+					draft(ben, [give], [], `example-give-${give.itemId}`),
+					now
+				)
+			);
+		const frame = await words(item(FRAME));
+		expect(frame).not.toBeNull();
+		expect(frame).not.toContain(ben.name);
+		expect(frame?.replace(FRAME.name, "")).toBe(
+			(await words(item(THIRD)))?.replace(THIRD.name, "")
+		);
+	});
+
+	test("says that the other has an item, unless that is private", async () => {
+		database.seed(
+			"renown_cosmetics",
+			database
+				.documents("renown_cosmetics")
+				.map((wallet) =>
+					wallet._id === ben.steamId
+						? { ...wallet, owned: [FRAME.id, HAT.id] }
+						: wallet
+				)
+		);
+		const id = await invited();
+		expect(await put(id, [item(HAT)])).toContain(ben.name);
+		expect(tradeRow(id).aGives).toEqual([]);
+		hide(ben);
+		expect(await put(id, [item(HAT)])).toBeNull();
+		expect(tradeRow(id).aGives).toEqual([item(HAT)]);
+	});
 });
 
 describe("a report", () => {
