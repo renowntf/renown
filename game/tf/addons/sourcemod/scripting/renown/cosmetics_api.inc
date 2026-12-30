@@ -128,6 +128,7 @@ public void OnRenownCosmeticsCatalogResponse(HTTPResponse response, any value)
     }
     JSONArray items = view_as<JSONArray>(root.Get("items"));
     g_RenownCosmeticPaints.Clear();
+    g_RenownCosmeticPaints2.Clear();
     g_RenownCosmeticTitles.Clear();
     char id[RENOWN_COSMETIC_ID_LENGTH], kind[24], text[RENOWN_COSMETIC_TITLE_LENGTH], quality[24], paint[8], entry[RENOWN_COSMETIC_TITLE_LENGTH + 8];
     for (int index = 0; index < items.Length; index++)
@@ -144,6 +145,12 @@ public void OnRenownCosmeticsCatalogResponse(HTTPResponse response, any value)
                 if (GetRenownCosmeticJsonString(item, "color", text, sizeof(text)) && ParseRenownCosmeticPaint(text, paint, sizeof(paint)))
                 {
                     g_RenownCosmeticPaints.SetString(id, paint);
+                    // A two-colour paint. An API without the field has none.
+                    if (!StrEqual(paint, "team") && GetRenownCosmeticJsonString(item, "color2", text, sizeof(text))
+                        && ParseRenownCosmeticPaint(text, paint, sizeof(paint)) && !StrEqual(paint, "team"))
+                    {
+                        g_RenownCosmeticPaints2.SetString(id, paint);
+                    }
                 }
             }
             else if (StrEqual(kind, "title"))

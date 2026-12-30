@@ -119,6 +119,7 @@ public Action Command_SqForce(int client, int args)
     if (StrEqual(id, "stop", false))
     {
         CancelSideQuest("an admin stopped it");
+        LogAction(client, -1, "\"%L\" stopped the side quest", client);
         RenownReply(client, "Side quest stopped");
         return Plugin_Handled;
     }
@@ -141,7 +142,9 @@ public Action Command_SqForce(int client, int args)
     if (!StartSideQuest(kind))
     {
         RenownReply(client, "{error}This map cannot host it now{reset}");
+        return Plugin_Handled;
     }
+    LogAction(client, -1, "\"%L\" started the side quest %s", client, g_SqKindIds[kind]);
     return Plugin_Handled;
 }
 

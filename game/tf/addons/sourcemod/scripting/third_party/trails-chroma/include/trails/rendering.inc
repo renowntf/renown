@@ -23,17 +23,9 @@
 
 int gI_BeamSprite; // Model index of the beam sprite
 
-SpectrumCycleMode gM_SpectrumCycleMode[MAXPLAYERS + 1] = { SpectrumCycleMode_Off, ... }; // Used to determine which color shift cycle is currently being processed (e.g. Red -> Yellow, Yellow -> Green etc.)
-BreathingMode gM_BreathingMode[MAXPLAYERS + 1] = { BreathingMode_Off, ... }; // Used to determine whether the trail is fading in (inhale) or fading out (exhale) in the current cycle
-BowMode gM_BowMode[MAXPLAYERS + 1] = { BowMode_Off, ... }; // Used to determine whether the trail is expanding or shrinking in the current cycle
-
 float gF_LastPosition[MAXPLAYERS + 1][3]; // Used to draw the beam between the player's last cached position and their current position
 bool gB_IsHidingTrails[MAXPLAYERS + 1];
 bool gB_IsOddFrame[MAXPLAYERS + 1]; // Used to skip a frame for cheap trails
-
-TrailColor gC_DynamicColor[MAXPLAYERS + 1]; // Used to store RGBA values for special effects (such as Spectrum Cycle)
-int gI_DynamicAlpha[MAXPLAYERS + 1]; // Used for breathing trails
-float gF_DynamicWidth[MAXPLAYERS + 1]; // Used for bow trails
 
 void DrawCheapTrail(int client, Trail trail) // Skips 1 frame while rendering. That's 50% less sprites to render.
 {
@@ -106,46 +98,6 @@ void CreatePlayerTrail(int client, Trail trail, float playerOrigin[3], float sec
 #endif
 }
 
-void GetClientSpecificWidthFromTrail(int client, Trail trail, float& buffer)
-{
-	if (IsBowTrail(trail))
-	{
-		DoBowResizeCycle(gF_DynamicWidth[client], gM_BowMode[client], trail.BowMinWidth, trail.BowMaxWidth, trail.BowTransformSpeed);
-		buffer = gF_DynamicWidth[client];
-	}
-	else
-		buffer = trail.Width;
-}
-
-void GetClientSpecificColorFromTrail(int client, Trail trail, TrailColor buffer)
-{
-	switch (trail.ColorType)
-	{
-		case ColorType_SpectrumCycle:
-		{
-			DoSpectrumCycle(gC_DynamicColor[client], gM_SpectrumCycleMode[client], trail.SpectrumCycleSpeed);
-			CopyColor(buffer, gC_DynamicColor[client]);
-		}
-		case ColorType_VelocityBased:
-		{
-			float absVelocity[3];
-			GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", absVelocity);
-			float playerSpeed = SquareRoot(Pow(absVelocity[0], 2.0) + Pow(absVelocity[1], 2.0));
-
-			SpeedToColor(buffer, playerSpeed);
-			buffer.A = trail.Color.A;
-		}
-		default:
-			CopyColor(buffer, trail.Color);
-	}
-
-	if (IsBreathingTrail(trail))
-	{
-		DoColorBreathing(gI_DynamicAlpha[client], gM_BreathingMode[client], trail.BreathingMinAlpha, trail.BreathingMaxAlpha, trail.BreathingSpeed);
-		buffer.A = gI_DynamicAlpha[client];
-	}
-}
-
 void SendTempEntity(int client)
 {
 	int trailRecievers[MAXPLAYERS + 1];
@@ -171,38 +123,4 @@ int GetTrailRecievers(int trailRecieversBuffer[MAXPLAYERS + 1])
 	}
 
 	return trailRecieversCount;
-}
-
-void UpdateSpecialEffectModes(int client, Trail trail)
-{
-	if (trail.ColorType == ColorType_SpectrumCycle)
-	{
-		gC_DynamicColor[client].R = gC_DynamicColor[client].G = gC_DynamicColor[client].B = 0;
-		gM_SpectrumCycleMode[client] = SpectrumCycleMode_RedToYellow;
-	}
-	else
-		gM_SpectrumCycleMode[client] = SpectrumCycleMode_Off;
-
-	if (IsBreathingTrail(trail))
-	{
-		gC_DynamicColor[client].A = trail.BreathingMinAlpha;
-		gM_BreathingMode[client] = BreathingMode_Inhale;
-	}
-	else
-		gM_BreathingMode[client] = BreathingMode_Off;
-
-	if (IsBowTrail(trail))
-	{
-		gF_DynamicWidth[client] = trail.BowMinWidth;
-		gM_BowMode[client] = BowMode_Expand;
-	}
-	else
-		gM_BowMode[client] = BowMode_Off;
-}
-
-void DisableAllSpecialEffects(int client)
-{
-	gM_SpectrumCycleMode[client] = SpectrumCycleMode_Off;
-	gM_BreathingMode[client] = BreathingMode_Off;
-	gM_BowMode[client] = BowMode_Off;
 }

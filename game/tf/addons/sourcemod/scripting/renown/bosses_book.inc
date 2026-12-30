@@ -138,6 +138,7 @@ public Action CommandRenownBoss(int client, int args)
         return Plugin_Handled;
     }
     MarkRenownRunInvalid("spawned", "sm_renown_boss");
+    LogAction(client, -1, "\"%L\" summoned the boss %s", client, g_RenownBossNames[type]);
     RenownReply(client, "{value}%s{reset} is on its way", g_RenownBossNames[type]);
     return Plugin_Handled;
 }

@@ -46,6 +46,7 @@ Handle gH_TrailHidingCookie = null;
 EngineVersion gEV_Type = Engine_Unknown;
 
 #include <trails/configs>
+#include <trails/effects>
 #include <trails/menus>
 #include <trails/rendering>
 
@@ -91,10 +92,8 @@ public void OnClientCookiesCached(int client)
 	char choiceCookie[8];
 	GetClientCookie(client, gH_TrailChoiceCookie, choiceCookie, 8);
 
-	if (IsNullStringOrEmpty(choiceCookie))
+	if (!SelectSavedTrail(client, choiceCookie))
 		RemoveTrail(client);
-	else
-		gI_SelectedTrail[client] = StringToInt(choiceCookie);
 
 	char hidingCookie[8];
 	GetClientCookie(client, gH_TrailHidingCookie, hidingCookie, 8);
@@ -105,6 +104,10 @@ public void OnMapStart()
 {
 	if (!LoadTrailsConfig())
 		SetFailState("Failed to load \"" ... TRAILS_CONFIG_PATH... "\". File missing or invalid.");
+
+	// Cookies can come before the list, which can also change with a map.
+	for (int i = 1; i <= MaxClients; i++)
+		StartSelectedTrailEffects(i);
 
 	gI_BeamSprite = PrecacheModel(TRAILS_BEAM_SPRITE_VMT, true);
 
@@ -170,7 +173,7 @@ public Action OnPlayerRunCmd(int client)
 {
 	int choice = gI_SelectedTrail[client];
 
-	if (!gCV_PluginEnabled.BoolValue || choice == TRAILS_NONE)
+	if (!gCV_PluginEnabled.BoolValue || !IsTrailInList(choice))
 		return Plugin_Continue;
 
 	if (gT_Trails[choice].IsCheap || gCV_ForceCheapTrails.BoolValue)

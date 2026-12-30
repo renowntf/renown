@@ -10,7 +10,8 @@
 //   death (a lost wave, the station's Refund button) keeps it, so nobody rolls
 //   again for free.
 // - Rolled weapons are entities on the merc. Nothing is written to a loadout,
-//   so his own weapons are back as soon as the modifier is off.
+//   so his own weapons are back as soon as the modifier is off. Their item
+//   jobs count, and the website never gets them (tf_loadout.inc).
 // - His upgrades are refunded each time (playlist_randomizer_upgrades.inc).
 // - A resupply locker would hand his own weapons back, so it only heals,
 //   refills ammo and puts fires out.
@@ -163,6 +164,8 @@ void GiveRenownRandomizerWeapons(int client)
         }
     }
     g_RandomizerHeld[client] = true;
+    // Weapon mastery counts the item jobs of what he holds now.
+    Frame_RenownTfLoadout(GetClientUserId(client));
     HookRenownRandomizerLockers();
     if (first[0] != '\0')
     {
@@ -270,6 +273,15 @@ void ClearRenownRandomizer(int client)
         RefundRenownRandomizerUpgrades(client);
         if (g_RandomizerHeld[client] && IsPlayerAlive(client))
         {
+            // TF2 keeps a weapon of the same kind as his own, so the rolled
+            // ones go first.
+            for (int slot = 0; slot < RENOWN_RANDOMIZER_SLOTS; slot++)
+            {
+                if (g_RandomizerRow[client][slot] >= 0)
+                {
+                    TF2_RemoveWeaponSlot(client, slot);
+                }
+            }
             TF2_RegeneratePlayer(client);
         }
         LogMessage("Renown Randomizer is off: a merc has his own weapons back");

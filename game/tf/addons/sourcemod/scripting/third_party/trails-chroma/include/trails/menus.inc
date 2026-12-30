@@ -17,8 +17,6 @@
  *
  */
 
-int gI_SelectedTrail[MAXPLAYERS + 1] = { TRAILS_NONE, ... };
-
 Action OpenTrailMenu(int client, int page)
 {
 	Menu menu = new Menu(Menu_Handler);

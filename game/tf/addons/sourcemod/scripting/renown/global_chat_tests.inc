@@ -88,6 +88,13 @@ public void RenownTest_GlobalChat()
     FormatEx(relayed, sizeof(relayed), "\x01%s%s", header, "gg all");
     FormatEx(tagged, sizeof(tagged), "\x01\x07C8CBC2(Example Missions 01)\x01 %s", local[1]);
     AssertStrEq("a relayed line is the local line after the tag", relayed, tagged);
+    // A two-colour paint is the same on both too (#674).
+    AssertTrue("the local two-colour line", FormatRenownCosmeticChat("TF_Chat_All", "Robot Wrecker", "CF6A32", "B8383B", "Example Merc", "gg all", local, sizeof(local), "4C6B22"));
+    FormatRenownGlobalChatHeader("Example Missions 01", "Robot Wrecker", "CF6A32", "B8383B", "Example Merc", header, sizeof(header), "4C6B22");
+    FormatEx(relayed, sizeof(relayed), "\x01%s%s", header, "gg all");
+    FormatEx(tagged, sizeof(tagged), "\x01\x07C8CBC2(Example Missions 01)\x01 %s", local[1]);
+    AssertStrEq("a relayed two-colour line is the local line after the tag", relayed, tagged);
+    AssertTrue("the relayed name has its second colour", StrContains(header, "\x07B8383BExampl\x074C6B22e Merc\x01") != -1);
     // No title and no paint: the team colour, as TF2 draws the name itself.
     char hex[8];
     GetRenownChatTeamHex(view_as<int>(TFTeam_Red), hex, sizeof(hex));
@@ -122,6 +129,9 @@ public void RenownTest_GlobalChat()
     FormatRenownGlobalChatHeader(longSource, longTitle, "CF6A32", "B8383B", longName, header, sizeof(header));
     AssertTrue("the longest header leaves room for the text", 1 + strlen(header) + RENOWN_GLOBAL_CHAT_PIECE_MIN <= RENOWN_GLOBAL_CHAT_MESSAGE_BYTES);
     AssertTrue("the longest header is not cut", StrContains(header, "n\x01 :  ") != -1);
+    FormatRenownGlobalChatHeader(longSource, longTitle, "CF6A32", "B8383B", longName, header, sizeof(header), "4C6B22");
+    AssertTrue("a second name colour takes no room from the text", 1 + strlen(header) + RENOWN_GLOBAL_CHAT_PIECE_MIN <= RENOWN_GLOBAL_CHAT_MESSAGE_BYTES);
+    AssertTrue("nor does it cut the header", StrContains(header, "n\x01 :  ") != -1);
 
     // A failed poll is tried again later and later, up to a minute.
     AssertTrue("first retry after 5 s", RenownGlobalChatRetryDelay(1) == 5.0);
@@ -151,5 +161,31 @@ public void RenownTest_GlobalChat()
     AssertFalse("a silent /command", ShouldRenownRelayChat("say", "/g hello"));
     AssertFalse("admin chat", ShouldRenownRelayChat("say", "@admins help"));
     AssertFalse("nothing to say", ShouldRenownRelayChat("say", ""));
+
+    TestRenownGlobalChatGag();
+}
+
+// A gagged merc's global line is refused; an ungagged one's is not.
+void TestRenownGlobalChatGag()
+{
+    int merc = CreateFakeClient("Renown Test Merc Gag");
+    bool ready = merc > 0 && IsClientInGame(merc) && LibraryExists("basecomm");
+    bool before, gagged, after;
+    if (ready)
+    {
+        before = IsRenownGagged(merc);
+        BaseComm_SetClientGag(merc, true);
+        gagged = IsRenownGagged(merc);
+        BaseComm_SetClientGag(merc, false);
+        after = IsRenownGagged(merc);
+    }
+    if (merc > 0 && IsClientInGame(merc))
+    {
+        KickClientEx(merc, "Renown test");
+    }
+    AssertTrue("a merc stand-in joined and basecomm runs", ready);
+    AssertFalse("nobody starts gagged", before);
+    AssertTrue("a gagged merc is refused", gagged);
+    AssertFalse("an ungagged merc may write again", after);
 }
 #endif

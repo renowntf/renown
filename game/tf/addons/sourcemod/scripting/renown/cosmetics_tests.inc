@@ -21,6 +21,59 @@ void ExpectRenownPaint(const char[] color, bool parsed, const char[] expected)
     AssertStrEq(text, paint, expected);
 }
 
+// A two-colour paint, Smissmas Spirit: RED, then green (#674).
+void CheckRenownTwoColourPaint()
+{
+    AssertEq("an even name is cut in the middle", RenownNameHalf("Merc"), 2);
+    AssertEq("the odd character is on the left", RenownNameHalf("Medic"), 3);
+    AssertEq("one character has no second half", RenownNameHalf("M"), 1);
+    AssertEq("an empty name", RenownNameHalf(""), 0);
+    // Two bytes (C3 A9), three (E2 82 AC) and four (F0 9F A4 96) each stay whole.
+    AssertEq("two-byte characters stay whole", RenownNameHalf("\xC3\xA9\xC3\xA9\xC3\xA9"), 4);
+    AssertEq("a three-byte character stays whole", RenownNameHalf("a\xE2\x82\xAC!"), 4);
+    AssertEq("a four-byte character stays whole", RenownNameHalf("\xF0\x9F\xA4\x96\xF0\x9F\xA4\x96"), 4);
+    AssertEq("one long character has no second half", RenownNameHalf("\xF0\x9F\xA4\x96"), 4);
+    AssertEq("broken bytes have no second half", RenownNameHalf("\xA9\xA9"), 2);
+
+    char line[RENOWN_COSMETIC_CHAT_LENGTH], plain[RENOWN_COSMETIC_CHAT_LENGTH];
+    AssertTrue("a two-colour name", FormatRenownCosmeticChat("TF_Chat_All", "", "", "B8383B", "Merc", "hi", line, sizeof(line), "4C6B22"));
+    AssertStrEq("half RED, half green", line, "\x01\x07B8383BMe\x074C6B22rc\x01 :  hi");
+    AssertTrue("a two-colour name with a title", FormatRenownCosmeticChat("TF_Chat_Team", "Robot Wrecker", "CF6A32", "B8383B", "Medic", "hi", line, sizeof(line), "4C6B22"));
+    AssertStrEq("the title keeps its colour", line, "\x01(TEAM) \x07CF6A32[Robot Wrecker]\x01 \x07B8383BMed\x074C6B22ic\x01 :  hi");
+    AssertTrue("a name of one character", FormatRenownCosmeticChat("TF_Chat_All", "", "", "B8383B", "M", "hi", line, sizeof(line), "4C6B22"));
+    AssertStrEq("it has the first colour only", line, "\x01\x07B8383BM\x01 :  hi");
+    AssertTrue("a second colour with no paint", FormatRenownCosmeticChat("TF_Chat_All", "Medic!", "FFD700", "", "Merc", "hi", line, sizeof(line), "4C6B22"));
+    AssertStrEq("the name keeps the team colour", line, "\x01\x07FFD700[Medic!]\x01 \x03Merc\x01 :  hi");
+
+    // One byte too long with the second colour: the line keeps its first.
+    char message[RENOWN_COSMETIC_CHAT_LENGTH];
+    for (int index = 0; index < 216; index++)
+    {
+        message[index] = 'a';
+    }
+    message[216] = '\0';
+    AssertTrue("a line with room for one colour", FormatRenownCosmeticChat("TF_Chat_All", "", "", "B8383B", "Merc", message, line, sizeof(line), "4C6B22"));
+    FormatRenownCosmeticChat("TF_Chat_All", "", "", "B8383B", "Merc", message, plain, sizeof(plain));
+    AssertStrEq("it is drawn in one colour", line, plain);
+    message[215] = '\0';
+    AssertTrue("a line that just has room for both", FormatRenownCosmeticChat("TF_Chat_All", "", "", "B8383B", "Merc", message, line, sizeof(line), "4C6B22"));
+    AssertTrue("it is drawn in both", StrContains(line, "\x074C6B22") != -1);
+
+    // What a merc wears, by paint id. The map and the slot are put back.
+    int slot = MaxClients;
+    char saved[RENOWN_COSMETIC_ID_LENGTH], worn[8], other[8];
+    strcopy(saved, sizeof(saved), g_RenownCosmeticPaintId[slot]);
+    g_RenownCosmeticPaints2.SetString("test-paint-two", "4C6B22");
+    strcopy(g_RenownCosmeticPaintId[slot], sizeof(g_RenownCosmeticPaintId[]), "test-paint-two");
+    GetRenownCosmeticNameHex2(slot, worn, sizeof(worn));
+    strcopy(g_RenownCosmeticPaintId[slot], sizeof(g_RenownCosmeticPaintId[]), "test-paint-one");
+    GetRenownCosmeticNameHex2(slot, other, sizeof(other));
+    g_RenownCosmeticPaints2.Remove("test-paint-two");
+    strcopy(g_RenownCosmeticPaintId[slot], sizeof(g_RenownCosmeticPaintId[]), saved);
+    AssertStrEq("a two-colour paint has its second colour", worn, "4C6B22");
+    AssertStrEq("any other paint has none", other, "");
+}
+
 public void RenownTest_Cosmetics()
 {
     ExpectRenownPaint("#cf6a32", true, "CF6A32");
@@ -109,6 +162,7 @@ public void RenownTest_Cosmetics()
     AssertFalse("a reset slot has nothing for chat", emptyChat);
     AssertStrEq("a reset slot has no title", title, "");
     AssertFalse("the world has no look", HasRenownCosmeticLook(0));
+    CheckRenownTwoColourPaint();
     // The title over the head (title_text_tests.inc).
     CheckRenownTitleText();
 }

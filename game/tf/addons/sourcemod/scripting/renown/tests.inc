@@ -231,6 +231,7 @@ void RunRenownTests()
     RunRenownLivePresenceTests();
     // Defined in trace.inc.
     RunRenownTestSuite("trace map", RenownTest_TraceMap);
+    RunRenownTestSuite("report id", RenownTest_ReportId);
     // Defined in server_browser.inc.
     RunRenownTestSuite("server browser tags", RenownTest_ServerBrowserTags);
     // Defined in adverts.inc.
@@ -273,6 +274,7 @@ void RunRenownTests()
     RunRenownTestSuite("robot tiers", RenownTest_RobotTiers);
     // Defined in tf_loadout_tests.inc.
     RunRenownTestSuite("tf loadout reports", RenownTest_TfLoadout);
+    RunRenownTestSuite("saved trails", RenownTest_SavedTrails);
     // Defined in charge_tests.inc.
     RunRenownTestSuite("charge classes", RenownTest_ChargeClasses);
     RunRenownTestSuite("charge roll", RenownTest_ChargeRoll);
@@ -485,13 +487,11 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/api_outage_tests.inc"
 
 #include "renown/queue_ready_tests.inc"
-
 #include "renown/exp_roster_tests.inc"
-
 #include "renown/contracts_share_tests.inc"
-
 #include "renown/class_mastery_tests.inc"
 #include "renown/radar_live_tests.inc"
 #include "renown/bot_shop_tests.inc"
+#include "renown/trails_tests.inc"
 // Defined in aot_side_tests.inc: the side of an AOT mission (#177).
 #include "renown/aot_side_tests.inc"

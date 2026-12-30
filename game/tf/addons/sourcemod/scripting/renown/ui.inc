@@ -182,8 +182,9 @@ public Action CommandStartRun(int client, int args)
         ResetRenownMvmMission("a new run");
     }
     StartRenownRun();
+    LogAction(client, -1, "\"%L\" started a Renown run", client);
     RenownReply(client, "Started a {value}%s{reset}", GetModeDisplayName());
     return Plugin_Handled;
 }
-public Action CommandSync(int client, int args) { FlushAllPlayers(); RenownReply(client, "Saved all players, sync queued"); return Plugin_Handled; }
-public Action CommandReloadContracts(int client, int args) { LoadContracts(); RegisterContractEventHooks(); RenownReply(client, "Loaded {value}%d{reset} contracts", g_ContractCount); return Plugin_Handled; }
+public Action CommandSync(int client, int args) { FlushAllPlayers(); LogAction(client, -1, "\"%L\" saved and synced all players", client); RenownReply(client, "Saved all players, sync queued"); return Plugin_Handled; }
+public Action CommandReloadContracts(int client, int args) { LoadContracts(); RegisterContractEventHooks(); LogAction(client, -1, "\"%L\" reloaded the contracts", client); RenownReply(client, "Loaded {value}%d{reset} contracts", g_ContractCount); return Plugin_Handled; }

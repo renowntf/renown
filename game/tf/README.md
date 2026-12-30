@@ -231,12 +231,10 @@ game chat, as on the site's profile cards:
 A merc who holds an honour today ("Daily honours" on renown.tf) wears that
 title instead, in honour green (`#70b04a`), until the honour ends.
 
-The tag is in the title's quality colour (Unique gold, Strange orange and so
-on) and the name in the paint colour. Team Spirit follows the speaker's team
-(RED `#b8383b`, BLU `#5885a2`). With a title and no paint the name keeps its
-team colour. TF2's own `(TEAM)`, `*DEAD*` and `*SPEC*` prefixes stay, in
-English. A merc with no title and no paint gets TF2's normal line, and so does
-everyone when the API cannot be reached. Nothing here changes combat.
+The tag is in the title's quality colour (Unique gold, Strange orange and so on) and the name in the paint colour.
+Team Spirit follows the speaker's team (RED `#b8383b`, BLU `#5885a2`). A paint with a second colour (`color2`, Smissmas Spirit) draws the second half of the name in it, if the line has room.
+With a title and no paint the name keeps its team colour. TF2's own `(TEAM)`, `*DEAD*` and `*SPEC*` prefixes stay, in English.
+A merc with no title and no paint gets TF2's normal line, and so does everyone when the API cannot be reached. Nothing here changes combat.
 
 | Convar | Default | Meaning |
 | --- | --- | --- |
@@ -250,7 +248,7 @@ Both reads are public, sent without the sync token:
 
 ```
 GET {renown_api_url}/api/renown/cosmetics
--> {"items": [{"id", "kind", "name", "quality", "color"?, ...}]}
+-> {"items": [{"id", "kind", "name", "quality", "color"?, "color2"?, ...}]}
 GET {renown_api_url}/api/renown/cosmetics/player/<steamId64>
 -> {"steamId": string, "equipped": {"paint"?: itemId, "title"?: itemId, ...}}
 ```

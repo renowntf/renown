@@ -269,6 +269,7 @@ public Action CommandRenownCrewRelease(int client, int args)
         return Plugin_Handled;
     }
     ClearRenownCrew();
+    LogAction(client, -1, "\"%L\" opened the held crew slots", client);
     RenownReply(client, "Held slots are open again");
     SyncRenownServerHeartbeat();
     return Plugin_Handled;

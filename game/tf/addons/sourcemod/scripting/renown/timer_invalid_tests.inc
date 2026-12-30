@@ -32,6 +32,31 @@ void TestRenownInvalidLogActions()
     AssertRenownLogAction("\"Ada<2><[U:1:1]><>\" kicked \"slayed<3><[U:1:2]><>\" (reason \"ignited\")", "");
     AssertRenownLogAction("\"Ada<2><[U:1:1]><>\" toggled beacon on \"Ben<3><[U:1:2]><>\"", "");
     AssertRenownLogAction("\"Ada<2><[U:1:1]><>\" changed map to \"mvm_decoy\"", "");
+    // The log lines of Renown's own staff commands. A summoned boss marks the
+    // run in its command (bosses_book.inc), not through its log line.
+    static const char staff[][] =
+    {
+        "started a Renown run",
+        "saved and synced all players",
+        "reloaded the contracts",
+        "summoned the boss Horsemann",
+        "opened the held crew slots",
+        "started a raid",
+        "called off the raid",
+        "started an escort",
+        "sent the Civilian off",
+        "called off the escort",
+        "started the side quest fort",
+        "stopped the side quest",
+        "started the story",
+        "stopped the story"
+    };
+    char line[128];
+    for (int index = 0; index < sizeof(staff); index++)
+    {
+        FormatEx(line, sizeof(line), "\"Ada<2><[U:1:1]><>\" %s", staff[index]);
+        AssertRenownLogAction(line, "");
+    }
 }
 
 void TestRenownInvalidCommands()

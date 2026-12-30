@@ -139,27 +139,35 @@ stock void GetRenownChatTeamHex(int team, char[] hex, int maxlen)
 // The start of a line of the global chat: a grey "(server) " tag, then the
 // merc exactly as local chat draws them (FormatRenownChatSpeaker). A writer
 // with no look (the site, an older server) has TF2's no-team colour. Empty for
-// a system line, which has no writer.
-stock void FormatRenownGlobalChatHeader(const char[] source, const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, char[] header, int maxlen)
+// a system line, which has no writer. A second name colour is left out when its
+// 7 bytes would take the room of the text.
+stock void FormatRenownGlobalChatHeader(const char[] source, const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, char[] header, int maxlen, const char[] nameHex2 = "")
 {
     header[0] = '\0';
     if (name[0] == '\0')
     {
         return;
     }
-    char hex[8], speaker[RENOWN_CHAT_SPEAKER_LENGTH];
+    char hex[8], hex2[8], speaker[RENOWN_CHAT_SPEAKER_LENGTH];
     strcopy(hex, sizeof(hex), nameHex);
+    strcopy(hex2, sizeof(hex2), nameHex2);
     if (hex[0] == '\0')
     {
+        hex2[0] = '\0';
         GetRenownChatTeamHex(0, hex, sizeof(hex));
     }
-    FormatRenownChatSpeaker(title, titleHex, hex, name, speaker, sizeof(speaker));
+    FormatRenownChatSpeaker(title, titleHex, hex, name, speaker, sizeof(speaker), hex2);
     if (source[0] == '\0')
     {
         strcopy(header, maxlen, speaker);
         return;
     }
-    FormatEx(header, maxlen, "%s(%s)\x01 %s", RENOWN_GLOBAL_CHAT_TAG_COLOUR, source, speaker);
+    int length = FormatEx(header, maxlen, "%s(%s)\x01 %s", RENOWN_GLOBAL_CHAT_TAG_COLOUR, source, speaker);
+    if (hex2[0] != '\0' && 1 + length + RENOWN_GLOBAL_CHAT_PIECE_MIN > RENOWN_GLOBAL_CHAT_MESSAGE_BYTES)
+    {
+        FormatRenownChatSpeaker(title, titleHex, hex, name, speaker, sizeof(speaker));
+        FormatEx(header, maxlen, "%s(%s)\x01 %s", RENOWN_GLOBAL_CHAT_TAG_COLOUR, source, speaker);
+    }
 }
 
 // How long to wait before asking again after this many failed polls in a

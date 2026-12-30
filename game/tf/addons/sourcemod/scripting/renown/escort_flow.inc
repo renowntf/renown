@@ -143,6 +143,7 @@ public Action CommandRenownEscort(int client, int args)
             return Plugin_Handled;
         }
         StopRenownEscort();
+        LogAction(client, -1, "\"%L\" called off the escort", client);
         RenownReply(client, "Escort called off");
         return Plugin_Handled;
     }
@@ -159,6 +160,7 @@ public Action CommandRenownEscort(int client, int args)
             RenownReply(client, "{error}Civilian could not start here{reset}, see server log");
             return Plugin_Handled;
         }
+        LogAction(client, -1, "\"%L\" sent the Civilian off", client);
         RenownReply(client, "The Civilian set off: {value}%d{reset} legs", g_VipLegCount);
         return Plugin_Handled;
     }
@@ -172,6 +174,7 @@ public Action CommandRenownEscort(int client, int args)
         RenownReply(client, "{error}No route on this map{reset}, see server log");
         return Plugin_Handled;
     }
+    LogAction(client, -1, "\"%L\" started an escort", client);
     RenownReply(client, "Escort started: {value}%d{reset} waypoints", g_EscortWaypointCount);
     RenownConsole(client, "Escort route: %d waypoints, %.0f units, steering %s", g_EscortWaypointCount, g_EscortCumulative[g_EscortWaypointCount - 1], g_EscortSteerMode == RENOWN_ESCORT_STEER_VELOCITY ? "velocity" : (g_EscortSteerMode == RENOWN_ESCORT_STEER_TELEPORT ? "teleport" : "cmd"));
     return Plugin_Handled;

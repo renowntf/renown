@@ -231,6 +231,7 @@ public Action CommandRenownRaid(int client, int args)
             return Plugin_Handled;
         }
         StopRenownRaid();
+        LogAction(client, -1, "\"%L\" called off the raid", client);
         RenownReply(client, "Raid called off");
         return Plugin_Handled;
     }
@@ -249,6 +250,7 @@ public Action CommandRenownRaid(int client, int args)
         RenownReply(client, "{error}No raid fits this map{reset}, see server log");
         return Plugin_Handled;
     }
+    LogAction(client, -1, "\"%L\" started a raid", client);
     RenownReply(client, "Raid started: {value}%d{reset} points", g_RaidPointCount);
     return Plugin_Handled;
 }

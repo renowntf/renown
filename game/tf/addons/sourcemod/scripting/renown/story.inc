@@ -67,6 +67,10 @@ public Action Command_RenownStory(int client, int args)
     {
         bool running = g_StoryStep != RenownStory_Off;
         StopRenownStory("an admin stopped it");
+        if (running)
+        {
+            LogAction(client, -1, "\"%L\" stopped the story", client);
+        }
         RenownReply(client, running ? "Story stopped" : "No story is running");
     }
     else
@@ -111,6 +115,7 @@ void StartRenownStory(int client)
         return;
     }
     SetRenownStoryStep(RenownStory_Talk, merc);
+    LogAction(client, -1, "\"%L\" started the story", client);
     // Kept over a stop: the timer ends itself (Timer_RenownStory).
     if (g_StoryTimer == null)
     {

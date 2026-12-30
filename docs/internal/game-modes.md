@@ -74,10 +74,10 @@ spawn and one 0.25 s tick):
   `playlist_randomizer*.inc`). A random class and random stock or unlock weapons
   of that class, rolled at the first spawn and at every real death. A spawn
   without a death (a lost wave, the station's Refund) keeps the roll. The
-  weapons are entities, so no loadout is written, and the loadout sync waits
-  while it is on. TF2's own refund gives every upgrade back as credits with each
-  roll, and canteens stay. Lockers only heal and refill. Not in Elite Ops: a
-  squad there buys upgrades for a plan.
+  weapons are entities, so no loadout is written. Weapon jobs count for them, and
+  the loadout sync waits. TF2's own refund gives every upgrade back as credits
+  with each roll, and canteens stay. Lockers only heal and refill. Not in Elite
+  Ops: a squad there buys upgrades for a plan.
 - **Grappling Hooks** (`grappling_hooks`, #196; Blitz, Expeditions, Elite Ops;
   `playlist_grapple.inc`). TF2's hook on `+attack3`. A Medic or Heavy with a
   full rage meter gets his shield or rage from that key first. After a hook a

@@ -6,6 +6,35 @@
 // Unit tests: Randomizer (#195), Grappling Hooks, Mannpower and Odd Jobs
 // (#196). Included from playlist_modifiers_tests.inc.
 
+// What RenownTest_RandomizerMerc checks of the item jobs and the website's
+// loadout, in the order it happens.
+enum
+{
+    RandomizerJob_Own,
+    RandomizerJob_Rolled,
+    RandomizerJob_Replaced,
+    RandomizerJob_Unsent,
+    RandomizerJob_UnsentOff,
+    RandomizerJob_Back,
+    RandomizerJob_New,
+    RandomizerJob_Due,
+    RandomizerJob_Sapper,
+    RandomizerJob_Count
+};
+
+char g_RandomizerJobChecks[][] =
+{
+    "before: his own weapons are read and may go to the website",
+    "a rolled Jarate counts its item job",
+    "the weapon it replaced counts no more",
+    "a rolled set does not go to the website",
+    "nor right after Randomizer is switched off",
+    "off: his own weapons are read again",
+    "off: no rolled weapon is left in his hands",
+    "off: his own set may go to the website",
+    "a Spy's sapper is his in Randomizer",
+};
+
 void RunRenownPlayModifierTests()
 {
     RunRenownTestSuite("randomizer weapons", RenownTest_RandomizerWeapons);
@@ -134,6 +163,7 @@ public void RenownTest_RandomizerMerc()
     bool ready = merc > 0 && IsRenownRobotMerc(merc) && IsPlayerAlive(merc);
     int rolled = 0;
     int held = 0;
+    bool jobs[RandomizerJob_Count];
     if (ready)
     {
         g_RenownModifierBits = 1 << view_as<int>(Modifier_Randomizer);
@@ -159,12 +189,104 @@ public void RenownTest_RandomizerMerc()
         }
         g_RenownModifierBits = 0;
         ClearRenownRandomizer(merc);
+        CheckRenownRandomizerJobs(merc, jobs);
     }
     g_RenownModifierBits = savedBits;
     KickRenownModifierTestClient(merc);
     AssertTrue("a merc stand-in spawned", ready);
     AssertTrue("weapons were rolled", rolled > 0);
     AssertEq("he holds each rolled weapon", held, rolled);
+    for (int check = 0; check < RandomizerJob_Count; check++)
+    {
+        AssertTrue(g_RandomizerJobChecks[check], jobs[check]);
+    }
+}
+
+// Uses the stand-in as a Sniper and then as a Spy (#676). The modifiers are
+// off at the start and at the end.
+void CheckRenownRandomizerJobs(int merc, bool jobs[RandomizerJob_Count])
+{
+    int userId = GetClientUserId(merc);
+    int sniper = view_as<int>(TFClass_Sniper);
+    int jarate = GetRenownWeaponItem(58);
+    int now = GetTime();
+    SpawnRenownRandomizerTestMerc(merc, TFClass_Sniper);
+    Frame_RenownTfLoadout(userId);
+    // 16 is the stock SMG, the weapon Jarate takes the place of.
+    jobs[RandomizerJob_Own] = HasRenownTestLoadoutItem(merc, 16) && FindRenownWeaponItem(merc, jarate) == -1 && IsRenownTfLoadoutDue(merc, sniper, now);
+
+    GiveRenownTestRoll(merc, TFClass_Sniper, 58, 3);
+    int kukri = GetPlayerWeaponSlot(merc, 2);
+    int rolledKukri = kukri > MaxClients ? EntIndexToEntRef(kukri) : INVALID_ENT_REFERENCE;
+    jobs[RandomizerJob_Rolled] = FindRenownWeaponItem(merc, jarate) == 58;
+    jobs[RandomizerJob_Replaced] = !HasRenownTestLoadoutItem(merc, 16);
+    jobs[RandomizerJob_Unsent] = !IsRenownTfLoadoutDue(merc, sniper, now);
+
+    // Switched off in the middle of a map: TF2 hands his own weapons back at
+    // once, and they are read a frame later.
+    g_RenownModifierBits = 0;
+    bool unsent = !IsRenownTfLoadoutDue(merc, sniper, now);
+    ClearRenownRandomizer(merc);
+    jobs[RandomizerJob_UnsentOff] = unsent && !IsRenownTfLoadoutDue(merc, sniper, now);
+    Frame_RenownTfLoadout(userId);
+    kukri = GetPlayerWeaponSlot(merc, 2);
+    jobs[RandomizerJob_Back] = HasRenownTestLoadoutItem(merc, 16) && FindRenownWeaponItem(merc, jarate) == -1;
+    jobs[RandomizerJob_New] = kukri > MaxClients && EntIndexToEntRef(kukri) != rolledKukri;
+    jobs[RandomizerJob_Due] = IsRenownTfLoadoutDue(merc, sniper, now);
+
+    // Nothing is read for the Spy before his roll.
+    SpawnRenownRandomizerTestMerc(merc, TFClass_Spy);
+    GiveRenownTestRoll(merc, TFClass_Spy, -1, 4);
+    jobs[RandomizerJob_Sapper] = HasRenownWeaponSapper(merc);
+    g_RenownModifierBits = 0;
+    ClearRenownRandomizer(merc);
+    ResetRenownTfLoadoutClient(merc);
+}
+
+void SpawnRenownRandomizerTestMerc(int merc, TFClassType playing)
+{
+    TF2_SetPlayerClass(merc, playing);
+    TF2_RespawnPlayer(merc);
+    ForgetRenownPlayClient(merc);
+    ResetRenownTfLoadoutClient(merc);
+}
+
+// Randomizer on, with this secondary (-1: his own stays) and melee.
+void GiveRenownTestRoll(int merc, TFClassType playing, int secondary, int melee)
+{
+    g_RenownModifierBits = 1 << view_as<int>(Modifier_Randomizer);
+    RollRenownRandomizer(merc);
+    g_RandomizerClass[merc] = playing;
+    g_RandomizerRow[merc][0] = -1;
+    g_RandomizerRow[merc][1] = FindRenownRandomizerRow(secondary);
+    g_RandomizerRow[merc][2] = FindRenownRandomizerRow(melee);
+    ApplyRenownRandomizer(merc);
+}
+
+int FindRenownRandomizerRow(int defindex)
+{
+    RenownRandomizerWeapon weapon;
+    for (int row = 0; row < sizeof(g_RenownRandomizerWeapons); row++)
+    {
+        ReadRenownRandomizerWeapon(row, weapon);
+        if (weapon.defindex == defindex)
+        {
+            return row;
+        }
+    }
+    return -1;
+}
+
+bool HasRenownTestLoadoutItem(int client, int defindex)
+{
+    for (int index = 0; index < g_TfLoadoutCount[client]; index++)
+    {
+        if (g_TfLoadoutDefindex[client][index] == defindex)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 public void RenownTest_Grapple()

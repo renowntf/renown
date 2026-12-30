@@ -12,7 +12,7 @@
 //   GET {renown_api_url}/api/renown/cosmetics/player/<steamId64>  one merc's equipped look
 //
 // Both are public reads, sent without the sync token. The catalog keeps only
-// what chat needs: each paint's colour and each title's name and quality. A
+// what chat needs: each paint's colours and each title's name and quality. A
 // look is read when the merc's Steam ID is known, again on every sync tick
 // (Timer_RenownSync, 2 minutes) and when they spawn or resupply (at most
 // every 15 seconds, weapon_looks.inc), and dropped when they leave.
@@ -42,6 +42,8 @@ ConVar g_CvarRenownCosmeticsChat;
 UserMsg g_RenownSayText2 = INVALID_MESSAGE_ID;
 // Paint id -> "RRGGBB" or "team". Title id -> "RRGGBB" quality colour then the name.
 StringMap g_RenownCosmeticPaints;
+// Paint id -> "RRGGBB", the second half of the name, for a two-colour paint only.
+StringMap g_RenownCosmeticPaints2;
 StringMap g_RenownCosmeticTitles;
 bool g_RenownCosmeticsCatalogPending;
 char g_RenownCosmeticPaintId[MAXPLAYERS + 1][RENOWN_COSMETIC_ID_LENGTH];
@@ -54,6 +56,7 @@ void InitRenownCosmetics()
 {
     g_CvarRenownCosmeticsChat = CreateConVar("renown_cosmetics_chat", "1", "Show equipped Renown titles and name paint in chat (1/0)", _, true, 0.0, true, 1.0);
     g_RenownCosmeticPaints = new StringMap();
+    g_RenownCosmeticPaints2 = new StringMap();
     g_RenownCosmeticTitles = new StringMap();
     g_RenownSayText2 = GetUserMessageId("SayText2");
     if (g_RenownSayText2 != INVALID_MESSAGE_ID && GetUserMessageType() == UM_BitBuf)
@@ -226,11 +229,43 @@ void StripRenownCosmeticControls(char[] text)
     text[write] = '\0';
 }
 
+// The byte where the second half of a name starts: its characters in two, the
+// odd one on the left. A UTF-8 character is never cut. The end of the name when
+// it has no second half. The site cuts it the same way (name-in-paint.tsx).
+int RenownNameHalf(const char[] name)
+{
+    int length = strlen(name);
+    int characters = 0;
+    for (int index = 0; index < length; index++)
+    {
+        // Every byte but the later ones of a character (10xxxxxx) starts one.
+        if ((name[index] & 0xC0) != 0x80)
+        {
+            characters++;
+        }
+    }
+    int left = (characters + 1) / 2;
+    for (int index = 0; index < length; index++)
+    {
+        if ((name[index] & 0xC0) == 0x80)
+        {
+            continue;
+        }
+        if (left == 0)
+        {
+            return index;
+        }
+        left--;
+    }
+    return length;
+}
+
 // Who speaks, as every chat line starts: "[Title] Name :  ", the title in its
 // quality colour and the name in nameHex, or without one in the author's team
-// colour. Local chat and lines from other servers (global_chat_rules.inc) both
-// draw a merc with this, so the two always look the same.
-void FormatRenownChatSpeaker(const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, char[] speaker, int maxlen)
+// colour. A two-colour paint draws the name's second half in nameHex2.
+// Local chat and lines from other servers (global_chat_rules.inc) both draw a
+// merc with this, so the two always look the same.
+void FormatRenownChatSpeaker(const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, char[] speaker, int maxlen, const char[] nameHex2 = "")
 {
     char cleanTitle[RENOWN_COSMETIC_TITLE_LENGTH], cleanName[MAX_NAME_LENGTH];
     strcopy(cleanTitle, sizeof(cleanTitle), title);
@@ -253,14 +288,23 @@ void FormatRenownChatSpeaker(const char[] title, const char[] titleHex, const ch
         // \x03 is the author's team colour, as TF2 draws a name.
         strcopy(nameColor, sizeof(nameColor), "\x03");
     }
+    int half = RenownNameHalf(cleanName);
+    if (nameHex[0] != '\0' && nameHex2[0] != '\0' && cleanName[half] != '\0')
+    {
+        char first[MAX_NAME_LENGTH];
+        strcopy(first, half + 1, cleanName);
+        FormatEx(speaker, maxlen, "%s%s%s\x07%s%s\x01%s", tag, nameColor, first, nameHex2, cleanName[half], RENOWN_COSMETIC_CHAT_SEPARATOR);
+        return;
+    }
     FormatEx(speaker, maxlen, "%s%s%s\x01%s", tag, nameColor, cleanName, RENOWN_COSMETIC_CHAT_SEPARATOR);
 }
 
 // One chat line: "[Title] Name :  message", the tag in its quality colour and
 // the name in its paint (or the team colour without one). False when there is
 // no title and no paint, the format is not one to rewrite, or the line would
-// not fit; the caller then leaves TF2's own line alone.
-bool FormatRenownCosmeticChat(const char[] format, const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, const char[] message, char[] line, int maxlen)
+// not fit; the caller then leaves TF2's own line alone. A line that fits only
+// without the 7 bytes of a second name colour is drawn without it.
+bool FormatRenownCosmeticChat(const char[] format, const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, const char[] message, char[] line, int maxlen, const char[] nameHex2 = "")
 {
     line[0] = '\0';
     char prefix[24];
@@ -278,10 +322,15 @@ bool FormatRenownCosmeticChat(const char[] format, const char[] title, const cha
         return false;
     }
     char speaker[RENOWN_CHAT_SPEAKER_LENGTH];
-    FormatRenownChatSpeaker(cleanTitle, titleHex, nameHex, name, speaker, sizeof(speaker));
+    FormatRenownChatSpeaker(cleanTitle, titleHex, nameHex, name, speaker, sizeof(speaker), nameHex2);
     // One byte more than a SayText2 can carry, so an overlong line is seen.
     char text[RENOWN_COSMETIC_CHAT_LENGTH + 2];
     int length = FormatEx(text, sizeof(text), "\x01%s%s%s", prefix, speaker, cleanMessage);
+    if (nameHex2[0] != '\0' && (length > RENOWN_COSMETIC_CHAT_LENGTH || length >= maxlen))
+    {
+        FormatRenownChatSpeaker(cleanTitle, titleHex, nameHex, name, speaker, sizeof(speaker));
+        length = FormatEx(text, sizeof(text), "\x01%s%s%s", prefix, speaker, cleanMessage);
+    }
     if (length > RENOWN_COSMETIC_CHAT_LENGTH || length >= maxlen)
     {
         return false;

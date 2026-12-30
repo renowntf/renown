@@ -8,7 +8,12 @@
 // with a sync as `tfLoadout` (sync.inc). Per item: the definition index, the
 // quality, the weapon slot and, when the optional plugins run, the loadout
 // position and the details of tf_loadout_details.inc. No item ids. Bots and
-// other fake clients are skipped.
+// other fake clients are skipped. Weapon mastery reads the same set for its
+// item jobs (weapons_jobs.inc).
+//
+// In Randomizer the set holds the rolled weapons, for the jobs only: it is
+// marked, and a marked set never goes out. The mark stays until his own items
+// are read again.
 //
 // A class goes out only when its set changed since it was last sent, and at
 // most once a minute per merc. A change inside the minute waits and goes with
@@ -18,6 +23,8 @@
 
 #define RENOWN_TF_LOADOUT_MAX 12
 #define RENOWN_TF_LOADOUT_INTERVAL 60
+// The engine's flag on an entity that goes at the end of this frame.
+#define RENOWN_TF_LOADOUT_REMOVED (1 << 0)
 
 int g_TfLoadoutClass[MAXPLAYERS + 1];
 int g_TfLoadoutCount[MAXPLAYERS + 1];
@@ -29,6 +36,8 @@ int g_TfLoadoutDetail[MAXPLAYERS + 1][RENOWN_TF_LOADOUT_MAX][RenownTfDetail_Coun
 char g_TfLoadoutName[MAXPLAYERS + 1][RENOWN_TF_LOADOUT_MAX][RENOWN_TF_LOADOUT_NAME];
 // The hash of the set read last, never 0.
 int g_TfLoadoutHash[MAXPLAYERS + 1];
+// The set was read in Randomizer: not the merc's own loadout.
+bool g_TfLoadoutRolled[MAXPLAYERS + 1];
 // Per class: the hash of the set last sent (0 for none) and when it went.
 int g_TfLoadoutSentHash[MAXPLAYERS + 1][10];
 int g_TfLoadoutSentAt[MAXPLAYERS + 1][10];
@@ -48,6 +57,7 @@ void ResetRenownTfLoadoutClient(int client)
     g_TfLoadoutClass[client] = 0;
     g_TfLoadoutCount[client] = 0;
     g_TfLoadoutHash[client] = 0;
+    g_TfLoadoutRolled[client] = false;
     g_TfLoadoutSentClass[client] = 0;
     for (int classIndex = 0; classIndex < 10; classIndex++)
     {
@@ -62,17 +72,13 @@ public void Event_RenownTfLoadout(Event event, const char[] name, bool dontBroad
     RequestFrame(Frame_RenownTfLoadout, event.GetInt("userid"));
 }
 
+// Also from GiveRenownRandomizerWeapons (playlist_randomizer.inc).
 public void Frame_RenownTfLoadout(any userId)
 {
     int client = GetClientOfUserId(userId);
     // Bots and other fake clients are skipped; a test build counts its
     // stand-in merc as a player (IsRenownPlayer).
     if (client <= 0 || !IsRenownPlayer(client) || !IsPlayerAlive(client))
-    {
-        return;
-    }
-    // Rolled weapons are not the merc's loadout (playlist_randomizer.inc).
-    if (RenownModifierActive(Modifier_Randomizer))
     {
         return;
     }
@@ -97,6 +103,11 @@ public void Frame_RenownTfLoadout(any userId)
         {
             continue;
         }
+        // Randomizer takes worn weapons off in the frame it reads.
+        if (HasEntProp(entity, Prop_Data, "m_iEFlags") && (GetEntProp(entity, Prop_Data, "m_iEFlags") & RENOWN_TF_LOADOUT_REMOVED) != 0)
+        {
+            continue;
+        }
         // A Spy's disguise copies and the viewmodel arms are not his items.
         if (HasEntProp(entity, Prop_Send, "m_bDisguiseWearable") && GetEntProp(entity, Prop_Send, "m_bDisguiseWearable"))
         {
@@ -112,6 +123,7 @@ public void Frame_RenownTfLoadout(any userId)
     g_TfLoadoutClass[client] = classIndex;
     g_TfLoadoutCount[client] = count;
     g_TfLoadoutHash[client] = HashRenownTfLoadout(client);
+    g_TfLoadoutRolled[client] = RenownModifierActive(Modifier_Randomizer);
 }
 
 void RecordRenownTfItem(int client, int entity, int slot, int classIndex, int &count)
@@ -175,10 +187,10 @@ void ForgetRenownTfLoadoutSent(int client)
     }
 }
 
-/** Whether the class the merc wears is due: changed, and its minute over. */
+/** Whether the class the merc wears is due: his own, changed, and its minute over. */
 bool IsRenownTfLoadoutDue(int client, int classIndex, int now)
 {
-    if (g_TfLoadoutHash[client] == g_TfLoadoutSentHash[client][classIndex])
+    if (g_TfLoadoutRolled[client] || g_TfLoadoutHash[client] == g_TfLoadoutSentHash[client][classIndex])
     {
         return false;
     }

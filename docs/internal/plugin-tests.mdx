@@ -61,6 +61,8 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | looping contracts start over per merc | Two stand-in mercs: the one who finished starts over at the next progress, by a team objective and by another event, and the other keeps their count |
 | playlist names and formats | Popfile, map and Workshop id checks, multipliers, durations; mode and start wave only in builds with REST in Pawn |
 | modifiers, and match game-data | Modifier lists both ways; every modifier in game-data's `MODIFIERS` is known to the plugin with the same label |
+| randomizer on a merc | A stand-in holds each rolled weapon. Item jobs count for a rolled Jarate and a Spy's sapper. A rolled set never goes to the website, also right after the modifier is switched off, and then his own weapons are read again |
+| saved trails | Every special trail of `trails-list.cfg`, picked from a saved choice, has its colour, alpha and width after one step. A choice outside the list draws nothing and is kept |
 | weapon mastery | The roster table, counting a kill, counts that wait, reports of at most 24 weapons, the report's JSON, the chat lines, paying a rank once, ranks kept in SQLite for a merc who left and paid once when they are back, also after a plugin reload |
 | weapon jobs | Which item an index is, what each item's effect is, whose a sentry gun's kill is |
 | a hit and a kill count once | One real hit adds its damage once, dealt and taken, from a robot and from the world. The bomb events add no second kill, and a building that broke by itself is not one its owner destroyed |

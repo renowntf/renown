@@ -31,6 +31,8 @@
 // A merc's ordinary public chat shows on the site too, not on the other
 // servers (global_chat_relay.inc).
 
+#include <basecomm>
+
 #include "renown/global_chat_rules.inc"
 
 // The API holds a poll for 25 seconds: the request waits a little longer.
@@ -111,10 +113,10 @@ stock int CountRenownGlobalChatReaders()
 // else 0. Each of name, source, title and text is passed as an argument, so
 // nothing in them is read as a format or a color. A long line is printed in
 // pieces, each a whole chat message.
-stock void PrintRenownGlobalChatLine(int author, const char[] rawName, const char[] rawSource, const char[] rawTitle, const char[] rawTitleHex, const char[] rawNameHex, const char[] rawText)
+stock void PrintRenownGlobalChatLine(int author, const char[] rawName, const char[] rawSource, const char[] rawTitle, const char[] rawTitleHex, const char[] rawNameHex, const char[] rawNameHex2, const char[] rawText)
 {
     char text[RENOWN_GLOBAL_CHAT_TEXT], name[RENOWN_GLOBAL_CHAT_NAME_BYTES + 1], source[RENOWN_GLOBAL_CHAT_SOURCE_BYTES + 1];
-    char title[RENOWN_COSMETIC_TITLE_LENGTH], titleHex[8], nameHex[8];
+    char title[RENOWN_COSMETIC_TITLE_LENGTH], titleHex[8], nameHex[8], nameHex2[8];
     strcopy(text, sizeof(text), rawText);
     if (!CleanRenownGlobalChatText(text))
     {
@@ -127,6 +129,7 @@ stock void PrintRenownGlobalChatLine(int author, const char[] rawName, const cha
     CopyRenownGlobalChatName(rawTitle, title, sizeof(title), RENOWN_COSMETIC_TITLE_LENGTH - 1);
     CopyRenownGlobalChatHex(rawTitleHex, titleHex, sizeof(titleHex));
     CopyRenownGlobalChatHex(rawNameHex, nameHex, sizeof(nameHex));
+    CopyRenownGlobalChatHex(rawNameHex2, nameHex2, sizeof(nameHex2));
 
     int[] readers = new int[MaxClients];
     int total;
@@ -138,11 +141,11 @@ stock void PrintRenownGlobalChatLine(int author, const char[] rawName, const cha
         }
     }
     char header[RENOWN_GLOBAL_CHAT_HEADER_LENGTH];
-    FormatRenownGlobalChatHeader(source, title, titleHex, nameHex, name, header, sizeof(header));
+    FormatRenownGlobalChatHeader(source, title, titleHex, nameHex, name, header, sizeof(header), nameHex2);
     if (header[0] != '\0')
     {
         // The look only; the words stay out of the log.
-        LogMessage("Global chat line from (%s) to %d: name \"%s\" %s, title \"%s\" %s", source, total, name, nameHex, title, titleHex);
+        LogMessage("Global chat line from (%s) to %d: name \"%s\" %s%s%s, title \"%s\" %s", source, total, name, nameHex, nameHex2[0] != '\0' ? " " : "", nameHex2, title, titleHex);
     }
     // One byte for the \x01 every line starts with.
     int room = RENOWN_GLOBAL_CHAT_MESSAGE_BYTES - 1 - strlen(header);
@@ -180,6 +183,13 @@ stock void PrintRenownGlobalChatLine(int author, const char[] rawName, const cha
     }
 }
 
+// True while staff have this merc gagged on this server (SourceMod's
+// basecomm). Without basecomm nobody is gagged.
+bool IsRenownGagged(int client)
+{
+    return LibraryExists("basecomm") && IsClientInGame(client) && BaseComm_IsClientGagged(client);
+}
+
 public Action Command_RenownGlobalChat(int client, int args)
 {
     if (client == 0)
@@ -190,6 +200,11 @@ public Action Command_RenownGlobalChat(int client, int args)
     if (!RenownGlobalChatOn())
     {
         RenownReply(client, "{error}Global chat is off on this server");
+        return Plugin_Handled;
+    }
+    if (IsRenownGagged(client))
+    {
+        RenownReply(client, "{error}You are gagged on this server");
         return Plugin_Handled;
     }
     char text[RENOWN_GLOBAL_CHAT_TEXT];
@@ -297,10 +312,11 @@ JSONObject GetRenownGlobalChatAnswer(HTTPResponse response)
 // same: their title and its colour, and their name paint or team colour.
 void SetRenownGlobalChatLook(JSONObject payload, int client)
 {
-    char title[RENOWN_COSMETIC_TITLE_LENGTH], titleHex[8], nameHex[8];
+    char title[RENOWN_COSMETIC_TITLE_LENGTH], titleHex[8], nameHex[8], nameHex2[8];
     if (g_CvarRenownCosmeticsChat != null && g_CvarRenownCosmeticsChat.BoolValue)
     {
         GetRenownCosmeticChatLook(client, title, sizeof(title), titleHex, sizeof(titleHex), nameHex, sizeof(nameHex));
+        GetRenownCosmeticNameHex2(client, nameHex2, sizeof(nameHex2));
     }
     StripRenownCosmeticControls(title);
     if (title[0] != '\0')
@@ -313,6 +329,10 @@ void SetRenownGlobalChatLook(JSONObject payload, int client)
         GetRenownChatTeamHex(GetClientTeam(client), nameHex, sizeof(nameHex));
     }
     payload.SetString("nameColor", nameHex);
+    if (nameHex2[0] != '\0')
+    {
+        payload.SetString("nameColor2", nameHex2);
+    }
 }
 
 // A text value of an answer, or empty when it has none.
@@ -325,11 +345,12 @@ void GetRenownGlobalChatField(JSONObject line, const char[] key, char[] value, i
 }
 
 // Prints one line object of the API: { name, source, system, text } and the
-// writer's look, { nameColor, title, titleColor }, when their server sent it.
+// writer's look, { nameColor, nameColor2, title, titleColor }, when their server
+// sent it.
 void PrintRenownGlobalChatAnswerLine(JSONObject line, int author)
 {
     char name[MAX_NAME_LENGTH * 2], source[MAX_NAME_LENGTH * 2], text[RENOWN_GLOBAL_CHAT_TEXT];
-    char title[RENOWN_COSMETIC_TITLE_LENGTH * 4], titleHex[16], nameHex[16];
+    char title[RENOWN_COSMETIC_TITLE_LENGTH * 4], titleHex[16], nameHex[16], nameHex2[16];
     GetRenownGlobalChatField(line, "text", text, sizeof(text));
     if (text[0] == '\0')
     {
@@ -340,13 +361,15 @@ void PrintRenownGlobalChatAnswerLine(JSONObject line, int author)
     GetRenownGlobalChatField(line, "title", title, sizeof(title));
     GetRenownGlobalChatField(line, "titleColor", titleHex, sizeof(titleHex));
     GetRenownGlobalChatField(line, "nameColor", nameHex, sizeof(nameHex));
+    // Only a two-colour paint has it; an older API or plugin sends none.
+    GetRenownGlobalChatField(line, "nameColor2", nameHex2, sizeof(nameHex2));
     if (GetRenownJsonBool(line, "system"))
     {
         // A system line has no writer and no place.
         name[0] = '\0';
         source[0] = '\0';
     }
-    PrintRenownGlobalChatLine(author, name, source, title, titleHex, nameHex, text);
+    PrintRenownGlobalChatLine(author, name, source, title, titleHex, nameHex, nameHex2, text);
 }
 
 public void OnRenownGlobalChatPosted(HTTPResponse response, any userId)

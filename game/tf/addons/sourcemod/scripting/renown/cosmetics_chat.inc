@@ -79,6 +79,16 @@ bool GetRenownCosmeticChatLook(int client, char[] title, int titleLength, char[]
     return title[0] != '\0' || nameHex[0] != '\0';
 }
 
+// The colour of the name's second half, "RRGGBB", or empty: only a two-colour
+// paint has one (Smissmas Spirit).
+void GetRenownCosmeticNameHex2(int client, char[] nameHex2, int maxlen)
+{
+    nameHex2[0] = '\0';
+    if (g_RenownCosmeticPaints2 != null && g_RenownCosmeticPaintId[client][0] != '\0')
+    {
+        g_RenownCosmeticPaints2.GetString(g_RenownCosmeticPaintId[client], nameHex2, maxlen);
+    }
+}
 
 // ---------------------------------------------------------------- chat
 
@@ -104,8 +114,9 @@ public Action OnRenownCosmeticSayText2(UserMsg msgId, BfRead msg, const int[] pl
     {
         return Plugin_Continue;
     }
-    char line[RENOWN_COSMETIC_CHAT_LENGTH];
-    if (!FormatRenownCosmeticChat(format, title, titleHex, nameHex, name, message, line, sizeof(line)))
+    char nameHex2[8], line[RENOWN_COSMETIC_CHAT_LENGTH];
+    GetRenownCosmeticNameHex2(author, nameHex2, sizeof(nameHex2));
+    if (!FormatRenownCosmeticChat(format, title, titleHex, nameHex, name, message, line, sizeof(line), nameHex2))
     {
         return Plugin_Continue;
     }

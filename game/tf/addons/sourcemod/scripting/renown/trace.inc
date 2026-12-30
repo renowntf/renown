@@ -29,6 +29,7 @@
 #define RENOWN_TRACE_SCAN_LINES 4000
 #define RENOWN_TRACE_REPORT_GAP 60.0
 #define RENOWN_TRACE_STREAMS 2
+#include "renown/trace_report.inc"
 
 // The map the moments now belong to, from the first step of one map's start
 // to that of the next. At a map's end the game can already name the next map,
@@ -229,6 +230,7 @@ public Action Event_RenownTraceDisconnect(Event event, const char[] name, bool d
     if (client >= 1 && client <= MaxClients)
     {
         g_RenownTraceReportNext[client] = 0.0;
+        ForgetRenownReport(client);
         char reason[128];
         event.GetString("reason", reason, sizeof(reason));
         RenownTrace("player_leave", "client=%d reason=%s", client, reason);
@@ -389,6 +391,8 @@ public Action Command_RenownReport(int client, int args)
     payload.SetString("serverId", serverId);
     payload.SetString("steamId", steamId);
     payload.SetString("text", text);
+    KeepRenownReport(client, text);
+    payload.SetString("id", g_RenownReportId[client]);
     char name[65], map[64], matchId[72];
     GetClientName(client, name, sizeof(name));
     payload.SetString("name", name);
@@ -429,6 +433,7 @@ public void OnRenownReportSent(HTTPResponse response, any userId)
         RenownReply(client, "{error}Report not sent.{reset} Try again, or use {value}renown.tf/report{reset}");
         return;
     }
+    ForgetRenownReport(client);
     RenownReply(client, "Report {value}%s{reset} sent to staff with this match", reportId);
     RenownReply(client, "Quote that number if you follow up");
 }

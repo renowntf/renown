@@ -18,12 +18,14 @@ export const RENOWN_GAMEDATA = [
 
 /**
  * Config files the plugin's own tests read, from addons/sourcemod/configs: the
- * mission file names, and the contracts a fresh server starts with (#140).
+ * mission file names, the contracts a fresh server starts with (#140), and the
+ * trails (trails_tests.inc).
  */
 const RENOWN_CONFIGS = [
 	"renown_mission_files.cfg",
 	"renown_contracts.seed.cfg",
 	"renown_mvm_contracts.seed.cfg",
+	"trails-list.cfg",
 ];
 
 /** A plugin that tests something itself: aot_host_check.smx, robot_test.smx. */
