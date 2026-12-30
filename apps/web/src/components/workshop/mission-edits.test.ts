@@ -6,6 +6,7 @@ import {
 	PLAYER_MISSION_ROBOTS,
 	PLAYER_MISSION_TANK,
 	type PlayerMission,
+	type PlayerMissionSquad,
 	type PlayerMissionWave,
 	readPlayerMission,
 } from "@renown/game-data";
@@ -19,9 +20,12 @@ import {
 	copyWave,
 	moveSquad,
 	moveWave,
+	putSquad,
+	putWave,
 	removeSquad,
 	removeWave,
 	swapRobot,
+	typedTogether,
 } from "./mission-edits";
 
 // What the workshop's editor does to a mission: every step gives a mission
@@ -39,6 +43,89 @@ const mission = (...waves: PlayerMissionWave[]): PlayerMission => ({
 });
 const robotsOf = (made: PlayerMission) =>
 	made.waves.map(({ squads }) => squads.map(({ robot }) => robot).join("+"));
+
+describe("Undo", () => {
+	const three = mission(wave("scout", "pyro", "spy"), wave("heavy"));
+	const [first] = three.waves as [PlayerMissionWave];
+	const pyro = first.squads[1] as PlayerMissionSquad;
+	const left = { at: 0, wave: removeSquad(first, 1), waves: 2 };
+	const without = changeWave(three, 0, () => left.wave);
+
+	test("puts the squad back and keeps what was changed since", () => {
+		const since = { ...addWave(without), title: "Typed since" };
+		expect(robotsOf(putSquad(since, left, 1, pyro))).toEqual([
+			"scout+pyro+spy",
+			"heavy",
+			"",
+		]);
+		const edited = changeWave(without, 0, (now) =>
+			changeSquad(now, 0, { count: 40 })
+		);
+		const back = putSquad(edited, left, 1, pyro);
+		expect(robotsOf(back)[0]).toBe("scout+pyro+spy");
+		expect(back.waves[0]?.squads[0]?.count).toBe(40);
+	});
+
+	test("follows a wave that moved, and gives up on one that went", () => {
+		expect(robotsOf(putSquad(moveWave(without, 0, 1), left, 1, pyro))).toEqual([
+			"heavy",
+			"scout+pyro+spy",
+		]);
+		const gone = removeWave(without, 0);
+		expect(putSquad(gone, left, 1, pyro)).toBe(gone);
+	});
+
+	test("two squads removed both come back", () => {
+		const second = { at: 0, wave: removeSquad(left.wave, 1), waves: 2 };
+		const spy = left.wave.squads[1] as PlayerMissionSquad;
+		const one = changeWave(without, 0, () => second.wave);
+		const back = putSquad(putSquad(one, second, 1, spy), left, 1, pyro);
+		expect(robotsOf(back)[0]).toBe("scout+pyro+spy");
+	});
+
+	test("a full wave takes no squad back, a full mission no wave", () => {
+		const full = changeWave(without, 0, (now) => ({
+			...now,
+			squads: Array.from(
+				{ length: PLAYER_MISSION_LIMITS.squads },
+				() => scouts
+			),
+		}));
+		expect(putSquad(full, left, 1, pyro)).toBe(full);
+		const waves = Array.from({ length: PLAYER_MISSION_LIMITS.waves }, () =>
+			wave("scout")
+		);
+		const long = mission(...waves);
+		expect(putWave(long, 0, first)).toBe(long);
+	});
+
+	test("a wave comes back at its place, with entrances the map has", () => {
+		const flank = { ...scouts, where: "spawnbot_invasion" };
+		const old = { currency: 100, squads: [flank] };
+		expect(putWave(mission(wave("spy")), 0, old).waves[0]).toEqual(old);
+		const other = { ...mission(wave("spy")), map: "mvm_mannworks" };
+		const back = putWave(other, 1, {
+			currency: 100,
+			squads: [{ ...scouts, where: "no_such_entrance" }],
+		});
+		expect(back.waves[1]?.squads[0]?.where).toBeNull();
+		expect(readPlayerMission(back)).toEqual({ value: back });
+	});
+});
+
+test("typing 12 into one number leaves the other as it was", () => {
+	const before = { atOnce: 6, batch: 3 };
+	expect(typedTogether(before, { atOnce: 1 })).toEqual({ atOnce: 1, batch: 1 });
+	expect(typedTogether(before, { atOnce: 12 })).toEqual({
+		atOnce: 12,
+		batch: 3,
+	});
+	expect(typedTogether(before, { batch: 22 })).toEqual({
+		atOnce: 22,
+		batch: 22,
+	});
+	expect(typedTogether(before, { batch: 2 })).toEqual({ atOnce: 6, batch: 2 });
+});
 
 describe("the waves", () => {
 	test("a new one is empty and pays what the last one pays", () => {

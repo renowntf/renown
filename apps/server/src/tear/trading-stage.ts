@@ -9,17 +9,19 @@ import {
 } from "@renown/game-data";
 import { ObjectId } from "mongodb";
 
-// The mercs of the trading try (trading-kill.ts) and their requests: real
-// accounts and sessions in the test database, real routes, trading switched
-// on for staff only. Example data only.
+// The mercs of the trading tries (trading-kill.ts, trading-stop.ts) and their
+// requests: real accounts and sessions in the test database, real routes,
+// trading switched on for staff only, or for everybody with TRADING_TRY=on.
+// Example data only.
 
-process.env.RENOWN_TRADING = "staff";
+const forStaff = process.env.TRADING_TRY !== "on";
+process.env.RENOWN_TRADING = forStaff ? "staff" : "on";
 const { call, db, ORIGIN } = await import("./boot");
 const { creditBars } = await import("../bar-store");
 const { setTradingOpen } = await import("../trading/trading-open");
 
 // As the server does when it starts (index.ts).
-setTradingOpen(true, true);
+setTradingOpen(true, forStaff);
 
 export { db };
 
@@ -68,12 +70,12 @@ function headOf(size: string): string {
 const HEAD = headOf("robot");
 const BIG = headOf("giant");
 
-const A_GIVES = [
+export const A_GIVES = [
 	{ count: 20, itemId: "bars" },
 	{ count: 1, itemId: tradeItemOf(HAT.id) },
 	{ count: 2, itemId: tradeHeadOf(HEAD) },
 ];
-const B_GIVES = [
+export const B_GIVES = [
 	{ count: 5, itemId: "bars" },
 	{ count: 1, itemId: tradeItemOf(FRAME.id) },
 	{ count: 1, itemId: tradeHeadOf(BIG) },
@@ -117,11 +119,14 @@ function cookieOf(token: string): string {
 	return `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
 }
 
+/** What a merc's browser sends with every request. */
+export const browserOf = (pair: number, side: Side) => ({
+	cookie: cookieOf(tokenOf(pair, side)),
+	origin: ORIGIN,
+});
+
 const post = (pair: number, side: Side, path: string, body: unknown) =>
-	call("POST", path, body, {
-		cookie: cookieOf(tokenOf(pair, side)),
-		origin: ORIGIN,
-	});
+	call("POST", path, body, browserOf(pair, side));
 
 /** A purchase in the Store, over the API. */
 export const buy = (pair: number, side: Side, { id }: CosmeticItem) =>
@@ -129,22 +134,28 @@ export const buy = (pair: number, side: Side, { id }: CosmeticItem) =>
 
 /** The backpack page is opened, which also finishes what a crash left open. */
 export async function openBackpack(pair: number, side: Side): Promise<void> {
-	const { status } = await call("GET", "/api/renown/cosmetics/me", undefined, {
-		cookie: cookieOf(tokenOf(pair, side)),
-	});
+	const { status } = await call(
+		"GET",
+		"/api/renown/cosmetics/me",
+		undefined,
+		browserOf(pair, side)
+	);
 	if (status !== 200) {
 		throw new Error(`Backpack ${pair} ${side}: ${status}`);
 	}
 }
 
+/** What A sends to offer B the trade. */
+export const offerOf = (pair: number) => ({
+	get: B_GIVES,
+	give: A_GIVES,
+	key: `trading-try-${pair}`,
+	to: steamIdOf(pair, "b"),
+});
+
 /** A's offer to B, over the API. */
 export async function offer(pair: number): Promise<void> {
-	const { data, status } = await post(pair, "a", TRADES, {
-		get: B_GIVES,
-		give: A_GIVES,
-		key: `trading-try-${pair}`,
-		to: steamIdOf(pair, "b"),
-	});
+	const { data, status } = await post(pair, "a", TRADES, offerOf(pair));
 	if (status !== 200) {
 		throw new Error(`Offer ${pair}: ${status} ${JSON.stringify(data)}`);
 	}
@@ -153,7 +164,11 @@ export async function offer(pair: number): Promise<void> {
 /** The one trade of a pair, as it is stored. */
 export async function tradeOf(pair: number) {
 	const { tradesOf } = await import("../trading/trade-model");
-	const trade = await tradesOf(db).findOne({ a: steamIdOf(pair, "a") });
+	const trade = await tradesOf(db).findOne({
+		a: steamIdOf(pair, "a"),
+		// Taking a trade back is a swap of its own.
+		kind: { $ne: "reversal" },
+	});
 	if (!trade) {
 		throw new Error(`Pair ${pair} has no trade`);
 	}
@@ -166,9 +181,37 @@ export async function accept(pair: number) {
 	return await post(pair, "b", `${TRADES}/${_id}/accept`, { hash });
 }
 
+/** The admin of the stop, a merc of a pair of their own. */
+export const ADMIN_PAIR = 9000;
+
+/** An admin takes the pair's trade back, over the API. */
+export async function takeBack(pair: number) {
+	const { _id } = await tradeOf(pair);
+	return await post(
+		ADMIN_PAIR,
+		"a",
+		`/api/renown/admin/trades/${_id}/reverse`,
+		{ reason: "Example of a stop" }
+	);
+}
+
 // Mercs -----------------------------------------------------------------------
 
-async function seedMerc(pair: number, side: Side): Promise<void> {
+type Role = "admin" | "mod" | "user";
+interface Start {
+	/** The bars A starts with. B always has START_BARS. */
+	bars?: number;
+	/** Two of the staff unless it says otherwise. */
+	roles?: Record<Side, Role>;
+}
+const STAFF: Record<Side, Role> = { a: "admin", b: "mod" };
+
+async function seedMerc(
+	pair: number,
+	side: Side,
+	bars: number,
+	role: Role
+): Promise<void> {
 	const steamId = steamIdOf(pair, side);
 	const userId = new ObjectId();
 	const now = new Date();
@@ -181,7 +224,7 @@ async function seedMerc(pair: number, side: Side): Promise<void> {
 		email: `${steamId}@example.test`,
 		emailVerified: true,
 		name,
-		role: side === "a" ? "admin" : "mod",
+		role,
 		updatedAt: old,
 	});
 	await db.collection("account").insertOne({
@@ -226,14 +269,20 @@ async function seedMerc(pair: number, side: Side): Promise<void> {
 			updatedAt: old,
 			version: 0,
 		});
-	if (!(await creditBars(db, steamId, START_BARS, "Example", "try:start"))) {
+	if (!(await creditBars(db, steamId, bars, "Example", "try:start"))) {
 		throw new Error(`No bars for ${steamId}`);
 	}
 }
 
 /** Two mercs who may trade, each with an item from the Store. */
-export async function seedPair(pair: number): Promise<void> {
-	await Promise.all([seedMerc(pair, "a"), seedMerc(pair, "b")]);
+export async function seedPair(
+	pair: number,
+	{ bars = START_BARS, roles = STAFF }: Start = {}
+): Promise<void> {
+	await Promise.all([
+		seedMerc(pair, "a", bars, roles.a),
+		seedMerc(pair, "b", START_BARS, roles.b),
+	]);
 	for (const [side, item] of [
 		["a", HAT],
 		["b", FRAME],

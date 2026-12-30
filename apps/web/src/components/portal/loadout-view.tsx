@@ -119,7 +119,11 @@ export function LoadoutView({
 			: undefined;
 	};
 	const [selectedClass, setSelectedClass] = useState<LoadoutClass>("soldier");
-	const { refresh: refreshTf, state: tfLoadout } = useTfLoadout(authenticated);
+	const {
+		check: tfCheck,
+		refresh: refreshTf,
+		state: tfLoadout,
+	} = useTfLoadout(authenticated);
 	const tfCatalogNow = useTfCatalog(selectedClass);
 	const paintKits = usePaintKits();
 	// What the merc really has equipped in TF2, from the Steam backpack.
@@ -271,7 +275,11 @@ export function LoadoutView({
 								loadout={weaponFinishes.dress(tfWorn ?? STOCK_LOADOUT)}
 								zoomable
 							/>
-							<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
+							<TfLoadoutNote
+								check={tfCheck}
+								onRefresh={refreshTf}
+								state={tfLoadout}
+							/>
 						</div>
 
 						{/* ---------- Right: the cosmetics worn in TF2 ---------- */}

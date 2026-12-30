@@ -11,6 +11,7 @@ export function NumberField({
 	max,
 	min,
 	onChange,
+	onFocus,
 	step = 1,
 	value,
 }: {
@@ -18,6 +19,8 @@ export function NumberField({
 	max: number;
 	min: number;
 	onChange: (value: number) => void;
+	/** Somebody is about to type. */
+	onFocus?: () => void;
 	step?: number;
 	value: number;
 }) {
@@ -38,6 +41,7 @@ export function NumberField({
 						onChange(Math.min(max, Math.max(min, number)));
 					}
 				}}
+				onFocus={onFocus}
 				step={step}
 				type="number"
 				value={typed ?? String(value)}

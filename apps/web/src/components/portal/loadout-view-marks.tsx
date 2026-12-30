@@ -13,7 +13,7 @@ import { agoText, type WeaponBox } from "./loadout-parts";
 import { bestTier, type TierCount, tokenCounts } from "./loadout-view-data";
 import { formatNumber } from "./shared";
 import { usePressWord } from "./use-press-word";
-import type { TfLoadoutState } from "./use-tf-loadout";
+import type { TfLoadoutCheck, TfLoadoutState } from "./use-tf-loadout";
 
 import "../../styles/mastery.css";
 
@@ -84,14 +84,35 @@ export function TokenLine({
 	);
 }
 
+const READING = <p className="ld-stage__note">Reading your TF2 loadout...</p>;
+
 /** Under the merc: whose loadout it wears, and when Steam was last read. */
 export function TfLoadoutNote({
+	check,
 	onRefresh,
 	state,
 }: {
+	check: TfLoadoutCheck;
 	onRefresh: () => void;
 	state: TfLoadoutState;
 }) {
+	if (state.kind === "loading" || check === "reading") {
+		return READING;
+	}
+	if (state.kind === "missing" || check === "failed") {
+		return (
+			<p className="ld-stage__note" data-tone="warn">
+				<span>
+					{state.kind === "missing"
+						? "Your TF2 loadout could not be read, so this merc wears stock."
+						: "Your TF2 loadout could not be read again. This is the one from before."}
+				</span>
+				<button className="ld-stage__refresh" onClick={onRefresh} type="button">
+					Try again
+				</button>
+			</p>
+		);
+	}
 	if (state.kind === "ready") {
 		return (
 			<p className="ld-stage__note">
@@ -118,9 +139,6 @@ export function TfLoadoutNote({
 				</button>
 			</p>
 		);
-	}
-	if (state.kind === "loading") {
-		return <p className="ld-stage__note">Reading your TF2 loadout...</p>;
 	}
 	return <StageHint />;
 }

@@ -9,7 +9,8 @@
 import { type MouseEvent, useState } from "react";
 
 import { useCatalogSources } from "../cosmetics/catalog-store";
-import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { notBoughtWords } from "../cosmetics/me-words";
+import { type BuyAnswer, useMyCosmetics } from "../cosmetics/my-cosmetics";
 import type { CosmeticItem } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { BarAmount, barsLabel } from "../tf-backpack-art";
@@ -27,7 +28,9 @@ export function PoseUpgrade({
 	const { answer, buy } = useMyCosmetics(authenticated);
 	const sources = useCatalogSources();
 	const [busy, setBusy] = useState(false);
-	const [failed, setFailed] = useState(false);
+	const [failed, setFailed] = useState<Exclude<BuyAnswer, "bought"> | null>(
+		null
+	);
 	const me = answer.status === "ready" ? answer.data : null;
 	const state = poseUpgradeState(item.id, sources, me);
 	if (!state) {
@@ -42,12 +45,12 @@ export function PoseUpgrade({
 		const { price, upgradeId } = state;
 		const before = me.bars;
 		setBusy(true);
-		setFailed(false);
-		const ok = await buy(upgradeId);
+		setFailed(null);
+		const answered = await buy(upgradeId);
 		setBusy(false);
-		if (!ok) {
+		if (answered !== "bought") {
 			failPurchaseFx(button);
-			setFailed(true);
+			setFailed(answered);
 			return;
 		}
 		playPurchaseFx({
@@ -66,7 +69,9 @@ export function PoseUpgrade({
 		<section aria-label="Animated upgrade" className="ps-upgrade">
 			<h4>Make it move</h4>
 			{state.kind === "yours" ? (
-				<p>Yours. Your merc moves in this pose on your profile and in the lobby.</p>
+				<p>
+					Yours. Your merc moves in this pose on your profile and in the lobby.
+				</p>
 			) : null}
 			{state.kind === "earned" ? (
 				<p>Your merc moves in this pose. Earned by: {state.how}</p>
@@ -94,11 +99,7 @@ export function PoseUpgrade({
 			{state.kind === "short" ? (
 				<small>You need {barsLabel(state.missing)} more</small>
 			) : null}
-			{failed ? (
-				<p role="status">
-					Mann Co. could not complete that order. No bars were spent.
-				</p>
-			) : null}
+			{failed ? <p role="status">{notBoughtWords(failed)}</p> : null}
 		</section>
 	);
 }

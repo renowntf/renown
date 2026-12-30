@@ -4,6 +4,7 @@
 import type { BattlePassReward } from "@renown/game-data";
 
 import type { RewardState } from "../season-pass-view";
+import type { SeasonPassSource } from "../use-season-pass";
 
 export const STATE_WORDS: Readonly<Record<RewardState, string>> = {
 	claimed: "Claimed",
@@ -44,6 +45,34 @@ export function ruleLine(
 	return seasonOver
 		? "A season item, Vintage now."
 		: `A season item: turns Vintage after ${formatDay(endDate)}.`;
+}
+
+/** Why nothing can be claimed right now, or null when the pass has answered
+ * or nobody is signed in. */
+export function claimsClosedLine(source: SeasonPassSource): string | null {
+	switch (source) {
+		case "loading":
+			return "Looking up your rewards.";
+		case "down":
+			return "Your pass did not load, so rewards cannot be claimed right now.";
+		default:
+			return null;
+	}
+}
+
+/** What a round of claims came to: `name` is the first reward asked for. */
+export function claimedWords(
+	done: number,
+	asked: number,
+	name: string
+): string {
+	if (done === 0) {
+		return "That claim did not go through. Try again in a moment.";
+	}
+	if (done < asked) {
+		return `Claimed ${done} of ${asked} rewards. Try the rest again in a moment.`;
+	}
+	return done === 1 ? `Claimed: ${name}` : `Claimed ${done} rewards`;
 }
 
 /** What a picked cell that cannot be claimed says instead of a button. */

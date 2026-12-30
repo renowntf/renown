@@ -169,7 +169,11 @@ function TabScreen({
 	switch (tab) {
 		case "pass":
 			return (
-				<SeasonPassSheet authenticated={authenticated} snapshot={snapshot} />
+				<SeasonPassSheet
+					authenticated={authenticated}
+					snapshot={snapshot}
+					steamId={authenticated ? steamId : null}
+				/>
 			);
 		case "loadout":
 			return (

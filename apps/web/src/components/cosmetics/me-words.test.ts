@@ -5,6 +5,7 @@ import {
 	itemActionsShown,
 	lockerRefusal,
 	meStateOf,
+	notBoughtWords,
 	purseWords,
 } from "./me-words";
 
@@ -25,6 +26,12 @@ describe("me-words", () => {
 		expect(purseWords(true, "loading")).toBe("Counting bars");
 		expect(purseWords(true, "steam")).toBe("Link Steam to see it");
 		expect(purseWords(true, "down")).toBe("Bars unavailable");
+	});
+
+	test("only a refusal says that no bars were spent", () => {
+		expect(notBoughtWords("refused")).toContain("No bars were spent");
+		expect(notBoughtWords("unsure")).not.toContain("No bars were spent");
+		expect(notBoughtWords("unsure")).toContain("answer got lost");
 	});
 
 	test("the Collector's Book asks an account without Steam to link it", () => {

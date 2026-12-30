@@ -30,18 +30,20 @@ export function usePassSelection(
 	return [selected, setPicked];
 }
 
-/** A level gained since the last look gets the level-up sound, once. */
+/** A level this merc gained since their last look on this device gets the
+ * level-up sound, once. Only on the pass API's answer. */
 export function useLevelUp(
 	level: number | null,
 	seasonId: string,
-	source: SeasonPassSource
+	source: SeasonPassSource,
+	steamId: string | null
 ): number | null {
 	const [levelUp, setLevelUp] = useState<number | null>(null);
 	useEffect(() => {
-		if (level === null || source === "loading") {
+		if (level === null || source !== "api" || steamId === null) {
 			return;
 		}
-		const key = `${SEEN_KEY}${seasonId}`;
+		const key = `${SEEN_KEY}${seasonId}.${steamId}`;
 		let seen = 0;
 		try {
 			seen = Number(window.localStorage.getItem(key) ?? 0) || 0;
@@ -53,7 +55,7 @@ export function useLevelUp(
 			setLevelUp(level);
 			playSound("level-up");
 		}
-	}, [level, seasonId, source]);
+	}, [level, seasonId, source, steamId]);
 	return levelUp;
 }
 

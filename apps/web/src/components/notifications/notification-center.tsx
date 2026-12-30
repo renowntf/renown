@@ -65,13 +65,15 @@ export function followLink(link: string | null, navigate: Navigate) {
 
 type Handler = (
 	item: RenownNotification,
-	action: NotificationActionId | "open"
+	action: NotificationActionId | "open",
+	navigate: Navigate
 ) => void;
 let current: Handler | null = null;
 
 /**
  * Answers a notice's button from anywhere (the card stack, the bell's list).
- * Before the center is mounted, it only opens the link.
+ * Before the center is mounted, it only opens the link. `navigate` is the
+ * caller's own way to a page: the bell's drawer has to wait for it on a phone.
  */
 export function runNotificationAction(
 	item: RenownNotification,
@@ -79,7 +81,7 @@ export function runNotificationAction(
 	navigate: Navigate
 ) {
 	if (current) {
-		current(item, action);
+		current(item, action, navigate);
 		return;
 	}
 	notificationActions.markRead([item.id]);
@@ -142,13 +144,12 @@ export function NotificationCenter({
 	latest.current = { party, refreshTrades: trades.refresh };
 
 	useEffect(() => {
-		const navigate: Navigate = (path) => router.push(path as Route);
-		const open = (item: RenownNotification, fallback: string | null = null) => {
-			notificationActions.markRead([item.id]);
-			notificationActions.closeCard(item.id);
-			followLink(item.link ?? fallback, navigate);
-		};
-		current = (item, action) => {
+		current = (item, action, navigate) => {
+			const open = (fallback: string | null = null) => {
+				notificationActions.markRead([item.id]);
+				notificationActions.closeCard(item.id);
+				followLink(item.link ?? fallback, navigate);
+			};
 			const { data, kind } = item;
 			const { party: liveParty, refreshTrades } = latest.current;
 			if (action === "dismiss") {
@@ -156,7 +157,7 @@ export function NotificationCenter({
 				return;
 			}
 			if (action === "open" || action === "view") {
-				open(item, kind.startsWith("trade_") ? TRADE_LINK : null);
+				open(kind.startsWith("trade_") ? TRADE_LINK : null);
 				return;
 			}
 			const accept = action === "accept";
@@ -193,7 +194,7 @@ export function NotificationCenter({
 			if (kind === "trade_invite") {
 				const tradeId = data.inviteId ?? data.tradeId;
 				if (accept) {
-					open(item, TRADE_LINK);
+					open(TRADE_LINK);
 				} else if (tradeId) {
 					notificationActions.dismiss([item.id]);
 					void leaveLiveTrade(tradeId)
@@ -204,7 +205,7 @@ export function NotificationCenter({
 			}
 			// Anything else: accept opens it, decline puts it away.
 			if (accept) {
-				open(item);
+				open();
 			} else {
 				notificationActions.dismiss([item.id]);
 			}
@@ -212,7 +213,7 @@ export function NotificationCenter({
 		return () => {
 			current = null;
 		};
-	}, [router]);
+	}, []);
 
 	return enabled ? (
 		<NotificationCards

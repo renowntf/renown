@@ -132,19 +132,25 @@ A closed trade and its history rows go after 365 days, and what the two mercs wr
 
 ## Turning it on and off
 
+`RENOWN_TRADING` is read when an API server starts, so every change of it needs a restart of all of them. Half-made swaps go on by themselves after a restart, whatever the setting says.
+
 On, in this order:
 
 1. Every API server runs a version with the trades routes.
-2. Set `RENOWN_TRADING=staff` on all of them. The routes answer admins and mods who passed two-step sign-in, and they can trade with each other only. Everybody else still gets a 404, and the site shows nothing. Bar spending of every merc looks at open trades from this step on, so watch that Store purchases go through as before.
-3. Two of the staff try an offer, a live trade, a trade taken back and the stop below.
-4. Set `RENOWN_TRADING=on` on all of them.
-5. Set `TRADING_LIVE` to true, change `api-routes.test.ts` with it, and deploy the site.
+2. Set `RENOWN_TRADING=staff` on all of them. The routes answer admins and mods who passed two-step sign-in, and they can trade with each other only. Everybody else still gets a 404. Bar spending of every merc looks at open trades from this step on, so watch that Store purchases go through as before.
+3. Set `TRADING_LIVE` to true, change `api-routes.test.ts` and `portal/items-pages.test.ts` with it, and deploy the site. Without this staff have neither the trading post nor the Trades page. Everybody else still sees nothing: the site asks for the trade board, gets the 404, and asks again five minutes later.
+4. Two of the staff try an offer, a live trade, a trade taken back and the stop below. The rules count for them too: 3 missions, Steam linked for 7 days, signed in 24 hours ago.
+5. Look at `/admin/players/trades`: the kinds that should trade are on. Then set `RENOWN_TRADING=on` on all servers.
 
 To stop trading in a hurry:
 
-1. On `/admin/players/trades`, turn off all three kinds and save. No new trade starts and none is accepted. Trades both mercs agreed to are finished, and admins can still take trades back.
+1. On `/admin/players/trades`, turn off all three kinds and save. It counts at once on every server. No new trade starts and none is accepted, at the counter too. Swaps both mercs agreed to are finished within about a minute, and admins can still take trades back. Open offers stay as they are and keep holding what is in them: held bars cannot be spent until the merc cancels, the other one declines, or the offer runs out. All of that still works.
 2. Take back what has to go back.
-3. Only then, when it has to be dark, set `RENOWN_TRADING=off`. Every route answers 404 from there, the staff ones too, so nothing can be taken back until it is on again.
+3. Only then, when it has to be dark, set `RENOWN_TRADING=off`. Every route answers 404 from there, the staff ones too, so nothing can be cancelled or taken back until it is on again. Open offers stay and still run out after 14 days. Held bars can be spent in the Store. The site hides the trading post by itself, so `TRADING_LIVE` can stay true.
+
+On again after a stop: set `RENOWN_TRADING` back, then turn the kinds on again on `/admin/players/trades`. They stay off until an admin does. Offers that are still open can be accepted again. One whose bars were spent meanwhile is refused and nothing moves; it stays open until somebody ends it.
+
+`apps/server/src/tear/trading-stop.ts` makes all of these steps on a real MongoDB with two API servers, with swaps and take-backs cut short in the middle. It runs with every change of the API (`tear.yml`).
 
 ### Not built
 
@@ -164,6 +170,7 @@ Then open `/items#trade` (with `TRADING_LIVE` true on your own machine). The oth
 - `packages/game-data/src/trading.ts` and `trading/` - what trades, the rules, the swap, the shapes of the API answers.
 - `apps/server/src/routes/trades*.ts` - the routes. `apps/server/src/trading/` - offers, the counter, the swap, reversals, the sweep.
 - `apps/server/src/trading-*.test.ts` - two at once, a stop after every write, and who may do what.
+- `apps/server/src/tear/trading-*.ts` - the same with real API processes that are killed, and the stop of trading.
 - `apps/web/src/components/admin/admin-trades.tsx` - the Trades page of the control room.
 - `apps/web/src/components/use-trades.ts` - the requests and the two polls.
 - `apps/web/src/components/portal/trading.tsx` - the trading post.

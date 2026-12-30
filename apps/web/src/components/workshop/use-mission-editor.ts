@@ -10,6 +10,7 @@ import {
 	type PlayerMission,
 } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import {
 	type MissionSaver,
@@ -18,6 +19,7 @@ import {
 } from "./mission-saver";
 import {
 	type Changed,
+	listAfter,
 	loadOwnMission,
 	saveMission,
 	shareMission,
@@ -80,19 +82,38 @@ export function useMissionEditor(id: string): MissionEditorState {
 			setOwn(stored);
 			setPhase("ready");
 		});
-		const leaving = () => {
-			if (document.visibilityState === "hidden") {
-				saver.current?.flush();
-			}
+		// Away from the tab, and back in it: from signing in again, perhaps.
+		const saveNow = () => {
+			saver.current?.flush();
 		};
-		document.addEventListener("visibilitychange", leaving);
+		document.addEventListener("visibilitychange", saveNow);
 		return () => {
 			gone = true;
-			document.removeEventListener("visibilitychange", leaving);
-			saver.current?.stop();
+			document.removeEventListener("visibilitychange", saveNow);
+			const left = saver.current;
 			saver.current = null;
+			if (left) {
+				listAfter(
+					left.stop().then((saved) => {
+						if (!saved) {
+							toast.error("Your last change to the mission did not save.");
+						}
+					})
+				);
+			}
 		};
 	}, [id, tries]);
+
+	// Closing the tab now would lose work: the browser asks first.
+	const unsafe = save.kind === "retrying" || save.kind === "refused";
+	useEffect(() => {
+		if (!unsafe) {
+			return;
+		}
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener("beforeunload", warn);
+		return () => window.removeEventListener("beforeunload", warn);
+	}, [unsafe]);
 
 	const edit = useCallback(
 		(change: (mission: PlayerMission) => PlayerMission) => {

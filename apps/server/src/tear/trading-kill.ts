@@ -1,8 +1,12 @@
-import { join } from "node:path";
-
-import { spawn } from "bun";
-
 import { plus, timesPaid, wrongWith, wrongWithTrade } from "./trading-books";
+import {
+	ANSWER,
+	answersIn,
+	inTurns,
+	killedAt,
+	startApi,
+	writesOf,
+} from "./trading-processes";
 import {
 	accept,
 	AFTER,
@@ -35,10 +39,7 @@ import {
 
 const { sweepTrades } = await import("../trading/sweep");
 
-/** API processes at the same time. */
-const PROCESSES = 4;
 const RACE_PAIRS = 12;
-const ANSWER = "TRY ";
 
 const wrong: string[] = [];
 let nextPair = 0;
@@ -52,66 +53,6 @@ async function newPairs(count: number, withOffer = true): Promise<number[]> {
 		}
 	});
 	return pairs;
-}
-
-/** Runs the work for each, a few at a time. */
-async function inTurns<T>(
-	list: readonly T[],
-	work: (one: T, index: number) => Promise<void>
-): Promise<void> {
-	let next = 0;
-	const worker = async () => {
-		while (next < list.length) {
-			const index = next++;
-			await work(list[index] as T, index);
-		}
-	};
-	await Promise.all(Array.from({ length: PROCESSES }, worker));
-}
-
-function startApi(...args: (number | string)[]) {
-	return spawn(
-		["bun", join(import.meta.dir, "trading-api.ts"), ...args.map(String)],
-		{
-			env: {
-				...process.env,
-				TEAR_DATABASE_OF: String(process.pid),
-				TEAR_RUN_ID: process.env.TEAR_RUN_ID ?? String(process.pid),
-			},
-			stderr: "inherit",
-			stdin: "pipe",
-			stdout: "pipe",
-		}
-	);
-}
-
-function answersIn(text: string): Record<string, unknown>[] {
-	return text
-		.split("\n")
-		.filter((line) => line.startsWith(ANSWER))
-		.map((line) => JSON.parse(line.slice(ANSWER.length)));
-}
-
-/** A request that nothing stops. Answers how many writes it made. */
-async function writesOf(job: string, pair: number): Promise<number> {
-	const api = startApi(job, pair, 0);
-	const [answer] = answersIn(await new Response(api.stdout).text());
-	if ((await api.exited) !== 0 || answer?.status !== 200) {
-		throw new Error(`${job} did not go through: ${JSON.stringify(answer)}`);
-	}
-	return Number(answer.writes);
-}
-
-/** The same request, killed right before its `nth` write. */
-async function killedAt(job: string, pair: number, nth: number) {
-	const api = startApi(job, pair, nth);
-	const [answer] = answersIn(await new Response(api.stdout).text());
-	await api.exited;
-	if (api.signalCode !== "SIGKILL") {
-		wrong.push(
-			`${job} at write ${nth} was not killed: ${JSON.stringify(answer)}`
-		);
-	}
 }
 
 async function sweep(): Promise<void> {
@@ -141,7 +82,9 @@ async function plainSwap(): Promise<number> {
 
 async function killedSwaps(writes: number, again: boolean): Promise<void> {
 	const pairs = await newPairs(writes);
-	await inTurns(pairs, (pair, index) => killedAt("accept", pair, index + 1));
+	await inTurns(pairs, async (pair, index) => {
+		wrong.push(...(await killedAt("accept", pair, index + 1)));
+	});
 	const left = new Map<string, number>();
 	const open = new Set<number>();
 	for (const pair of pairs) {
@@ -190,7 +133,9 @@ async function killedPurchases(): Promise<void> {
 	const [plain = 0] = await newPairs(1, false);
 	const writes = await writesOf("buy", plain);
 	const pairs = await newPairs(writes, false);
-	await inTurns(pairs, (pair, index) => killedAt("buy", pair, index + 1));
+	await inTurns(pairs, async (pair, index) => {
+		wrong.push(...(await killedAt("buy", pair, index + 1)));
+	});
 	for (const pair of [plain, ...pairs]) {
 		// 409 when the first try had paid: it is in the backpack already.
 		const { status } = await buy(pair, "a", THIRD);

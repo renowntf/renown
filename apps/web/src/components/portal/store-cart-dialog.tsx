@@ -2,15 +2,17 @@
 
 // The Mann Co. Store's cart and checkout. The cart lists what you picked
 // with its price and your bars; Checkout buys each item in turn with bars
-// and ends on the order: what is yours now, and anything Mann Co. could not
-// sell (it stays in the cart, and no bars were spent on it).
+// and ends on the order: what is yours now, anything Mann Co. could not sell
+// (it stays in the cart, and no bars were spent on it), and anything whose
+// answer got lost.
 //
 // Money rule: everything in this cart is TF2's own art, so it is paid with
 // Australium bars earned in play, never money.
 
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 
 import { lockerRefusal, type MeState } from "../cosmetics/me-words";
+import type { BuyAnswer } from "../cosmetics/my-cosmetics";
 import type { CosmeticsMe } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { KIND_ONE } from "./locker-view-items";
@@ -21,9 +23,37 @@ import { openLoadout } from "./store-nav";
 import { priceWords, StorePrice } from "./store-price";
 import { GoodArt } from "./store-tile";
 
-interface Order {
-	bought: readonly StoreGood[];
-	failed: readonly StoreGood[];
+/** What came of each good of an order. */
+export type Order = Readonly<Record<BuyAnswer, readonly StoreGood[]>>;
+
+/** What an order's good can come to, in the order the sheet lists them. */
+type OrderPart = "bought" | "had" | "refused" | "unsure";
+
+/** The line over each part of an order: for one good, and for more. */
+const ORDER_LINES: Readonly<Record<OrderPart, readonly [string, string]>> = {
+	bought: [
+		"It is yours now. Wear it from your Loadout.",
+		"They are yours now. Wear them from your Loadout.",
+	],
+	had: [
+		"You had this already. No bars were spent on it.",
+		"You had these already. No bars were spent on them.",
+	],
+	refused: [
+		"Mann Co. could not complete this order. No bars were spent on it, and it is still in your cart.",
+		"Mann Co. could not complete these orders. No bars were spent on them, and they are still in your cart.",
+	],
+	unsure: [
+		"Mann Co.'s answer got lost. It is still in your cart, and trying again never charges you twice.",
+		"Mann Co.'s answers got lost. They are still in your cart, and trying again never charges you twice.",
+	],
+};
+
+function orderTitle(order: Order): string {
+	if (order.bought.length > 0) {
+		return "Order complete";
+	}
+	return order.unsure.length > 0 ? "Order not confirmed" : "Order not placed";
 }
 
 /** What a good is, in a word or two: "Hat", "Taunt". */
@@ -125,32 +155,43 @@ function OrderActs({ order }: { order: Order }) {
 	);
 }
 
-/** The order once checkout is done: what is yours now, and what Mann Co.
- * could not sell. */
-function OrderSheet({ acts, order }: { acts: ReactNode; order: Order }) {
+/** The order once checkout is done, part by part. A refused good that is no
+ * longer in the cart (`left`) is one the merc turned out to have. */
+export function OrderSheet({
+	acts,
+	left,
+	order,
+}: {
+	acts: ReactNode;
+	left: readonly StoreGood[];
+	order: Order;
+}) {
+	const inCart = new Set(left.map((good) => good.id));
+	const parts: [OrderPart, readonly StoreGood[]][] = [
+		["bought", order.bought],
+		["had", order.refused.filter((good) => !inCart.has(good.id))],
+		["refused", order.refused.filter((good) => inCart.has(good.id))],
+		["unsure", order.unsure],
+	];
 	return (
 		<div className="mc-cart" data-testid="store-order">
-			<h2>{order.bought.length > 0 ? "Order complete" : "Order not placed"}</h2>
-			{order.bought.length > 0 ? (
-				<>
-					<p className="mc-cart__line">
-						{order.bought.length === 1
-							? "It is yours now. Wear it from your Loadout."
-							: "They are yours now. Wear them from your Loadout."}
-					</p>
-					<Rows goods={order.bought} />
-				</>
-			) : null}
-			{order.failed.length > 0 ? (
-				<>
-					<p className="mc-cart__line mc-cart__line--bad" role="alert">
-						{order.failed.length === 1
-							? "Mann Co. could not complete this order. No bars were spent on it, and it is still in your cart."
-							: "Mann Co. could not complete these orders. No bars were spent on them, and they are still in your cart."}
-					</p>
-					<Rows goods={order.failed} />
-				</>
-			) : null}
+			<h2>{orderTitle(order)}</h2>
+			{parts.map(([part, goods]) =>
+				goods.length > 0 ? (
+					<Fragment key={part}>
+						{part === "bought" ? (
+							<p className="mc-cart__line">
+								{ORDER_LINES[part][goods.length === 1 ? 0 : 1]}
+							</p>
+						) : (
+							<p className="mc-cart__line mc-cart__line--bad" role="alert">
+								{ORDER_LINES[part][goods.length === 1 ? 0 : 1]}
+							</p>
+						)}
+						<Rows goods={goods} />
+					</Fragment>
+				) : null
+			)}
 			<StoreActs>{acts}</StoreActs>
 		</div>
 	);
@@ -159,7 +200,7 @@ function OrderSheet({ acts, order }: { acts: ReactNode; order: Order }) {
 export function StoreCartDialog({
 	authenticated,
 	buy,
-	goods,
+	goods: inCart,
 	me,
 	meState,
 	onClose,
@@ -167,7 +208,7 @@ export function StoreCartDialog({
 	onShop,
 }: {
 	authenticated: boolean;
-	buy: (itemId: string) => Promise<boolean>;
+	buy: (itemId: string) => Promise<BuyAnswer>;
 	/** What the cart holds and can still buy. */
 	goods: readonly StoreGood[];
 	me: CosmeticsMe | null;
@@ -177,31 +218,40 @@ export function StoreCartDialog({
 	/** Closes the cart on the item shelves. */
 	onShop: () => void;
 }) {
-	const [paying, setPaying] = useState(false);
+	// What is being paid, as it stood when Checkout was pressed: each buy takes
+	// its good out of the cart and its price off the purse at once, and the
+	// list on screen stays as it was until the order is done.
+	const [paying, setPaying] = useState<{
+		goods: readonly StoreGood[];
+		purse: number;
+	} | null>(null);
 	const [order, setOrder] = useState<Order | null>(null);
 
+	const goods = paying?.goods ?? inCart;
 	const total = cartTotal(goods);
-	const purse = me?.bars ?? 0;
-	const refusal = checkoutRefusal({ authenticated, meState, purse, total });
+	const purse = paying?.purse ?? me?.bars ?? 0;
+	const refusal = paying
+		? null
+		: checkoutRefusal({ authenticated, meState, purse, total });
 
 	async function checkout(button: HTMLButtonElement) {
 		if (!me || paying || refusal !== null || goods.length === 0) {
 			return;
 		}
-		setPaying(true);
 		const picked = [...goods];
-		const bought: StoreGood[] = [];
-		const failed: StoreGood[] = [];
+		setPaying({ goods: picked, purse });
+		const done: Record<BuyAnswer, StoreGood[]> = {
+			bought: [],
+			refused: [],
+			unsure: [],
+		};
 		// One at a time: each buy is checked against the bars left.
 		for (const good of picked) {
-			if (await buy(good.id)) {
-				bought.push(good);
-			} else {
-				failed.push(good);
-			}
+			done[await buy(good.id)].push(good);
 		}
-		setPaying(false);
-		setOrder({ bought, failed });
+		const { bought } = done;
+		setPaying(null);
+		setOrder(done);
 		for (const good of bought) {
 			onRemove(good);
 		}
@@ -227,7 +277,7 @@ export function StoreCartDialog({
 		const acts = <OrderActs order={order} />;
 		return (
 			<StoreDialog acts={acts} label="Your order" onClose={onClose}>
-				<OrderSheet acts={acts} order={order} />
+				<OrderSheet acts={acts} left={inCart} order={order} />
 			</StoreDialog>
 		);
 	}
@@ -247,7 +297,7 @@ export function StoreCartDialog({
 					className="mc-btn mc-btn--go"
 					data-sound="none"
 					data-testid="store-checkout"
-					disabled={paying || refusal !== null}
+					disabled={paying !== null || refusal !== null}
 					onClick={(event) => checkout(event.currentTarget)}
 					type="button"
 				>

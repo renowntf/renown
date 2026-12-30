@@ -17,6 +17,7 @@ import "../../styles/season-pass.css";
 export function PassDetail({
 	authenticated,
 	busy,
+	closed,
 	level,
 	onClaim,
 	pass,
@@ -27,6 +28,8 @@ export function PassDetail({
 }: {
 	authenticated: boolean;
 	busy: boolean;
+	/** Why nothing can be claimed right now, or null. */
+	closed: string | null;
 	/** The picked cell's level. */
 	level: number;
 	onClaim: () => void;
@@ -79,6 +82,7 @@ export function PassDetail({
 							<ClaimControl
 								authenticated={authenticated}
 								busy={busy}
+								closed={closed}
 								level={level}
 								onClaim={onClaim}
 								state={state}
@@ -96,18 +100,23 @@ export function PassDetail({
 function ClaimControl({
 	authenticated,
 	busy,
+	closed,
 	level,
 	onClaim,
 	state,
 }: {
 	authenticated: boolean;
 	busy: boolean;
+	closed: string | null;
 	level: number;
 	onClaim: () => void;
 	state: RewardState;
 }) {
 	if (!authenticated && (state === "earned" || state === "locked")) {
 		return <SteamSignInButton label="Sign in with Steam to claim" />;
+	}
+	if (state === "earned" && closed) {
+		return <span className="bp-detail__state">{closed}</span>;
 	}
 	if (state === "earned") {
 		return (

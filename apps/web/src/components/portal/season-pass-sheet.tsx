@@ -7,9 +7,9 @@
 // scrolled so your level sits in the middle.
 //
 // The rewards are game-data's (season-pass.ts). The merc's level and claims
-// come from GET /api/renown/season-pass (use-season-pass.ts); until that API
-// exists the level comes from the portal snapshot and claims are a preview.
-// Payouts are the API's: this screen only asks.
+// come from GET /api/renown/season-pass (use-season-pass.ts); until it has
+// answered the level comes from the portal snapshot and nothing can be
+// claimed. Payouts are the API's: this screen only asks.
 
 import type { BattlePassReward, PortalSnapshot } from "@renown/game-data";
 import {
@@ -24,6 +24,7 @@ import {
 import { useMemo } from "react";
 import { toast } from "sonner";
 
+import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
 import { useReducedMotion } from "../cosmetics/use-motion";
 import { useClock } from "../playlist-data";
 import { cellRewards, cellState, rewardState } from "../season-pass-view";
@@ -40,6 +41,7 @@ import { itemName } from "./season-pass-item";
 import { passLevel } from "./season-pass-level";
 import { HeadlineShow } from "./season-pass-show";
 import { RewardTrack } from "./season-pass-track";
+import { claimedWords, claimsClosedLine } from "./season-pass-words";
 import { AuthStrip } from "./shared";
 
 import "../../styles/season-pass.css";
@@ -47,6 +49,8 @@ import "../../styles/season-pass.css";
 interface SeasonPassProps {
 	authenticated: boolean;
 	snapshot: PortalSnapshot;
+	/** The signed-in merc, or null. */
+	steamId: string | null;
 }
 
 /** The Pass tab: the sheet, under the sign-in strip for a guest. */
@@ -59,11 +63,13 @@ export function SeasonPassSheet(props: SeasonPassProps) {
 	);
 }
 
-function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
+function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 	const clock = useClock();
 	const reduced = useReducedMotion();
-	const { busy, claim, localClaims, source, state, steam } =
+	const { again, busy, claim, source, state, steam } =
 		useSeasonPass(authenticated);
+	const claimsOpen = source === "api" && steam === null;
+	const closed = claimsClosedLine(source);
 
 	const season = useMemo(
 		() =>
@@ -99,10 +105,7 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 	const premiumColumn =
 		state?.premiumColumn ?? premiumColumnOf(snapshot.season);
 	const premiumOpen = premiumColumn === "on" && state?.premium === true;
-	const claimed = useMemo(
-		() => new Set([...(state?.claimed ?? []), ...localClaims]),
-		[state?.claimed, localClaims]
-	);
+	const claimed = useMemo(() => new Set(state?.claimed), [state?.claimed]);
 	const stateOf = (reward: BattlePassReward) =>
 		rewardState(reward, level, claimed, premiumOpen);
 
@@ -113,7 +116,7 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 	);
 
 	const [selected, select] = usePassSelection(level, pass.levels);
-	const levelUp = useLevelUp(level, pass.seasonId, source);
+	const levelUp = useLevelUp(level, pass.seasonId, source, steamId);
 	const { nudge, track } = useTrackScroll(level, pass.seasonId, reduced);
 
 	async function claimRewards(rewards: readonly BattlePassReward[]) {
@@ -127,17 +130,20 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 		if (needs) {
 			return;
 		}
+		const first = rewards.find((reward) => reward.id === ids[0]);
+		const words = claimedWords(
+			done,
+			ids.length,
+			first ? itemName(first, seasonOver) : ""
+		);
 		if (done > 0) {
+			// Bars and items: the purse, the Store and the Loadout show them.
+			reloadMyCosmetics();
 			playSound("item-pick");
-			const first = rewards.find((reward) => reward.id === ids[0]);
-			toast.success(
-				done === 1 && first
-					? `Claimed: ${itemName(first, seasonOver)}`
-					: `Claimed ${done} rewards`
-			);
+			toast.success(words);
 		} else {
 			playSound("error");
-			toast.error("That claim did not go through. Try again in a moment.");
+			toast.error(words);
 		}
 	}
 
@@ -165,7 +171,7 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 			)}
 			<HeadlineShow
 				busy={busy}
-				claimable={steam === null}
+				claimable={claimsOpen}
 				displayName={snapshot.profile.displayName || "Your name"}
 				headline={headline}
 				headlineState={cellState(headline.map(stateOf))}
@@ -176,7 +182,7 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 			/>
 
 			<RewardTrack
-				claimsOpen={steam === null}
+				claimsOpen={claimsOpen}
 				level={level}
 				nudge={nudge}
 				onSelect={select}
@@ -191,6 +197,7 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 			<PassDetail
 				authenticated={authenticated}
 				busy={busy}
+				closed={closed}
 				level={selected.level}
 				onClaim={() => claimRewards(selectedRewards)}
 				pass={pass}
@@ -201,12 +208,13 @@ function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 			/>
 
 			<footer className="bp-foot">
-				<p>
-					{source === "preview"
-						? "Preview: the pass is not live on the server yet, so claims stay on this page."
-						: null}
-				</p>
-				{claimable.length > 0 && steam === null ? (
+				<p role="status">{source === "down" ? closed : null}</p>
+				{source === "down" ? (
+					<button className="rn-btn rn-btn--sm" onClick={again} type="button">
+						Try again
+					</button>
+				) : null}
+				{claimable.length > 0 && claimsOpen ? (
 					<button
 						className="rn-btn rn-btn--go rn-btn--sm"
 						data-sound="none"

@@ -271,8 +271,7 @@ describe("saving now", () => {
 		const { api, saver } = workshop();
 		api.fates = ["away"];
 		saver.edit(called("Two Cities"));
-		saver.stop();
-		await settle();
+		expect(await saver.stop()).toBe(false);
 		expect(api.sent).toEqual(["Two Cities"]);
 		await wait(RETRY_PAUSE_MS * 3);
 		expect(api.sent).toHaveLength(1);

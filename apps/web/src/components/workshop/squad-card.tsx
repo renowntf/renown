@@ -12,8 +12,10 @@ import {
 	playerMissionRobot,
 	squadEntrance,
 } from "@renown/game-data";
+import { useRef } from "react";
 
 import { TfDropdown } from "../portal/tf-dropdown";
+import { typedTogether } from "./mission-edits";
 import { NumberField } from "./number-field";
 import { WorkshopHead } from "./wave-preview";
 
@@ -63,6 +65,11 @@ export function SquadCard({
 	onSwap: () => void;
 	squad: PlayerMissionSquad;
 }) {
+	/** The squad as it was when somebody last began to type a number. */
+	const before = useRef(squad);
+	const remember = () => {
+		before.current = squad;
+	};
 	const robot = playerMissionRobot(squad.robot);
 	if (!robot) {
 		return null;
@@ -82,11 +89,7 @@ export function SquadCard({
 					<small>Squad {number}</small>
 					<h3>{robot.name}</h3>
 				</div>
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={onSwap}
-					type="button"
-				>
+				<button className="rn-btn rn-btn--sm" onClick={onSwap} type="button">
 					Change robot
 				</button>
 			</header>
@@ -113,14 +116,20 @@ export function SquadCard({
 							label="Walk in together"
 							max={LIMITS.atOnce.max}
 							min={1}
-							onChange={(batch) => onChange({ batch })}
+							onChange={(batch) =>
+								onChange(typedTogether(before.current, { batch }))
+							}
+							onFocus={remember}
 							value={squad.batch}
 						/>
 						<NumberField
 							label="On the map at once"
 							max={LIMITS.atOnce.max}
 							min={1}
-							onChange={(atOnce) => onChange({ atOnce })}
+							onChange={(atOnce) =>
+								onChange(typedTogether(before.current, { atOnce }))
+							}
+							onFocus={remember}
 							value={squad.atOnce}
 						/>
 					</>

@@ -57,10 +57,13 @@ export const { postJson, request } = createRequests(app);
 /**
  * Points the app at this harness again: a file that shares it calls this
  * first, as another test file of the same process may have mocked the
- * modules since.
+ * modules since, or have left a collection down.
  */
 export function useRenownRoutes(): void {
-	beforeAll(mockModules);
+	beforeAll(() => {
+		downCollections.clear();
+		mockModules();
+	});
 }
 
 const modeSchema = z.enum(["rift", "expedition", "aot"]);

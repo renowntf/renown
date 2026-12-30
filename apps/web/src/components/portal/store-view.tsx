@@ -147,7 +147,10 @@ export function StoreView({
 	const { answer: mine, buy } = useMyCosmetics(authenticated);
 	const me = mine.status === "ready" ? mine.data : null;
 	const meState = meStateOf(mine);
-	const owned = useMemo(() => (me ? ownedSet(tauntsOwned(me)) : NO_OWNED), [me]);
+	const owned = useMemo(
+		() => (me ? ownedSet(tauntsOwned(me)) : NO_OWNED),
+		[me]
+	);
 
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog =
@@ -245,7 +248,7 @@ export function StoreView({
 	// The open tab stays in view in a row of tabs that scrolls on a phone.
 	const tabRow = useOpenTab(`${tab} of ${tabs.length}`);
 
-	const cart = useStoreCart();
+	const cart = useStoreCart(authenticated ? (you?.steamId ?? null) : null);
 	const inCart = useMemo(
 		() => cartGoods(cart.ids, goods, owned),
 		[cart.ids, goods, owned]

@@ -2,6 +2,7 @@
 // is not ready: one set of words for both screens.
 
 import type { Answer } from "./cosmetics-answer";
+import type { BuyAnswer } from "./my-cosmetics";
 
 /** Where your bars and locker stand, for a screen that has no data yet. */
 export type MeState = "ready" | "loading" | "steam" | "down";
@@ -11,6 +12,13 @@ export function meStateOf(answer: Answer<unknown>): MeState {
 		return answer.status;
 	}
 	return answer.status === "steam" ? "steam" : "down";
+}
+
+/** What a buy that did not end in "bought" says about your bars. */
+export function notBoughtWords(answer: Exclude<BuyAnswer, "bought">): string {
+	return answer === "refused"
+		? "Mann Co. could not complete that order. No bars were spent."
+		: "Mann Co.'s answer got lost. Try again: the same item is never charged twice.";
 }
 
 /** The purse line in place of your bars. */

@@ -13,7 +13,7 @@ import {
 } from "@renown/game-data";
 import type { Route } from "next";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { WORKSHOP_HREF } from "@/lib/site-links";
 
@@ -22,6 +22,7 @@ import { addWave } from "./mission-edits";
 import { MissionFinish } from "./mission-finish";
 import type { SaveState } from "./mission-saver";
 import { NumberField } from "./number-field";
+import { dropUndos } from "./undo-toast";
 import {
 	type MissionEditorState,
 	useMissionEditor,
@@ -135,6 +136,7 @@ function ReadyEditor({
 	const [picked, setOpen] = useState(0);
 	const open = Math.min(picked, Math.max(0, mission.waves.length - 1));
 	const totals = playerMissionTotals(mission);
+	useEffect(() => dropUndos, []);
 	return (
 		<>
 			<Details editor={editor} />

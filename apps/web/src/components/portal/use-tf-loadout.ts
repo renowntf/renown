@@ -20,7 +20,7 @@ import {
 	TF_QUALITY_DECORATED,
 	TF_WEARS,
 } from "@renown/game-data";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 import { type ClassCatalog, tfCatalog } from "@/lib/tf-stage-renown/catalog";
@@ -48,6 +48,9 @@ export type TfLoadoutState =
 			loadout: TfLoadout;
 			source: TfLoadoutSource;
 	  };
+
+/** Reading a loadout again while it is on the screen. */
+export type TfLoadoutCheck = "failed" | "idle" | "reading";
 
 /** `source: "game"` in the answer; anything else is Steam. */
 export function parseTfSource(value: unknown): TfLoadoutSource {
@@ -185,21 +188,45 @@ export function parseTfLoadout(value: unknown): TfLoadout | null {
 
 /**
  * The loadout of the signed-in merc (steamId omitted) or of a merc by Steam
- * id. refresh() reads it again.
+ * id. refresh() reads it again; what is on the screen stays until the new
+ * answer is there, and `check` says how that goes.
  */
 export function useTfLoadout(
 	authenticated: boolean,
 	steamId?: string
-): { refresh: () => void; state: TfLoadoutState } {
+): { check: TfLoadoutCheck; refresh: () => void; state: TfLoadoutState } {
 	const [state, setState] = useState<TfLoadoutState>({ kind: "loading" });
+	const [check, setCheck] = useState<TfLoadoutCheck>("idle");
+	/** Whose loadout is on the screen; null while there is none. */
+	const shown = useRef<string | null>(null);
 	const [round, setRound] = useState(0);
 	const refresh = useCallback(() => setRound((value) => value + 1), []);
 	useEffect(() => {
 		if (!(steamId || authenticated)) {
+			shown.current = null;
+			setCheck("idle");
 			setState({ kind: "signed-out" });
 			return;
 		}
-		setState({ kind: "loading" });
+		const who = steamId ?? "me";
+		const again = shown.current === who;
+		setCheck(again ? "reading" : "idle");
+		if (!again) {
+			shown.current = null;
+			setState({ kind: "loading" });
+		}
+		const show = (next: TfLoadoutState) => {
+			shown.current = who;
+			setCheck("idle");
+			setState(next);
+		};
+		const fail = () => {
+			if (again) {
+				setCheck("failed");
+			} else {
+				setState({ kind: "missing" });
+			}
+		};
 		const controller = new AbortController();
 		const path = steamId
 			? `/api/renown/loadout/player/${encodeURIComponent(steamId)}`
@@ -216,18 +243,18 @@ export function useTfLoadout(
 			.then(async (response) => {
 				const feature = await steamRequiredIn(response);
 				if (feature) {
-					setState({ feature, kind: "steam" });
+					show({ feature, kind: "steam" });
 					return;
 				}
 				const answer: unknown = response.ok ? await response.json() : null;
 				const loadout = parseTfLoadout(answer);
 				const lastRun = parseLastRun(answer);
 				if (!loadout) {
-					setState({ kind: "missing" });
+					fail();
 				} else if (loadout.private) {
-					setState({ fetchedAt: loadout.fetchedAt, kind: "private", lastRun });
+					show({ fetchedAt: loadout.fetchedAt, kind: "private", lastRun });
 				} else {
-					setState({
+					show({
 						kind: "ready",
 						lastRun,
 						loadout,
@@ -237,12 +264,12 @@ export function useTfLoadout(
 			})
 			.catch(() => {
 				if (!controller.signal.aborted) {
-					setState({ kind: "missing" });
+					fail();
 				}
 			});
 		return () => controller.abort();
 	}, [authenticated, steamId, round]);
-	return { refresh, state };
+	return { check, refresh, state };
 }
 
 const KILLSTREAK_TIERS = [

@@ -62,6 +62,51 @@ export function removeWave(mission: PlayerMission, at: number): PlayerMission {
 	return { ...mission, waves: mission.waves.toSpliced(at, 1) };
 }
 
+/** The squad on this map: an entrance the map does not have is the usual. */
+function onMap(squad: PlayerMissionSquad, map: string): PlayerMissionSquad {
+	return playerMissionEntrances(map, squad.robot).some(
+		({ id }) => id === squad.where
+	)
+		? squad
+		: { ...squad, where: null };
+}
+
+/** Puts a removed wave back at its place; unchanged when there is no room. */
+export function putWave(
+	mission: PlayerMission,
+	at: number,
+	wave: PlayerMissionWave
+): PlayerMission {
+	if (mission.waves.length >= LIMITS.waves) {
+		return mission;
+	}
+	const squads = wave.squads.map((squad) => onMap(squad, mission.map));
+	return {
+		...mission,
+		waves: mission.waves.toSpliced(at, 0, { ...wave, squads }),
+	};
+}
+
+/** Puts a removed squad back at its place in the wave it left. That wave may
+ * have moved since; unchanged when it is gone or full. */
+export function putSquad(
+	mission: PlayerMission,
+	left: { at: number; wave: PlayerMissionWave; waves: number },
+	at: number,
+	squad: PlayerMissionSquad
+): PlayerMission {
+	const moved = mission.waves.indexOf(left.wave);
+	const same = mission.waves.length === left.waves ? left.at : -1;
+	const waveAt = moved < 0 ? same : moved;
+	const wave = mission.waves[waveAt];
+	return wave && wave.squads.length < LIMITS.squads
+		? changeWave(mission, waveAt, () => ({
+				...wave,
+				squads: wave.squads.toSpliced(at, 0, onMap(squad, mission.map)),
+			}))
+		: mission;
+}
+
 /** Moves a wave one place; past an end nothing changes. */
 export function moveWave(
 	mission: PlayerMission,
@@ -73,8 +118,24 @@ export function moveWave(
 		: mission;
 }
 
-/** The wave with one squad changed, its numbers still in step: no more walk
- * in together than may be on the map. */
+/** The two numbers of a squad that depend on each other. */
+type Together = Pick<PlayerMissionSquad, "atOnce" | "batch">;
+
+/** Both numbers after one was typed: no more walk in together than may be on
+ * the map, and the number just typed wins. While somebody types, `before` is
+ * what both were when they began, so the "1" of a "12" does not pull the
+ * other one down for good. */
+export function typedTogether(
+	before: Together,
+	typed: Partial<Together>
+): Together {
+	const { atOnce, batch } = { ...before, ...typed };
+	return typed.batch === undefined
+		? { atOnce, batch: Math.min(batch, atOnce) }
+		: { atOnce: Math.max(atOnce, batch), batch };
+}
+
+/** The wave with one squad changed, its numbers still in step. */
 export function changeSquad(
 	wave: PlayerMissionWave,
 	at: number,
@@ -82,16 +143,11 @@ export function changeSquad(
 ): PlayerMissionWave {
 	return {
 		...wave,
-		squads: wave.squads.map((squad, index) => {
-			if (index !== at) {
-				return squad;
-			}
-			const next = { ...squad, ...change };
-			// The number just typed wins over the other one.
-			return change.batch !== undefined && change.atOnce === undefined
-				? { ...next, atOnce: Math.max(next.atOnce, next.batch) }
-				: { ...next, batch: Math.min(next.batch, next.atOnce) };
-		}),
+		squads: wave.squads.map((squad, index) =>
+			index === at
+				? { ...squad, ...change, ...typedTogether(squad, change) }
+				: squad
+		),
 	};
 }
 

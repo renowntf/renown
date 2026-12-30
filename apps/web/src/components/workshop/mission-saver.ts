@@ -20,7 +20,8 @@ export type SaveAnswer =
 	| { kind: "changed"; message: string }
 	/** This version is not taken. `over` when no other version will be. */
 	| { kind: "refused"; message: string; over: boolean }
-	/** Did not get through: offline, too fast, or the API is away. */
+	/** Did not get through: offline, too fast, signed out, or the API is
+	 * away. */
 	| { kind: "later"; message: string; waitMs?: number };
 
 export type SaveState =
@@ -38,8 +39,9 @@ export interface MissionSaver {
 	flush: () => Promise<boolean>;
 	/** The save this editor goes on from; 0 while there is none. */
 	revision: () => number;
-	/** The page goes away: one last save, and no timers after it. */
-	stop: () => void;
+	/** The page goes away: one last save, and no timers after it. False when
+	 * a change is lost with it and the maker was not told before. */
+	stop: () => Promise<boolean>;
 }
 
 const same = (left: PlayerMission, right: PlayerMission) =>
@@ -199,9 +201,9 @@ export function missionSaver({
 		},
 		flush,
 		revision: () => revision,
-		stop() {
+		async stop() {
 			stopped = true;
-			flush();
+			return (await flush()) || over;
 		},
 	};
 }

@@ -9,7 +9,6 @@ import {
 	type PlayerMissionWave,
 } from "@renown/game-data";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import {
 	addSquad,
@@ -19,6 +18,8 @@ import {
 	copyWave,
 	moveSquad,
 	moveWave,
+	putSquad,
+	putWave,
 	removeSquad,
 	removeWave,
 	swapRobot,
@@ -26,19 +27,11 @@ import {
 import { NumberField } from "./number-field";
 import { RobotPicker } from "./robot-picker";
 import { SquadCard } from "./squad-card";
+import { type Edit, offerUndo } from "./undo-toast";
 import { RobotShow, shownRobot, tankHealthIn, WaveBar } from "./wave-preview";
 
 const LIMITS = PLAYER_MISSION_LIMITS;
 const CREDITS_STEP = 50;
-
-type Edit = (change: (mission: PlayerMission) => PlayerMission) => void;
-
-/** Says what went, and puts the mission back as it was on Undo. */
-function removed(what: string, before: PlayerMission, edit: Edit) {
-	toast(`${what} removed.`, {
-		action: { label: "Undo", onClick: () => edit(() => before) },
-	});
-}
 
 function WavePreview({ at, wave }: { at: number; wave: PlayerMissionWave }) {
 	const [picked, setPicked] = useState<string | null>(null);
@@ -51,9 +44,7 @@ function WavePreview({ at, wave }: { at: number; wave: PlayerMissionWave }) {
 				picked={robot?.id ?? null}
 				wave={wave}
 			/>
-			{robot ? (
-				<RobotShow health={tankHealthIn([wave])} robot={robot} />
-			) : null}
+			{robot ? <RobotShow health={tankHealthIn([wave])} robot={robot} /> : null}
 		</section>
 	);
 }
@@ -133,8 +124,15 @@ export function WaveEditor({
 								change((current) => moveSquad(current, index, by))
 							}
 							onRemove={() => {
-								removed(`Squad ${index + 1}`, mission, edit);
-								change((current) => removeSquad(current, index));
+								const left = {
+									at,
+									wave: removeSquad(wave, index),
+									waves: mission.waves.length,
+								};
+								change(() => left.wave);
+								offerUndo(`Squad ${index + 1}`, edit, (current) =>
+									putSquad(current, left, index, squad)
+								);
 							}}
 							onSwap={() => setPicking(index)}
 							squad={squad}
@@ -142,9 +140,7 @@ export function WaveEditor({
 					))}
 				</ol>
 				{full ? (
-					<p className="ws-note">
-						A wave has {LIMITS.squads} squads at most.
-					</p>
+					<p className="ws-note">A wave has {LIMITS.squads} squads at most.</p>
 				) : (
 					<button
 						className="rn-btn"
@@ -195,8 +191,10 @@ export function WaveEditor({
 						<button
 							className="rn-textlink"
 							onClick={() => {
-								removed(`Wave ${at + 1}`, mission, edit);
 								edit((current) => removeWave(current, at));
+								offerUndo(`Wave ${at + 1}`, edit, (current) =>
+									putWave(current, at, wave)
+								);
 								onOpen(Math.max(0, at - 1));
 							}}
 							type="button"

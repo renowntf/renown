@@ -1,9 +1,11 @@
-import { accept, buy, db, THIRD } from "./trading-stage";
+import { accept, buy, db, takeBack, THIRD } from "./trading-stage";
 
-// One API process of the trading try, started by trading-kill.ts:
+// One API process of the trading tries, started by trading-kill.ts and
+// trading-stop.ts:
 //
 //   bun src/tear/trading-api.ts accept <pair> <nth>   B accepts the offer
 //   bun src/tear/trading-api.ts buy <pair> <nth>      A buys in the Store
+//   bun src/tear/trading-api.ts back <pair> <nth>     an admin takes it back
 //   bun src/tear/trading-api.ts race <first> <last>   all of both at once,
 //                                                     when a line comes in
 //
@@ -76,8 +78,16 @@ if (job === "race") {
 	say({ statuses: answers.map(({ status }) => status) });
 } else {
 	killBefore(Number(second));
-	const { data, status } =
-		job === "accept" ? await accept(pair) : await buy(pair, "a", THIRD);
+	const jobs: Record<string, () => ReturnType<typeof accept>> = {
+		accept: () => accept(pair),
+		back: () => takeBack(pair),
+		buy: () => buy(pair, "a", THIRD),
+	};
+	const press = jobs[job];
+	if (!press) {
+		throw new Error(`No job "${job}"`);
+	}
+	const { data, status } = await press();
 	say({ error: data.error, status, writes });
 }
 process.exit(0);

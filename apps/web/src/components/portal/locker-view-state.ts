@@ -20,6 +20,7 @@ import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
+import { notBoughtWords } from "../cosmetics/me-words";
 import {
 	type CardLook,
 	COSMETIC_KINDS,
@@ -278,9 +279,9 @@ export function useLocker({
 		setBusy(true);
 		setNote(null);
 		const before = me.bars;
-		const ok = await buy(item.id);
+		const answered = await buy(item.id);
 		setBusy(false);
-		if (ok) {
+		if (answered === "bought") {
 			playPurchaseFx({
 				balance: Math.max(0, before - price),
 				currency: "bars",
@@ -300,7 +301,7 @@ export function useLocker({
 			);
 		} else {
 			failPurchaseFx(button);
-			setNote("Mann Co. could not complete that order. No bars were spent.");
+			setNote(notBoughtWords(answered));
 		}
 	}
 

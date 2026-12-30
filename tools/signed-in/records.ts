@@ -17,6 +17,22 @@ export interface Records {
 	close: () => Promise<void>;
 	/** How many "joined your party" lines this merc's bell has. */
 	joins: (steamId: string) => Promise<number>;
+	/** Puts Australium bars in this merc's wallet; makes it as the API does
+	 * (bar-store.ts) when the merc never earned one. */
+	pay: (steamId: string, bars: number) => Promise<void>;
+	/** This merc's wallet: the bars, and the ids of what they own. */
+	wallet: (steamId: string) => Promise<{ bars: number; owned: string[] }>;
+}
+
+interface Wallet {
+	_id: string;
+	bars: number;
+	createdAt: Date;
+	creditCount: number;
+	credited: string[];
+	equipped: Record<string, string>;
+	owned: string[];
+	updatedAt: Date;
 }
 
 export async function openRecords(): Promise<Records> {
@@ -30,6 +46,7 @@ export async function openRecords(): Promise<Records> {
 	}
 	const mongo = await new MongoClient(address).connect();
 	const db = mongo.db();
+	const wallets = db.collection<Wallet>("renown_cosmetics");
 	return {
 		browsers: (userId) =>
 			db.collection("renown_push_subscriptions").countDocuments({ userId }),
@@ -38,5 +55,27 @@ export async function openRecords(): Promise<Records> {
 			db
 				.collection("renown_notifications")
 				.countDocuments({ kind: "party_joined", steamId }),
+		async pay(steamId, bars) {
+			const now = new Date();
+			await wallets.updateOne(
+				{ _id: steamId },
+				{
+					$inc: { bars },
+					$setOnInsert: {
+						createdAt: now,
+						creditCount: 0,
+						credited: [],
+						equipped: {},
+						owned: [],
+						updatedAt: now,
+					},
+				},
+				{ upsert: true }
+			);
+		},
+		async wallet(steamId) {
+			const found = await wallets.findOne({ _id: steamId });
+			return { bars: found?.bars ?? 0, owned: found?.owned ?? [] };
+		},
 	};
 }

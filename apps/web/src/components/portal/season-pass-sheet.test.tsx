@@ -8,6 +8,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SeasonPassSheet as SeasonPassSheetType } from "./season-pass-sheet";
+import { claimedWords, claimsClosedLine } from "./season-pass-words";
 import type { passPerks as passPerksType } from "./store-view";
 
 // The /pass sheet as a visitor sees it, rendered from the season config the
@@ -31,6 +32,7 @@ const DATE = new Date("2026-12-07T04:00:00Z");
 const ANY_PLUS = /plus/i;
 const NOT_ON_SALE = /not on sale|coming soon/i;
 const PLUS_CELL_LABEL = /aria-label="Level 5, Renown Plus: /;
+const CLAIM_BUTTON = />Claim( all|<| the)/;
 const TRACK_LEVEL = /<li class="bp-lv"/g;
 
 function sheetHtml(season: Partial<PortalSnapshot["season"]> = {}): string {
@@ -40,6 +42,7 @@ function sheetHtml(season: Partial<PortalSnapshot["season"]> = {}): string {
 		<SeasonPassSheet
 			authenticated={false}
 			snapshot={{ ...snapshot, season: { ...DEFAULT_SEASON, ...season } }}
+			steamId={null}
 		/>
 	).replaceAll("<!-- -->", "");
 }
@@ -65,6 +68,31 @@ describe("the pass length is the season config's", () => {
 		const html = sheetHtml();
 		expect(trackLevels(html)).toBe(DEFAULT_SEASON.passLevels);
 		expect(html).toContain(`<li>${DEFAULT_SEASON.passLevels} levels</li>`);
+	});
+});
+
+describe("a pass that has not answered offers no claim", () => {
+	test("signed in: reached rewards are not up for claiming yet", () => {
+		const html = renderToStaticMarkup(
+			<SeasonPassSheet
+				authenticated
+				snapshot={getPortalSnapshot(DATE)}
+				steamId={null}
+			/>
+		);
+		expect(html).toContain("Reached");
+		expect(html).not.toMatch(CLAIM_BUTTON);
+	});
+
+	test("it says why, and claims are told as they went", () => {
+		expect(claimsClosedLine("api")).toBeNull();
+		expect(claimsClosedLine("signed-out")).toBeNull();
+		expect(claimsClosedLine("loading")).toContain("Looking up");
+		expect(claimsClosedLine("down")).toContain("did not load");
+		expect(claimedWords(1, 1, "Test Hat")).toBe("Claimed: Test Hat");
+		expect(claimedWords(3, 3, "Test Hat")).toBe("Claimed 3 rewards");
+		expect(claimedWords(1, 3, "Test Hat")).toContain("Claimed 1 of 3");
+		expect(claimedWords(0, 3, "Test Hat")).toContain("did not go through");
 	});
 });
 

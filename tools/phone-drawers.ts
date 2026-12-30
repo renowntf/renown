@@ -1,7 +1,8 @@
 // Opens the site on a phone-sized touch screen and follows every way from one
 // bottom drawer to the next: Mission details to Pick missions and on to
 // Modifiers, Taunts to the try-on panel, the menu to
-// Matchmaking settings and to a page; the stat picker and the ID card of
+// Matchmaking settings and to a page; the bell to the page of a notice; the
+// stat picker and the ID card of
 // your own profile; an application sent and one declined; a Workshop item
 // sent and one accepted; the list of a private server; and Find a game. The
 // second drawer must stay, stand on
@@ -238,6 +239,21 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		const path = await phone.read("location.pathname");
 		await sleep(SETTLE_MS);
 		same(await phone.read("location.pathname"), path, "the page stays");
+	},
+	"A notice in the bell opens its page": async (phone) => {
+		await phone.tap(
+			`document.querySelector('[data-testid="notification-bell"]')`,
+			"the bell"
+		);
+		await showing(phone, ["Notifications"], "from the bell");
+		await phone.tap(
+			`[...document.querySelectorAll('${OPEN} .nt-row__open')].find((el) => el.textContent.includes("Creator application"))`,
+			"the notice about an application"
+		);
+		// The drawer's step back must not drop a page that still loads.
+		await phone.until('location.pathname === "/apply"', "the Apply page");
+		await sleep(SETTLE_MS);
+		same(await phone.read("location.pathname"), "/apply", "the page stays");
 	},
 	"Try on taunts from the taunt menu": async (phone) => {
 		// The button stays unseen until the merc stands in 3D, and this Chrome

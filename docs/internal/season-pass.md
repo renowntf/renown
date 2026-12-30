@@ -85,7 +85,7 @@ All for the signed-in merc. The API holds the level, the claims and the payouts;
 | `premium` | True when the merc has the premium column. Always false today, as the column is closed. |
 | `premiumColumn` | The season's switch, as above. |
 
-Signed out: 401. From an API without the pass (404) the site shows the pass with claims kept on the page as a preview.
+Signed out: 401. On any other answer that is no pass state the site says the pass did not load, offers Try again, and takes no claims (`MOCK_PASS=closed` shows it).
 
 ### `POST /api/renown/season-pass/claim`
 

@@ -41,9 +41,9 @@ type PassAnswer = ReturnType<typeof useSeasonPass>;
 
 /** True when a reward on the pass is earned and can be claimed now: the
  * same test as the pass's own Claim all (season-pass-sheet.tsx). Only on the
- * API's answer: a preview pass keeps its claims on one page. */
+ * API's answer. */
 function passWaits(snapshot: PortalSnapshot, answer: PassAnswer): boolean {
-	const { localClaims, source, state, steam } = answer;
+	const { source, state, steam } = answer;
 	if (source !== "api" || steam !== null || state === null) {
 		return false;
 	}
@@ -55,7 +55,7 @@ function passWaits(snapshot: PortalSnapshot, answer: PassAnswer): boolean {
 	const pass = passForSeason(season, { theme: state.theme ?? undefined });
 	const premiumColumn = state.premiumColumn ?? premiumColumnOf(snapshot.season);
 	const premiumOpen = premiumColumn === "on" && state.premium;
-	const claimed = new Set([...state.claimed, ...localClaims]);
+	const claimed = new Set(state.claimed);
 	const { level } = passLevel(pass.levels, state, true, snapshot.progression);
 	return pass.rewards.some(
 		(reward) =>

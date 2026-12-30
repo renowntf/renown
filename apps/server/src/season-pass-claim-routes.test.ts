@@ -86,6 +86,29 @@ describe("Claiming", () => {
 		expect(DUTY_MAX_REROLLS).toBeGreaterThan(1);
 	});
 
+	test("a claim that was never paid can be claimed again, and pays once", async () => {
+		await sync(12_430, 3);
+		setSession({ user: merc });
+		// The database went away between the claim and its payout.
+		const reroll = rewardAt(clock, 15, "contractReroll");
+		await claim(reroll.id);
+		const id = `${merc.steamId}:${reroll.id}`;
+		database.clear("renown_daily_duty");
+		await database
+			.collection(SEASON_PASS_CLAIMS)
+			.updateOne({ _id: id }, { $set: { paidAt: null } });
+		expect((await pass()).claimed).not.toContain(reroll.id);
+
+		const again = await claim(reroll.id);
+		expect(again.status).toBe(200);
+		expect(again.data.claimed).toContain(reroll.id);
+		await claim(reroll.id);
+		const duty = database
+			.documents("renown_daily_duty")
+			.find((doc) => doc._id === merc.steamId);
+		expect(duty?.rerolls).toBe(1);
+	});
+
 	test("a reward above the merc's level is refused", async () => {
 		await sync(12_430, 3);
 		setSession({ user: merc });

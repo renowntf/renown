@@ -23,6 +23,8 @@ import {
 const MAKER_API = "/api/renown/mission-maker";
 const SHARED_API = "/api/renown/player-missions";
 const TAKEDOWN_API = "/api/renown/admin/player-missions";
+/** How often a signed-out editor looks whether its maker is back. */
+const SIGNED_OUT_MS = 30_000;
 const AWAY = "The workshop could not be reached.";
 
 const apiUrl = (path: string) => new URL(path, env.NEXT_PUBLIC_SERVER_URL);
@@ -55,6 +57,13 @@ function messageOf(reply: Reply | null): string {
 /** The save on its way: a page that lists the missions waits for it, so the
  * list never shows the mission as it was before the last change. */
 let lastSave: Promise<unknown> = Promise.resolve();
+/** The end of the editor that was open last: it may send two saves. */
+let lastEditor: Promise<unknown> = Promise.resolve();
+
+/** Makes the list of missions wait until an editor is done. */
+export function listAfter(editor: Promise<unknown>): void {
+	lastEditor = editor;
+}
 
 export type Loaded<T> =
 	| { kind: "failed" }
@@ -76,6 +85,7 @@ function loaded<T>(reply: Reply | null, value: T | null): Loaded<T> {
 }
 
 export async function loadOwnMissions(): Promise<Loaded<OwnPlayerMission[]>> {
+	await lastEditor;
 	await lastSave;
 	const reply = await ask(MAKER_API, {});
 	return loaded(reply, parseOwnMissions(reply?.body));
@@ -103,10 +113,11 @@ function saveAnswer(reply: Reply | null): SaveAnswer {
 		case 413:
 			return { kind: "refused", message, over: false };
 		case 401:
+			// What is on the screen stays, and saves once they are back.
 			return {
-				kind: "refused",
-				message: "You are signed out. Sign in again to go on.",
-				over: true,
+				kind: "later",
+				message: "You are signed out. Sign in again in another tab.",
+				waitMs: SIGNED_OUT_MS,
 			};
 		case 404:
 			return { kind: "refused", message, over: true };

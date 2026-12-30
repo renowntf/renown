@@ -3,9 +3,8 @@
 // The signed-in merc's season pass (see season-pass-view.ts for the answer):
 //   GET  /api/renown/season-pass
 //   POST /api/renown/season-pass/claim   { rewardId }
-// Payouts are the API's: the site asks, the answer is the truth. Until the
-// API has the pass (404 or no answer), claims are kept on this page only, so
-// the screen can be tried; the sheet says so. An account without Steam gets
+// Payouts are the API's: the site asks, the answer is the truth. While there
+// is no answer nothing can be claimed. An account without Steam gets
 // `steam` from the pass answer (`steam: false`), or from a claim answered
 // STEAM_REQUIRED (lib/steam-required.ts); no claim is sent after that.
 
@@ -27,8 +26,8 @@ export type SeasonPassSource =
 	| "loading"
 	/** The API answered: claims are real. */
 	| "api"
-	/** No pass on this API yet: claims are a preview on this page. */
-	| "preview"
+	/** The pass did not load: nothing can be claimed until it does. */
+	| "down"
 	/** Not signed in. */
 	| "signed-out";
 
@@ -38,14 +37,14 @@ export interface SeasonPassClaim {
 }
 
 export function useSeasonPass(authenticated: boolean): {
+	/** Asks for the pass once more, after it did not load. */
+	again: () => void;
 	busy: boolean;
 	/**
 	 * Claims each reward in turn; answers how many went through, and the
 	 * feature when the account needs Steam to claim.
 	 */
 	claim: (rewardIds: readonly string[]) => Promise<SeasonPassClaim>;
-	/** Claimed on this page while the API has no pass. */
-	localClaims: ReadonlySet<string>;
 	source: SeasonPassSource;
 	state: SeasonPassState | null;
 	/** Set when the pass answer or a claim says the account needs Steam. */
@@ -56,11 +55,10 @@ export function useSeasonPass(authenticated: boolean): {
 	const [source, setSource] = useState<SeasonPassSource>(
 		authenticated ? "loading" : "signed-out"
 	);
-	const [localClaims, setLocalClaims] = useState<ReadonlySet<string>>(
-		() => new Set()
-	);
+	const [asked, setAsked] = useState(0);
 	const [busy, setBusy] = useState(false);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `asked` asks again.
 	useEffect(() => {
 		setSteam(null);
 		if (!authenticated) {
@@ -82,15 +80,17 @@ export function useSeasonPass(authenticated: boolean): {
 				// An account without Steam is told so up front: no claim is
 				// offered, so none is sent to come back STEAM_REQUIRED.
 				setSteam(passSteamFeature(parsed));
-				setSource(parsed ? "api" : "preview");
+				setSource(parsed ? "api" : "down");
 			})
 			.catch(() => {
 				if (!controller.signal.aborted) {
-					setSource("preview");
+					setSource("down");
 				}
 			});
 		return () => controller.abort();
-	}, [authenticated]);
+	}, [authenticated, asked]);
+
+	const again = useCallback(() => setAsked((times) => times + 1), []);
 
 	const claim = useCallback(
 		async (rewardIds: readonly string[]) => {
@@ -98,11 +98,7 @@ export function useSeasonPass(authenticated: boolean): {
 				return { done: 0, steam };
 			}
 			if (source !== "api") {
-				if (source !== "preview") {
-					return { done: 0, steam: null };
-				}
-				setLocalClaims((before) => new Set([...before, ...rewardIds]));
-				return { done: rewardIds.length, steam: null };
+				return { done: 0, steam: null };
 			}
 			setBusy(true);
 			let done = 0;
@@ -144,5 +140,5 @@ export function useSeasonPass(authenticated: boolean): {
 		[source, steam]
 	);
 
-	return { busy, claim, localClaims, source, state, steam };
+	return { again, busy, claim, source, state, steam };
 }

@@ -204,13 +204,18 @@ export async function readSeasonXp(
 		: 0;
 }
 
+/**
+ * The merc's claims that were paid. A claim whose payout failed on the way is
+ * still owed: it does not count as claimed, so the merc can claim it again
+ * and claimSeasonPassReward pays what is missing.
+ */
 async function readClaims(
 	db: Db,
 	steamId: string
 ): Promise<StoredSeasonPassClaim[]> {
 	return (await db
 		.collection<StoredSeasonPassClaim>(SEASON_PASS_CLAIMS)
-		.find({ steamId })
+		.find({ paidAt: { $ne: null }, steamId })
 		.limit(CLAIM_LIMIT)
 		.toArray()) as StoredSeasonPassClaim[];
 }

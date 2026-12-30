@@ -29,59 +29,78 @@ import { record, text } from "./parse-loose";
 import { setLooks } from "./player-looks";
 import type { CosmeticSlot, CosmeticSource, CosmeticsMe } from "./types";
 
+/**
+ * How a buy ended. "unsure" when the API's answer got lost and the wallet
+ * could not be read after it: the bars may be spent. Buying again is safe,
+ * the API never sells a merc the same item twice.
+ */
+export type BuyAnswer = "bought" | "refused" | "unsure";
+
 const meStore = new Store<Answer<CosmeticsMe>>(LOADING);
 let meAskedAt = 0;
-let meLoading = false;
+/** The question on its way, answered true when it brought the wallet. */
+let meAsking: Promise<boolean> | null = null;
 /** Bumped by every buy and equip, so an older GET never overwrites them. */
 let meVersion = 0;
 /** Who "me" is, when the API says: your own look in lists follows the locker. */
 let meSteamId: string | undefined;
-const pendingBuys = new Map<string, Promise<boolean>>();
+const pendingBuys = new Map<string, Promise<BuyAnswer>>();
 const equipTokens = new Map<CosmeticSlot, number>();
 const weaponTokens = new Map<string, number>();
 const sheenTokens = new Map<string, number>();
 
-function loadMe(force = false): void {
-	if (meLoading || (!force && Date.now() - meAskedAt < 30_000)) {
-		return;
+/** Asks the API for the wallet. True once its answer is on the screen. */
+function loadMe(force = false): Promise<boolean> {
+	if (meAsking) {
+		// What was asked before a spend may not show it, so ask again after.
+		return force ? meAsking.then(() => loadMe(true)) : meAsking;
 	}
-	meLoading = true;
+	if (!force && Date.now() - meAskedAt < 30_000) {
+		return Promise.resolve(false);
+	}
 	meAskedAt = Date.now();
 	const version = meVersion;
 	const barVersion = tauntBarVersion();
-	askCosmetics("/me")
+	meAsking = askCosmetics("/me")
 		.then((reply) => {
-			if (version !== meVersion && meStore.get().status === "ready") {
-				return;
+			const known = meStore.get().status === "ready";
+			if (version !== meVersion && known) {
+				return false;
 			}
 			const feature = reply && steamRequiredOf(reply.status, reply.answer);
 			if (feature) {
 				meStore.set({ feature, status: "steam" });
-				return;
+				return false;
 			}
 			if (
 				reply &&
 				(reply.status === 401 || reply.status === 403 || reply.status === 404)
 			) {
 				meStore.set(MISSING);
-				return;
+				return false;
 			}
 			const me = reply?.ok ? parseMe(reply.answer) : null;
 			if (!me) {
 				meAskedAt = 0;
-				meStore.set(ERROR);
-				return;
+				// One failed look does not empty a locker that is open.
+				if (!known) {
+					meStore.set(ERROR);
+				}
+				return false;
 			}
 			meSteamId = parseMeSteamId(reply?.answer) ?? meSteamId;
 			meStore.set({ data: me, status: "ready" });
-			adoptTauntBar(me.tauntBar, barVersion);
+			adoptTauntBar(me.tauntBar, barVersion, meSteamId ?? null);
+			return true;
 		})
 		.catch(() => {
 			meAskedAt = 0;
+			return false;
 		})
 		.finally(() => {
-			meLoading = false;
+			meAsking = null;
 		});
+	return meAsking;
 }
 
 function patchMe(change: (me: CosmeticsMe) => CosmeticsMe): void {
@@ -119,9 +138,10 @@ export function setMyBars(bars: number): void {
 	patchMe((me) => ({ ...me, bars: Math.max(0, Math.floor(bars)) }));
 }
 
-/** Asks the API for the wallet again, after it refused a spend. */
+/** Asks the API for the wallet again: after it refused a spend, or paid
+ * something out elsewhere (the season pass). */
 export function reloadMyCosmetics(): void {
-	loadMe(true);
+	void loadMe(true);
 }
 
 function priceOf(source: CosmeticSource | undefined): number | null {
@@ -134,7 +154,7 @@ function priceOf(source: CosmeticSource | undefined): number | null {
 	return source.kind === "free" ? 0 : null;
 }
 
-function buyItem(itemId: string): Promise<boolean> {
+export function buyItem(itemId: string): Promise<BuyAnswer> {
 	// A second click while the first is on its way gets the same answer and
 	// spends nothing more.
 	const pending = pendingBuys.get(itemId);
@@ -143,18 +163,18 @@ function buyItem(itemId: string): Promise<boolean> {
 	}
 	const current = meStore.get();
 	if (current.status !== "ready") {
-		return Promise.resolve(false);
+		return Promise.resolve("refused");
 	}
 	if (current.data.owned.includes(itemId)) {
-		return Promise.resolve(true);
+		return Promise.resolve("bought");
 	}
 	const source = sourceOf(itemId);
 	if (source?.kind === "earned") {
-		return Promise.resolve(false);
+		return Promise.resolve("refused");
 	}
 	const price = priceOf(source);
 	if (price !== null && price > current.data.bars) {
-		return Promise.resolve(false);
+		return Promise.resolve("refused");
 	}
 	const spent = price ?? 0;
 	patchMe((me) => ({
@@ -162,23 +182,33 @@ function buyItem(itemId: string): Promise<boolean> {
 		bars: me.bars - spent,
 		owned: [...me.owned, itemId],
 	}));
-	const run = (async () => {
+	const run = (async (): Promise<BuyAnswer> => {
 		const reply = await askCosmetics("/buy", {
 			body: { itemId },
 			method: "POST",
 		});
 		if (reply?.ok) {
 			if (!applyServer(reply.answer) || price === null) {
-				loadMe(true);
+				void loadMe(true);
 			}
-			return true;
+			return "bought";
 		}
 		patchMe((me) => ({
 			...me,
 			bars: me.bars + spent,
 			owned: me.owned.filter((id) => id !== itemId),
 		}));
-		return false;
+		// The wallet on screen was wrong (bars spent in another tab), or the
+		// answer got lost after the API had sold it: the API says which.
+		const sure = await loadMe(true);
+		if (reply && reply.status < 500) {
+			return "refused";
+		}
+		const after = meStore.get();
+		if (sure && after.status === "ready") {
+			return after.data.owned.includes(itemId) ? "bought" : "refused";
+		}
+		return "unsure";
 	})().finally(() => {
 		pendingBuys.delete(itemId);
 	});
@@ -339,7 +369,7 @@ async function putTitleText(words: string): Promise<string | null> {
 	});
 	if (reply?.ok) {
 		if (!applyServer(reply.answer)) {
-			loadMe(true);
+			void loadMe(true);
 		}
 		return null;
 	}
@@ -359,7 +389,7 @@ async function putTitleText(words: string): Promise<string | null> {
  */
 export function useMyCosmetics(enabled: boolean): {
 	answer: Answer<CosmeticsMe>;
-	buy: (itemId: string) => Promise<boolean>;
+	buy: (itemId: string) => Promise<BuyAnswer>;
 	equip: (kind: CosmeticSlot, itemId: string | null) => Promise<boolean>;
 	setSheen: (weapon: string, itemId: string | null) => Promise<boolean>;
 	/** Null once saved, else why it was refused. */
@@ -373,12 +403,13 @@ export function useMyCosmetics(enabled: boolean): {
 	);
 	useEffect(() => {
 		if (enabled) {
-			loadMe();
+			void loadMe();
 			loadCatalog();
 		}
 	}, [enabled]);
 	const buy = useCallback(
-		(itemId: string) => (enabled ? buyItem(itemId) : Promise.resolve(false)),
+		(itemId: string): Promise<BuyAnswer> =>
+			enabled ? buyItem(itemId) : Promise.resolve("refused"),
 		[enabled]
 	);
 	const equip = useCallback(

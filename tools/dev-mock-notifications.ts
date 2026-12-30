@@ -177,6 +177,13 @@ const EXAMPLES: readonly Example[] = [
 		null,
 		{},
 	],
+	[
+		"announcement",
+		"Creator application",
+		"Your Creator application was accepted.",
+		"/apply",
+		{},
+	],
 ];
 
 let counter = 0;

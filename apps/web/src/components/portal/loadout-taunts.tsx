@@ -16,6 +16,7 @@ import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { tauntsOwned } from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
 import {
+	type TauntBarSave,
 	tauntBarIds,
 	victoryTaunt,
 	withoutTaunt,
@@ -57,23 +58,31 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 		shown.find((offer) => offer.state === "owned") ??
 		null;
 
+	/** Says what a change did, and then when it did not get to the API. */
+	async function keep(next: TauntBarSave, said: string) {
+		setNote(said);
+		if (!(await saveTauntBar(next))) {
+			setNote(
+				"That did not save. This device keeps it and sends it again on your next visit."
+			);
+		}
+	}
+
 	function place(tauntId: string, slot: number) {
 		const name = lobbyTaunt(tauntId)?.name ?? "Taunt";
 		if (ids[slot] === tauntId) {
-			saveTauntBar(withoutTaunt(ids, save, tauntId));
-			setNote(`${name} is off your bar.`);
+			void keep(withoutTaunt(ids, save, tauntId), `${name} is off your bar.`);
 			return;
 		}
 		const moved = lobbyTaunt(ids[slot]);
 		const from = ids.indexOf(tauntId);
-		saveTauntBar(withTauntAt(ids, save, tauntId, slot));
+		let said = `${name} is in slot ${slot + 1}.`;
 		if (moved && from >= 0) {
-			setNote(`${name} and ${moved.name} swapped slots.`);
+			said = `${name} and ${moved.name} swapped slots.`;
 		} else if (moved) {
-			setNote(`${name} took slot ${slot + 1}. ${moved.name} is off your bar.`);
-		} else {
-			setNote(`${name} is in slot ${slot + 1}.`);
+			said = `${name} took slot ${slot + 1}. ${moved.name} is off your bar.`;
 		}
+		void keep(withTauntAt(ids, save, tauntId, slot), said);
 	}
 
 	function pick(offer: TauntOffer) {
@@ -223,9 +232,9 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 								className="rn-btn rn-btn--sm"
 								disabled={picked.taunt.id === victory.id}
 								onClick={() => {
-									saveTauntBar(withVictory(save, picked.taunt.id));
 									const who = tauntClassNames(picked.taunt);
-									setNote(
+									void keep(
+										withVictory(save, picked.taunt.id),
 										`${picked.taunt.name} is your victory pose: it plays ${who ? `when you win a run as ${who}` : "when you win a run"}.`
 									);
 								}}
