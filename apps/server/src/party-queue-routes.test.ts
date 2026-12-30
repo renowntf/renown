@@ -1,10 +1,12 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
+import type { PlaylistEntry } from "@renown/game-data";
 
 import {
 	database,
 	heartbeat,
 	leader,
 	MEMBER_AWAY_MS,
+	missions,
 	partyUp,
 	post,
 	readyUp,
@@ -152,6 +154,63 @@ describe("The party queue", () => {
 		expect((await post("/queue")).data.queue?.stage).toBe("ready");
 		expect(ticket().match).toEqual(match);
 		expect(ticket().joinedAt.getTime()).toBe(start);
+	});
+
+	test("the same missions picked again keep the party's place in line", async () => {
+		const [first, other] = (await missions()) as [PlaylistEntry, PlaylistEntry];
+		const start = Date.now();
+		setSystemTime(new Date(start));
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 6 })]);
+		await partyUp(second);
+		await post("/selection", {
+			entryIds: [first.id, other.id],
+			pick: "chosen",
+		});
+		await post("/queue", { pings: { "eu-central": 30 } });
+		const places = () =>
+			database
+				.documents("renown_queue_tickets")
+				.map((ticket) => (ticket.joinedAt as Date).getTime());
+		expect(places()).toEqual([start, start]);
+
+		// Join now once more: the same pick in another order, with the default
+		// for games in progress spelled out, then the start with newer pings.
+		setSystemTime(new Date(start + 10_000));
+		const again = await post("/selection", {
+			entryIds: [other.id, first.id],
+			joinInProgress: true,
+			pick: "chosen",
+		});
+		expect(again.response.status).toBe(200);
+		expect(again.data.queue?.stage).toBe("searching");
+		expect(places()).toEqual([start, start]);
+		const queued = await post("/queue", { pings: { "eu-central": 45 } });
+		expect(queued.response.status).toBe(200);
+		expect(places()).toEqual([start, start]);
+		expect(
+			database
+				.documents("renown_queue_tickets")
+				.find((ticket) => ticket._id === leader.steamId)?.pings
+		).toEqual({ "eu-central": 45 });
+	});
+
+	test("another pick stops the search", async () => {
+		const [first, other] = (await missions()) as [PlaylistEntry, PlaylistEntry];
+		database.seed("renown_server_heartbeats", [heartbeat({ players: 6 })]);
+		await partyUp(second);
+		// Each one differs from the pick before it in one thing.
+		for (const pick of [
+			{ entryIds: [first.id], pick: "chosen" },
+			{ entryIds: [other.id], pick: "chosen" },
+			{ entryIds: [other.id], joinInProgress: false, pick: "chosen" },
+			{ entryIds: [other.id], joinInProgress: false, pick: "uncompleted" },
+		]) {
+			expect((await post("/queue")).response.status).toBe(200);
+			expect(database.documents("renown_queue_tickets")).toHaveLength(2);
+			const changed = await post("/selection", pick);
+			expect(changed.data.queue).toBeNull();
+			expect(database.documents("renown_queue_tickets")).toHaveLength(0);
+		}
 	});
 
 	test("a party waits for a member who went quiet, and nobody waits behind it", async () => {

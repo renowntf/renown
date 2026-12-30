@@ -1,6 +1,7 @@
 import type {
 	PartyPlaylistId,
 	PlaylistState,
+	QueueSelection,
 	ResolvedSelection,
 } from "@renown/game-data";
 import { entryPlaylistId, partyFit } from "@renown/game-data";
@@ -17,6 +18,22 @@ export type FittedSelection =
 			playlistIds: readonly PartyPlaylistId[];
 	  }
 	| { ok: false; reason: string };
+
+/**
+ * Whether two picks queue for the same: the same missions in any order, the
+ * same kind of pick, and the same answer on games in progress (missing means
+ * on).
+ */
+export function sameSelection(a: QueueSelection, b: QueueSelection): boolean {
+	const ids = new Set(a.entryIds);
+	const others = new Set(b.entryIds);
+	return (
+		a.pick === b.pick &&
+		(a.joinInProgress !== false) === (b.joinInProgress !== false) &&
+		ids.size === others.size &&
+		[...ids].every((id) => others.has(id))
+	);
+}
 
 /**
  * The resolved selection without the playlists the party does not fit

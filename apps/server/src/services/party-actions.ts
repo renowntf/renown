@@ -15,7 +15,7 @@ import {
 	closePartyInvite,
 	notifyPartyRemoved,
 } from "../notification-producers";
-import { fitSelection } from "../party-fit";
+import { fitSelection, sameSelection } from "../party-fit";
 import { withLeader, withWant } from "../party-lead";
 import { notReadyRefusal } from "../party-ready";
 import { MEMBER_AWAY_MS, memberPings, withMemberPings } from "../party-rules";
@@ -141,9 +141,15 @@ export function makePartyActions(kit: PartyKit) {
 				if (unfit) {
 					return yield* refused(409, unfitPickRefusal(unfit));
 				}
+				// The same pick again (Join now once more, a second window)
+				// changes nothing: the party keeps its place and its match.
+				if (sameSelection(party.selection, selection)) {
+					return;
+				}
 				// A search for the old missions stops: the leader starts the
-				// queue again for the new ones.
-				yield* kit.stopQueueOf(party);
+				// queue again for the new ones. A ready match given up this
+				// way is the leader's decline, as with Cancel.
+				yield* queue.dequeue(party.memberIds, party._id, player.steamId);
 				yield* save(
 					{
 						...party,

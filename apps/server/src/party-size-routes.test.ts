@@ -167,5 +167,13 @@ describe("The party's size follows its missions", () => {
 		);
 		expect((await status()).queue).toBeNull();
 		expect((await status()).party?.members).toHaveLength(7);
+
+		// Saving that same pick again is refused as well.
+		const same = await post("/selection", {
+			entryIds: [small.id, big.id],
+			pick: "chosen",
+		});
+		expect(same.response.status).toBe(409);
+		expect(same.error).toBe(queued.error);
 	});
 });

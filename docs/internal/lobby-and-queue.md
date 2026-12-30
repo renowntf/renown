@@ -9,7 +9,7 @@ Old frontmatter description: How the portal seats players on game servers, how i
 - The browser asks about its ticket every 4 seconds, also in a hidden tab. A ticket nobody asked about for 30 seconds is passed over, and removed after 10 minutes.
 - A party waits for a member whose browser went quiet, up to 90 seconds after their last ask, so nobody plays without them (`apps/server/src/matchmaking-line.ts`). It keeps its place in line and holds no slots meanwhile: the players behind it go on, and no server is started for it. It does not wait for a member whose page said it was closing (`/api/renown/party/closed`), nor for a hidden tab that the browser lets ask only once a minute: that one has its place between two asks.
 - When the player who had a mission ordered leaves, and others hold a slot for the same mission on that server, the order goes to them: the server goes on loading it, from the same start.
-- "Find a game" again for the same missions (a second window, an answer that got lost) keeps the place in line and a match that waits for the merc.
+- "Find a game" again for the same missions (a second window, an answer that got lost) keeps the place in line and a match that waits for the merc. So does a party leader who saves the same missions again.
 - When the game server asks for the player's config, the player has arrived: the hold ends 45 seconds later, once the server counts the player in its own report.
 - Nobody is seated on a server whose last report is older than 75 seconds.
 
@@ -126,7 +126,7 @@ All take a signed-in Steam account and refuse requests another site made a playe
 | `/api/renown/party/leave` | `{}` | Leaves the party. |
 | `/api/renown/party/kick` | `{ "steamId" }` | Removes a member (leader only) or takes back an invite (the leader or whoever sent it). |
 | `/api/renown/party/promote` | `{ "steamId" }` | Leader only. Hands the lead over. |
-| `/api/renown/party/selection` | `{ "entryIds", "pick" }` | Leader only. `pick` is `chosen` or `uncompleted`; up to 32 entries. |
+| `/api/renown/party/selection` | `{ "entryIds", "pick" }` | Leader only. `pick` is `chosen` or `uncompleted`; up to 32 entries. A change stops a running search, and on a ready match it counts as the leader's decline. The same pick again changes nothing. |
 | `/api/renown/party/want` | `{ "entryId", "want" }` | Any member but the leader. Suggests a mission (`want: true`) or takes it back. 3 at a time. |
 | `/api/renown/party/queue` | `{ "pings"? }` | Leader only. Starts the queue, with the leader's latest pings per region when the site has them. |
 | `/api/renown/party/ping` | `{ "pings" }` | The player's latest ping per region, for their party and their ticket. Once per 10 seconds. |

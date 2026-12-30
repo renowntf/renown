@@ -60,7 +60,7 @@ Expeditions are drop-in: public servers of up to 32 mercs that anyone joins at a
 
 - The Expeditions card lists every live Expedition server: map, mercs on it out of its cap, the player's ping and a **Join now** button that opens TF2 on it.
 - Join now seats you at once on the best server that has room for the whole party: any map, mid-run or not, the lowest worst ping of the party first (each member's own ping limit holds), then the busiest. No missions are picked and no short-handed run comes first.
-- A party leader's Join now goes through the party queue for the whole party. Every member gets the same link as a "match ready" notification card.
+- A party leader's Join now goes through the party queue for the whole party. Every member gets the same link as a "match ready" notification card. While the party is in the queue, Join now on the servers rests.
 - When no server has room, Join now starts one at once. The card shows "Starting a server" with its progress and opens TF2 when the seat is ready.
 
 ```mermaid
@@ -150,7 +150,7 @@ Everyone here, ready and free to queue means: Steam linked, every member readied
 - Any server can run any playlist or Attack on Teufort. A server switches only while it is empty, never with players on it. Spare empty servers keep at least one server on Expeditions and one on Attack on Teufort, so there is always somewhere to drop in.
 - A party too big for the open slots waits, and players behind it who fit go first.
 - **Leaving the queue.** A member who presses Leave queue leaves it alone: the rest keep their place and their match, the party gets a card ("Example Heavy left the queue."), and that merc waits for the next start. A member who leaves the party, is removed, or joins a Renown server from TF2 leaves it alone too.
-- **Stopping the queue.** Only the leader stops it for everyone: with Stop queue, by picking other missions, or by accepting a join request, because the party then looks for something else.
+- **Stopping the queue.** Only the leader stops it for everyone: with Stop queue, by picking other missions, or by accepting a join request, because the party then looks for something else. Picking the same missions again changes nothing: the party keeps its place in line.
 - **Joining a party in the queue.** A merc cannot join a party while it is in the queue, by an invite, the party link or the friends list. They are told the party is searching, and their invite or the link's Join notice stays open, so they can use it once the leader stops the search or the match is over.
 - The place in line counts parties, not players.
 - **The queue clock.** Every member sees the same clock, counted from when the leader pressed Find a game, also on a device whose own clock is wrong. It keeps running while a server starts and while the mission loads, and gives way to the time the slots are held once the match is ready.
@@ -296,7 +296,7 @@ While matchmaking is being fixed, leaving a run or a found match, going AFK and 
 | Left a run | The reconnect grace ran out, mid-run. Counted once per run. Not when the game crashed or the connection was lost (TF2's "timed out"), and taken back if the merc joins the same run again. |
 | Went AFK | Moved out for being AFK during a wave, or still in spectator when the grace ran out. |
 | Missed a match | The queue held a slot for the merc and they never joined, while the server kept reporting and had room. A server that went quiet or filled up is not the merc's fault. |
-| Left a found match | Cancelled the queue more than 10 seconds after the match was ready (like failing to accept). Leaving while the queue still searches, or within 10 seconds of the match being found, costs nothing. |
+| Left a found match | Cancelled the queue more than 10 seconds after the match was ready (like failing to accept). A party leader who picks other missions then counts the same. Leaving while the queue still searches, or within 10 seconds of the match being found, costs nothing. |
 
 **What never counts.** Nothing counts when nobody else was let down: leaving a run with no other merc on the server, or missing or leaving a match whose server had nobody on it and no other merc (a party member or anyone else the queue sent) matched to it. Admins never get offences or cooldowns.
 

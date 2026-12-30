@@ -3657,7 +3657,7 @@
 		},
 		"/api/renown/party/selection": {
 			"post": {
-				"description": "The leader picks the missions the party queues for: chosen entries, or every one not cleared yet. A running search stops.",
+				"description": "The leader picks the missions the party queues for: chosen entries, or every one not cleared yet. A change stops a running search; the same pick again keeps the place in line.",
 				"operationId": "postPartySelection",
 				"requestBody": {
 					"content": {

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { type ActivityServer, getPlaylistStates } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type { PartyState } from "../use-party";
 import type { ExpeditionServers as ExpeditionServersType } from "./expedition-servers";
 
 // The live servers' card is as tall in the first HTML as with the browser's
@@ -34,7 +35,45 @@ const SEEDED = {
 const GREY_BUTTON = /<button[^>]*disabled/;
 const NONE_UP = "No Expedition server is up right now";
 
-function draw(activity: ActivityServer[] | null, joinPending = false) {
+const OPEN = { ...SEEDED, connectAddress: "203.0.113.5:27015" };
+const IN_QUEUE = "Your party is already in the queue";
+
+/** A party of `count` mercs led by this one, in the queue or not. */
+function partyOf(
+	count: number,
+	{ joining = false, queued = false } = {}
+): PartyState {
+	return {
+		busy: (action: string) => joining && action === "queue",
+		status: {
+			open: true,
+			party: {
+				members: Array.from({ length: count }, (_, index) => ({
+					displayName: `Example Merc ${index + 1}`,
+					leader: index === 0,
+					steamId: `7656119800000000${index + 1}`,
+					you: index === 0,
+				})),
+			},
+			queue: queued ? { match: null, stage: "searching" } : null,
+		},
+	} as unknown as PartyState;
+}
+
+/** The tag of the first line's Join now, with its attributes. */
+function lineButton(html: string): string {
+	return (
+		html
+			.match(/<button[^>]*>/g)
+			?.find((tag) => tag.includes('data-testid="expedition-join"')) ?? ""
+	);
+}
+
+function draw(
+	activity: ActivityServer[] | null,
+	joinPending = false,
+	party?: PartyState
+) {
 	if (!SELECTED) {
 		throw new Error("the example schedule has no Expeditions");
 	}
@@ -44,6 +83,7 @@ function draw(activity: ActivityServer[] | null, joinPending = false) {
 			asking
 			joinPending={joinPending}
 			onJoin={() => undefined}
+			party={party}
 			selected={SELECTED}
 		/>
 	);
@@ -66,10 +106,9 @@ describe("the live servers before the browser has asked", () => {
 	});
 
 	test("slots held for mercs who dropped out are not offered", () => {
-		const open = { ...SEEDED, connectAddress: "203.0.113.5:27015" };
-		expect(draw([open])).toContain("Join now");
-		expect(draw([open])).not.toContain("held");
-		const held = draw([{ ...open, heldSlots: 6 }]);
+		expect(draw([OPEN])).toContain("Join now");
+		expect(draw([OPEN])).not.toContain("held");
+		const held = draw([{ ...OPEN, heldSlots: 6 }]);
 		expect(held).toContain("4 / 10 mercs, 6 held");
 		expect(held).toContain("Full");
 		expect(held).toMatch(GREY_BUTTON);
@@ -79,5 +118,30 @@ describe("the live servers before the browser has asked", () => {
 		expect(draw([], true)).toContain("xs-join pl-hold");
 		expect(draw([], false)).not.toContain("xs-join");
 		expect(draw([SEEDED], true)).not.toContain("xs-join");
+	});
+});
+
+describe("Join now on a server's line", () => {
+	test("rests while the party is in the queue, and says why", () => {
+		const html = draw([OPEN], false, partyOf(2, { queued: true }));
+		expect(lineButton(html)).toContain("disabled");
+		expect(html).toContain(IN_QUEUE);
+		const joining = draw([OPEN], false, partyOf(2, { joining: true }));
+		expect(lineButton(joining)).toContain("disabled");
+		expect(joining).toContain("Your party is joining the queue");
+	});
+
+	test("works for a party that is not in the queue", () => {
+		const html = draw([OPEN], false, partyOf(2));
+		expect(lineButton(html)).toContain("expedition-join");
+		expect(lineButton(html)).not.toContain("disabled");
+		expect(html).not.toContain(IN_QUEUE);
+	});
+
+	test("stays a direct join for a merc on their own", () => {
+		const html = draw([OPEN], false, partyOf(1, { queued: true }));
+		expect(lineButton(html)).toContain("expedition-join");
+		expect(lineButton(html)).not.toContain("disabled");
+		expect(html).not.toContain(IN_QUEUE);
 	});
 });

@@ -10,7 +10,8 @@
 // member gets the same link as a notification card. With no server up or no
 // room, Join now asks for one: a sleeping server wakes ("Starting server",
 // with its progress in the queue box below), and TF2 opens once it is up
-// (expedition-launch.ts: this card is gone by then).
+// (expedition-launch.ts: this card is gone by then). While the party is in the
+// queue the lines' Join now rests: the queue seats them all together.
 // A server with a public match on also offers Watch (/live/<serverId>).
 
 import type { ActivityServer, PlaylistState } from "@renown/game-data";
@@ -35,13 +36,29 @@ import { ServerPing } from "./region-ping";
 
 import "../../styles/expedition-servers.css";
 
+/** Why a party's Join now rests on the lines, or null when it works. */
+function restReason(party: PartyState | undefined): string | null {
+	const status = party?.status;
+	// A merc on their own joins a server directly, queue or not.
+	if (!(party && status) || partyMembers(status).length < 2) {
+		return null;
+	}
+	if (status.queue) {
+		return "Your party is already in the queue";
+	}
+	return party.busy("queue") ? "Your party is joining the queue" : null;
+}
+
 function ServerLine({
 	onJoin,
+	rest,
 	server,
 	source,
 	watchable,
 }: {
 	onJoin: (server: ActivityServer) => void;
+	/** Why Join now rests, or null when it works. */
+	rest: string | null;
 	server: ExpeditionServerView;
 	source: ActivityServer;
 	/** A public match is on it, to watch from the live page. */
@@ -80,11 +97,14 @@ function ServerLine({
 				<button
 					className="rn-btn rn-btn--sm rn-btn--go"
 					data-testid="expedition-join"
-					disabled={server.full || !server.connectAddress}
+					disabled={server.full || !server.connectAddress || rest !== null}
 					onClick={() => onJoin(source)}
 					type="button"
 				>
 					{server.full ? "Full" : "Join now"}
+					{rest && !server.full ? (
+						<span className="sr-only">. {rest}</span>
+					) : null}
 				</button>
 			</div>
 		</li>
@@ -126,6 +146,7 @@ export function ExpeditionServers({
 	);
 	const mercs = views.reduce((total, view) => total + view.players, 0);
 	const queue = status?.queue ?? null;
+	const rest = restReason(party);
 
 	async function joinThroughQueue() {
 		if (!party) {
@@ -167,6 +188,7 @@ export function ExpeditionServers({
 							<ServerLine
 								key={view.id}
 								onJoin={leadsParty ? () => void joinThroughQueue() : onJoin}
+								rest={rest}
 								server={view}
 								source={source}
 								watchable={watchable.has(view.id)}

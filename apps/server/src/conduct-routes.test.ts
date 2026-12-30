@@ -196,6 +196,43 @@ describe("declined matches", () => {
 		expect(offences(second.steamId)).toEqual([]);
 	});
 
+	test("a leader who picks other missions on a ready match declined it", async () => {
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(0);
+		await partyUp(second);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW));
+		// The same pick again is no answer to the match: it stays ready.
+		const same = await post("/selection", { entryIds: [], pick: "chosen" });
+		expect(same.data.queue?.stage).toBe("ready");
+		expect(offences(leader.steamId)).toEqual([]);
+
+		const other = await post("/selection", {
+			entryIds: [],
+			pick: "uncompleted",
+		});
+		expect(other.data.queue).toBeNull();
+		expect(offences(leader.steamId).map((entry) => entry.reason)).toEqual([
+			"declined",
+		]);
+		expect(offences(second.steamId)).toEqual([]);
+	});
+
+	test("picking other missions while the queue still searches costs nothing", async () => {
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(6);
+		await partyUp(second);
+		expect((await post("/queue")).data.queue?.stage).toBe("searching");
+		setSystemTime(new Date(NOW));
+		const other = await post("/selection", {
+			entryIds: [],
+			pick: "uncompleted",
+		});
+		expect(other.data.queue).toBeNull();
+		expect(offences(leader.steamId)).toEqual([]);
+		expect(offences(second.steamId)).toEqual([]);
+	});
+
 	test("a member who leaves the party on a ready match declined it", async () => {
 		setSystemTime(new Date(NOW - PAST_GRACE));
 		liveServer(0);

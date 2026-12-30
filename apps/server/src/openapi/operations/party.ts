@@ -187,7 +187,7 @@ export const partyOperations = tagged("Party", [
 	change(
 		"selection",
 		"Pick the missions",
-		"The leader picks the missions the party queues for: chosen entries, or every one not cleared yet. A running search stops.",
+		"The leader picks the missions the party queues for: chosen entries, or every one not cleared yet. A change stops a running search; the same pick again keeps the place in line.",
 		partySelectionSchema,
 		{
 			403: `The request came from another site. Or ${LEADER_ONLY.toLowerCase()}`,
