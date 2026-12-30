@@ -24,6 +24,95 @@ export interface PassChange {
 	steamId: string;
 }
 
+/** The sheet itself: `busy` while the change is sent, so it stays open. */
+export function PassCard({
+	busy,
+	days,
+	holds,
+	name,
+	onClose,
+	onDays,
+	onReason,
+	onSubmit,
+	reason,
+	refusal,
+}: Readonly<{
+	busy: boolean;
+	days: string;
+	holds: boolean;
+	name: string;
+	onClose: () => void;
+	onDays: (next: string) => void;
+	onReason: (next: string) => void;
+	onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+	reason: string;
+	refusal: string | null;
+}>) {
+	return (
+		<StaffSheet
+			busy={busy}
+			onClose={onClose}
+			title={holds ? `End the Pass of ${name}?` : `Give ${name} a Pass`}
+		>
+			<form
+				className="rn-staffsheet__form"
+				data-testid="staff-pass"
+				onSubmit={onSubmit}
+			>
+				<p>
+					{holds
+						? "Their private server closes when the run in progress is over."
+						: "Nobody is charged. The Pass opens private servers and ends by itself."}
+				</p>
+				{holds ? null : (
+					<label>
+						Days
+						<input
+							className="rn-input"
+							inputMode="numeric"
+							max={PASS_DAYS_MAX}
+							min={1}
+							onChange={(event) => onDays(event.target.value)}
+							required
+							step={1}
+							type="number"
+							value={days}
+						/>
+					</label>
+				)}
+				<label>
+					Reason (staff see it in the log)
+					<input
+						className="rn-input"
+						maxLength={REASON_MAX}
+						onChange={(event) => onReason(event.target.value)}
+						type="text"
+						value={reason}
+					/>
+				</label>
+				{refusal ? <Refused text={refusal} /> : null}
+				<div className="rn-staffsheet__buttons">
+					<button
+						className={`rn-btn rn-btn--${holds ? "red" : "blu"}`}
+						disabled={busy}
+						type="submit"
+					>
+						{holds ? "End Pass" : "Give Pass"}
+					</button>
+					<button
+						className="rn-btn"
+						disabled={busy}
+						onClick={onClose}
+						type="button"
+					>
+						Cancel
+					</button>
+				</div>
+			</form>
+		</StaffSheet>
+	);
+}
+
 export function PassSheet({
 	change: { holds, name, steamId },
 	onClose,
@@ -61,60 +150,17 @@ export function PassSheet({
 	};
 
 	return (
-		<StaffSheet
+		<PassCard
+			busy={saving}
+			days={days}
+			holds={holds}
+			name={name}
 			onClose={onClose}
-			title={holds ? `End the Pass of ${name}?` : `Give ${name} a Pass`}
-		>
-			<form
-				className="rn-staffsheet__form"
-				data-testid="staff-pass"
-				onSubmit={submit}
-			>
-				<p>
-					{holds
-						? "Their private server closes when the run in progress is over."
-						: "Nobody is charged. The Pass opens private servers and ends by itself."}
-				</p>
-				{holds ? null : (
-					<label>
-						Days
-						<input
-							className="rn-input"
-							inputMode="numeric"
-							max={PASS_DAYS_MAX}
-							min={1}
-							onChange={(event) => setDays(event.target.value)}
-							required
-							step={1}
-							type="number"
-							value={days}
-						/>
-					</label>
-				)}
-				<label>
-					Reason (staff see it in the log)
-					<input
-						className="rn-input"
-						maxLength={REASON_MAX}
-						onChange={(event) => setReason(event.target.value)}
-						type="text"
-						value={reason}
-					/>
-				</label>
-				{refusal ? <Refused text={refusal} /> : null}
-				<div className="rn-staffsheet__buttons">
-					<button
-						className={`rn-btn rn-btn--${holds ? "red" : "blu"}`}
-						disabled={saving}
-						type="submit"
-					>
-						{holds ? "End Pass" : "Give Pass"}
-					</button>
-					<button className="rn-btn" onClick={onClose} type="button">
-						Cancel
-					</button>
-				</div>
-			</form>
-		</StaffSheet>
+			onDays={setDays}
+			onReason={setReason}
+			onSubmit={submit}
+			reason={reason}
+			refusal={refusal}
+		/>
 	);
 }

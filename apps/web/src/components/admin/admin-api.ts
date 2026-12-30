@@ -4,6 +4,7 @@
 
 import { env } from "@renown/env/web";
 import {
+	type ChatMute,
 	parseSecondStepAsk,
 	parseStaffMe,
 	SECOND_STEP_CODES,
@@ -156,4 +157,12 @@ export function mutedWords(until: string | null, zone: string): string {
 	return until === null
 		? "Banned from chat"
 		: `Muted until ${shortWhen(until, zone)}`;
+}
+
+/** A mute or ban in full: how it stands, who gave it and why. */
+export function standingWords(
+	{ by, reason, until }: Pick<ChatMute, "by" | "reason" | "until">,
+	zone: string
+): string {
+	return `${mutedWords(until, zone)}, by ${by}. Reason: ${reason}`;
 }

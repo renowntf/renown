@@ -7,7 +7,8 @@
 // on the strip read what changed from here. Nothing seeds a default: a page
 // shows its form only after the read answered. A save goes over the version
 // that was read; when somebody else saved since, the API refuses it and the
-// edits stay here. Leaving Season with nothing to save drops the copy, so the
+// edits stay here. A save without an answer is read again before the bar says
+// how it went (lost-answer.ts). Leaving Season with nothing to save drops the copy, so the
 // next visit reads again.
 
 import type { RenownAdminConfig, StaffMe } from "@renown/game-data";
@@ -27,6 +28,7 @@ import {
 import { steppedFetch } from "@/lib/second-step";
 
 import { adminUrl } from "./admin-api";
+import { type SaveAnswer, saveForSure } from "./lost-answer";
 import {
 	changeCount,
 	type EditorDrafts,
@@ -35,6 +37,7 @@ import {
 	NO_CHANGES,
 	type SeasonChanges,
 	savedPayload,
+	saveLanded,
 	seasonChanges,
 	type VersionedConfig,
 	withDrafts,
@@ -106,7 +109,7 @@ function isConfig(value: unknown): value is VersionedConfig {
 }
 
 async function readConfig(
-	signal: AbortSignal
+	signal?: AbortSignal
 ): Promise<VersionedConfig | null> {
 	try {
 		const response = await fetch(adminUrl(CONFIG_PATH), {
@@ -121,32 +124,22 @@ async function readConfig(
 	}
 }
 
-async function writeConfig(
+function writeConfig(
 	config: VersionedConfig
-): Promise<{ config: VersionedConfig } | { problem: string; stale: boolean }> {
-	try {
-		const response = await steppedFetch(adminUrl(CONFIG_PATH), {
-			body: JSON.stringify(config),
-			credentials: "include",
-			headers: { "Content-Type": "application/json" },
-			method: "POST",
-		});
-		const body: unknown = await response.json().catch(() => null);
-		if (response.ok && isConfig(body)) {
-			return { config: body };
-		}
-		const error = (body as { error?: unknown } | null)?.error;
-		return {
-			problem:
-				typeof error === "string" ? error : "The server refused the save.",
-			stale: response.status === 409,
-		};
-	} catch {
-		return {
-			problem: "Could not reach the API. Nothing was saved.",
-			stale: false,
-		};
-	}
+): Promise<SaveAnswer<VersionedConfig>> {
+	return saveForSure({
+		landed: (now) => saveLanded(config, now),
+		parse: (body) => (isConfig(body) ? body : null),
+		read: () => readConfig(),
+		refused: "The server refused the save.",
+		send: () =>
+			steppedFetch(adminUrl(CONFIG_PATH), {
+				body: JSON.stringify(config),
+				credentials: "include",
+				headers: { "Content-Type": "application/json" },
+				method: "POST",
+			}),
+	});
 }
 
 /** The link a plain left click would follow out of Season, or null. */
@@ -286,11 +279,15 @@ export function SeasonProvider({
 		const answer = await writeConfig(savedPayload(saved, next.config));
 		setSaving(false);
 		if ("problem" in answer) {
-			setStale((was) => was || answer.stale);
+			// Refused as old, or a read after a lost answer shows a newer version.
+			const older =
+				answer.status === 409 ||
+				(answer.now !== null && answer.now.version !== saved.version);
+			setStale((was) => was || older);
 			setNotice({ saved: false, text: answer.problem });
 			return;
 		}
-		const now = { ...saved, ...answer.config };
+		const now = { ...saved, ...answer.data };
 		setSaved(now);
 		setEdited((current) =>
 			// The same as before the save: only texts changed, or all was discarded.

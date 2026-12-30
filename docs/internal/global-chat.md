@@ -48,9 +48,9 @@ Writes take JSON from Renown's own pages only.
 
 Every route below checks the admin role first, the same role as `/api/renown/admin/config` - a guest and a signed-in merc both get 403. Each action is written to a log with the admin's account.
 
-- `GET /api/renown/chat/mod` answers `ChatModAnswer` - the reports that wait, the mutes and bans in force, and the last 100 log entries.
+- `GET /api/renown/chat/mod` answers `ChatModAnswer` - the reports that wait, the mutes and bans in force, and the last 100 log entries. A report whose writer is muted or banned already says so in `writer`.
 - `DELETE /api/renown/chat/lines/:id` with `{ reason? }` removes a line for everyone and closes its reports. Replies then quote "This line was removed" in place of its words, and the notices about the line leave the bells of the mercs it named or answered. The log keeps what it said.
-- `POST /api/renown/chat/mod/mutes` with `{ steamId, minutes, reason }` mutes for 1 to 43200 minutes (30 days); `minutes: null` bans from chat. An admin cannot mute themselves.
+- `POST /api/renown/chat/mod/mutes` with `{ steamId, minutes, reason }` mutes for 1 to 43200 minutes (30 days); `minutes: null` bans from chat. An admin cannot mute themselves. A merc whose mute or ban lasts longer keeps it: the answer is 409 with `{ error, standing }`, and only a second request with the `at` of that standing as `over` replaces it.
 - `DELETE /api/renown/chat/mod/mutes/:steamId` lifts it.
 - `POST /api/renown/chat/mod/reports/:id/close` closes a report with no action.
 

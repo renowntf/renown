@@ -168,6 +168,75 @@ describe("Staff: the row of a site admin", () => {
 	});
 });
 
+describe("Staff: who a ban is for", () => {
+	const BANS = "/api/renown/admin/staff/bans";
+	const body = { minutes: 60, reason: "Cheating", servers: ["*"] };
+	const accountOf = (id: string) =>
+		database.documents("user").find((row) => row._id === id);
+
+	test("an admin on the list bans no site admin", async () => {
+		seedUsers("admin");
+		database.seed(ADMINS, [listed(admin, "admin"), listed(ben, "admin")]);
+		const refused = await send("POST", BANS, { ...body, steamId: ben.steamId });
+		expect(refused.response.status).toBe(403);
+		expect(refused.data.error).toBe("Only an owner bans a site admin");
+		expect(accountOf(ben.id)?.banned).toBeUndefined();
+		expect(database.documents("renown_staff_bans")).toHaveLength(0);
+		expect(database.documents("renown_staff_log")).toHaveLength(0);
+		// Everyone else as before.
+		const merc = await send("POST", BANS, { ...body, steamId: cal.steamId });
+		expect(merc.response.status).toBe(200);
+	});
+
+	test("an owner bans a site admin whose row is not an owner's", async () => {
+		seedUsers("admin");
+		database.seed(ADMINS, [listed(ben, "admin")]);
+		const { response } = await send("POST", BANS, {
+			...body,
+			steamId: ben.steamId,
+		});
+		expect(response.status).toBe(200);
+		expect(accountOf(ben.id)?.banned).toBe(true);
+	});
+
+	test("one from a game server does not hold for an owner, and is logged", async () => {
+		const fromGame = async (key: string) =>
+			(
+				await send(
+					"POST",
+					"/api/game/staff/bans",
+					{
+						action: "ban",
+						key,
+						minutes: 0,
+						reason: "Example reason",
+						server: "teufort-01",
+						steamId64: ben.steamId,
+					},
+					{ authorization: `Bearer ${syncToken}` }
+				)
+			).data.done;
+		seedUsers("admin");
+		database.seed("session", [{ _id: "ben-desktop", userId: ben.id }]);
+		// Sent again when the answer got lost: one entry.
+		expect(await fromGame("teufort-01-example-1")).toBe(false);
+		expect(await fromGame("teufort-01-example-1")).toBe(false);
+		expect(accountOf(ben.id)?.banned).toBeUndefined();
+		expect(database.documents("session")).toHaveLength(1);
+		expect(database.documents("renown_staff_bans")).toHaveLength(0);
+		const entries = database.documents("renown_staff_log");
+		expect(entries).toHaveLength(1);
+		expect(entries[0]).toMatchObject({ action: "ban", from: "game" });
+		expect(String(entries[0]?.detail)).toStartWith(
+			"Not applied, an owner cannot be banned. Permanent"
+		);
+		// The list says who is an owner, as for a ban from the staff page.
+		database.seed(ADMINS, [listed(ben, "admin")]);
+		expect(await fromGame("teufort-01-example-2")).toBe(true);
+		expect(accountOf(ben.id)?.banned).toBe(true);
+	});
+});
+
 describe("Staff: a ban and the account's sessions", () => {
 	const sessions = () =>
 		database.documents("session").map((row) => String(row._id));

@@ -14,11 +14,13 @@ import {
 	type ChatPost,
 	type ChatPostRefusal,
 	type ChatReportRequest,
+	type ChatStanding,
 	type PartyChatAnswer,
 	parseChatAnswer,
 	parseChatLine,
 	parseChatModAnswer,
 	parseChatRefusal,
+	parseMuteRefusal,
 	parsePartyChatAnswer,
 } from "@renown/game-data";
 
@@ -85,14 +87,11 @@ function errorOf(body: unknown, fallback: string): string {
 		: fallback;
 }
 
-/** Runs a call and reads its answer with `parse`. */
-export async function ask<T>(
-	path: string,
-	init: Parameters<typeof call>[1],
+function resultOf<T>(
+	answer: Awaited<ReturnType<typeof call>>,
 	parse: (body: unknown) => T | null,
 	fallback: string
-): Promise<ChatResult<T>> {
-	const answer = await call(path, init);
+): ChatResult<T> {
 	if (typeof answer === "string") {
 		const error = answer === "late" ? LATE : OFFLINE;
 		return { error, ok: false, status: 0 };
@@ -106,6 +105,16 @@ export async function ask<T>(
 				status: answer.status,
 			}
 		: { data, ok: true };
+}
+
+/** Runs a call and reads its answer with `parse`. */
+export async function ask<T>(
+	path: string,
+	init: Parameters<typeof call>[1],
+	parse: (body: unknown) => T | null,
+	fallback: string
+): Promise<ChatResult<T>> {
+	return resultOf(await call(path, init), parse, fallback);
 }
 
 const done = (body: unknown) => (isRecord(body) ? true : null);
@@ -198,16 +207,24 @@ export function deleteChatLine(
 	);
 }
 
-/** Mutes for `minutes`, or bans from chat with null. */
-export function muteChatMerc(
-	mute: ChatMuteRequest
-): Promise<ChatResult<ChatModAnswer>> {
-	return ask(
-		"/api/renown/chat/mod/mutes",
-		{ body: mute, method: "POST" },
-		parseChatModAnswer,
-		"The mute was not saved"
-	);
+/** Mutes for `minutes`, or bans from chat with null. Refused for a merc whose
+ * mute or ban lasts longer: `standing` is that one, and a second call with
+ * its time as `over` replaces it. */
+export async function muteChatMerc(mute: ChatMuteRequest): Promise<{
+	result: ChatResult<ChatModAnswer>;
+	standing: ChatStanding | null;
+}> {
+	const answer = await call("/api/renown/chat/mod/mutes", {
+		body: mute,
+		method: "POST",
+	});
+	return {
+		result: resultOf(answer, parseChatModAnswer, "The mute was not saved"),
+		standing:
+			typeof answer !== "string" && answer.status === 409
+				? parseMuteRefusal(answer.body)
+				: null,
+	};
 }
 
 export function liftChatMute(

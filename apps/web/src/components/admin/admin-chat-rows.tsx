@@ -21,6 +21,7 @@ import {
 	liftChatMute,
 } from "../chat/chat-api";
 import { mutedWords, shortWhen } from "./admin-api";
+import type { MuteTarget } from "./admin-mute-sheet";
 import { Facts, Row } from "./admin-rows";
 
 /** Runs a staff action and says `done` when it worked. */
@@ -36,12 +37,12 @@ export function ReportRow({
 	run,
 }: {
 	busy: boolean;
-	onMute: (target: { name: string; steamId: string }) => void;
+	onMute: (target: MuteTarget) => void;
 	report: ChatReport;
 	run: RunChatAction;
 }) {
 	const zone = useTimeZone();
-	const { line } = report;
+	const { line, writer } = report;
 	const { name, steamId } = line;
 	const reasons = report.reasons
 		.map((reason) => CHAT_REPORT_REASON_LABELS[reason])
@@ -68,7 +69,7 @@ export function ReportRow({
 					{steamId && name ? (
 						<button
 							className="rn-btn rn-btn--sm rn-btn--red"
-							onClick={() => onMute({ name, steamId })}
+							onClick={() => onMute({ name, standing: writer, steamId })}
 							type="button"
 						>
 							Mute writer
@@ -103,6 +104,11 @@ export function ReportRow({
 				{report.lineStanding ? null : (
 					<span className="rn-tag">Line already gone</span>
 				)}
+				{writer ? (
+					<span className="rn-tag rn-tag--red">
+						Writer: {mutedWords(writer.until, zone)}
+					</span>
+				) : null}
 			</Facts>
 			{report.note ? (
 				<p className="rn-staff__note">Note: {report.note}</p>

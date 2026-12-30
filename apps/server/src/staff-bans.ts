@@ -14,7 +14,7 @@ import {
 	type StoredBan,
 	type StoredIpBan,
 } from "./staff-ban-store";
-import { LOG, type StoredLog } from "./staff-store";
+import { isStaffOwner, LOG, type StoredLog } from "./staff-store";
 import { type StoredUser, userName, userOfSteamId } from "./staff-users";
 import { nameOfSteamId, serversDetail, writeLog } from "./staff-writes";
 import { storedUserIds } from "./steam-account";
@@ -137,10 +137,7 @@ export async function carryStaffBan(
 	now: Date
 ): Promise<void> {
 	const ban = await db.collection<StoredBan>(BANS).findOne({ _id: steamId });
-	if (
-		ban?.servers.includes(STAFF_ALL_SERVERS) &&
-		inForce(ban.expiresAt, now)
-	) {
+	if (ban?.servers.includes(STAFF_ALL_SERVERS) && inForce(ban.expiresAt, now)) {
 		await banSiteAccount(db, userId, ban);
 	}
 }
@@ -186,16 +183,21 @@ function lengthWords(expiresAt: Date | null, now: Date): string {
  * Bans a Steam ID, an IP or both. A ban of a Steam ID on every server also
  * bans its site account and signs it out; an account that gets the Steam ID
  * later is banned then (carryStaffBan).
+ *
+ * The staff page refuses a ban of an owner. A game server has nobody to tell,
+ * so one it sends is only written to the log. False when nobody was banned.
  */
 export async function banStaff(
 	db: Db,
 	ban: StaffBanInput,
 	{ actor, from, key, now, where = "" }: StaffChange
-): Promise<void> {
-	if (key && (await db.collection<StoredLog>(LOG).findOne({ _id: key }))) {
-		return;
-	}
+): Promise<boolean> {
 	const { ip, steamId } = ban;
+	const refused =
+		from === "game" && steamId !== null && (await isStaffOwner(db, steamId));
+	if (key && (await db.collection<StoredLog>(LOG).findOne({ _id: key }))) {
+		return !refused;
+	}
 	const servers = staffServers(ban.servers);
 	const name = steamId
 		? await nameOfSteamId(db, steamId, ban.name)
@@ -211,10 +213,10 @@ export async function banStaff(
 		servers,
 		source: ban.stac ? "stac" : from,
 	};
-	if (steamId) {
+	if (steamId && !refused) {
 		await banAccount(db, steamId, ban.withIp === true, fields);
 	}
-	if (ip) {
+	if (ip && !refused) {
 		await saveIpBan(db, ip, steamId, fields);
 	}
 	const seen = [
@@ -229,12 +231,13 @@ export async function banStaff(
 			action: "ban",
 			at: now,
 			by: actor,
-			detail: `${lengthWords(ban.expiresAt, now)}, ${serversDetail(servers)}${where}: ${seen.join(". ")}`,
+			detail: `${refused ? "Not applied, an owner cannot be banned. " : ""}${lengthWords(ban.expiresAt, now)}, ${serversDetail(servers)}${where}: ${seen.join(". ")}`,
 			from,
 			target: { ...(ip ? { ip } : {}), name, steamId: steamId ?? "" },
 		},
 		key
 	);
+	return !refused;
 }
 
 /**

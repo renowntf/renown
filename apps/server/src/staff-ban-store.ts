@@ -68,6 +68,35 @@ export function inForce(expiresAt: unknown, now: Date): boolean {
 	);
 }
 
+/** The rows still in force at `now`, as a database filter. */
+const inForceAt = (now: Date) => ({
+	$or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
+});
+
+const full = new Set<string>();
+
+/** Says once in the log that a list holds more bans than the site reads. */
+function noteFull(list: string, count: number): void {
+	if (count < LIST_MAX) {
+		full.delete(list);
+	} else if (!full.has(list)) {
+		full.add(list);
+		console.warn(
+			`Renown reads at most ${LIST_MAX} ${list}. The oldest ones above that do not reach the game servers.`
+		);
+	}
+}
+
+/** The server ban of a Steam ID, on every server or some, still in force. */
+export async function staffBanOf(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<StoredBan | null> {
+	const ban = await db.collection<StoredBan>(BANS).findOne({ _id: steamId });
+	return ban && inForce(ban.expiresAt, now) ? ban : null;
+}
+
 /** Accounts banned on the site itself, still in force. */
 async function siteBans(
 	db: Db,
@@ -75,13 +104,16 @@ async function siteBans(
 ): Promise<
 	{ expiresAt: Date | null; name: string; reason: string; steamId: string }[]
 > {
-	const users = (
-		await db
-			.collection<StoredUser>("user")
-			.find({ banned: true })
-			.limit(LIST_MAX)
-			.toArray()
-	).filter((user) => inForce(user.banExpires, now));
+	// The account does not say when it was banned, so these have no order.
+	const users = await db
+		.collection<StoredUser>("user")
+		.find({
+			$or: [{ banExpires: null }, { banExpires: { $gt: now } }],
+			banned: true,
+		})
+		.limit(LIST_MAX)
+		.toArray();
+	noteFull("banned accounts", users.length);
 	const steamIds = await steamIdsOfUsers(
 		db,
 		users.map((user) => String(user._id))
@@ -124,13 +156,21 @@ export async function staffBansInForce(
 	db: Db,
 	now: Date
 ): Promise<{ bans: StaffBan[]; ipBans: StaffIpBan[] }> {
-	const ipRows = (
-		await db.collection<StoredIpBan>(IP_BANS).find({}).limit(LIST_MAX).toArray()
-	).filter((row) => inForce(row.expiresAt, now));
+	const ipRows = await db
+		.collection<StoredIpBan>(IP_BANS)
+		.find(inForceAt(now))
+		.sort({ at: -1 })
+		.limit(LIST_MAX)
+		.toArray();
+	noteFull("IP bans", ipRows.length);
 	const withIpBan = new Set(ipRows.map((row) => row.steamId));
-	const rows = (
-		await db.collection<StoredBan>(BANS).find({}).limit(LIST_MAX).toArray()
-	).filter((row) => inForce(row.expiresAt, now));
+	const rows = await db
+		.collection<StoredBan>(BANS)
+		.find(inForceAt(now))
+		.sort({ at: -1 })
+		.limit(LIST_MAX)
+		.toArray();
+	noteFull("bans", rows.length);
 	const bans = new Map<string, StaffBan>();
 	for (const row of rows) {
 		bans.set(row.steamId, {

@@ -9,6 +9,7 @@ import {
 	CHAT_MUTE_PRESETS,
 	CHAT_REASON_MAX,
 	type ChatModAnswer,
+	type ChatStanding,
 	chatMuteProblem,
 } from "@renown/game-data";
 import {
@@ -18,6 +19,8 @@ import {
 } from "@renown/ui/components/credenza";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
+import { useTimeZone } from "@/lib/time-zone/store";
+import { standingWords } from "../admin/admin-api";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { muteChatMerc } from "./chat-api";
 
@@ -100,12 +103,15 @@ const MUTE_LENGTHS: DropdownOption<string>[] = [
 
 export function ChatMuteForm({
 	name,
+	onBusy,
 	onCancel,
 	onDone,
 	steamId,
 }: {
 	/** The merc's name, for the button's words. */
 	name: string;
+	/** Told when the mute goes out and when its answer is there. */
+	onBusy?: (busy: boolean) => void;
 	onCancel: () => void;
 	/** Called with the admin view as it is after the mute. */
 	onDone: (view: ChatModAnswer) => void;
@@ -115,6 +121,9 @@ export function ChatMuteForm({
 	const [reason, setReason] = useState("");
 	const [message, setMessage] = useState("");
 	const [saving, setSaving] = useState(false);
+	/** The longer mute or ban the API refused to shorten. */
+	const [longer, setLonger] = useState<ChatStanding | null>(null);
+	const zone = useTimeZone();
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -125,12 +134,24 @@ export function ChatMuteForm({
 			return;
 		}
 		setSaving(true);
-		const answer = await muteChatMerc({ minutes, reason, steamId });
+		onBusy?.(true);
+		const { result: answer, standing } = await muteChatMerc({
+			minutes,
+			...(longer ? { over: longer.at } : {}),
+			reason,
+			steamId,
+		});
 		setSaving(false);
+		onBusy?.(false);
 		if (answer.ok) {
 			onDone(answer.data);
 		} else {
-			setMessage(answer.error);
+			setLonger(standing);
+			setMessage(
+				standing
+					? `${answer.error} ${standingWords(standing, zone)}`
+					: answer.error
+			);
 		}
 	}
 
@@ -144,9 +165,16 @@ export function ChatMuteForm({
 						form={form}
 						type="submit"
 					>
-						{length === BAN ? `Ban ${name}` : `Mute ${name}`}
+						{longer
+							? "Replace it"
+							: `${length === BAN ? "Ban" : "Mute"} ${name}`}
 					</button>
-					<button className="ch-btn" onClick={onCancel} type="button">
+					<button
+						className="ch-btn"
+						disabled={saving}
+						onClick={onCancel}
+						type="button"
+					>
 						Cancel
 					</button>
 				</>

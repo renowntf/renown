@@ -82,7 +82,8 @@ export function AdminMuted() {
 			return;
 		}
 		setProblem("");
-		setMuting({ name: id, steamId: id });
+		const standing = view.mutes.find((mute) => mute.steamId === id);
+		setMuting({ name: standing?.name ?? id, standing, steamId: id });
 	};
 	return (
 		<section className="rn-panel admin-section" data-testid="admin-muted">

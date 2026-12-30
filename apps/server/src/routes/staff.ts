@@ -313,8 +313,12 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 				}
 				// A ban on every server also locks the site account, so an owner
 				// steps down (another role, or off the list) before a ban.
-				if (ban.steamId && (yield* findAdmin(ban.steamId))?.role === "owner") {
+				const target = ban.steamId ? yield* findAdmin(ban.steamId) : undefined;
+				if (target?.role === "owner") {
 					return yield* refuse(403, "An owner cannot be banned", PRIVATE);
+				}
+				if (target?.siteAdmin && staff.you.role !== "owner") {
+					return yield* refuse(403, "Only an owner bans a site admin", PRIVATE);
 				}
 				const now = new Date(yield* Clock.currentTimeMillis);
 				yield* database

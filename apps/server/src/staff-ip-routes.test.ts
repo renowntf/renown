@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { parseStaffAnswer, STAFF_STAC_REASON } from "@renown/game-data";
 
 import {
@@ -14,6 +14,7 @@ import {
 	syncToken,
 	useChatRoutes,
 } from "./chat-routes-harness";
+import { LIST_MAX } from "./staff-users";
 
 // IP bans and StAC's bans (staff-ban-store.ts, staff-bans.ts). Example data
 // only: the Steam IDs are made up and the IPs are documentation addresses.
@@ -84,6 +85,65 @@ async function ban(body: Record<string, unknown>): Promise<number> {
 	});
 	return response.status;
 }
+
+/** Bans as they are stored, the oldest first. */
+function storedBans(count: number, expiresAt: Date | null) {
+	return Array.from({ length: count }, (_, index) => {
+		const steamId = `76561198${100_000_000 + index}`;
+		return {
+			_id: steamId,
+			at: new Date(START - (count - index) * 1000),
+			by: { id: admin.id, name: admin.name },
+			expiresAt,
+			name: "Example Merc",
+			reason: "Example reason",
+			servers: ["*"],
+			source: "web",
+			steamId,
+		};
+	});
+}
+
+describe("Staff: more bans than the site reads", () => {
+	test("one that ran out takes no place of one in force", async () => {
+		signInAdmin();
+		const over = storedBans(LIST_MAX, new Date(START - 1000));
+		const [held] = storedBans(1, null);
+		database.seed("renown_staff_bans", [
+			...over,
+			{ ...held, _id: STRANGER, steamId: STRANGER },
+		]);
+		database.seed("renown_staff_ip_bans", [
+			...over.map((row) => ({ ...row, id: row._id, ip: OTHER_IP })),
+			{ ...held, _id: `${IP}|`, id: "example", ip: IP, steamId: null },
+		]);
+		const list = await gameList();
+		expect(list.bans.map((row) => row.steamId64)).toEqual([STRANGER]);
+		expect(list.ipBans.map((row) => row.ip)).toEqual([IP]);
+	});
+
+	test("the newest are kept, and the log says that the limit is reached", async () => {
+		const warn = spyOn(console, "warn").mockImplementation(() => undefined);
+		try {
+			signInAdmin();
+			const rows = storedBans(LIST_MAX + 1, null);
+			database.seed("renown_staff_bans", rows);
+			await gameList();
+			const sent = new Set((await gameList()).bans.map((row) => row.steamId64));
+			expect(sent.size).toBe(LIST_MAX);
+			expect(sent.has(String(rows.at(-1)?._id))).toBe(true);
+			expect(sent.has(String(rows[0]?._id))).toBe(false);
+			// Once, not on every read.
+			expect(
+				warn.mock.calls.filter(([words]) =>
+					String(words).startsWith(`Renown reads at most ${LIST_MAX} bans`)
+				)
+			).toHaveLength(1);
+		} finally {
+			warn.mockRestore();
+		}
+	});
+});
 
 describe("Staff: IP bans from the staff page", () => {
 	test("an IP alone reaches the servers it names, and lifts by its id", async () => {

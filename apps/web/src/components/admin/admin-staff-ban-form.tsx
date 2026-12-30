@@ -73,11 +73,16 @@ function problem(
 export function StaffBanForm({
 	onCancel,
 	onDone,
+	onSaving,
+	saving,
 	servers,
 }: {
 	onCancel: () => void;
 	/** The target is the Steam ID, or the IP of a ban with none. */
 	onDone: (view: StaffAnswer, target: string) => void;
+	onSaving: (saving: boolean) => void;
+	/** The save is on its way: the sheet around the form stays open. */
+	saving: boolean;
 	servers: readonly StaffServer[];
 }) {
 	const [target, setTarget] = useState<Target>("account");
@@ -88,7 +93,6 @@ export function StaffBanForm({
 	const [reason, setReason] = useState("");
 	const [chosen, setChosen] = useState<string[]>([STAFF_ALL_SERVERS]);
 	const [message, setMessage] = useState("");
-	const [saving, setSaving] = useState(false);
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -104,7 +108,7 @@ export function StaffBanForm({
 			setMessage(wrong);
 			return;
 		}
-		setSaving(true);
+		onSaving(true);
 		const answer = await banStaffTarget({
 			minutes: length === FOREVER ? null : Number(length),
 			...(name.trim() ? { name: name.trim() } : {}),
@@ -114,7 +118,7 @@ export function StaffBanForm({
 			...(target !== "account" && address ? { ip: address } : {}),
 			...(target === "both" ? { withIp: true } : {}),
 		});
-		setSaving(false);
+		onSaving(false);
 		if (answer.ok) {
 			onDone(answer.data, target === "ip" ? address : id);
 		} else {
@@ -210,7 +214,12 @@ export function StaffBanForm({
 				>
 					Ban
 				</button>
-				<button className="rn-btn rn-btn--sm" onClick={onCancel} type="button">
+				<button
+					className="rn-btn rn-btn--sm"
+					disabled={saving}
+					onClick={onCancel}
+					type="button"
+				>
 					Cancel
 				</button>
 			</div>

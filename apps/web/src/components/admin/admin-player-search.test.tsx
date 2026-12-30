@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { PLAYER_QUERY_MAX } from "@renown/game-data";
+import { type AdminPlayer, PLAYER_QUERY_MAX } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as SearchModule from "./admin-player-search";
@@ -38,6 +38,51 @@ describe("What the player search asks for", () => {
 	test("a text longer than the API takes is cut", () => {
 		const link = `https://steamcommunity.com/id/dan?from=${"x".repeat(200)}`;
 		expect(search.searchText(link)).toBe(link.slice(0, PLAYER_QUERY_MAX));
+	});
+});
+
+describe("A merc the search found", () => {
+	const row = (player: Partial<AdminPlayer>) =>
+		renderToStaticMarkup(
+			<players.PlayerResults
+				buttons={() => null}
+				onRetry={() => undefined}
+				search={{
+					customLink: false,
+					players: [
+						{
+							banned: false,
+							chatMute: null,
+							image: null,
+							joinedAt: null,
+							lastGame: null,
+							links: [],
+							name: "Example Merc",
+							pass: null,
+							role: null,
+							steamId: "76561198000000002",
+							userId: null,
+							...player,
+						},
+					],
+					status: "done",
+				}}
+			/>
+		);
+
+	test("shows a ban, and the game servers of one that is not on all", () => {
+		expect(row({})).not.toContain("Banned");
+		expect(row({ banned: true })).toContain(">Banned</span>");
+		expect(row({ banned: true, bannedOn: ["example-01"] })).toContain(
+			">Banned on example-01</span>"
+		);
+	});
+
+	test("says they played only when they did", () => {
+		expect(row({})).toContain("No site account");
+		expect(
+			row({ lastGame: { at: "2026-12-01T12:00:00.000Z", serverId: null } })
+		).toContain("Played only, no site account");
 	});
 });
 

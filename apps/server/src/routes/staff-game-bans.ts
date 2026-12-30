@@ -155,7 +155,7 @@ export function registerStaffGameBanRoutes(app: Hono<AppEnv>): void {
 						if (expiresAt && expiresAt.getTime() <= now.getTime()) {
 							return false;
 						}
-						await banStaff(
+						return await banStaff(
 							db,
 							{
 								expiresAt,
@@ -168,7 +168,6 @@ export function registerStaffGameBanRoutes(app: Hono<AppEnv>): void {
 							},
 							change
 						);
-						return true;
 					})
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json({ done }, 200, GAME);

@@ -21,6 +21,7 @@ import { useTimeZone } from "@/lib/time-zone/store";
 import { shortWhen } from "./admin-api";
 import { LoadFailed, LoadWait, RefreshFailed } from "./admin-wait";
 import { type CapDraft, capField } from "./cap-draft";
+import { saveForSure } from "./lost-answer";
 
 import "../../styles/enlist.css";
 import "../../styles/admin-server-cap.css";
@@ -47,12 +48,15 @@ function playlistLabel(id: string): string {
 	return isPlaylistId(id) ? playlistById(id).label : id;
 }
 
-/** The words of an error answer, or a fallback. */
-async function errorOf(response: Response, fallback: string): Promise<string> {
-	const body = (await response.json().catch(() => null)) as {
-		error?: unknown;
-	} | null;
-	return typeof body?.error === "string" ? body.error : fallback;
+/** The cap in force and what runs now, or null when that did not answer. */
+async function readCap(signal?: AbortSignal): Promise<FleetCapView | null> {
+	try {
+		const response = await fetch(API(), { credentials: "include", signal });
+		const view: unknown = response.ok ? await response.json() : null;
+		return isView(view) ? view : null;
+	} catch {
+		return null;
+	}
 }
 
 export function AdminServerCap() {
@@ -64,18 +68,11 @@ export function AdminServerCap() {
 	const [saving, setSaving] = useState(false);
 
 	const load = useCallback(async (signal?: AbortSignal) => {
-		try {
-			const response = await fetch(API(), { credentials: "include", signal });
-			const next: unknown = response.ok ? await response.json() : null;
-			if (isView(next)) {
-				setView(next);
-				setFailed(false);
-				return;
-			}
-			setFailed(true);
-		} catch {
-			setFailed(!signal?.aborted);
+		const next = await readCap(signal);
+		if (next) {
+			setView(next);
 		}
+		setFailed(!(next || signal?.aborted));
 	}, []);
 
 	useEffect(() => {
@@ -98,37 +95,39 @@ export function AdminServerCap() {
 			return;
 		}
 		setSaving(true);
-		try {
-			const response = await steppedFetch(API(), {
-				body: JSON.stringify({ from, maxActive }),
-				credentials: "include",
-				headers: { "Content-Type": "application/json" },
-				method: "POST",
-			});
-			if (!response.ok) {
-				setMessage(await errorOf(response, "The server refused the cap"));
-				if (response.status === 409) {
-					// Another admin changed it: the field shows the cap set now.
-					await load();
-					setDraft(null);
-				}
-				return;
-			}
-			const next: unknown = await response.json();
-			if (isView(next)) {
-				setView(next);
-				setDraft(null);
-			}
+		const answer = await saveForSure({
+			landed: (now) => now.set && now.maxActive === maxActive,
+			parse: (body) => (isView(body) ? body : null),
+			read: () => readCap(),
+			refused: "The server refused the cap",
+			send: () =>
+				steppedFetch(API(), {
+					body: JSON.stringify({ from, maxActive }),
+					credentials: "include",
+					headers: { "Content-Type": "application/json" },
+					method: "POST",
+				}),
+		});
+		if ("data" in answer) {
+			setView(answer.data);
+			setDraft(null);
 			setMessage(
 				maxActive === 0
 					? "Saved. No new server starts. Running ones sleep when empty."
 					: `Saved. At most ${maxActive} servers run at once from now on.`
 			);
-		} catch {
-			setMessage("Could not reach the server. Nothing changed.");
-		} finally {
-			setSaving(false);
+		} else {
+			setMessage(answer.problem);
+			if (answer.now) {
+				setView(answer.now);
+			}
+			if (answer.status === 409) {
+				// Another admin changed it: the field shows the cap set now.
+				await load();
+				setDraft(null);
+			}
 		}
+		setSaving(false);
 	}
 
 	if (!view) {

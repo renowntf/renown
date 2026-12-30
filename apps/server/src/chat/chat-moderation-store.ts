@@ -123,6 +123,36 @@ export async function readChatMute(
 	return doc && inForce(doc, now) ? doc : null;
 }
 
+/** A mute or ban as staff see it: with which of them gave it. */
+function standingOf(doc: StoredChatMute): ChatStanding {
+	return {
+		at: doc.at.toISOString(),
+		by: doc.by.name || publicChatMute(doc).by,
+		name: doc.name,
+		reason: doc.reason,
+		steamId: doc._id,
+		until: doc.until ? doc.until.toISOString() : null,
+	};
+}
+
+/**
+ * The standing in force that a new mute of `minutes` would shorten, or null.
+ * `over` is the `at` of the one the moderator saw and means to replace.
+ */
+export async function shortenedChatMute(
+	db: Db,
+	mute: { minutes: number | null; over?: string; steamId: string },
+	now: Date
+): Promise<ChatStanding | null> {
+	const doc = await readChatMute(db, mute.steamId, now);
+	if (!doc || mute.minutes === null) {
+		return null;
+	}
+	const end = now.getTime() + mute.minutes * 60_000;
+	const shorter = doc.until === null || doc.until.getTime() > end;
+	return shorter && mute.over !== doc.at.toISOString() ? standingOf(doc) : null;
+}
+
 async function record(
 	db: Db,
 	by: ChatStaff,
@@ -335,23 +365,25 @@ export async function readChatMod(db: Db, now: Date): Promise<ChatModAnswer> {
 		db,
 		openReports.map((doc) => doc._id)
 	);
+	// By the writers, not from the list above: that one stops at the newest.
+	const writers = new Map(
+		(
+			await mutes(db)
+				.find({
+					_id: { $in: openReports.flatMap((doc) => doc.line.steamId ?? []) },
+				})
+				.limit(CHAT_MOD_LIST_MAX)
+				.toArray()
+		)
+			.filter((doc) => inForce(doc, now))
+			.map((doc) => [doc._id, standingOf(doc)] as const)
+	);
 	return {
 		log: logDocs.map(publicLogEntry),
-		mutes: muteDocs
-			.filter((doc) => inForce(doc, now))
-			.map(
-				(doc): ChatStanding => ({
-					at: doc.at.toISOString(),
-					// Staff see which of them gave it.
-					by: doc.by.name || publicChatMute(doc).by,
-					name: doc.name,
-					reason: doc.reason,
-					steamId: doc._id,
-					until: doc.until ? doc.until.toISOString() : null,
-				})
-			),
-		reports: openReports.map(
-			(doc): ChatReport => ({
+		mutes: muteDocs.filter((doc) => inForce(doc, now)).map(standingOf),
+		reports: openReports.map((doc): ChatReport => {
+			const writer = writers.get(doc.line.steamId ?? "");
+			return {
 				at: doc.at.toISOString(),
 				id: doc._id,
 				line: doc.line,
@@ -359,8 +391,9 @@ export async function readChatMod(db: Db, now: Date): Promise<ChatModAnswer> {
 				note: doc.note ?? "",
 				reasons: doc.reasons ?? [],
 				reporters: doc.reporters?.length ?? 1,
-			})
-		),
+				...(writer ? { writer } : {}),
+			};
+		}),
 	};
 }
 

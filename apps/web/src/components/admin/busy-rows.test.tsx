@@ -1,5 +1,10 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import type { StaffAdmin, StaffBan, StaffViewer } from "@renown/game-data";
+import type {
+	ChatStanding,
+	StaffAdmin,
+	StaffBan,
+	StaffViewer,
+} from "@renown/game-data";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -119,6 +124,47 @@ function rows(busy: boolean): string[][] {
 		),
 	];
 }
+
+describe("A report", () => {
+	const row = (writer?: ChatStanding) =>
+		renderToStaticMarkup(
+			<chat.ReportRow
+				busy={false}
+				onMute={nothing}
+				report={{
+					at: AT,
+					id: "report-1",
+					line: {
+						at: AT,
+						id: "line-1",
+						name: "Example Merc",
+						steamId: BAN.steamId,
+						text: "Example line",
+					},
+					lineStanding: true,
+					note: "",
+					reasons: [],
+					reporters: 1,
+					writer,
+				}}
+				run={nothing}
+			/>
+		);
+
+	test("says that its writer is muted or banned already", () => {
+		expect(row()).not.toContain("Writer:");
+		expect(
+			row({
+				at: AT,
+				by: YOU.name,
+				name: "Example Merc",
+				reason: "Example",
+				steamId: BAN.steamId,
+				until: null,
+			})
+		).toContain("Writer: Banned from chat");
+	});
+});
 
 describe("The buttons of a staff list", () => {
 	test("are off while an action runs, and on after it", () => {

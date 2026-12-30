@@ -129,6 +129,8 @@ export function StaffAdminForm({
 	onCancel,
 	onDone,
 	onListed,
+	onSaving,
+	saving,
 	servers,
 	you,
 }: {
@@ -142,6 +144,9 @@ export function StaffAdminForm({
 	/** The admin to add is on the list already, or `note` says what another
 	 * admin did to the entry: nothing was saved. */
 	onListed: (view: StaffAnswer, admin: StaffAdmin, note?: string) => void;
+	onSaving: (saving: boolean) => void;
+	/** The save is on its way: the sheet around the form stays open. */
+	saving: boolean;
 	servers: readonly StaffServer[];
 	you: StaffViewer;
 }) {
@@ -165,7 +170,6 @@ export function StaffAdminForm({
 		admin?.servers ?? [STAFF_ALL_SERVERS]
 	);
 	const [message, setMessage] = useState(note);
-	const [saving, setSaving] = useState(false);
 
 	function pickRole(next: ServerStaffRole) {
 		setRole(next);
@@ -203,7 +207,7 @@ export function StaffAdminForm({
 			setMessage("Pick every server or at least one.");
 			return;
 		}
-		setSaving(true);
+		onSaving(true);
 		const request = {
 			flags,
 			immunity: level,
@@ -217,7 +221,7 @@ export function StaffAdminForm({
 		const saved = await (admin?.updatedAt
 			? changeStaffAdmin(request, admin.updatedAt, calls)
 			: addStaffAdmin(request, calls));
-		setSaving(false);
+		onSaving(false);
 		if (saved.status === "refused") {
 			setMessage(saved.error);
 		} else if (saved.status === "saved") {
@@ -310,6 +314,7 @@ export function StaffAdminForm({
 				{onCancel ? (
 					<button
 						className="rn-btn rn-btn--sm"
+						disabled={saving}
 						onClick={onCancel}
 						type="button"
 					>

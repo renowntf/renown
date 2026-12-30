@@ -3,6 +3,7 @@ import {
 	isBannedNow,
 	PLAYER_LINKS,
 	type PlayerLink,
+	STAFF_ALL_SERVERS,
 	staffRoleOf,
 } from "@renown/game-data";
 import type { Db, ObjectId } from "mongodb";
@@ -10,12 +11,13 @@ import type { Db, ObjectId } from "mongodb";
 import { CHAT_MUTES, type StoredChatMute } from "./chat/chat-moderation-store";
 import { passUntil } from "./pass-store";
 import { latestServerProgress } from "./progress-reads";
+import { type StoredBan, staffBanOf } from "./staff-ban-store";
 import { storedUserIds } from "./steam-account";
 
 // The player lookup of the admin portal (routes/admin-portal.ts): a merc by
 // Steam ID or by part of their name, with the ways into the account, the
-// role, a Renown Pass, a chat mute in force and the newest game a server
-// reported. Never the email address or anything a merc did not show on their
+// role, a Renown Pass, a ban or a chat mute in force and the newest game a
+// server reported. Never the email address or anything a merc did not show on their
 // profile.
 
 const STEAM_ID = /^[0-9]{17}$/;
@@ -98,6 +100,16 @@ async function muteOf(
 	};
 }
 
+/** The site's own ban, or one of the game servers: every one or some. */
+function bannedBy(
+	siteBan: boolean,
+	ban: StoredBan | null
+): Pick<AdminPlayer, "banned" | "bannedOn"> {
+	return !siteBan && ban && !ban.servers.includes(STAFF_ALL_SERVERS)
+		? { banned: true, bannedOn: ban.servers }
+		: { banned: siteBan || ban !== null };
+}
+
 async function passOf(
 	db: Db,
 	steamId: string | null,
@@ -132,8 +144,9 @@ async function playerOf(
 	const linked = new Set(
 		accounts.flatMap((account) => LINK_OF[String(account.providerId)] ?? [])
 	);
+	const ban = steamId ? await staffBanOf(db, steamId, new Date(now)) : null;
 	return {
-		banned: isBannedNow(user, now),
+		...bannedBy(isBannedNow(user, now), ban),
 		chatMute: await muteOf(db, steamId, now),
 		image: typeof user.image === "string" ? user.image : null,
 		joinedAt: isoOf(user.createdAt),
@@ -147,29 +160,30 @@ async function playerOf(
 	};
 }
 
-/** A merc a game server knows by Steam ID who never made a site account. */
-async function playedOnly(
+/** A merc without a site account whom a game server, a ban or a mute names. */
+async function withoutAccount(
 	db: Db,
 	steamId: string,
 	now: number
 ): Promise<AdminPlayer | null> {
-	const [lastGame, chatMute, mute, pass] = await Promise.all([
+	const [ban, lastGame, chatMute, mute, pass] = await Promise.all([
+		staffBanOf(db, steamId, new Date(now)),
 		lastGameOf(db, steamId),
 		muteOf(db, steamId, now),
 		db.collection<StoredChatMute>(CHAT_MUTES).findOne({ _id: steamId }),
 		passOf(db, steamId, now),
 	]);
-	if (!(lastGame || chatMute)) {
+	if (!(ban || lastGame || chatMute)) {
 		return null;
 	}
 	return {
-		banned: false,
+		...bannedBy(false, ban),
 		chatMute,
 		image: null,
 		joinedAt: null,
 		lastGame,
 		links: [],
-		name: mute?.name ?? "",
+		name: mute?.name ?? ban?.name ?? "",
 		pass,
 		role: null,
 		steamId,
@@ -185,7 +199,9 @@ export async function searchPlayers(
 ): Promise<AdminPlayer[]> {
 	const users = await usersFor(db, query);
 	if (users.length === 0) {
-		const merc = STEAM_ID.test(query) ? await playedOnly(db, query, now) : null;
+		const merc = STEAM_ID.test(query)
+			? await withoutAccount(db, query, now)
+			: null;
 		return merc ? [merc] : [];
 	}
 	const ids = users.map((user) => String(user._id));

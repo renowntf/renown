@@ -186,7 +186,10 @@ export type PlayerLink = (typeof PLAYER_LINKS)[number];
 
 /** One merc as the player lookup shows them. */
 export interface AdminPlayer {
+	/** Banned now, on the site or on game servers. */
 	banned: boolean;
+	/** The game servers of a ban that is not on all of them. */
+	bannedOn?: string[];
 	/** A mute or chat ban in force; until null is a ban. */
 	chatMute: { by: string; reason: string; until: string | null } | null;
 	image: string | null;
@@ -236,8 +239,12 @@ function parsePlayer(value: unknown): AdminPlayer | null {
 				}
 			: null;
 	const passUntil = isRecord(value.pass) ? str(value.pass.until) : null;
+	const bannedOn = Array.isArray(value.bannedOn)
+		? value.bannedOn.filter((id) => typeof id === "string")
+		: [];
 	return {
 		banned: value.banned === true,
+		...(bannedOn.length > 0 ? { bannedOn } : {}),
 		chatMute: parseMute(value.chatMute),
 		image: str(value.image),
 		joinedAt: str(value.joinedAt),

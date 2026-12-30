@@ -67,6 +67,9 @@ export interface ChatReportRequest {
 export interface ChatMuteRequest {
 	/** 1 to `CHAT_MUTE_MAX_MINUTES`; null is a ban from chat. */
 	minutes: number | null;
+	/** `at` of the standing that lasts longer and that this one replaces.
+	 * Without it the API refuses to shorten a mute or a ban. */
+	over?: string;
 	reason: string;
 	steamId: string;
 }
@@ -146,6 +149,8 @@ export interface ChatReport {
 	reasons: ChatReportReason[];
 	/** How many mercs reported the line. */
 	reporters: number;
+	/** The mute or ban the writer is under already; left out without one. */
+	writer?: ChatStanding;
 }
 
 /** A mute or ban in force, as staff see it. */
@@ -215,6 +220,7 @@ function parseReport(value: unknown): ChatReport | null {
 	if (!(isRecord(value) && line && str(value.id))) {
 		return null;
 	}
+	const writer = parseStanding(value.writer);
 	return {
 		at: str(value.at) ?? "",
 		id: String(value.id),
@@ -228,6 +234,7 @@ function parseReport(value: unknown): ChatReport | null {
 			: [],
 		reporters:
 			typeof value.reporters === "number" ? Math.max(1, value.reporters) : 1,
+		...(writer ? { writer } : {}),
 	};
 }
 
@@ -271,6 +278,12 @@ function parseLogEntry(value: unknown): ChatModLogEntry | null {
 					}
 				: null,
 	};
+}
+
+/** The mute or ban a refused mute would have shortened, or null when the
+ * request was refused for something else. */
+export function parseMuteRefusal(value: unknown): ChatStanding | null {
+	return isRecord(value) ? parseStanding(value.standing) : null;
 }
 
 /** The staff view's answer, or null when it is not one. */

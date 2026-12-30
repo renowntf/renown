@@ -16,6 +16,7 @@ import {
 	liftChatMute,
 	readChatMod,
 	setChatMute,
+	shortenedChatMute,
 } from "../chat/chat-moderation-store";
 import { requireChatStaff } from "../chat/chat-staff";
 import { findLastLineOf } from "../chat/chat-store";
@@ -45,6 +46,7 @@ const steamIdSchema = z.string().regex(/^[0-9]{17}$/);
 const muteSchema = z
 	.object({
 		minutes: z.number().int().min(1).max(CHAT_MUTE_MAX_MINUTES).nullable(),
+		over: z.string().max(40).optional(),
 		reason: z.string().max(CHAT_REASON_MAX * 2),
 		steamId: steamIdSchema,
 	})
@@ -124,7 +126,9 @@ export function registerChatModerationRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
-	// Mutes a merc for some minutes, or bans them from chat (minutes null).
+	// Mutes a merc for some minutes, or bans them from chat (minutes null). One
+	// that would end sooner than the mute or ban in force is refused with that
+	// standing, until the moderator names it as the one to replace (`over`).
 	app.post(
 		"/api/renown/chat/mod/mutes",
 		route(
@@ -147,8 +151,12 @@ export function registerChatModerationRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(400, "You cannot mute yourself", CHAT_PRIVATE);
 				}
 				const now = new Date(yield* Clock.currentTimeMillis);
-				yield* database
+				const standing = yield* database
 					.run(async (db) => {
+						const longer = await shortenedChatMute(db, mute, now);
+						if (longer) {
+							return longer;
+						}
 						// The name as the chat last showed it, or the linked account's
 						// for a merc who never wrote; never one sent in.
 						const last = await findLastLineOf(db, mute.steamId);
@@ -166,8 +174,16 @@ export function registerChatModerationRoutes(app: Hono<AppEnv>): void {
 							staff,
 							now
 						);
+						return null;
 					})
 					.pipe(orUnavailable(CHAT_UNAVAILABLE));
+				if (standing) {
+					const error =
+						standing.until === null
+							? "They are banned from chat already. Nothing was changed."
+							: "They are muted for longer already. Nothing was changed.";
+					return c.json({ error, standing }, 409, CHAT_PRIVATE);
+				}
 				return yield* modAnswer(c, now);
 			})
 		)

@@ -221,6 +221,51 @@ describe("Admin portal: the player lookup", () => {
 		});
 	});
 
+	test("shows a ban of the game servers while it holds, with or without an account", async () => {
+		seedUsers();
+		signIn(mod, "mod");
+		const stranger = "76561198000009500";
+		const seedBans = (expiresAt: Date | null, servers = ["*"]) =>
+			database.seed(
+				"renown_staff_bans",
+				[ada.steamId, stranger].map((steamId) => ({
+					_id: steamId,
+					expiresAt,
+					name: "Example Stranger",
+					servers,
+					steamId,
+				}))
+			);
+		const later = new Date(START + 60_000);
+		seedBans(later);
+		expect((await players(ada.steamId))[0]?.banned).toBe(true);
+		const [found] = await players(stranger);
+		expect(found).toMatchObject({
+			banned: true,
+			name: "Example Stranger",
+			steamId: stranger,
+			userId: null,
+		});
+		expect(found?.bannedOn).toBeUndefined();
+		// A ban on some servers names them.
+		seedBans(later, ["teufort-01"]);
+		for (const steamId of [ada.steamId, stranger]) {
+			expect((await players(steamId))[0]).toMatchObject({
+				banned: true,
+				bannedOn: ["teufort-01"],
+			});
+		}
+		// One that ran out, then one that was lifted.
+		advance(60_000);
+		expect((await players(ada.steamId))[0]?.banned).toBe(false);
+		expect(await players(stranger)).toEqual([]);
+		seedBans(null);
+		expect(await players(stranger)).toHaveLength(1);
+		database.seed("renown_staff_bans", []);
+		expect((await players(ada.steamId))[0]?.banned).toBe(false);
+		expect(await players(stranger)).toEqual([]);
+	});
+
 	test("a name search ignores case and treats the text as text", async () => {
 		seedUsers();
 		signIn(mod, "mod");

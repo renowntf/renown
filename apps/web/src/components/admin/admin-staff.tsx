@@ -43,6 +43,8 @@ export function AdminStaff() {
 	const [sheet, setSheet] = useState<Sheet>(null);
 	const [failed, setFailed] = useState(false);
 	const [busy, setBusy] = useState(false);
+	/** A form of this page was sent and has no answer yet. */
+	const [saving, setSaving] = useState(false);
 	const [press] = useState(() => onePress(setBusy));
 
 	const show = useCallback((next: StaffAnswer) => {
@@ -175,6 +177,7 @@ export function AdminStaff() {
 			</div>
 			{sheet?.kind === "admin" ? (
 				<StaffSheet
+					busy={saving}
 					onClose={close}
 					title={sheet.admin ? `Change ${sheet.admin.name}` : "Add an admin"}
 				>
@@ -191,6 +194,8 @@ export function AdminStaff() {
 							setSheet(null);
 						}}
 						onListed={openListed}
+						onSaving={setSaving}
+						saving={saving}
 						servers={view.servers}
 						you={you}
 					/>
@@ -224,6 +229,8 @@ export function AdminStaff() {
 							setMessage(`${name} is now an admin.`);
 						}}
 						onListed={openListed}
+						onSaving={setSaving}
+						saving={saving}
 						servers={view.servers}
 						you={you}
 					/>
@@ -246,7 +253,7 @@ export function AdminStaff() {
 				) : null}
 			</div>
 			{sheet?.kind === "ban" ? (
-				<StaffSheet onClose={close} title="Ban a player or IP">
+				<StaffSheet busy={saving} onClose={close} title="Ban a player or IP">
 					<StaffBanForm
 						onCancel={close}
 						onDone={(next, target) => {
@@ -257,6 +264,8 @@ export function AdminStaff() {
 							setMessage(`${name ?? target} is banned.`);
 							setSheet(null);
 						}}
+						onSaving={setSaving}
+						saving={saving}
 						servers={view.servers}
 					/>
 				</StaffSheet>

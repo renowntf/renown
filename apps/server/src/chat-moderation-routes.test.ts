@@ -4,6 +4,7 @@ import {
 	CHAT_REMOVED_QUOTE,
 	type ChatLine,
 	parseChatModAnswer,
+	parseMuteRefusal,
 } from "@renown/game-data";
 
 import {
@@ -55,9 +56,14 @@ function call(route: (typeof ADMIN_ROUTES)[number]): Promise<Response> {
 	});
 }
 
-async function mute(minutes: number | null, reason = "Spamming the chat") {
+async function mute(
+	minutes: number | null,
+	reason = "Spamming the chat",
+	over?: string
+) {
 	return await send("POST", "/api/renown/chat/mod/mutes", {
 		minutes,
+		over,
 		reason,
 		steamId: ben.steamId,
 	});
@@ -235,6 +241,33 @@ describe("Chat moderation: mutes and bans", () => {
 		await said("hello");
 	});
 
+	test("a mute that ends sooner than the one in force is refused until it names that one", async () => {
+		signIn(admin, "admin");
+		await mute(60);
+		// Longer goes over it as before; shorter does not.
+		expect((await mute(120, "Again")).response.status).toBe(200);
+		const kept = database.documents("renown_chat_mutes");
+		advance(1000);
+		const refused = await mute(10);
+		expect(refused.response.status).toBe(409);
+		const standing = parseMuteRefusal(refused.data);
+		expect(standing).toMatchObject({
+			by: admin.name,
+			reason: "Again",
+			until: new Date(START + 120 * 60_000).toISOString(),
+		});
+		expect(database.documents("renown_chat_mutes")).toEqual(kept);
+		expect(database.documents("renown_chat_mod_log")).toHaveLength(2);
+		// No mute shortens a ban. The ban another moderator gave meanwhile is
+		// not the standing this one saw.
+		expect((await mute(null, "Slurs")).response.status).toBe(200);
+		expect((await mute(60, "Spam", standing?.at)).response.status).toBe(409);
+		const ban = parseMuteRefusal((await mute(60)).data);
+		expect(ban?.until).toBeNull();
+		expect((await mute(60, "Spam", ban?.at)).response.status).toBe(200);
+		expect((await modView()).mutes[0]).toMatchObject({ reason: "Spam" });
+	});
+
 	test("a mute needs a real length, a reason and a Steam ID, and never the admin's own", async () => {
 		signIn(admin, "admin");
 		const bad: unknown[] = [
@@ -390,6 +423,11 @@ describe("Chat moderation: lines and reports", () => {
 				reporters: 2,
 			},
 		]);
+		await mute(60);
+		expect((await modView()).reports[0]?.writer).toMatchObject({
+			by: admin.name,
+			reason: "Spamming the chat",
+		});
 
 		const closed = await send(
 			"POST",
@@ -398,7 +436,7 @@ describe("Chat moderation: lines and reports", () => {
 		expect(closed.response.status).toBe(200);
 		const after = await modView();
 		expect(after.reports).toHaveLength(0);
-		expect(after.log[0]?.action).toBe("close_report");
+		expect(after.log.map((entry) => entry.action)).toContain("close_report");
 		// The line itself stays.
 		expect((await history()).lines).toHaveLength(1);
 		expect(

@@ -295,6 +295,8 @@ export function ChatLineDrawer({
 	const [mode, setMode] = useState<Mode>("menu");
 	const [done, setDone] = useState("");
 	const [title, setTitle] = useState("");
+	// A mute on its way keeps the drawer up, so a refusal is read.
+	const [muting, setMuting] = useState(false);
 	// It arrives already asked for: it opens a moment later so the drawer
 	// slides in, and each time it opens again it starts at the menu.
 	const [shown, setShown] = useState(false);
@@ -361,7 +363,11 @@ export function ChatLineDrawer({
 					) : null}
 				</DropDrawerContent>
 			</DropDrawer>
-			<Credenza onOpenChange={shut} open={shown && mode !== "menu"}>
+			<Credenza
+				held={muting}
+				onOpenChange={shut}
+				open={shown && mode !== "menu"}
+			>
 				{mode === "report" ? (
 					<ReportForm
 						line={line}
@@ -383,6 +389,7 @@ export function ChatLineDrawer({
 				{mode === "mute" ? (
 					<ChatMuteForm
 						name={author.name}
+						onBusy={setMuting}
 						onCancel={onClose}
 						onDone={() =>
 							finish(

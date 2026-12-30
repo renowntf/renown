@@ -51,6 +51,28 @@ function MuteTag({ mute }: Readonly<{ mute: AdminPlayer["chatMute"] }>) {
 	);
 }
 
+/** Banned from the whole site, or from these game servers only. */
+function BannedTag({ player }: Readonly<{ player: AdminPlayer }>) {
+	if (!player.banned) {
+		return null;
+	}
+	return (
+		<span className="rn-tag rn-tag--red">
+			{player.bannedOn?.length
+				? `Banned on ${player.bannedOn.join(", ")}`
+				: "Banned"}
+		</span>
+	);
+}
+
+/** What is known of a merc without a site account. */
+function noAccount(player: AdminPlayer): string | null {
+	if (player.userId) {
+		return null;
+	}
+	return player.lastGame ? "Played only, no site account" : "No site account";
+}
+
 function PlayerRow({
 	buttons,
 	player,
@@ -66,9 +88,7 @@ function PlayerRow({
 			<p className="rn-staff__name">
 				{player.name}
 				{player.role ? <RoleTag role={player.role} /> : null}
-				{player.banned ? (
-					<span className="rn-tag rn-tag--red">Banned</span>
-				) : null}
+				<BannedTag player={player} />
 				<MuteTag mute={chatMute} />
 				{player.pass ? (
 					<span className="rn-tag rn-staff__tag--tan">
@@ -80,7 +100,7 @@ function PlayerRow({
 				facts={[
 					player.steamId,
 					player.joinedAt ? `Joined ${zoneDay(player.joinedAt, zone)}` : null,
-					player.userId ? null : "Played only, no site account",
+					noAccount(player),
 					lastGame
 						? `Last game ${shortWhen(lastGame.at, zone)}${
 								lastGame.serverId ? ` on ${lastGame.serverId}` : ""

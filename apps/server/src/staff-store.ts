@@ -180,6 +180,13 @@ export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 	return admins.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** True for an owner, on the list or not. No ban holds for one. */
+export async function isStaffOwner(db: Db, steamId: string): Promise<boolean> {
+	return (await allAdmins(db)).some(
+		(admin) => admin.steamId === steamId && admin.role === "owner"
+	);
+}
+
 /** What one game server gets: its admins and the bans that apply to it. */
 export async function readGameStaff(
 	db: Db,
