@@ -128,16 +128,24 @@ export async function saveBirthday(
 		: { error: "A birthday can be changed once a year", status: 409 };
 }
 
-/** The birthday part of a sync answer. */
+/**
+ * The birthday part of a sync answer. With `hold` nobody pays from it (a
+ * merc's last sync on a server): the XP stays owed for their next sync.
+ */
 export async function birthdaySyncNews(
 	db: Db,
-	merc: { playedMission: boolean; serverId: string; steamId: string },
+	merc: {
+		hold: boolean;
+		playedMission: boolean;
+		serverId: string;
+		steamId: string;
+	},
 	settings: BirthdaySettings,
 	now: Date
 ): Promise<BirthdaySyncNews> {
 	// Grants already given go out even with birthdays switched off: the merc
 	// earned them.
-	const grants = await claimXpGrants(db, merc, now);
+	const grants = merc.hold ? [] : await claimXpGrants(db, merc, now);
 	if (!settings.enabled) {
 		return { boostUntil: 0, grants, partyGifts: [], week: false };
 	}

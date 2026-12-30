@@ -143,6 +143,10 @@ export const renownSyncPayloadSchema = z
 				ducksEarned: z.number().int().nonnegative().max(5),
 				durationSeconds: z.number().int().nonnegative().max(31_536_000),
 				healing: z.number().int().nonnegative().max(2_147_483_647).optional(),
+				// True when a cheat was used in the run (timer-invalid.ts): it is
+				// kept, but counts as no clear and no record (#485). Optional: a
+				// run without one, and an older plugin, send none.
+				invalid: z.boolean().optional(),
 				// The fewest mercs on RED for a wave played short-handed
 				// (short-handed.ts). Optional, like `shortHanded`.
 				lowestTeamSize: z.number().int().min(0).max(10).optional(),
@@ -432,8 +436,12 @@ type RunReport = NonNullable<RenownSyncPayload["run"]>;
  * Whether the run counts as completed for the merc who sent it. A plugin
  * that reports `completedRun` decides it by the waves the merc was there for
  * from start to clear; an older one did not, and the squad's result stands.
+ * A run marked invalid is completed for nobody.
  */
 export function mercCompletedRun(run: RunReport): boolean {
+	if (run.invalid) {
+		return false;
+	}
 	return run.completedRun ?? run.completed;
 }
 
@@ -448,9 +456,12 @@ export function mercClearedAWave(run: RunReport): boolean {
 /**
  * Whether the merc's wave reached counts for the wave record: they cleared
  * every wave before it (all of them in a completed run). A report without
- * `wavesCompleted` counts, as before.
+ * `wavesCompleted` counts, as before. A run marked invalid holds none.
  */
 export function mercHoldsWaveRecord(run: RunReport): boolean {
+	if (run.invalid) {
+		return false;
+	}
 	if (run.wavesCompleted === undefined || mercCompletedRun(run)) {
 		return true;
 	}

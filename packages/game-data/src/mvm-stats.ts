@@ -86,7 +86,7 @@ function stat(
 
 // biome-ignore format: a table, one stat per row
 export const STAT_CATALOG: readonly StatDefinition[] = [
-	stat("damage", "Damage dealt to robots", "combat", "damage", "Damage to robots, from the plugin's damage hook"),
+	stat("damage", "Damage dealt to robots", "combat", "damage", "player_hurt on a robot"),
 	stat("tankDamage", "Damage dealt to tanks", "combat", "damage", "Scoreboard Damage to tanks (m_iDamageBoss)"),
 	stat("bossDamage", "Damage to charged robots", "combat", "damage", "Damage to high-tier charged robots"),
 	stat("kills", "Kills", "combat", "kills", "player_death"),

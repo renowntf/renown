@@ -230,6 +230,19 @@ describe("Class clears", () => {
 		]);
 	});
 
+	test("a run a cheat was used in strikes none, and the next one pays", async () => {
+		const marked = run("sniper", all("sniper"));
+		if (marked.run) {
+			marked.run.invalid = true;
+		}
+		expect(await sync(marked)).toEqual([]);
+		expect(await sync(run("sniper", all("sniper")))).toEqual([
+			expect.objectContaining({
+				title: "Sniper on Doe's Drill: mission, 8 waves",
+			}),
+		]);
+	});
+
 	test("the ninth class pays the roster bonus", async () => {
 		const others = TF_CLASS_IDS.slice(0, -1);
 		const last: TfClassId = "spy";

@@ -8,6 +8,7 @@ import {
 	test,
 } from "bun:test";
 
+import { XP_GRANTS } from "./birthday-records";
 import { CONTRACT_PAYOUTS } from "./contract-payout-store";
 import { PAYOUT_DELIVERIES } from "./payout-delivery-model";
 import {
@@ -30,6 +31,7 @@ const HOME = "teufort-01";
 const AWAY = "expeditions-01";
 
 interface Answer {
+	birthday: { grants: { label: string; xp: number }[] };
 	contractXp: { id: string; title: string; xp: number }[];
 	payoutId?: string;
 	retry: boolean;
@@ -78,6 +80,20 @@ async function owe(id: string, xp: number): Promise<void> {
 		steamId,
 		struckAt: new Date(Date.now() - xp),
 		title: `Example ${id}`,
+		xp,
+	});
+}
+
+/** XP from the site (cake, daily duty, goals) no game server has paid. */
+async function oweSiteXp(id: string, xp: number): Promise<void> {
+	await database.collection(XP_GRANTS).insertOne({
+		_id: `example:${id}`,
+		createdAt: new Date(),
+		label: `Example ${id}`,
+		paidAt: null,
+		paidBy: null,
+		source: "example",
+		steamId,
 		xp,
 	});
 }
@@ -163,6 +179,28 @@ describe("the payouts of a sync answer", () => {
 		expect(leaving.contractXp).toEqual([]);
 		expect(leaving.payoutId).toBeUndefined();
 		expect((await sync(AWAY, paid())).contractXp).toEqual(EXAMPLE);
+	});
+
+	test("XP from the site waits for a sync that pays it, once", async () => {
+		await oweSiteXp("cake", 500);
+		const leaving = await sync(HOME, holding());
+		expect(leaving.birthday.grants).toEqual([]);
+		expect(database.documents(XP_GRANTS)).toMatchObject([
+			{ paidAt: null, paidBy: null },
+		]);
+		expect((await sync(AWAY, paid())).birthday.grants).toEqual([
+			{ label: "Example cake", xp: 500 },
+		]);
+		expect(database.documents(XP_GRANTS)).toMatchObject([{ paidBy: AWAY }]);
+		expect((await sync(HOME, paid())).birthday.grants).toEqual([]);
+	});
+
+	test("a plugin from before the ids gets XP from the site as it was", async () => {
+		await oweSiteXp("cake", 500);
+		expect((await sync(HOME, {})).birthday.grants).toEqual([
+			{ label: "Example cake", xp: 500 },
+		]);
+		expect((await sync(HOME, {})).birthday.grants).toEqual([]);
 	});
 
 	test("what a game server did not pay goes to the merc's next one", async () => {

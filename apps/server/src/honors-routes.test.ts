@@ -118,6 +118,16 @@ describe("Daily honours", () => {
 		expect(answer.xpPercent).toBe(HONOR_RULES.xpPercent);
 	});
 
+	test("a run a cheat was used in holds no title", async () => {
+		seedFullDay([
+			run(0, { invalid: true, robots: 9000, scoreboard: { points: 90_000 } }),
+		]);
+		expect(held(await honors())).toEqual({
+			"scrap-king": merc(5),
+			"warlord-eu-central": merc(5),
+		});
+	});
+
 	test("names the day's best, and the region's Warlord", async () => {
 		seedFullDay();
 		const answer = await honors();

@@ -71,7 +71,8 @@ async function readHonorEntries(db: Db, day: string): Promise<HonorEntry[]> {
 		db
 			.collection(RUN_SESSIONS)
 			.find(
-				{ syncedAt: within },
+				// Not the runs a cheat was used in (#485).
+				{ invalid: { $ne: true }, syncedAt: within },
 				{
 					projection: {
 						displayName: 1,

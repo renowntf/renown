@@ -22,7 +22,7 @@ import {
 import { barsReady } from "./bars-ready";
 import { contractBarCredits } from "./contract-payout-period";
 import { isRecord, whole } from "./lib/stored-values";
-import type { RenownSyncPayload } from "./renown-sync-schema";
+import { mercCompletedRun, type RenownSyncPayload } from "./renown-sync-schema";
 
 // Australium bars from a sync --------------------------------------------------
 
@@ -116,7 +116,7 @@ export async function creditSyncBars(
 				reason: `Wave ${wave} cleared on ${run.missionId}`,
 			});
 		}
-		if ((run.completedRun ?? run.completed) && run.stars >= 5) {
+		if (mercCompletedRun(run) && run.stars >= 5) {
 			credits.push({
 				bars: BAR_EARNINGS.fiveStarClear,
 				key: `five-star:${serverId}:${run.runId}`,

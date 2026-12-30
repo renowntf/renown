@@ -29,14 +29,21 @@ import { type SyncContext, syncStep } from "./game-server-shared";
 // goals, surges, birthdays, the season pass and Smissmas. Each runs after
 // the rewards (game-server-sync-rewards.ts) and in this order, so the XP the
 // duty, goals and surges owe is paid with the birthday news of this answer.
+//
+// The answer to a held sync (payout-delivery.ts) is paid by nobody. What
+// would be lost with it waits for the merc's next sync: owed XP, a planted
+// Squad Banner and the start of waiting double XP. What is only written down
+// here still counts: the duty punch, the community tally, party gifts.
 
 /**
  * The calendar news of one sync. `contractsCompleted` is how many contracts
- * this sync completed, which community goals count.
+ * this sync completed, which community goals count. `hold`: nobody pays from
+ * this answer.
  */
 export function syncCalendarNews(
 	context: SyncContext,
-	contractsCompleted: number
+	contractsCompleted: number,
+	hold: boolean
 ) {
 	const { config, now, previousStats, sync, values } = context;
 	const step = syncStep(context);
@@ -55,9 +62,10 @@ export function syncCalendarNews(
 							sync.run !== undefined &&
 							sync.run !== null &&
 							mercClearedAWave(sync.run),
-						run: sync.run
-							? { runId: sync.run.runId, serverId: sync.serverId }
-							: null,
+						run:
+							sync.run && !hold
+								? { runId: sync.run.runId, serverId: sync.serverId }
+								: null,
 						steamId: sync.steamId,
 					},
 					new Date(now),
@@ -114,6 +122,7 @@ export function syncCalendarNews(
 				birthdaySyncNews(
 					db,
 					{
+						hold,
 						playedMission: sync.run !== undefined && sync.run !== null,
 						serverId: sync.serverId,
 						steamId: sync.steamId,

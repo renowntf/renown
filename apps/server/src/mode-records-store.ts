@@ -68,7 +68,11 @@ export async function readModeRecords(
 	const perMode = await Promise.all(
 		MODE_RECORD_PLAYLISTS.map((playlistId) =>
 			rows
-				.find({ ...since, playlistId }, { projection: PROJECTION })
+				// Not the runs a cheat was used in (#485).
+				.find(
+					{ ...since, invalid: { $ne: true }, playlistId },
+					{ projection: PROJECTION }
+				)
 				.sort({ syncedAt: -1 })
 				.limit(ROWS_PER_MODE)
 				.toArray()

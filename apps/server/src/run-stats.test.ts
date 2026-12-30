@@ -52,11 +52,13 @@ describe("win ratio", () => {
 });
 
 describe("competitive match", () => {
-	test("leaves Blitz out of every scope", () => {
+	test("leaves Blitz and runs with a cheat out of every scope", () => {
 		expect(competitiveMatch("map", null)).toEqual({
+			invalid: { $ne: true },
 			playlistId: { $ne: "blitz" },
 		});
 		expect(competitiveMatch("mission", null)).toEqual({
+			invalid: { $ne: true },
 			playlistId: { $ne: "blitz" },
 		});
 	});
@@ -76,7 +78,11 @@ describe("pipelines", () => {
 	test("read newest rows first, capped, and fold mercs into runs", () => {
 		const pipeline = competitivePipeline("map", "mvm_decoy");
 		expect(pipeline[0]).toEqual({
-			$match: { map: "mvm_decoy", playlistId: { $ne: "blitz" } },
+			$match: {
+				invalid: { $ne: true },
+				map: "mvm_decoy",
+				playlistId: { $ne: "blitz" },
+			},
 		});
 		expect(pipeline[1]).toEqual({ $sort: { syncedAt: -1 } });
 		expect(pipeline[2]).toEqual({ $limit: RUN_ROW_LIMIT });
@@ -131,7 +137,7 @@ describe("pipelines", () => {
 
 	test("totals keep Blitz and list missions only for one map", () => {
 		const all = mapTotalsPipeline(null);
-		expect(all[0]).toEqual({ $match: {} });
+		expect(all[0]).toEqual({ $match: { invalid: { $ne: true } } });
 		const [allFacet] = stage(all, "$facet");
 		expect(Object.keys(body(allFacet, "$facet")).sort()).toEqual([
 			"mapMercs",
@@ -146,7 +152,9 @@ describe("pipelines", () => {
 		});
 
 		const one = mapTotalsPipeline("mvm_decoy");
-		expect(one[0]).toEqual({ $match: { map: "mvm_decoy" } });
+		expect(one[0]).toEqual({
+			$match: { invalid: { $ne: true }, map: "mvm_decoy" },
+		});
 		const [oneFacet] = stage(one, "$facet");
 		expect(Object.keys(body(oneFacet, "$facet"))).toContain("missions");
 		expect(Object.keys(body(oneFacet, "$facet"))).toContain("missionMercs");

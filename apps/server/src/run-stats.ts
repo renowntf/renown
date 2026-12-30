@@ -31,13 +31,16 @@ const MERC_COUNT_LIMIT = 1000;
 
 type Stage = Record<string, unknown>;
 
+/** Not the runs a cheat was used in (#485): neither won nor lost. */
+const COUNTS: Stage = { invalid: { $ne: true } };
+
 /** Which merc rows an answer reads. */
 export function competitiveMatch(
 	scope: CompetitiveScope,
 	id: string | null
 ): Stage {
 	// Blitz starts at a late wave: its clears and times are not comparable.
-	const match: Stage = { playlistId: { $ne: "blitz" } };
+	const match: Stage = { ...COUNTS, playlistId: { $ne: "blitz" } };
 	if (id === null) {
 		return match;
 	}
@@ -171,7 +174,10 @@ export function mapTotalsPipeline(map: string | null): Stage[] {
 		facet.missionMercs = mercsBy("$missionId");
 	}
 	// Blitz runs are real runs: they count in the totals.
-	return [...runStages(map === null ? {} : { map }), { $facet: facet }];
+	return [
+		...runStages(map === null ? { ...COUNTS } : { ...COUNTS, map }),
+		{ $facet: facet },
+	];
 }
 
 /* ------------------------------------------------------------------------ */

@@ -166,6 +166,33 @@ describe("the server's live report: the mission ended or a merc left", () => {
 		expect(arrivals(await status())).toEqual(NOBODY());
 	});
 
+	test("the mission started over by a vote is still the party's match", async () => {
+		await onMission();
+		const both = [leader.steamId, second.steamId];
+		await liveReport(both, { runId: "mvm_example-1764500000" });
+		await liveReport(both, { runId: "mvm_example-1764500900" });
+		expect(arrivals(await status())).toEqual(BOTH());
+		// It goes on under the new run id, and ends with it.
+		await liveReport(both, { phase: "setup", runId: "mvm_example-1764500900" });
+		expect(arrivals(await status())).toEqual(BOTH());
+		await liveReport(both, { phase: "won", runId: "mvm_example-1764500900" });
+		expect(arrivals(await status())).toEqual(NOBODY());
+	});
+
+	for (const [name, next] of [
+		["in setup", { phase: "setup", runId: "mvm_example-1764500900" }],
+		["on another map", { runId: "mvm_other-1764500900" }],
+	] as const) {
+		test(`a new run ${name} ends the party's match`, async () => {
+			await onMission();
+			const both = [leader.steamId, second.steamId];
+			await liveReport(both, { runId: "mvm_example-1764500000" });
+			expect(arrivals(await status())).toEqual(BOTH());
+			await liveReport(both, next);
+			expect(arrivals(await status())).toEqual(NOBODY());
+		});
+	}
+
 	test("a merc no longer on the server", async () => {
 		await onMission();
 		await liveReport([leader.steamId, second.steamId]);

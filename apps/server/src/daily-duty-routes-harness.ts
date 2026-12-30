@@ -124,7 +124,8 @@ interface SyncAnswer {
 }
 
 export async function sync(
-	run: "none" | "no-wave" | "wave"
+	run: "none" | "no-wave" | "wave",
+	plugin: Record<string, string> = {}
 ): Promise<SyncAnswer> {
 	sequence += 1;
 	const response = await request("/api/renown/server-sync", {
@@ -156,6 +157,7 @@ export async function sync(
 		headers: {
 			authorization: `Bearer ${syncToken}`,
 			"content-type": "application/json",
+			...plugin,
 		},
 		method: "POST",
 	});
@@ -200,7 +202,8 @@ interface BannerAnswer {
 export async function syncFor(
 	steamId: string,
 	runId: string,
-	serverId = "teufort-01"
+	serverId = "teufort-01",
+	plugin: Record<string, string> = {}
 ): Promise<BannerAnswer> {
 	sequence += 1;
 	const response = await request("/api/renown/server-sync", {
@@ -228,6 +231,7 @@ export async function syncFor(
 		headers: {
 			authorization: `Bearer ${syncToken}`,
 			"content-type": "application/json",
+			...plugin,
 		},
 		method: "POST",
 	});

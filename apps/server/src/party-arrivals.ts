@@ -238,10 +238,28 @@ export type ArrivalsChange =
 			seen: string[];
 	  };
 
+/** The map of a run id, "<map>-<Unix time>", or null for another form. */
+function mapOfRun(runId: string): string | null {
+	return /^(.+)-\d{10}$/.exec(runId)?.[1] ?? null;
+}
+
+/**
+ * Whether the report is of the party's mission started over by a vote or a
+ * reset: the plugin gives it a new run id as its first wave starts (#489),
+ * on the same map. A run that is new for another reason starts in setup.
+ */
+function isMissionAgain(runId: string, report: ArrivalReport): boolean {
+	const map = mapOfRun(runId);
+	return (
+		map !== null && report.phase === "wave" && map === mapOfRun(report.runId)
+	);
+}
+
 /**
  * A party's arrivals after a live report of its server, or null when the
  * report changes nothing. The mission ended when the report is of another
- * run than the one the party was in, or says that run was won. A member
+ * run than the one the party was in (their mission started over is not
+ * another one, isMissionAgain), or says that run was won. A member
  * who arrived left the server when the report no longer lists them after
  * it did once, or JOIN_SETTLE_MS after the arrival (the time the queue
  * gives a merc to pick a team). A won run the party only came in at the
@@ -253,14 +271,20 @@ export function arrivalsAfterReport(
 	now: number
 ): ArrivalsChange | null {
 	const reportRun = report.runId || null;
+	const again =
+		arrivals.runId !== null &&
+		arrivals.runId !== reportRun &&
+		isMissionAgain(arrivals.runId, report);
 	if (
 		arrivals.runId &&
 		reportRun &&
+		!again &&
 		(reportRun !== arrivals.runId || report.phase === "won")
 	) {
 		return { ended: true };
 	}
-	const runId = arrivals.runId ?? (report.phase === "won" ? null : reportRun);
+	const known = again ? null : arrivals.runId;
+	const runId = known ?? (report.phase === "won" ? null : reportRun);
 	const on = new Set(report.steamIds);
 	const arrived = Object.entries(arrivals.at).flatMap(([steamId, at]) =>
 		at instanceof Date ? [{ at, steamId }] : []

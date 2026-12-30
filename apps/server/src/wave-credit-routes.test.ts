@@ -272,6 +272,38 @@ describe("run report: wavesCompleted and completedRun", () => {
 		expect(await cleared(LATE)).toEqual([]);
 	});
 
+	test("a run a cheat was used in is kept, but is no clear and no record", async () => {
+		const marked = wonRun({
+			completedRun: true,
+			invalid: true,
+			wavesCompleted: ALL_WAVES,
+		});
+		expect(mercCompletedRun(marked)).toBe(false);
+		expect(mercCompletedRun(wonRun({ invalid: true }))).toBe(false);
+		expect(mercHoldsWaveRecord(marked)).toBe(false);
+		expect((await sync(FULL, marked)).status).toBe(202);
+		expect(session(FULL)).toMatchObject({
+			completed: false,
+			invalid: true,
+			squadCompleted: true,
+			wavesCompleted: ALL_WAVES,
+		});
+		expect(board(FULL, "mission")).toBeUndefined();
+		expect(board(FULL, "wave")).toBeUndefined();
+		// Tour of Duty and mission progress read the completed runs.
+		expect(
+			await database
+				.collection("renown_run_sessions")
+				.distinct("missionId", { completed: true, steamId: FULL })
+		).toEqual([]);
+		// The mission started over counts again, under the same run id too.
+		const { invalid: _invalid, ...fair } = marked;
+		expect((await sync(FULL, fair)).status).toBe(202);
+		expect(session(FULL)).toMatchObject({ completed: true, invalid: false });
+		expect(board(FULL, "mission")).toMatchObject({ value: 1500 });
+		expect(board(FULL, "wave")).toMatchObject({ value: 8 });
+	});
+
 	test("AFK time is kept with the merc's run and shown on its report", async () => {
 		const afk = {
 			counts: false,

@@ -22,6 +22,9 @@ import {
 
 useDailyDutyRoutes();
 
+/** The headers of a merc's last sync on a server: nobody pays its answer. */
+const HOLDING = { "X-Renown-Payouts": "none", "X-Renown-Payouts-Hold": "1" };
+
 describe("In game", () => {
 	test("a sync with a cleared wave punches the day; one without does not", async () => {
 		expect((await sync("none")).dailyDuty.punched).toBeNull();
@@ -72,6 +75,28 @@ describe("In game", () => {
 			Math.floor((clock + DAY) / 1000)
 		);
 	});
+
+	test("a held sync punches the day; its XP and double XP wait for the next one", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(6);
+		await sync("none");
+		nextDay();
+		const held = await sync("wave", HOLDING);
+		expect(held.dailyDuty.punched?.day).toBe(7);
+		expect(held.dailyDuty.boostUntil).toBe(0);
+		expect(held.birthday.grants).toEqual([]);
+		expect(await card()).toMatchObject({ boostUntil: null, today: true });
+		setClock(clock + 3_600_000);
+		const next = await sync("no-wave");
+		expect(next.birthday.grants).toEqual([
+			{
+				label: expect.stringContaining("Daily duty, day 7"),
+				xp: DUTY_PUNCH_XP,
+			},
+		]);
+		expect(next.dailyDuty.boostUntil).toBe(Math.floor((clock + DAY) / 1000));
+		expect((await sync("none")).birthday.grants).toEqual([]);
+	});
 });
 
 async function plant(): Promise<{
@@ -115,6 +140,16 @@ describe("Squad Banner", () => {
 		expect((await syncFor(merc.steamId, "run-a")).dailyDuty.banner).toBe(true);
 		expect((await syncFor(merc.steamId, "run-a")).dailyDuty.banner).toBe(false);
 		expect(await card()).toMatchObject({ bannerPlanted: false, banners: 0 });
+	});
+
+	test("a held sync leaves it waiting for the next mission", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(14);
+		await plant();
+		const held = await syncFor(merc.steamId, "run-a", "teufort-01", HOLDING);
+		expect(held.dailyDuty.banner).toBe(false);
+		expect((await card()).bannerPlanted).toBe(true);
+		expect((await syncFor(merc.steamId, "run-b")).dailyDuty.banner).toBe(true);
 	});
 
 	test("one banner per mission: a squadmate's waits for the next one", async () => {

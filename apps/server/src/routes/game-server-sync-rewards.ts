@@ -247,11 +247,12 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 
 		// Class clears (class-clears.ts): each wave and mission pays once more
 		// for each class the merc clears it as. A run's clears go out as one
-		// payout, so they take one slot and one line of chat.
+		// payout, so they take one slot and one line of chat. A run marked
+		// invalid strikes none.
 		const classRun = sync.run;
 		const classPayout = yield* database
 			.run(async (db) => {
-				if (classRun) {
+				if (classRun && !classRun.invalid) {
 					await strikeClassClears(
 						db,
 						sync.steamId,

@@ -236,7 +236,11 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				// that ended, banked once (routes/heads.ts).
 				const heads = yield* bankSyncHeads(sync);
 				const { birthday, dailyDuty, honors, seasonPass, surges } =
-					yield* syncCalendarNews(context, rewards.contractsCompleted);
+					yield* syncCalendarNews(
+						context,
+						rewards.contractsCompleted,
+						hand.hold
+					);
 
 				// The news above on the merc's bell on the site, and their unread
 				// count for the plugin (notification-producers.ts). Payouts sent

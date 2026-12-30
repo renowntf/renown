@@ -64,6 +64,9 @@ function runSessionFields(
 		// squad's result stands.
 		completed: mercCompletedRun(run),
 		squadCompleted: run.completed,
+		// A cheat was used (#485). Always written: a mission started over under
+		// the same run id counts again.
+		invalid: run.invalid ?? false,
 		...(run.wavesCompleted === undefined
 			? {}
 			: { wavesCompleted: run.wavesCompleted }),
