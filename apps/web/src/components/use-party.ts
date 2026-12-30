@@ -2,9 +2,9 @@
 
 // Parties and the mission queue, as the site talks to the API about them.
 // The party answer is asked for every 4 seconds while something is going on
-// (other members, invites, a queue) and every 15 seconds otherwise, never
-// while the tab is hidden. Every action answers the whole party, so the
-// screen takes the answer as it is. The rules of what a pick queues live in
+// (other members, invites, a queue) and every 15 seconds otherwise. A hidden
+// tab asks only while its merc is in the queue. Every action answers the whole
+// party, so the screen takes the answer as it is. The rules of what a pick queues live in
 // `resolveSelection` of @renown/game-data, not here.
 
 import type { PartyStatus, QueueSelection } from "@renown/game-data";

@@ -6,7 +6,8 @@ Old frontmatter description: How the portal seats players on game servers, how i
 
 ## How a player moves through the queue
 
-- The browser asks about its ticket every 4 seconds. A ticket nobody asked about for 30 seconds is passed over, and removed after 10 minutes.
+- The browser asks about its ticket every 4 seconds, also in a hidden tab. A ticket nobody asked about for 30 seconds is passed over, and removed after 10 minutes.
+- "Find a game" again for the same missions (a second window, an answer that got lost) keeps the place in line and a match that waits for the merc.
 - When the game server asks for the player's config, the player has arrived: the hold ends 45 seconds later, once the server counts the player in its own report.
 - Nobody is seated on a server whose last report is older than 75 seconds.
 

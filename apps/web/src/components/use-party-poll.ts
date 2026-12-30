@@ -2,14 +2,15 @@
 
 // The party answer, asked for again and again: every 4 seconds while
 // something is going on (other members, invites, a queue), every 15 seconds
-// otherwise, never while the tab is hidden, and at once when the API says the
-// party, an invite or the queue changed (presence-push.ts). When to ask again after a known
-// state or a failure is party-poll-rules.ts.
+// otherwise, and at once when the API says the party, an invite or the queue
+// changed (presence-push.ts). A hidden tab asks only while its merc is in the
+// queue, or when the API says so. When to ask again after a known state or a
+// failure is party-poll-rules.ts.
 
 import type { PartyStatus } from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 
-import { nextPartyPoll, partyOutcome } from "./party-poll-rules";
+import { mayAskParty, nextPartyPoll, partyOutcome } from "./party-poll-rules";
 import { askPartyDesk } from "./party-request";
 import { PARTY_POLL_BUSY_MS, partyPollDelay } from "./party-roster";
 import type { PartyAvailability } from "./party-state";
@@ -29,6 +30,7 @@ export function usePartyPoll(
 ): void {
 	const isIdle = useInputIdle();
 	const fast = partyPollDelay(status) === PARTY_POLL_BUSY_MS;
+	const queued = Boolean(status?.queue);
 	// The party desk answers a merc with Steam only, so its Steam ID is the
 	// one the presence push may follow.
 	usePresencePush(enabled ? status?.me.steamId || null : null);
@@ -41,11 +43,12 @@ export function usePartyPoll(
 		let stopped = false;
 		let failures = 0;
 		let turn = 0;
-		async function load() {
+		async function load(pushed = false) {
 			window.clearTimeout(timer);
 			turn += 1;
 			const mine = turn;
-			if (stopped || document.visibilityState === "hidden") {
+			const hidden = document.visibilityState === "hidden";
+			if (stopped || !mayAskParty({ hidden, pushed, queued })) {
 				return;
 			}
 			let answer: Awaited<ReturnType<typeof askPartyDesk>> | null = null;
@@ -84,18 +87,19 @@ export function usePartyPoll(
 				stopped = true;
 				return;
 			}
-			timer = window.setTimeout(load, wait);
+			timer = window.setTimeout(ask, wait);
 		}
-		void load();
-		document.addEventListener("visibilitychange", load);
-		const stopPresence = onPresenceChange(() => void load());
-		const stopQueue = onQueueChange(() => void load());
+		const ask = () => void load();
+		ask();
+		document.addEventListener("visibilitychange", ask);
+		const stopPresence = onPresenceChange(ask);
+		const stopQueue = onQueueChange(() => void load(true));
 		return () => {
 			controller.abort();
 			window.clearTimeout(timer);
-			document.removeEventListener("visibilitychange", load);
+			document.removeEventListener("visibilitychange", ask);
 			stopPresence();
 			stopQueue();
 		};
-	}, [enabled, fast, isIdle, setAvailability, setStatus]);
+	}, [enabled, fast, isIdle, queued, setAvailability, setStatus]);
 }

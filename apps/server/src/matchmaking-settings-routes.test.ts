@@ -233,6 +233,54 @@ describe("Party invite mode", () => {
 		expect(declined.data.party?.members).toHaveLength(2);
 	});
 
+	test("a friend who moved on since they asked is not pulled away", async () => {
+		const later = () => setSystemTime(new Date(Date.now() + 5000));
+		await settle(leader, { inviteMode: "request" });
+		await post("/create");
+		signIn(second);
+		await post("/join", { friend: leader.steamId });
+		const accept = async () => {
+			signIn(leader);
+			const answer = await post("/request", {
+				accept: true,
+				steamId: second.steamId,
+			});
+			signIn(second);
+			return answer;
+		};
+
+		// A match was found for them: accepting would drop it.
+		later();
+		database.seed("renown_server_heartbeats", [heartbeat()]);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		const matched = await accept();
+		expect(matched.response.status).toBe(409);
+		expect(matched.data.error).toBe(
+			"Example Merc 2 has a match right now. Let them in when it is over."
+		);
+		expect((await status()).queue?.stage).toBe("ready");
+		await post("/queue/leave");
+
+		// They are in a squad with someone else by now.
+		later();
+		signIn(third);
+		const code = (await post("/create")).data.party?.code;
+		signIn(second);
+		await post("/join", { code });
+		const taken = await accept();
+		expect(taken.response.status).toBe(409);
+		expect(taken.data.error).toBe("Example Merc 2 is in another party now.");
+		expect(
+			(await status()).party?.members.map((member) => member.steamId)
+		).toEqual([third.steamId, second.steamId]);
+
+		// Free again: the same request still lets them in.
+		await post("/leave");
+		const accepted = await accept();
+		expect(accepted.response.status).toBe(200);
+		expect(accepted.data.party?.members).toHaveLength(2);
+	});
+
 	test("invite only refuses the friends list, not the link or an invite", async () => {
 		await settle(leader, { inviteMode: "invite_only" });
 		const code = (await post("/create")).data.party?.code;

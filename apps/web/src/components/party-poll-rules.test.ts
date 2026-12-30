@@ -3,6 +3,7 @@ import type { PartyStatus } from "@renown/game-data";
 
 import {
 	FAILED_MAX_MS,
+	mayAskParty,
 	nextPartyPoll,
 	PARTY_MISSING_MS,
 	partyOutcome,
@@ -66,5 +67,15 @@ describe("party poll", () => {
 			kind: "refused",
 		});
 		expect(nextPartyPoll(refused, 2, false)).toBe(30_000);
+	});
+
+	test("a hidden tab goes on asking while its merc is in the queue", () => {
+		const hidden = { hidden: true, pushed: false, queued: false };
+		expect(mayAskParty({ ...hidden, hidden: false })).toBe(true);
+		expect(mayAskParty(hidden)).toBe(false);
+		// Without it the ticket is passed over after 30 seconds.
+		expect(mayAskParty({ ...hidden, queued: true })).toBe(true);
+		// The leader started the queue: the API told this tab.
+		expect(mayAskParty({ ...hidden, pushed: true })).toBe(true);
 	});
 });

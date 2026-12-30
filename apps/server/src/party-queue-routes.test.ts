@@ -110,6 +110,35 @@ describe("The party queue", () => {
 		).toEqual([leader.steamId, third.steamId]);
 	});
 
+	test("Find a game again keeps the place in line and the match", async () => {
+		const ticket = () => {
+			const [mine] = database.documents("renown_queue_tickets");
+			return mine as { joinedAt: Date; match: { serverId: string } | null };
+		};
+		const full = heartbeat({ players: 6 });
+		database.seed("renown_server_heartbeats", [full]);
+		signIn(leader);
+		const start = Date.now();
+		setSystemTime(new Date(start));
+		expect((await post("/queue")).data.queue?.stage).toBe("searching");
+		// The same merc on a second window that did not know yet.
+		setSystemTime(new Date(start + 10_000));
+		expect((await post("/queue")).response.status).toBe(200);
+		expect(ticket().joinedAt.getTime()).toBe(start);
+
+		// Two servers have room by now. The match found stays the same one.
+		database.seed("renown_server_heartbeats", [
+			heartbeat({ players: 3, serverId: "teufort-01" }),
+			heartbeat({ players: 1, serverId: "expeditions-01" }),
+		]);
+		expect((await status()).queue?.match?.serverId).toBe("teufort-01");
+		const { match } = ticket();
+		setSystemTime(new Date(start + 20_000));
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		expect(ticket().match).toEqual(match);
+		expect(ticket().joinedAt.getTime()).toBe(start);
+	});
+
 	test("everyone has to be here to start, and nobody queues before the servers open", async () => {
 		database.seed("renown_server_heartbeats", [heartbeat({ players: 1 })]);
 		await partyUp(second);

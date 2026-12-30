@@ -17,6 +17,7 @@ import {
 	pruneParty,
 	publicInvite,
 	type StoredParty,
+	type StoredPartyRequest,
 } from "../party-rules";
 import { readFriendIds, readSummaries } from "../steam-friends";
 import {
@@ -317,6 +318,36 @@ export function makePartyJoins(kit: PartyKit) {
 			})
 		);
 
+	/**
+	 * Refuses to let a friend in who moved on since they asked: a request stays
+	 * open for ten minutes, and it must not cost them a match that was found or
+	 * the squad they are in by now.
+	 */
+	const stillFree = (request: StoredPartyRequest, now: number) =>
+		Effect.gen(function* () {
+			const { displayName, sentAt, steamId } = request;
+			const other = yield* standing(
+				yield* parties((collection) =>
+					collection.findOne({ memberIds: steamId })
+				),
+				now
+			);
+			const since = (member: { joinedAt: Date }) =>
+				member.joinedAt.getTime() > sentAt.getTime();
+			const own = other?.members.find((member) => member.steamId === steamId);
+			const mates =
+				other?.members.filter((member) => member.steamId !== steamId) ?? [];
+			if (own && mates.length > 0 && (since(own) || mates.every(since))) {
+				return yield* refused(409, `${displayName} is in another party now.`);
+			}
+			if ((yield* queue.detail(steamId)).queue?.match) {
+				return yield* refused(
+					409,
+					`${displayName} has a match right now. Let them in when it is over.`
+				);
+			}
+		});
+
 	/** The leader lets a friend who asked to join in (`accept`), or not. */
 	const answerRequest = (
 		player: PartyPlayer,
@@ -338,6 +369,7 @@ export function makePartyJoins(kit: PartyKit) {
 					kit.news.note([steamId]);
 					return;
 				}
+				yield* stillFree(request, now);
 				// The friend asked to come: they join as they asked.
 				yield* admit(party, party, { ...request, mayQueue: false }, now, true);
 			})

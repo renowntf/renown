@@ -110,6 +110,39 @@ export const joinQueue = (
 		return (yield* lookAtQueue(runtime, player.steamId)).status;
 	});
 
+const sameIds = (a: readonly string[], b: readonly string[]) =>
+	a.length === b.length && a.every((id) => b.includes(id));
+
+/**
+ * Whether these players already wait together for just this: every one has a
+ * ticket for the same party, missions and playlists, which still searches or
+ * holds a slot its player has not taken yet. A second window, or a start sent
+ * again after a lost answer, then keeps the place in line and the match.
+ */
+const alreadyWaits = (
+	runtime: QueueRuntime,
+	players: readonly QueuePlayer[],
+	request: QueueRequest,
+	now: number
+) =>
+	Effect.map(
+		runtime.tickets((collection) =>
+			collection
+				.find({ _id: { $in: players.map((player) => player.steamId) } })
+				.toArray()
+		),
+		(waiting) =>
+			waiting.length === players.length &&
+			waiting.every(
+				(ticket) =>
+					(ticket.partyId ?? null) === request.partyId &&
+					sameIds(ticket.entryIds ?? [], request.entryIds) &&
+					sameIds(ticketPlaylists(ticket), request.playlistIds) &&
+					(!ticket.match ||
+						(hasHeldSlot(ticket, now) && !ticket.match.arrivedAt))
+			)
+	);
+
 /** Puts players in the queue together, for the missions they named. */
 export const enqueuePlayers = (
 	runtime: QueueRuntime,
@@ -119,7 +152,6 @@ export const enqueuePlayers = (
 	Effect.gen(function* () {
 		const now = yield* Clock.currentTimeMillis;
 		yield* conductGate(runtime, now, players);
-		yield* waveGate(runtime, now, players);
 		const { lobby } = yield* viewQueue(runtime, now, []);
 		const playlistIds = request.playlistIds.filter((playlistId) => {
 			const playlist = lobby.playlists.find(
@@ -138,6 +170,15 @@ export const enqueuePlayers = (
 			);
 		}
 		yield* runtime.ensureIndexes;
+		const keepsPlace = yield* alreadyWaits(
+			runtime,
+			players,
+			{ ...request, playlistIds },
+			now
+		);
+		if (!keepsPlace) {
+			yield* waveGate(runtime, now, players);
+		}
 		// One time for the whole party, so its tickets stand together in line.
 		const joinedAt = new Date(now);
 		const playing = yield* runtime.database.run((db) =>
@@ -154,24 +195,30 @@ export const enqueuePlayers = (
 					{
 						$set: {
 							displayName: player.displayName,
-							entryIds:
-								request.entryIds.length > 0 ? [...request.entryIds] : null,
 							expiresAt: new Date(now + TICKET_TTL_MS),
 							joinInProgress: request.joinInProgress ?? true,
-							joinedAt,
-							match: null,
-							partyId: request.partyId,
 							// Each member's own limit (matchmaking-ping.ts).
 							pingLimit: player.pingLimit ?? null,
 							// Each member's latest pings (matchmaking-ping.ts).
 							pings: player.pings ?? null,
 							pingsAt: player.pings ? new Date(now) : null,
-							// Still on a server: queueing again there is fine.
-							playing: playing.get(player.steamId) ?? null,
-							playlistId: first,
-							playlistIds,
 							seenAt: new Date(now),
 							userId: player.userId,
+							...(keepsPlace
+								? {}
+								: {
+										entryIds:
+											request.entryIds.length > 0
+												? [...request.entryIds]
+												: null,
+										joinedAt,
+										match: null,
+										partyId: request.partyId,
+										// Still on a server: queueing again there is fine.
+										playing: playing.get(player.steamId) ?? null,
+										playlistId: first,
+										playlistIds,
+									}),
 						},
 					},
 					{ upsert: true }
@@ -180,10 +227,12 @@ export const enqueuePlayers = (
 			runtime.answers.forget(player.steamId);
 		}
 		// The party queues again: the match it had is over.
-		yield* runtime.forgetArrivals(
-			request.partyId,
-			players.map((player) => player.steamId)
-		);
+		if (!keepsPlace) {
+			yield* runtime.forgetArrivals(
+				request.partyId,
+				players.map((player) => player.steamId)
+			);
+		}
 		return (yield* lookAtQueue(runtime, leader.steamId)).detail;
 	});
 
