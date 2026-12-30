@@ -29,7 +29,7 @@ on:
         required: false
         default: ""
       options:
-        description: "no-full reduced-motion low-perf"
+        description: "no-full reduced-motion low-perf returning lose-3d"
         required: false
         default: ""
       mock:

@@ -18,7 +18,9 @@
 // A step waits 8 seconds for its node, then is passed over ("notThere" in the
 // report). All sizes share one mock API: a click that saves needs one size.
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf,
-// returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts).
+// returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts),
+// lose-3d (two more pictures: "-lost" after the graphics card took every 3D
+// canvas back, "-back" after it gave them back: site-shots-3d.mjs).
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
 // SHOT_ZONE: the time zone of the browser, "UTC" when empty.
 import { spawn } from "node:child_process";
@@ -26,6 +28,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { chromium } from "playwright-core";
+
+import { giveBack3d, lose3d, note3d } from "./site-shots-3d.mjs";
 
 const words = (text) => (text ?? "").split(/[\s,]+/).filter(Boolean);
 const out = process.env.SHOT_OUT || "shots";
@@ -320,6 +324,9 @@ async function shoot(browser, target, size, theme) {
 		returning: options.has("returning"),
 		theme,
 	});
+	if (options.has("lose-3d")) {
+		await context.addInitScript(note3d);
+	}
 	if (mocks.length > 0) {
 		await useMock(context);
 	}
@@ -392,6 +399,15 @@ async function shoot(browser, target, size, theme) {
 			await page.evaluate(stamp);
 		}
 		await page.screenshot({ path: join(out, `${name}.jpg`), quality: 82, timeout: 60_000, type: "jpeg" });
+		if (options.has("lose-3d")) {
+			row.lost3d = await page.evaluate(lose3d);
+			await page.waitForTimeout(3000);
+			await page.screenshot({ path: join(out, `${name}-lost.jpg`), quality: 82, timeout: 60_000, type: "jpeg" });
+			row.back3d = await page.evaluate(giveBack3d);
+			await page.waitForTimeout(9000);
+			await settle(page, row);
+			await page.screenshot({ path: join(out, `${name}-back.jpg`), quality: 82, timeout: 60_000, type: "jpeg" });
+		}
 		if (!options.has("no-full")) {
 			await scrollThrough(page);
 			const height = await page.evaluate(() => document.documentElement.scrollHeight);
