@@ -148,11 +148,14 @@ def material_names(model, skin: int, library) -> list:
     for slot in range(len(model["textures"])):
         texture = model["textures"][row[slot] if slot < len(row) else slot]
         found = None
-        for folder in model["folders"] or [""]:
+        folders = model["folders"] or [""]
+        for folder in folders:
             candidate = (folder + texture).strip("/")
             if library.material_exists(candidate):
                 found = candidate
                 break
+        if found is None and library.plain is not None:
+            found = (folders[0] + texture).strip("/")
         names.append(found)
     return names
 

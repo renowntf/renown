@@ -20,6 +20,8 @@ WATER_SHADERS = {"water"}
 WATER_ALPHA = 225
 WATER_COLOR = (52, 70, 64)
 SKIP_PREFIXES = ("tools/", "dev/dev_blendmeasure")
+# A model's colour when its texture is not here (linear): weathered wood.
+PLAIN_COLOR = (0.2, 0.16, 0.12)
 
 
 @dataclass
@@ -52,9 +54,14 @@ def open_filesystem(tf_dir: str, pak: zipfile.ZipFile | None) -> FileSystemChain
 
 
 class Library:
-    def __init__(self, fsys: FileSystemChain, max_size: int = 256):
+    """plain: a material whose texture is not in the files is drawn in one
+    colour, the one named here for it, instead of left out. TF2's server
+    files have the maps and models but no textures."""
+
+    def __init__(self, fsys: FileSystemChain, max_size: int = 256, plain: dict | None = None):
         self.fsys = fsys
         self.max_size = max_size
+        self.plain = plain
         self.materials: dict[str, WebMaterial | None] = {}
         self.textures: dict[str, tuple] = {}
 
@@ -133,8 +140,23 @@ class Library:
                 result = self._water(name, material)
             elif material is not None and material.shader.lower() not in SKIP_SHADERS:
                 result = self._web(name, material)
+            if result is None and self.plain is not None:
+                result = self._plain(name, material)
         self.materials[name] = result
         return result
+
+    def _plain(self, name: str, material: Material | None) -> WebMaterial | None:
+        """A material in its one colour, or None for one that is not solid."""
+        if name.startswith("skybox/"):
+            return None
+        if material is not None and (
+            material.shader.lower() in SKIP_SHADERS
+            or material.get("$nodraw", "0") == "1"
+            or material.get("$additive", "0") == "1"
+        ):
+            return None
+        color = tuple(min(1.0, max(0.0, float(c))) for c in self.plain.get(name, PLAIN_COLOR))
+        return WebMaterial(name, None, "", "OPAQUE", tint=color)
 
     def _water(self, name: str, material: Material) -> WebMaterial:
         """A water surface: its fog colour, mostly opaque, unlit (the game

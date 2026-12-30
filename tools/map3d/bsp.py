@@ -92,6 +92,9 @@ class Bsp:
     faces: list = field(default_factory=list)
     texinfo: list = field(default_factory=list)
     texdata: list = field(default_factory=list)  # (material name, width, height)
+    # Each material's own colour, on average (linear 0..1), which the map
+    # compiler noted from its texture.
+    colors: dict = field(default_factory=dict)
     models: list = field(default_factory=list)
     dispinfo: list = field(default_factory=list)
     disp_verts: np.ndarray | None = None  # (n, 5): vec xyz, dist, alpha
@@ -193,8 +196,9 @@ def read_bsp(path: str) -> Bsp:
 
     raw = lumps[LUMP_TEXDATA]
     for offset in range(0, len(raw), 32):
-        _r, _g, _b, name_id, width, height, _vw, _vh = struct.unpack_from("<3f5i", raw, offset)
+        red, green, blue, name_id, width, height, _vw, _vh = struct.unpack_from("<3f5i", raw, offset)
         bsp.texdata.append((name_at(name_id), width, height))
+        bsp.colors[name_at(name_id)] = (red, green, blue)
 
     raw = lumps[LUMP_TEXINFO]
     for offset in range(0, len(raw), 72):

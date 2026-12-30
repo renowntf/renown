@@ -145,9 +145,45 @@ function shownHeights(floors: Floors, reached: Uint8Array): Float32Array {
 	return shown;
 }
 
+/** For each patch of floor, by its number in `label`, whether it lies further
+ * from the patch `main` than that one is long. */
+function farOff(label: Int32Array, main: number, grid: Grid): boolean[] {
+	const boxes: { maxC: number; maxR: number; minC: number; minR: number }[] =
+		[];
+	for (let i = 0; i < label.length; i += 1) {
+		const id = label[i] as number;
+		if (id >= 0) {
+			const c = i % grid.columns;
+			const r = Math.floor(i / grid.columns);
+			const box = boxes[id] ?? { maxC: c, maxR: r, minC: c, minR: r };
+			box.maxC = Math.max(box.maxC, c);
+			box.maxR = Math.max(box.maxR, r);
+			box.minC = Math.min(box.minC, c);
+			box.minR = Math.min(box.minR, r);
+			boxes[id] = box;
+		}
+	}
+	const home = boxes[main];
+	if (!home) {
+		return [];
+	}
+	const long = Math.max(home.maxC - home.minC, home.maxR - home.minR);
+	return boxes.map(
+		(box) =>
+			Math.max(
+				box.minC - home.maxC,
+				home.minC - box.maxC,
+				box.minR - home.maxR,
+				home.minR - box.maxR
+			) > long
+	);
+}
+
 /** Clears the patches of floor that stand apart from the play space and are
  * a small part of it: a seed that landed on a roof, a ledge seen through a
- * window. A patch with a `spawn` cell on it stays, however small. */
+ * window. A patch with a `spawn` cell on it stays, however small, unless it
+ * is a room hidden far outside the map (Doublecross has one): the picture
+ * would shrink the map to a corner to have that on it. */
 function dropSpecks(shown: Float32Array, grid: Grid, spawn: Uint8Array): void {
 	const label = new Int32Array(shown.length).fill(-1);
 	const sizes: number[] = [];
@@ -161,8 +197,10 @@ function dropSpecks(shown: Float32Array, grid: Grid, spawn: Uint8Array): void {
 			);
 		}
 	}
-	const keep = sizes.reduce((most, size) => Math.max(most, size), 0) * SPECK;
-	const lived = new Set(label.filter((_, i) => spawn[i]));
+	const largest = sizes.reduce((most, size) => Math.max(most, size), 0);
+	const keep = largest * SPECK;
+	const far = farOff(label, sizes.indexOf(largest), grid);
+	const lived = new Set(label.filter((id, i) => spawn[i] && !far[id]));
 	for (let i = 0; i < shown.length; i += 1) {
 		const id = label[i] as number;
 		if (id >= 0 && (sizes[id] as number) < keep && !lived.has(id)) {

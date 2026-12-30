@@ -122,10 +122,10 @@ jobs:
               +app_update 232250 +quit | grep -E "Success|ERROR" && [ -d "$TF_DIR/maps" ] && break
             sleep 10
           done
-          ls -l "$TF_DIR"/*_dir.vpk "$TF_DIR"/../hl2/*_dir.vpk
+          ls -l "$TF_DIR"/*.vpk "$TF_DIR"/../hl2/*.vpk
           bun tools/map3d/stock-navs.ts "$TF_DIR" game/tf/maps $STOCK
           cd tools
-          python -m map3d.convert $STOCK --tf "$TF_DIR" --bun "" --out ../apps/web/public/assets/maps/3d ||
+          python -m map3d.convert $STOCK --tf "$TF_DIR" --bun "" --plain --out ../apps/web/public/assets/maps/3d ||
             echo "::error::Some of these maps got no 3D file."
       - name: Get the maps of the Workshop
         run: |

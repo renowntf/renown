@@ -10,6 +10,9 @@
 #       --tf "E:/SteamLibrary/steamapps/common/Team Fortress 2/tf"
 #       --out ../apps/web/public/assets/maps/3d
 #       --bun <path to bun>   packs each map with gltfpack (meshopt)
+#       --plain               TF2's server files are enough: a material with no
+#                             texture there takes its average colour. Only for
+#                             the live map pictures, never for the lobby
 #
 # Run from tools/. Needs srctools, numpy and pillow (pip). The output is made
 # from Valve's files: it is shown in the lobby only and never sold.
@@ -283,7 +286,7 @@ def pack(bun: str, source: str, target: str):
     )
 
 
-def convert(map_name: str, tf_dir: str, out_dir: str, texture_size: int, bun: str | None = None):
+def convert(map_name: str, tf_dir: str, out_dir: str, texture_size: int, bun: str | None = None, plain=False):
     """map_name is a stock map's name (read from tf/maps) or the path of a
     .bsp anywhere, such as a Workshop download."""
     started = time.time()
@@ -301,17 +304,17 @@ def convert(map_name: str, tf_dir: str, out_dir: str, texture_size: int, bun: st
             handle.write(unpack_bsp(path))
         path = unpacked
     try:
-        _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started)
+        _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started, plain)
     finally:
         if unpacked:
             os.remove(unpacked)
 
 
-def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started):
+def _convert(map_name, path, tf_dir, out_dir, texture_size, bun, started, plain):
     raw = read_bsp(path)
     meta = BSP(path)
     fsys = open_filesystem(tf_dir, meta.pakfile)
-    library = Library(fsys, texture_size)
+    library = Library(fsys, texture_size, raw.colors if plain else None)
     glb = Glb()
 
     models = [(0, np.zeros(3))]
@@ -469,11 +472,12 @@ def main():
     parser.add_argument("--out", default=os.path.join("..", "apps", "web", "public", "assets", "maps", "3d"))
     parser.add_argument("--texture-size", type=int, default=256)
     parser.add_argument("--bun", default=shutil.which("bun"), help="bun, to pack with gltfpack; none skips it")
+    parser.add_argument("--plain", action="store_true", help="one colour for a material with no texture here")
     args = parser.parse_args()
     failed = []
     for name in args.maps:
         try:
-            convert(name, args.tf, args.out, args.texture_size, args.bun)
+            convert(name, args.tf, args.out, args.texture_size, args.bun, args.plain)
         except Exception as error:  # one broken map must not stop the rest
             print(f"{name}: failed: {error!r}")
             failed.append(name)

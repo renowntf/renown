@@ -27,11 +27,14 @@ const triangles = Float32Array.from([
 	...floor(0, 0, 2000, 0),
 	...floor(2000, 200, 200, 200),
 	...floor(2060, 1000, 200, 200),
+	// A room hidden far outside the map.
+	...floor(9000, 9000, 200, 200),
 ]);
 const world = { count: triangles.length / 9, triangles };
 const field: Point = [1000, 1000, 40];
 const beside: Point = [2100, 300, 210];
 const apart: Point = [2160, 1100, 210];
+const hidden: Point = [9100, 9100, 210];
 const nav = [
 	{ id: 1, maxX: 1980, maxY: 1980, minX: 20, minY: 20, next: [], z: 0 },
 ];
@@ -59,5 +62,12 @@ describe("spawn rooms on the live radar", () => {
 
 	test("are drawn on a map with no nav mesh", () => {
 		expect(shows({ spawns: [beside, apart] })).toEqual([true, true, true]);
+	});
+
+	test("are left out when hidden far outside the map (#913)", () => {
+		const spawns = [beside, apart, hidden];
+		expect(shows({ spawns })).toEqual([true, true, true]);
+		const bake = bakeRadar(world, [field], 10, { spawns });
+		expect(bake.width * bake.cell).toBeLessThan(3000);
 	});
 });
