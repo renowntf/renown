@@ -61,6 +61,7 @@ void InitRenownSeatHold()
     RegAdminCmd("sm_renown_seats", CommandRenownSeats, ADMFLAG_GENERIC, "List the seats held for mercs who dropped out of the run");
     CreateTimer(RENOWN_SEAT_TICK, Timer_RenownSeatTick, _, TIMER_REPEAT);
     InitRenownAfkKick();
+    InitRenownUpgradeList();
 }
 
 // A mode where the team plays as one squad: a Mission, AOT or Gauntlet. Not a
@@ -475,3 +476,5 @@ void AddRenownRunFields(JSONObject payload)
 
 // Moves an AFK merc out and opens the seat at once.
 #include "renown/afk_kick.inc"
+// TF2's list of bought upgrades, sent in parts to a merc who comes back.
+#include "renown/upgrade_list.inc"

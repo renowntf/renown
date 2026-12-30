@@ -138,8 +138,6 @@
 #include "renown/gauntlet.inc"
 // A merc who drops out keeps their seat a while; queued mercs hold the last ready-up.
 #include "renown/shorthanded.inc"
-// TF2's list of bought upgrades, sent in parts to a merc who comes back.
-#include "renown/upgrade_list.inc"
 #include "renown/teammate_glow.inc"
 // Why a seat opened, and the leaver report (crash and back are no offence).
 #include "renown/seat_leave.inc"
@@ -221,7 +219,6 @@ public void OnPluginStart()
     InitRenownCrew();
     CreateRenownSeatHoldConVars();
     InitRenownSeatHold();
-    InitRenownUpgradeList();
     CreateRenownInboundConVars();
     InitRenownInbound();
     CreateRenownAutoReadyConVars();
