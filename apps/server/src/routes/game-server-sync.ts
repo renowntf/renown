@@ -14,6 +14,7 @@ import {
 	type AppEnv,
 	decode,
 	jsonBody,
+	orUnavailable,
 	refuse,
 	requireGameServer,
 	requireJson,
@@ -39,6 +40,7 @@ import { syncCheckContracts } from "../smissmas-store";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 import { refuseWorkshopReport } from "../workshop-run-guard";
+import { settleXpGrants, xpGrantReport } from "../xp-grant-delivery";
 import { noXpShare, readXpShare } from "../xp-share";
 import {
 	CLOCK_SKEW_MS,
@@ -110,6 +112,17 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				// A plugin that sends none is taken to be in the season in force.
 				const currentSeasonNumber = seasonInForce(config, new Date(now)).number;
 				const seasonNumber = sync.seasonNumber ?? currentSeasonNumber;
+				const database = yield* Database;
+				// The owed XP this plugin says it paid is in this report. That is
+				// written down before the report is kept, or it counts twice in the
+				// merc's level: when it cannot be, the plugin sends its next sync.
+				const grantReport = xpGrantReport(
+					c.req.header("X-Renown-Xp-Grants"),
+					c.req.header("X-Renown-Payouts-Hold")
+				);
+				yield* database
+					.run((db) => settleXpGrants(db, sync, grantReport, new Date(now)))
+					.pipe(orUnavailable("Could not persist sync payload"));
 				const { earlier, previousStats, total } = yield* recordSyncProgress(
 					sync,
 					seasonNumber,
@@ -128,7 +141,6 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				};
 
 				const step = syncStep(context);
-				const database = yield* Database;
 				const report = payoutReport(
 					c.req.header("X-Renown-Payouts"),
 					c.req.header("X-Renown-Payouts-Hold"),
@@ -237,7 +249,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					yield* syncCalendarNews(
 						context,
 						rewards.contractsCompleted,
-						hand.hold
+						hand.hold,
+						grantReport
 					);
 
 				// The news above on the merc's bell on the site, and their unread

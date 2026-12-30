@@ -360,8 +360,9 @@ export async function unwrapCakeSlice(
 	return null;
 }
 
-/** Hands a game server this merc's XP from the site to add to its own count,
- *  each grant once (site-xp.ts keeps the level right meanwhile). */
+/** Hands an older plugin this merc's XP from the site to add to its own count,
+ *  each grant once (site-xp.ts keeps the level right meanwhile). Another gets
+ *  it with an id to answer for (xp-grant-delivery.ts). */
 export async function claimXpGrants(
 	db: Db,
 	merc: { serverId: string; steamId: string },

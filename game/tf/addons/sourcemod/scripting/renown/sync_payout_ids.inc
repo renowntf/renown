@@ -12,6 +12,9 @@
 // hold their payouts: no answer is paid after them, and the API gives what is
 // left to the merc's next sync, on any game server.
 //
+// XP owed from the site ("birthday.grants") has ids of its own, "grantsId",
+// in a cookie of its own, and works the same way.
+//
 // The ids go in headers: an older API refuses a sync with a field it does not
 // know. Its answers have no id and are paid as they always were.
 
@@ -22,6 +25,7 @@
 #define RENOWN_SYNC_RETRY_SECONDS 30.0
 
 Cookie g_CookiePaidPayouts;
+Cookie g_CookiePaidXpGrants;
 bool g_RenownPayoutsHeld;
 bool g_RenownPayoutsHeldFor[MAXPLAYERS + 1];
 // Goes up with every hold, so an answer from before one is not paid after it.
@@ -32,6 +36,7 @@ bool g_RenownSyncRetried[MAXPLAYERS + 1];
 void CreateRenownPayoutCookie()
 {
     g_CookiePaidPayouts = RegClientCookie("renown_paid_payouts", "The last payouts from the API this game server paid", CookieAccess_Protected);
+    g_CookiePaidXpGrants = RegClientCookie("renown_paid_xp_grants", "The last XP from the site this game server paid", CookieAccess_Protected);
 }
 
 void HoldRenownPayouts()
@@ -100,15 +105,24 @@ int GetRenownSyncCallerClient(int caller)
     return GetClientOfUserId(caller & 0xFFFF);
 }
 
-void AddRenownPayoutHeaders(int client, HTTPRequest request)
+// The ids in a cookie of paid ones, or "none".
+void GetRenownPaidIds(int client, Cookie cookie, char paid[RENOWN_PAID_PAYOUTS_LENGTH])
 {
-    char paid[RENOWN_PAID_PAYOUTS_LENGTH];
-    GetClientCookie(client, g_CookiePaidPayouts, paid, sizeof(paid));
+    GetClientCookie(client, cookie, paid, sizeof(paid));
     if (paid[0] == '\0')
     {
         strcopy(paid, sizeof(paid), "none");
     }
+}
+
+void AddRenownPayoutHeaders(int client, HTTPRequest request)
+{
+    char paid[RENOWN_PAID_PAYOUTS_LENGTH];
+    GetRenownPaidIds(client, g_CookiePaidPayouts, paid);
     request.SetHeader("X-Renown-Payouts", "%s", paid);
+    // Only a plugin that sends this gets owed XP sent again.
+    GetRenownPaidIds(client, g_CookiePaidXpGrants, paid);
+    request.SetHeader("X-Renown-Xp-Grants", "%s", paid);
     // This plugin can hand out the tokens picked on the site (tokens.inc).
     request.SetHeader("X-Renown-Token-Grants", "1");
     if (g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client])
@@ -126,6 +140,23 @@ bool TakeRenownPayouts(int client, HTTPResponse response, int caller)
     {
         return true;
     }
+    return TakeRenownPaidId(client, g_CookiePaidPayouts, id, caller);
+}
+
+// The same for the XP owed from the site, in the answer's "birthday".
+bool TakeRenownXpGrants(int client, JSONObject birthday, int caller)
+{
+    char id[RENOWN_PAYOUT_ID_LENGTH + 1];
+    if (!GetRenownJsonString(birthday, "grantsId", id, sizeof(id)))
+    {
+        return true;
+    }
+    return TakeRenownPaidId(client, g_CookiePaidXpGrants, id, caller);
+}
+
+// Notes an id in its cookie. False when it may not be paid now, or is paid.
+static bool TakeRenownPaidId(int client, Cookie cookie, const char[] id, int caller)
+{
     if (!IsRenownPayoutId(id) || g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client] || ((caller >> 16) & 0x7F) != g_RenownPayoutsEpoch)
     {
         return false;
@@ -135,12 +166,12 @@ bool TakeRenownPayouts(int client, HTTPResponse response, int caller)
         return false;
     }
     char paid[RENOWN_PAID_PAYOUTS_LENGTH];
-    GetClientCookie(client, g_CookiePaidPayouts, paid, sizeof(paid));
+    GetClientCookie(client, cookie, paid, sizeof(paid));
     if (!AddRenownPaidPayout(paid, id))
     {
         return false;
     }
-    SetClientCookie(client, g_CookiePaidPayouts, paid);
+    SetClientCookie(client, cookie, paid);
     RenownTrace("reward", "client=%d payout=%s", client, id);
     return true;
 }

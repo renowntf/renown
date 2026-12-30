@@ -22,7 +22,9 @@ import { seasonInForce } from "./tunables-store";
 // - a grant no server has taken yet is not in any report;
 // - a server takes grants with the answer to a report, so the XP is in its
 //   NEXT report. Until that one lands the grant still counts here, or the
-//   level would drop for a moment.
+//   level would drop for a moment;
+// - a grant out with an id (xp-grant-delivery.ts) is in no report until the
+//   plugin says that it paid that id: it counts here all that time.
 //
 // It always counts in the career level, and in the season level of the season
 // it is dated in (#136): the day it was earned, or the day a server took it
@@ -99,9 +101,10 @@ export async function readSiteXp(
 	const who = { steamId: { $in: [...steamIds] } };
 	const grants = db.collection<StoredXpGrant>(XP_GRANTS);
 	const payouts = db.collection<StoredRecruitPayout>(RECRUIT_PAYOUTS);
-	const [owed, taken, driveOwed, driveTaken] = await Promise.all([
+	const [owed, taken, out, driveOwed, driveTaken] = await Promise.all([
 		grants.find({ ...who, paidAt: null }).toArray(),
 		grants.find({ ...who, paidAt: { $gte: since } }).toArray(),
+		grants.find({ ...who, deliveryId: { $ne: null } }).toArray(),
 		payouts.find({ ...who, announcedAt: null }).toArray(),
 		payouts.find({ ...who, announcedAt: { $gte: since } }).toArray(),
 	]);
@@ -111,10 +114,12 @@ export async function readSiteXp(
 		xp: number,
 		earnedAt: Date | undefined,
 		takenAt: Date | null,
-		takenBy: string | null
+		takenBy: string | null,
+		unanswered = false
 	) => {
 		const report = reported.get(`${steamId}:${currentServerId(takenBy ?? "")}`);
 		if (
+			!unanswered &&
 			takenAt instanceof Date &&
 			(report === undefined || report > takenAt.getTime())
 		) {
@@ -125,8 +130,19 @@ export async function readSiteXp(
 			counted.push({ at: datedAt(earnedAt, takenAt), steamId, xp: amount });
 		}
 	};
-	for (const grant of [...owed, ...taken]) {
-		count(grant.steamId, grant.xp, grant.createdAt, grant.paidAt, grant.paidBy);
+	// Each grant once, also when it moved on between these reads.
+	const each = new Map(
+		[...owed, ...taken, ...out].map((grant) => [grant._id, grant])
+	);
+	for (const grant of each.values()) {
+		count(
+			grant.steamId,
+			grant.xp,
+			grant.createdAt,
+			grant.paidAt,
+			grant.paidBy,
+			typeof grant.deliveryId === "string"
+		);
 	}
 	for (const payout of [...driveOwed, ...driveTaken]) {
 		count(

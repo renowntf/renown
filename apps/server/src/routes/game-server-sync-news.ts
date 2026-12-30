@@ -22,7 +22,8 @@ import {
 } from "../season-pass-store";
 import { Database } from "../services/database";
 import { activeSeasonTheme, strikeSmissmasRewards } from "../smissmas-store";
-import { surgeSyncNews } from "../surge-claims";
+import { type SurgeClaimNews, surgeSyncNews } from "../surge-claims";
+import type { XpGrantReport } from "../xp-grant-delivery";
 import { type SyncContext, syncStep } from "./game-server-shared";
 
 // What a sync moves on in the calendar: the daily duty card, community
@@ -33,17 +34,20 @@ import { type SyncContext, syncStep } from "./game-server-shared";
 // The answer to a held sync (payout-delivery.ts) is paid by nobody. What
 // would be lost with it waits for the merc's next sync: owed XP, a planted
 // Squad Banner and the start of waiting double XP. What is only written down
-// here still counts: the duty punch, the community tally, party gifts.
+// here still counts: the duty punch, the community tally, party gifts. A
+// plugin that answers for owed XP (xp-grant-delivery.ts) gets it by its own
+// ids, so for that XP only its own hold counts.
 
 /**
  * The calendar news of one sync. `contractsCompleted` is how many contracts
  * this sync completed, which community goals count. `hold`: nobody pays from
- * this answer.
+ * this answer. `grantReport` is what the plugin says about owed XP.
  */
 export function syncCalendarNews(
 	context: SyncContext,
 	contractsCompleted: number,
-	hold: boolean
+	hold: boolean,
+	grantReport: XpGrantReport | null
 ) {
 	const { config, now, previousStats, sync, values } = context;
 	const step = syncStep(context);
@@ -111,8 +115,15 @@ export function syncCalendarNews(
 			);
 
 		// Double XP Rush and Overcharge Storm bonus: checked against the real
-		// events and owed through the XP grant path (surge-claims.ts).
-		const surges = yield* surgeSyncNews(sync, new Date(now));
+		// events and owed through the XP grant path (surge-claims.ts). The game
+		// server keeps its totals while this is null.
+		const surges = yield* surgeSyncNews(sync, new Date(now)).pipe(
+			step(
+				"surges",
+				"Renown could not settle surge XP",
+				(): SurgeClaimNews | null => null
+			)
+		);
 
 		// Birthdays: XP the API owes the merc (cake from friends), the birthday
 		// boost, the birthday week and Team Fortress's party gifts, each paid
@@ -122,6 +133,7 @@ export function syncCalendarNews(
 				birthdaySyncNews(
 					db,
 					{
+						grantReport,
 						hold,
 						playedMission: sync.run !== undefined && sync.run !== null,
 						serverId: sync.serverId,

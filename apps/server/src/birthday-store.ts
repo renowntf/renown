@@ -22,7 +22,8 @@ import {
 	validDate,
 	XP_GRANTS,
 } from "./birthday-records";
-import { claimXpGrants, strikePartyGifts } from "./birthday-gifts";
+import { strikePartyGifts } from "./birthday-gifts";
+import { handOutXpGrants, type XpGrantReport } from "./xp-grant-delivery";
 export {
 	BIRTHDAY_CAKE,
 	BIRTHDAYS,
@@ -60,7 +61,7 @@ export {
 // - `renown_xp_grants` is XP a merc earned on the site: cake slices, the
 //   giver's thanks, a whole cake. It counts in their level at once
 //   (site-xp.ts); the first game server that syncs the merc takes each grant
-//   once into its own count.
+//   once into its own count (xp-grant-delivery.ts).
 // - `renown_reward_grants` is what the merc now owns from a gift: a keepsake
 //   (once, keyed steamId:itemId) or Australium bars (keyed by its source and
 //   year). The cosmetics locker and the bar balance read it.
@@ -131,11 +132,13 @@ export async function saveBirthday(
 
 /**
  * The birthday part of a sync answer. With `hold` nobody pays from it (a
- * merc's last sync on a server): the XP stays owed for their next sync.
+ * merc's last sync on a server): the XP stays owed for their next sync. A
+ * plugin with a `grantReport` says itself whether it holds.
  */
 export async function birthdaySyncNews(
 	db: Db,
 	merc: {
+		grantReport?: XpGrantReport | null;
 		hold: boolean;
 		playedMission: boolean;
 		serverId: string;
@@ -144,28 +147,28 @@ export async function birthdaySyncNews(
 	settings: BirthdaySettings,
 	now: Date
 ): Promise<BirthdaySyncNews> {
-	// Grants already given go out even with birthdays switched off: the merc
-	// earned them.
-	const grants = merc.hold ? [] : await claimXpGrants(db, merc, now);
-	if (!settings.enabled) {
-		return { boostUntil: 0, grants, partyGifts: [], week: false };
-	}
-	const stored = await readStored(db, merc.steamId);
-	const boost = validDate(stored?.boostUntil);
-	const partyGifts =
-		merc.playedMission && tfPartyOn(settings, now)
-			? await strikePartyGifts(db, merc.steamId, now)
-			: [];
-	return {
-		boostUntil:
-			boost && boost.getTime() > now.getTime()
-				? Math.floor(boost.getTime() / 1000)
-				: 0,
-		grants,
-		partyGifts,
-		// The game server tells everybody, so only a shown birthday counts.
-		week: stored?.show === true && isBirthdayWeek(stored.birthday, now),
+	const news: BirthdaySyncNews = {
+		boostUntil: 0,
+		grants: [],
+		partyGifts: [],
+		week: false,
 	};
+	if (settings.enabled) {
+		const stored = await readStored(db, merc.steamId);
+		const boost = validDate(stored?.boostUntil);
+		if (boost && boost.getTime() > now.getTime()) {
+			news.boostUntil = Math.floor(boost.getTime() / 1000);
+		}
+		if (merc.playedMission && tfPartyOn(settings, now)) {
+			news.partyGifts = await strikePartyGifts(db, merc.steamId, now);
+		}
+		// The game server tells everybody, so only a shown birthday counts.
+		news.week = stored?.show === true && isBirthdayWeek(stored.birthday, now);
+	}
+	// Grants already given go out even with birthdays switched off: the merc
+	// earned them. They come last: a step that fails after them would take
+	// them out of the answer.
+	return { ...news, ...(await handOutXpGrants(db, merc, now)) };
 }
 
 /**
@@ -200,6 +203,7 @@ export const ensureBirthdayIndexes = Effect.gen(function* () {
 			await db
 				.collection(XP_GRANTS)
 				.createIndex({ steamId: 1, paidAt: 1, createdAt: 1 });
+			await db.collection(XP_GRANTS).createIndex({ steamId: 1, deliveryId: 1 });
 			await db.collection(REWARD_GRANTS).createIndex({ steamId: 1 });
 			return "";
 		})

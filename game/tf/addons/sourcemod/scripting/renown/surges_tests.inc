@@ -136,7 +136,13 @@ public void RenownTest_SurgeClaims()
     // A sync built after the Rush ended carried its last total.
     ForgetRenownSettledSurgeClaims(client, 1999);
     AssertStrEq("not before the end", g_RenownSurgeClaimIds[slot], "dxp-20261213-1");
-    ForgetRenownSettledSurgeClaims(client, 2000);
+    g_RenownSurgeSyncBuiltAt[client] = 2000;
+    g_RenownSurgeSyncNumber[client] = 5;
+    AnswerRenownSurgeClaims(client, 5, false);
+    AssertStrEq("not when the API could not save it", g_RenownSurgeClaimIds[slot], "dxp-20261213-1");
+    AnswerRenownSurgeClaims(client, 4, true);
+    AssertStrEq("not by the answer to an earlier sync", g_RenownSurgeClaimIds[slot], "dxp-20261213-1");
+    AnswerRenownSurgeClaims(client, 5, true);
     AssertEq("the ended Rush is settled", strlen(g_RenownSurgeClaimIds[slot]), 0);
     AssertStrEq("the Storm still runs", g_RenownSurgeClaimIds[slot + 1], "ocs-20261213-1");
 

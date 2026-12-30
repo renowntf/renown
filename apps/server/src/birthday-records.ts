@@ -58,6 +58,9 @@ export interface StoredSlice {
 export interface StoredXpGrant {
 	_id: string;
 	createdAt: Date;
+	/** The delivery it is out with, until the plugin says that it paid it
+	 *  (xp-grant-delivery.ts); null or missing otherwise. */
+	deliveryId?: string | null;
 	label: string;
 	paidAt: Date | null;
 	paidBy: string | null;
@@ -90,6 +93,8 @@ export interface BirthdaySyncNews {
 	boostUntil: number;
 	/** XP the game server pays now, each once. */
 	grants: XpGrantNews[];
+	/** The id of these grants, for a plugin that answers for it. */
+	grantsId?: string;
 	/** Gifts from Team Fortress's birthday party, named for chat. */
 	partyGifts: string[];
 	/** True on the merc's birthday week when they show their birthday, so the

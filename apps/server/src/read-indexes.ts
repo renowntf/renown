@@ -41,6 +41,8 @@ const READ_INDEXES: readonly (readonly [
 	],
 	// A merc's payouts a game server has not answered for (payout-delivery.ts).
 	["renown_payout_deliveries", { steamId: 1 }],
+	// The same for XP owed from the site (xp-grant-delivery.ts).
+	["renown_xp_deliveries", { steamId: 1 }],
 	// A merc's public Steam name. It goes when no board shows it any more.
 	[STEAM_NAMES, { at: 1 }, { expireAfterSeconds: STEAM_NAME_KEEP_MS / 1000 }],
 	// A merc's tokens from the site (token-grants.ts).

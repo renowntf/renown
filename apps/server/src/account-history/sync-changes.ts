@@ -145,7 +145,9 @@ async function firstMark(
 }
 
 /** XP grants from the site this server took since the mark: they came with
- *  the answer to a report, so they are in the one after it. */
+ *  the answer to a report, so they are in the one after it. One still out
+ *  with an id is in none: it counts when the plugin says that it paid it
+ *  (xp-grant-delivery.ts). */
 async function grantedXp(
 	db: Db,
 	sync: Sync,
@@ -160,7 +162,10 @@ async function grantedXp(
 			steamId: sync.steamId,
 		})
 		.toArray();
-	return taken.reduce((sum, grant) => sum + whole(grant.xp), 0);
+	return taken.reduce(
+		(sum, grant) => sum + (grant.deliveryId ? 0 : whole(grant.xp)),
+		0
+	);
 }
 
 function payoutXp({ recruitDrive, ...lists }: SyncPayouts): number {

@@ -203,9 +203,9 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         }
         ApplyRenownDutyNews(client, response);
         ApplyRenownHonorNews(client, response);
-        ApplyRenownBirthdayNews(client, response);
+        ApplyRenownBirthdayNews(client, response, caller);
         // Surge totals the API now has for good (surges_claims.inc).
-        AcknowledgeRenownSurgeClaims(client);
+        AcknowledgeRenownSurgeClaims(client, response, caller);
         AnnounceRenownSeasonPass(client, response);
         // What waits unread on renown.tf, once per join (notifications.inc).
         AnnounceRenownUnreadNotifications(client, response);

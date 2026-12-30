@@ -171,8 +171,9 @@ void ApplyRenownBirthdayConfig(JSONObject root)
     ApplyRenownTfBirthday();
 }
 
-// Reads the "birthday" object of a sync answer.
-void ApplyRenownBirthdayNews(int client, HTTPResponse response)
+// Reads the "birthday" object of a sync answer. XP that is sent again is
+// paid once (sync_payout_ids.inc).
+void ApplyRenownBirthdayNews(int client, HTTPResponse response, int caller)
 {
     if (!IsRenownPlayer(client))
     {
@@ -206,7 +207,11 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
     }
 
     int paid = 0;
-    JSONArray grants = GetRenownJsonList(birthday, "grants");
+    JSONArray grants = null;
+    if (TakeRenownXpGrants(client, birthday, caller))
+    {
+        grants = GetRenownJsonList(birthday, "grants");
+    }
     if (grants != null)
     {
         for (int index = 0; index < grants.Length && paid < RENOWN_BIRTHDAY_GRANTS_MAX; index++)

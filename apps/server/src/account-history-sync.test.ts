@@ -1,13 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { Db } from "mongodb";
 
-import { recordEarnedItems } from "./account-history/earned-items";
-import { recordItemChange } from "./account-history/item-changes";
-import {
-	ACCOUNT_LEDGER,
-	ACCOUNT_MARKS,
-	type AccountLine,
-} from "./account-history/ledger";
+import type { AccountLine } from "./account-history/ledger";
 import {
 	ada,
 	advance,
@@ -18,9 +12,16 @@ import {
 	syncToken,
 	useChatRoutes,
 } from "./chat-routes-harness";
-import { CONTRACT_PAYOUTS } from "./contract-payout-store";
 import type { RenownSyncPayload } from "./renown-sync-schema";
 import { syncXp } from "./test-helpers/sync-payload";
+
+// After the harness: it sets the environment these modules read as they load.
+const { recordEarnedItems } = await import("./account-history/earned-items");
+const { recordItemChange } = await import("./account-history/item-changes");
+const { ACCOUNT_LEDGER, ACCOUNT_MARKS } = await import(
+	"./account-history/ledger"
+);
+const { CONTRACT_PAYOUTS } = await import("./contract-payout-store");
 
 // The lines a game server's sync adds to a merc's account history: XP from
 // play and tokens, each once, and never what has a record of its own.
@@ -33,6 +34,8 @@ const AWAY = "expeditions-01";
 const MINUTE = 60_000;
 
 interface SyncOptions {
+	/** The ids of owed XP the plugin paid; without it, an older plugin. */
+	grants?: string;
 	map?: string;
 	paid?: string[];
 	serverId?: string;
@@ -47,18 +50,35 @@ beforeEach(() => {
 	sequence = 0;
 });
 
-function post(body: Record<string, unknown>, paid: readonly string[] = []) {
+interface SyncAnswer {
+	birthday: { grantsId?: string };
+	payoutId?: string;
+}
+
+function post(
+	body: Record<string, unknown>,
+	paid: readonly string[] = [],
+	grants?: string
+) {
 	return postJson("/api/renown/server-sync", body, {
 		authorization: `Bearer ${syncToken}`,
 		"X-Renown-Payouts": paid.join(",") || "none",
+		...(grants === undefined ? {} : { "X-Renown-Xp-Grants": grants }),
 	});
 }
 
 /** One sync a minute after the last, with this career XP on the server. */
 async function sync(
 	career: number,
-	{ map = "mvm_decoy", paid, serverId = HOME, spells, tokens }: SyncOptions = {}
-): Promise<{ payoutId?: string }> {
+	{
+		grants,
+		map = "mvm_decoy",
+		paid,
+		serverId = HOME,
+		spells,
+		tokens,
+	}: SyncOptions = {}
+): Promise<SyncAnswer> {
 	advance(MINUTE);
 	sequence += 1;
 	const inventory: RenownSyncPayload["inventory"] =
@@ -81,9 +101,9 @@ async function sync(
 		syncedAt: new Date().toISOString(),
 		xp: syncXp(career),
 	};
-	const response = await post(lastBody, paid);
+	const response = await post(lastBody, paid, grants);
 	expect(response.status).toBe(202);
-	return (await response.json()) as { payoutId?: string };
+	return (await response.json()) as SyncAnswer;
 }
 
 const ledger = () =>
@@ -150,8 +170,8 @@ describe("XP from play", () => {
 		]);
 	});
 
-	test("XP the site gave is not listed as play", async () => {
-		await sync(100);
+	/** XP the site owes the merc, as a daily duty gives it. */
+	const oweDutyXp = () =>
 		database.seed("renown_xp_grants", [
 			{
 				_id: "duty:example",
@@ -164,11 +184,30 @@ describe("XP from play", () => {
 				xp: 75,
 			},
 		]);
+
+	test("XP the site gave is not listed as play", async () => {
+		await sync(100);
+		oweDutyXp();
 		// The answer of this sync hands the grant out.
 		await sync(110);
 		expect(database.documents("renown_xp_grants")[0]?.paidBy).toBe(HOME);
 		await sync(110 + 75 + 5);
 		expect(amounts("xp")).toEqual([["Played on Decoy", 115]]);
+	});
+
+	test("nor when the answer with it was lost and came again (#784)", async () => {
+		await sync(100, { grants: "none" });
+		oweDutyXp();
+		const lost = await sync(110, { grants: "none" });
+		const { birthday } = await sync(120, { grants: "none" });
+		expect(birthday.grantsId).toBeDefined();
+		expect(birthday.grantsId).toBe(lost.birthday.grantsId);
+		expect(amounts("xp")).toEqual([["Played on Decoy", 120]]);
+		await sync(120 + 75 + 5, { grants: birthday.grantsId });
+		expect(amounts("xp")).toEqual([["Played on Decoy", 125]]);
+		// The plugin names it again: it counts once.
+		await sync(230, { grants: birthday.grantsId });
+		expect(amounts("xp")).toEqual([["Played on Decoy", 155]]);
 	});
 
 	test("XP of a contract the plugin paid is not listed as play", async () => {

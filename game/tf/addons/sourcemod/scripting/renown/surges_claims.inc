@@ -28,6 +28,8 @@ int g_RenownSurgeClaimXp[RENOWN_SURGE_CLAIM_SLOTS];
 int g_RenownSurgeClaimUserId[MAXPLAYERS + 1];
 // When the last sync with this merc's totals was built (API clock).
 int g_RenownSurgeSyncBuiltAt[MAXPLAYERS + 1];
+// And its number (contracts_done.inc).
+int g_RenownSurgeSyncNumber[MAXPLAYERS + 1];
 
 int GetRenownSurgeCap(RenownSurgeKind kind)
 {
@@ -44,6 +46,7 @@ void ClearRenownSurgeClaims(int client, int userId)
     }
     g_RenownSurgeClaimUserId[client] = userId;
     g_RenownSurgeSyncBuiltAt[client] = 0;
+    g_RenownSurgeSyncNumber[client] = 0;
 }
 
 // The slot of this event for the merc: the one it has, else an empty one,
@@ -178,20 +181,34 @@ void AddRenownSurgeSync(int client, JSONObject payload)
     {
         payload.Set("surges", surges);
         g_RenownSurgeSyncBuiltAt[client] = RenownSurgeNow();
+        g_RenownSurgeSyncNumber[client] = g_RenownSyncNumber[client];
     }
     delete surges;
 }
-#endif
 
-// The API took a sync: a total built after its event ended was the last
-// one, so it is not sent again.
-void AcknowledgeRenownSurgeClaims(int client)
+// The API took a sync. Its "surges" says what became of the totals in it;
+// without one they could not be saved, and are sent again.
+void AcknowledgeRenownSurgeClaims(int client, HTTPResponse response, int caller)
 {
     if (client < 1 || client > MaxClients || !IsClientInGame(client) || g_RenownSurgeClaimUserId[client] != GetClientUserId(client))
     {
         return;
     }
-    ForgetRenownSettledSurgeClaims(client, g_RenownSurgeSyncBuiltAt[client]);
+    JSONObject surges = GetRenownAnswerObject(response, "surges");
+    bool saved = surges != null;
+    delete surges;
+    AnswerRenownSurgeClaims(client, GetRenownAnsweredSync(client, caller), saved);
+}
+#endif
+
+// A total built after its event ended was the last one: once the sync that
+// carried it (number "answered") saved it, it is not sent again.
+void AnswerRenownSurgeClaims(int client, int answered, bool saved)
+{
+    if (saved && answered == g_RenownSurgeSyncNumber[client])
+    {
+        ForgetRenownSettledSurgeClaims(client, g_RenownSurgeSyncBuiltAt[client]);
+    }
 }
 
 void ForgetRenownSettledSurgeClaims(int client, int builtAt)

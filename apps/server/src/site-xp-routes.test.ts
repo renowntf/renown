@@ -76,7 +76,7 @@ async function expectXp(careerXp: number, seasonXp: number) {
 }
 
 interface SyncAnswer {
-	birthday: { grants: { xp: number }[] };
+	birthday: { grants: { xp: number }[]; grantsId?: string };
 	xpShare: {
 		careerXp: number;
 		classXp: Record<string, number>;
@@ -89,7 +89,8 @@ async function sync(
 	career: number,
 	season: number,
 	serverId = "teufort-01",
-	classXp?: Record<string, number>
+	classXp?: Record<string, number>,
+	plugin: Record<string, string> = {}
 ): Promise<SyncAnswer> {
 	tick();
 	sequence += 1;
@@ -103,7 +104,7 @@ async function sync(
 			}),
 			...(classXp ? { classXp } : {}),
 		},
-		{ authorization: `Bearer ${syncToken}` }
+		{ authorization: `Bearer ${syncToken}`, ...plugin }
 	);
 	expect(response.status).toBe(202);
 	return (await response.json()) as SyncAnswer;
@@ -151,6 +152,28 @@ describe("XP from the site in the level (#133)", () => {
 		// From here the first server's own count holds it.
 		expect((await sync(3100, 2100)).birthday.grants).toEqual([]);
 		await expectXp(3150, 2150);
+	});
+
+	test("is not doubled or lost while an answer is lost and sent again (#784)", async () => {
+		const send = (career: number, season: number, paid: string) =>
+			sync(career, season, "teufort-01", undefined, {
+				"X-Renown-Xp-Grants": paid,
+			});
+		// The day's first sync brings a daily duty: it is paid and done with.
+		const duty = await send(2900, 1900, "none");
+		await send(3000, 2000, duty.birthday.grantsId ?? "");
+		database.seed("renown_xp_grants", [grant("daily-duty:1", 100)]);
+		const lost = await send(3000, 2000, "none");
+		expect(lost.birthday.grants.map(({ xp }) => xp)).toEqual([100]);
+		await expectXp(3100, 2100);
+		// The answer never arrived: this report does not hold the XP either.
+		const again = await send(3000, 2000, "none");
+		expect(again.birthday).toEqual(lost.birthday);
+		await expectXp(3100, 2100);
+		// Now the server paid it, and its own count holds it.
+		const paid = await send(3100, 2100, again.birthday.grantsId ?? "");
+		expect(paid.birthday.grants).toEqual([]);
+		await expectXp(3100, 2100);
 	});
 
 	test("every sync answer says what the other servers hold, never its own", async () => {

@@ -13,7 +13,7 @@ import { CONTRACT_PAYOUTS, type ContractPayout } from "./contract-payout-store";
 import type { LevelNews } from "./levels-store";
 import type { RewardTaker } from "./lib/mongo-once";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
-import { PAYOUT_DELIVERIES } from "./payout-delivery-model";
+import { PAYOUT_DELIVERIES, paidIds } from "./payout-delivery-model";
 import type { RecruitPayout } from "./recruit-drive";
 import { RECRUIT_PAYOUTS } from "./recruit-drive-model";
 import { idsOfServer } from "./renamed-servers";
@@ -42,6 +42,8 @@ import { TOKEN_GRANTS, type TokenGrantNews } from "./token-grants-model";
 // Tokens go only to a plugin that says it can pay them. An answer with one in
 // it waits for such a plugin: any other would skip the token and still answer
 // for the payout.
+//
+// XP owed from the site has ids of its own (xp-grant-delivery.ts).
 
 /** Where each step of a sync that hands out payouts keeps its rows. */
 const PAYOUT_ROWS = {
@@ -63,8 +65,6 @@ const PAYOUT_STEPS = Object.keys(PAYOUT_ROWS) as PayoutStep[];
 
 /** A delivery with no payouts yet after this long was cut short. */
 const CUT_SHORT_MS = 120_000;
-
-const PAYOUT_ID = /^[0-9a-f]{12}$/;
 
 /** The part of a sync answer that a game server pays or says once. */
 export interface SyncPayouts {
@@ -156,11 +156,7 @@ export function payoutReport(
 	}
 	return {
 		hold: hold === "1",
-		paid: paid
-			.split(",")
-			.map((id) => id.trim())
-			.filter((id) => PAYOUT_ID.test(id))
-			.slice(0, 16),
+		paid: paidIds(paid),
 		tokens: tokens === "1",
 	};
 }
