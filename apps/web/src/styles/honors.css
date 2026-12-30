@@ -51,3 +51,9 @@
 	gap: 3px;
 	font-size: 12px;
 }
+
+/* On a narrow plate the title takes two lines rather than running out over
+   the plate's edge. */
+.sq-plate .hn-held__one {
+	white-space: normal;
+}

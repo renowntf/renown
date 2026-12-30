@@ -23,6 +23,9 @@ const OVERHEAD_MIN_ROOM_PX = 460;
 /** Such a low lobby stands everyone in one row if it is wider than this: ten
  * places at 71 px or more. A phone is narrower and keeps its ranks. */
 const ONE_ROW_OVER_PX = 760;
+/** So does one this many times as wide as it is tall: a phone held sideways,
+ * where two ranks would stand with their heads over the top edge. */
+const ONE_ROW_OVER_SHAPE = 1.3;
 /** The room's margin at each end, in columns (STAGE_MARGIN, both ends). */
 const MARGIN_COLUMNS = 0.6;
 
@@ -100,7 +103,10 @@ export function lowLobby(height: number): boolean {
 /** Whether the lobby stands everyone in one row: a room too low for ranks
  * one over the other, and wide enough for ten places side by side. */
 export function lobbyOneRow(width: number, height: number): boolean {
-	return lowLobby(height) && width > ONE_ROW_OVER_PX;
+	return (
+		lowLobby(height) &&
+		(width > ONE_ROW_OVER_PX || width > height * ONE_ROW_OVER_SHAPE)
+	);
 }
 
 /** The ranks of a home lobby of this size, front first. */

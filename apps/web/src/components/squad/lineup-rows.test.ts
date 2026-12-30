@@ -110,8 +110,17 @@ describe("lobbyRanks", () => {
 		expect(lowLobby(320)).toBe(true);
 		expect(lowLobby(460)).toBe(false);
 		expect(lobbyOneRow(1100, 320)).toBe(true);
-		expect(lobbyOneRow(760, 320)).toBe(false);
+		expect(lobbyOneRow(400, 320)).toBe(false);
 		expect(lobbyOneRow(1100, 460)).toBe(false);
+	});
+
+	test("a phone stands in ranks upright and in one row held sideways", () => {
+		expect(lobbyOneRow(390, 420)).toBe(false);
+		expect(lobbyOneRow(340, 300)).toBe(false);
+		// 844x390, 740x360 and 667x375, less the sheet beside the squad.
+		expect(lobbyOneRow(520, 294)).toBe(true);
+		expect(lobbyOneRow(400, 257)).toBe(true);
+		expect(lobbyOneRow(360, 268)).toBe(true);
 	});
 });
 

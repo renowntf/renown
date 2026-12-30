@@ -348,6 +348,13 @@
 	width: calc(100% - 6px);
 }
 
+/* With an empty place on both sides nobody's plate is in the way: this one is
+ * as wide as a name and a title need. */
+.sq[data-size="wide"] .sq-plate.is-empty
+	+ .sq-plate:not(.is-open):has(+ .sq-plate.is-empty) {
+	width: max(calc(100% - 6px), 146px);
+}
+
 /* The avatar stands over the name, so the name has the plate's whole width. */
 .sq[data-size="wide"] .sq-plate__name {
 	flex-direction: column;
