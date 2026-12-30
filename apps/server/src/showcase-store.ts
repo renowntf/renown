@@ -312,19 +312,6 @@ export async function readShowcaseOwnership(
 	};
 }
 
-/** The account behind a Steam ID, or null. */
-export async function findUserOfSteamId(
-	db: Db,
-	steamId: string
-): Promise<string | null> {
-	const account = await db
-		.collection<{ accountId?: string; providerId?: string; userId?: string }>(
-			"account"
-		)
-		.findOne({ accountId: steamId, providerId: "steam" });
-	return account?.userId ?? null;
-}
-
 /** A merc's saved showcase, with only what they still own. */
 export async function readShowcase(
 	db: Db,

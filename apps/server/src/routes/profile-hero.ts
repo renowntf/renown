@@ -8,8 +8,7 @@ import { lookOf } from "../cosmetics-store";
 import { type AppEnv, decode, orUnavailable, route } from "../http";
 import { readMemberNumber } from "../member-number-store";
 import { Database } from "../services/database";
-import { findUserOfSteamId } from "../showcase-store";
-import { findAccountNameOfSteamId } from "../steam-account";
+import { findAccountNameOfSteamId, findUserOfSteamId } from "../steam-account";
 
 // What every visitor sees in a profile's hero: the stats the merc picked for
 // their tiles (saved with POST /api/renown/profile) and their Renown ID card.
@@ -41,7 +40,7 @@ export function registerProfileHeroRoutes(app: Hono<AppEnv>): void {
 									.collection<{ _id: string; statDisplays?: unknown }>(
 										"renown_profiles"
 									)
-									.findOne({ _id: String(userId) })
+									.findOne({ _id: userId })
 							: null;
 						return cleanProfileStats(stored?.statDisplays);
 					})
@@ -69,11 +68,7 @@ export function registerProfileHeroRoutes(app: Hono<AppEnv>): void {
 					.run(async (db) => {
 						const userId = await findUserOfSteamId(db, steamId);
 						const member = userId
-							? await readMemberNumber(
-									db,
-									{ steamId, userId: String(userId) },
-									now
-								)
+							? await readMemberNumber(db, { steamId, userId }, now)
 							: null;
 						if (!member) {
 							return { number: null, steamId };

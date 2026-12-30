@@ -7,6 +7,7 @@ import {
 	test,
 } from "bun:test";
 import { getCasualProgression } from "@renown/game-data";
+import { ObjectId } from "mongodb";
 
 import {
 	database,
@@ -200,13 +201,24 @@ describe("XP from the site in the level (#133)", () => {
 	});
 
 	test("the recruitment drive counts from the first visit, once", async () => {
+		// The Steam sign-in keeps the account's id as an ObjectId, and every
+		// other collection as its text.
+		const userId = "66f1a0c2b3d4e5f601234569";
+		database.seed("account", [
+			{
+				accountId: STEAM_ID,
+				providerId: "steam",
+				userId: new ObjectId(userId),
+			},
+		]);
+		setSession({ user: { id: userId, name: "Example merc" } });
 		database.seed("renown_enlistments", [
 			{
-				_id: "merc-1",
+				_id: userId,
 				enlistedAt: new Date("2026-11-20T12:00:00.000Z"),
 				name: "Example merc",
 				number: 1,
-				userId: "merc-1",
+				userId,
 			},
 		]);
 		const first = await progression(PATHS[0]);

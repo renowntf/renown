@@ -29,6 +29,7 @@ import {
 	utcDay,
 } from "./recruit-drive-model";
 import { callUpLinkName } from "./recruit-drive-call-up";
+import { findUserOfSteamId } from "./steam-account";
 export {
 	CLAIMABLE_ORDERS,
 	RECRUIT_DRIVES,
@@ -185,17 +186,13 @@ export async function readEarlyRewardsOf(
 	steamId: string,
 	now: number
 ): Promise<{ id: string; kind: string; label: string }[]> {
-	const account = await db
-		.collection<{ accountId?: string; providerId?: string; userId?: string }>(
-			"account"
-		)
-		.findOne({ accountId: steamId, providerId: "steam" });
-	if (!account?.userId) {
+	const userId = await findUserOfSteamId(db, steamId);
+	if (!userId) {
 		return [];
 	}
 	const enlistment = await db
 		.collection<StoredEnlistment>(ENLISTMENTS)
-		.findOne({ _id: account.userId });
+		.findOne({ _id: userId });
 	if (!enlistment) {
 		return [];
 	}
@@ -301,12 +298,7 @@ export async function settleRecruitDrive(
 	/** Admin's tunables: the drive's XP and the early rewards switch. */
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<StoredRecruitPayout | null> {
-	const account = await db
-		.collection<{ accountId?: string; providerId?: string; userId?: string }>(
-			"account"
-		)
-		.findOne({ accountId: steamId, providerId: "steam" });
-	const userId = account?.userId;
+	const userId = await findUserOfSteamId(db, steamId);
 	if (!userId) {
 		return null;
 	}

@@ -13,12 +13,8 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import {
-	findUserOfSteamId,
-	readOwnShowcase,
-	readShowcase,
-	saveShowcase,
-} from "../showcase-store";
+import { readOwnShowcase, readShowcase, saveShowcase } from "../showcase-store";
+import { findUserOfSteamId } from "../steam-account";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 

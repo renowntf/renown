@@ -1,3 +1,7 @@
+import { ObjectId } from "mongodb";
+
+import { compareValues, sameValue } from "./fake-mongo-values";
+
 export type FakeMongoDocument = Record<string, unknown>;
 export type FakeMongoFilter = Readonly<Record<string, unknown>>;
 
@@ -107,29 +111,6 @@ function writePath(
 	current[leaf] = next;
 }
 
-function sameValue(actual: unknown, expected: unknown): boolean {
-	if (actual instanceof Date && expected instanceof Date) {
-		return actual.getTime() === expected.getTime();
-	}
-	// As in MongoDB, null also matches a field that is not there.
-	if (expected === null) {
-		return actual === null || actual === undefined;
-	}
-	return actual === expected;
-}
-
-function compareValues(actual: unknown, expected: unknown): number | undefined {
-	if (actual instanceof Date && expected instanceof Date) {
-		return actual.getTime() - expected.getTime();
-	}
-	if (typeof actual === "number" && typeof expected === "number") {
-		return actual - expected;
-	}
-	if (typeof actual === "string" && typeof expected === "string") {
-		return actual.localeCompare(expected);
-	}
-}
-
 function matches(
 	document: FakeMongoDocument,
 	filter: FakeMongoFilter
@@ -144,9 +125,9 @@ function matches(
 		if (expected instanceof RegExp) {
 			return typeof actual === "string" && expected.test(actual);
 		}
-		// A date is a plain value, not a list of operators.
-		const operators =
-			isRecord(expected) && !(expected instanceof Date) ? expected : undefined;
+		// A date or an ObjectId is a plain value, not a list of operators.
+		const isPlain = expected instanceof Date || expected instanceof ObjectId;
+		const operators = isRecord(expected) && !isPlain ? expected : undefined;
 		if (!operators) {
 			// As in MongoDB, a plain value matches an array that holds it.
 			if (Array.isArray(actual) && !Array.isArray(expected)) {

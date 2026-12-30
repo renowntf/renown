@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { ObjectId } from "mongodb";
 
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
 
@@ -59,7 +60,7 @@ mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
 const { default: app } = await import("./index");
 
 const ada = {
-	id: "hero-merc-1",
+	id: "66f1a0c2b3d4e5f601234568",
 	name: "Example Ada",
 	steamId: "76561198000031001",
 };
@@ -104,7 +105,8 @@ beforeEach(() => {
 		mercs.map((merc) => ({
 			accountId: merc.steamId,
 			providerId: "steam",
-			userId: merc.id,
+			// The Steam sign-in keeps an id it made itself as an ObjectId.
+			userId: merc === ada ? new ObjectId(ada.id) : merc.id,
 		}))
 	);
 	database.seed(

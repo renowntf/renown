@@ -44,6 +44,21 @@ export async function findSteamIdForUserDb(
 		: undefined;
 }
 
+/**
+ * The site account a Steam ID is linked to, as the text every collection
+ * keyed by account uses, or null. The account row itself mostly holds an
+ * ObjectId (`storedUserIds`), and that finds nothing in those collections.
+ */
+export async function findUserOfSteamId(
+	db: Db,
+	steamId: string
+): Promise<string | null> {
+	const account = await db
+		.collection<StoredAccount>("account")
+		.findOne({ accountId: steamId, providerId: "steam" });
+	return account?.userId ? String(account.userId) : null;
+}
+
 /** The Steam ID linked to an account. Email-only accounts have none. */
 export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
 	function* (userId: string) {

@@ -13,6 +13,7 @@ import {
 	MVM_ROBOTS,
 	SPELLS,
 } from "@renown/game-data";
+import { ObjectId } from "mongodb";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
 import { syncXp } from "./test-helpers/sync-payload";
 
@@ -81,7 +82,7 @@ let sequence = 0;
 
 /** Example accounts only. */
 const ada = {
-	id: "case-merc-1",
+	id: "66f1a0c2b3d4e5f601234567",
 	name: "Example Curator",
 	steamId: "76561198000010001",
 };
@@ -148,7 +149,11 @@ beforeEach(() => {
 	clock = START;
 	setSystemTime(new Date(clock));
 	database.seed("account", [
-		{ accountId: ada.steamId, providerId: "steam", userId: ada.id },
+		{
+			accountId: ada.steamId,
+			providerId: "steam",
+			userId: new ObjectId(ada.id),
+		},
 	]);
 });
 
