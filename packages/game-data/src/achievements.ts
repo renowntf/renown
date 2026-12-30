@@ -87,6 +87,14 @@ export function achievementTask(
 	return definition.task.replace("{n}", goal.toLocaleString("en-US"));
 }
 
+/** The unit beside a goal: "0 / 1 boss", "3 / 10 bosses". */
+export function achievementUnit(
+	definition: AchievementDefinition,
+	goal: number
+): string {
+	return goal === 1 ? (definition.unitOne ?? definition.unit) : definition.unit;
+}
+
 /**
  * How near the next metal is, 0 to 1: the share of the way from the metal
  * reached to the next goal. 1 once the Australium coin is struck. Used to

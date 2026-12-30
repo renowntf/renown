@@ -198,6 +198,11 @@
 
 /* A tablet: smaller numbers, so a gold best plate stays clear of the next. */
 @media (min-width: 761px) and (max-width: 900px) {
+	/* The ping, class and season take a second line before they cut. */
+	.lv-merc .rn-row__name small {
+		white-space: normal;
+	}
+
 	.lv-cols {
 		font-size: 15px;
 	}

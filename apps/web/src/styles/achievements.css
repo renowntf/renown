@@ -311,9 +311,15 @@
 	box-shadow: var(--rn-bevel);
 }
 
-@media (max-width: 760px) {
+/* The four metals keep their names inside their tiles on a tablet. */
+@media (max-width: 900px) {
 	.ac-head {
 		grid-template-columns: 1fr;
+	}
+}
+
+@media (max-width: 760px) {
+	.ac-head {
 		padding: 20px 18px;
 	}
 

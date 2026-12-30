@@ -114,6 +114,7 @@ export const WRECKING_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Help put down {n} Halloween bosses",
 		title: "Monster Hunter",
 		unit: "bosses",
+		unitOne: "boss",
 	},
 	{
 		category: "wrecking",

@@ -5,9 +5,11 @@ import {
 	type GauntletBoardRun,
 	type GauntletRunRow,
 } from "@renown/game-data";
+import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { RUN_SESSIONS } from "./run-stats";
+import { withSteamNames } from "./steam-names";
 
 // The Gauntlet board (game-data gauntlet-board.ts): the deepest Gauntlet runs
 // of the week and of all time, read from the run rows in
@@ -20,13 +22,16 @@ const ROWS_PER_BOARD = GAUNTLET_BOARD_LIMIT * 12;
 
 type RowFilter = Record<string, unknown>;
 
+/** The Gauntlet's rows, not those of a run a cheat was used in (#485). */
+const COUNTS: RowFilter = { invalid: { $ne: true }, playlistId: "gauntlet" };
+
 async function boardRuns(
 	db: Db,
 	filter: RowFilter
 ): Promise<GauntletBoardRun[]> {
 	const rows = db.collection<GauntletRunRow>(RUN_SESSIONS);
 	const deepest = await rows
-		.find({ ...filter, depth: { $gt: 0 }, playlistId: "gauntlet" })
+		.find({ ...filter, ...COUNTS, depth: { $gt: 0 } })
 		.sort({ depth: -1 })
 		.limit(ROWS_PER_BOARD)
 		.toArray();
@@ -38,7 +43,7 @@ async function boardRuns(
 	const keys = new Set(top.map((run) => run.key));
 	const squads = await rows
 		.find({
-			playlistId: "gauntlet",
+			...COUNTS,
 			runId: {
 				$in: [
 					...new Set(top.map((run) => run.key.slice(run.key.indexOf(":") + 1))),
@@ -67,6 +72,31 @@ export async function readGauntletBoard(
 		boardRuns(db, bySeed),
 	]);
 	return { allTime, dayKey, seed, today };
+}
+
+/** The board with each merc's Steam name (steam-names.ts). */
+export function nameGauntletBoard(
+	board: GauntletBoardAnswer
+): Effect.Effect<GauntletBoardAnswer> {
+	const mercs = [...board.today, ...board.allTime].flatMap((run) => run.squad);
+	return Effect.map(withSteamNames(mercs), (named) => {
+		const nameOf = new Map(
+			named.map((merc) => [merc.steamId, merc.displayName])
+		);
+		const withNames = (runs: readonly GauntletBoardRun[]) =>
+			runs.map((run) => ({
+				...run,
+				squad: run.squad.map((merc) => ({
+					...merc,
+					displayName: nameOf.get(merc.steamId) ?? merc.displayName,
+				})),
+			}));
+		return {
+			...board,
+			allTime: withNames(board.allTime),
+			today: withNames(board.today),
+		};
+	});
 }
 
 /** The indexes the board reads by. */

@@ -24,7 +24,8 @@ function MercRow({
 }) {
 	const facts = [
 		mercStanding(player),
-		player.seasonLevel === null ? null : `Season ${player.seasonLevel}`,
+		// The number never stands alone on the next line.
+		player.seasonLevel === null ? null : `Season\u00a0${player.seasonLevel}`,
 	].filter(Boolean);
 	const down = isMercDown(player);
 	return (

@@ -116,6 +116,8 @@ export interface AchievementDefinition {
 	task: string;
 	/** The unit after a number: "robots". */
 	unit: string;
+	/** The unit after a goal of 1: "robot". */
+	unitOne?: string;
 	source: AchievementSource;
 	/** The title the Australium coin also pays, shown under your name. */
 	title: string;

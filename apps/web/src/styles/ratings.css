@@ -211,8 +211,17 @@
 
 .rt-admin tr {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) repeat(3, 52px);
+	grid-template-columns: minmax(0, 1fr) repeat(3, 46px);
 	align-items: end;
+}
+
+/* Narrow numbers, so the stars and their count share one line on a phone. */
+.rt-admin :is(th, td):not(:first-child, :nth-child(4)) {
+	padding-right: 4px;
+}
+
+.rt-admin :is(th, td):not(:first-child, :last-child) {
+	padding-left: 4px;
 }
 
 .rt-admin th:first-child {

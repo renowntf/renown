@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { drawerStack, drawersIn } from "@renown/ui/lib/drawer-stack";
 
 /** One tab as a browser runs it: a step back lands a moment later, after
- * what the page does in the meantime. `run` lets that moment pass. */
-function tab(address = "/") {
+ * what the page does in the meantime. `run` lets that moment pass. On a slow
+ * phone the moment is seconds long (`lands`). */
+function tab(address = "/", lands = 10) {
 	const entries: { href: string; state: unknown }[] = [
 		{ href: address, state: { __NA: true, rnKey: "page" } },
 	];
@@ -29,7 +30,7 @@ function tab(address = "/") {
 	};
 	const history = {
 		back() {
-			after(10, () => land(at - 1));
+			after(lands, () => land(at - 1));
 			asked();
 		},
 		pushState(state: unknown, _title: string, url?: string | URL | null) {
@@ -198,6 +199,31 @@ describe("a drawer and the page's address", () => {
 		page.run();
 		expect([page.href(), page.size()]).toEqual(["/live", 3]);
 		expect(page.own).toEqual([]);
+	});
+
+	test("nor one that a slow phone needs 20 seconds for (#587)", () => {
+		const page = tab();
+		const menu = drawer(page);
+		page.stack.leave();
+		menu.close();
+		page.after(20_000, () =>
+			page.history.pushState({ __NA: true, rnKey: "live" }, "", "/live")
+		);
+		page.run();
+		expect([page.href(), page.size()]).toEqual(["/live", 3]);
+		expect(page.own).toEqual([]);
+	});
+
+	test("a step back that a slow phone holds is still the drawer's own", () => {
+		const page = tab("/", 6000);
+		drawer(page).close();
+		const late: ReturnType<typeof drawer>[] = [];
+		page.after(3000, () => late.push(drawer(page)));
+		page.run();
+		// The router never hears of it, and the drawer opened since stays.
+		expect(page.own).toEqual([true]);
+		expect(late.map((one) => one.open)).toEqual([true]);
+		expect([page.at(), page.drawers()]).toEqual([1, 1]);
 	});
 
 	test("a link that goes nowhere still takes the drawer's entry off", () => {

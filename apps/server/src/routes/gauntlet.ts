@@ -16,6 +16,7 @@ import type { Hono } from "hono";
 
 import {
 	ensureGauntletBoardIndex,
+	nameGauntletBoard,
 	readGauntletBoard,
 } from "../gauntlet-board-store";
 import { type AppEnv, orUnavailable, refuse, route } from "../http";
@@ -65,7 +66,7 @@ export function registerGauntletRoutes(app: Hono<AppEnv>): void {
 				if (kept) {
 					return c.json(kept, 200, PUBLIC);
 				}
-				const answer = yield* database
+				const board = yield* database
 					.run(async (db) => {
 						await ensureGauntletBoardIndex(db);
 						return readGauntletBoard(
@@ -76,6 +77,7 @@ export function registerGauntletRoutes(app: Hono<AppEnv>): void {
 						);
 					})
 					.pipe(orUnavailable("Could not read the Gauntlet board"));
+				const answer = yield* nameGauntletBoard(board);
 				boardCache.set(key, answer, now);
 				return c.json(answer, 200, PUBLIC);
 			})

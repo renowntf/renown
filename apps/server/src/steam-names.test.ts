@@ -21,8 +21,11 @@ const testEnv = {
 };
 mock.module("@renown/env/server", () => ({ env: testEnv }));
 
-const { forgetSteamFriends, readBoardSummaries } = await import("./steam-friends");
+const { forgetSteamFriends, readBoardSummaries } = await import(
+	"./steam-friends"
+);
 const { withSteamNames } = await import("./steam-names");
+const { nameGauntletBoard } = await import("./gauntlet-board-store");
 
 const ada = "76561198000009001";
 const bea = "76561198000009002";
@@ -110,6 +113,38 @@ describe("Steam names on public rows", () => {
 		// One read behind the board at a time.
 		await readBoardSummaries([ada], now + 600_000);
 		expect(steamCalls).toBe(2);
+	});
+
+	test("the Gauntlet board names its squads on both lists", async () => {
+		const run = {
+			at: "2026-12-02T12:00:00.000Z",
+			depth: 5,
+			key: "teufort-01:run-1",
+			map: "mvm_decoy",
+			seconds: 450,
+			seed: null,
+			squad: [
+				{ classId: "medic", displayName: "Steam 009001", steamId: ada },
+				{ classId: null, displayName: "Steam 009002", steamId: bea },
+			],
+			stars: 1,
+		};
+		const board = await Effect.runPromise(
+			nameGauntletBoard({
+				allTime: [run],
+				dayKey: "week-2969",
+				seed: null,
+				today: [run],
+			})
+		);
+		for (const [named] of [board.today, board.allTime]) {
+			expect(named?.squad.map((merc) => merc.displayName)).toEqual([
+				"Ada Lovelace",
+				"Steam 009002",
+			]);
+		}
+		expect(board.today[0]?.depth).toBe(5);
+		expect(steamCalls).toBe(1);
 	});
 
 	test("rows without a Steam ID ask Steam nothing", async () => {

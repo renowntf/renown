@@ -143,10 +143,12 @@ export function MatchResultPanel({
 			</div>
 			{run.afk ? <p className="mr__afk">{runAfkText(run.afk, "you")}</p> : null}
 			<dl className="mr__numbers">
-				<div>
-					<dt>Time</dt>
-					<dd>{formatDuration(run.durationSeconds)}</dd>
-				</div>
+				{run.durationSeconds > 0 ? (
+					<div>
+						<dt>Time</dt>
+						<dd>{formatDuration(run.durationSeconds)}</dd>
+					</div>
+				) : null}
 				<div>
 					<dt>Wave</dt>
 					<dd>{run.wave}</dd>

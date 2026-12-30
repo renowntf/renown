@@ -97,7 +97,7 @@
 .mdr-row .rn-row__name {
 	display: grid;
 	flex: 1 1 auto;
-	gap: 2px;
+	gap: 5px;
 	min-width: 0;
 }
 

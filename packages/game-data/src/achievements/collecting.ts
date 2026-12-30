@@ -36,6 +36,7 @@ export const COLLECTING_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Earn {n} Mann Co. map stamps",
 		title: "Philatelist",
 		unit: "stamps",
+		unitOne: "stamp",
 	},
 	{
 		category: "collecting",
@@ -48,6 +49,7 @@ export const COLLECTING_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Own {n} spells",
 		title: "Spellbound",
 		unit: "spells",
+		unitOne: "spell",
 	},
 	{
 		category: "collecting",
@@ -60,5 +62,6 @@ export const COLLECTING_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Earn {n} season medals",
 		title: "Medal Rack",
 		unit: "medals",
+		unitOne: "medal",
 	},
 ];

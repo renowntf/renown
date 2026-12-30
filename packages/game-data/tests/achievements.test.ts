@@ -6,6 +6,7 @@ import {
 	ACHIEVEMENTS,
 	achievementState,
 	achievementTask,
+	achievementUnit,
 	isCatalogStatKey,
 } from "../src/index";
 
@@ -28,6 +29,18 @@ describe("achievements", () => {
 		expect(ACHIEVEMENT_COIN_COUNT).toBe(
 			ACHIEVEMENTS.length * ACHIEVEMENT_TIERS.length
 		);
+	});
+
+	test("a goal of 1 has its unit in the singular", () => {
+		for (const achievement of ACHIEVEMENTS) {
+			const [first, second] = achievement.goals;
+			if (first === 1 && achievement.unit.endsWith("s")) {
+				expect(achievementUnit(achievement, first)).not.toBe(achievement.unit);
+			}
+			expect(achievementUnit(achievement, second)).toBe(achievement.unit);
+		}
+		const bump = ACHIEVEMENTS.find((a) => a.id === "things-that-go-bump");
+		expect(bump && achievementUnit(bump, 1)).toBe("boss");
 	});
 
 	test("the tier is the best metal reached", () => {

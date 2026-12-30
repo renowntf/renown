@@ -81,8 +81,11 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 	}
 
+	/* The squad cuts itself below; the name box must not cut its hats. */
 	.rc-run .rn-row__name {
+		overflow: visible;
 		font-size: 17px;
+		overflow-wrap: anywhere;
 		white-space: normal;
 	}
 
@@ -91,8 +94,8 @@
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		/* Room for a hat that stands out of its avatar. */
-		padding: 6px 4px 0;
-		margin: -6px -4px 0;
+		padding: 12px 4px 0;
+		margin: -12px -4px 0;
 		overflow: hidden;
 		-webkit-line-clamp: 2;
 	}

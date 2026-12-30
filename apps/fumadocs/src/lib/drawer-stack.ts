@@ -19,10 +19,12 @@
 // a test keeps the two alike (apps/web/src/lib/drawer-stack.test.ts).
 
 const DRAWERS = "rnDrawers";
-/** How long a step back may take before it counts as lost. */
-const STEP_MS = 1500;
+/** How long a step back may take before it counts as lost. A slow phone that
+ * loads a page holds one for seconds; given up too soon, it lands as a
+ * stranger's and the router drops that page (#587). */
+const STEP_MS = 12_000;
 /** How long a page that a drawer left for may take to load. */
-const LEAVE_MS = 10_000;
+const LEAVE_MS = 30_000;
 /** How often the stack looks whether that page is on show yet. */
 const LOOK_MS = 250;
 

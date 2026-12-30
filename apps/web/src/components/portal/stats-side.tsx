@@ -115,7 +115,10 @@ function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
 						<span className="rn-row__value">
 							<Stars stars={run.stars} />
 							<small>
-								Wave {run.wave} · {formatDuration(run.durationSeconds)}
+								Wave {run.wave}
+								{run.durationSeconds > 0
+									? ` · ${formatDuration(run.durationSeconds)}`
+									: null}
 							</small>
 						</span>
 					</li>

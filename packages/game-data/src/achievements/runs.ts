@@ -52,6 +52,7 @@ export const RUN_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Clear {n} missions",
 		title: "Decorated Veteran",
 		unit: "clears",
+		unitOne: "clear",
 	},
 	{
 		category: "runs",
@@ -87,6 +88,7 @@ export const RUN_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Play {n} hours",
 		title: "Lifer",
 		unit: "hours",
+		unitOne: "hour",
 	},
 	{
 		category: "runs",
@@ -121,6 +123,7 @@ export const RUN_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Win {n} missions with no wave lost and no merc down",
 		title: "Untouchable",
 		unit: "flawless wins",
+		unitOne: "flawless win",
 	},
 	{
 		category: "runs",
@@ -238,6 +241,7 @@ export const SURVIVAL_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Extract {n} times from an Expedition",
 		title: "Escape Artist",
 		unit: "extractions",
+		unitOne: "extraction",
 	},
 	{
 		category: "survival",

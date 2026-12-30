@@ -115,7 +115,8 @@
 /* The avatar and the name sit on a dark strip, so every paint colour reads. */
 .sq-plate__name {
 	display: flex;
-	gap: 7px;
+	/* An avatar frame reaches a few pixels past its avatar. */
+	gap: 11px;
 	align-items: center;
 	justify-content: center;
 	justify-self: stretch;
@@ -360,7 +361,7 @@
 /* The avatar stands over the name, so the name has the plate's whole width. */
 .sq[data-size="wide"] .sq-plate__name {
 	flex-direction: column;
-	gap: 3px;
+	gap: 6px;
 	padding: 5px 4px 4px;
 	text-align: center;
 }

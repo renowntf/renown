@@ -137,7 +137,9 @@ export function RunDebriefView({
 							<span>
 								<MapLink fallback={mapLabel} mapId={run.mapId} />
 							</span>
-							<span>{formatDuration(run.durationSeconds)}</span>
+							{run.durationSeconds > 0 ? (
+								<span>{formatDuration(run.durationSeconds)}</span>
+							) : null}
 							<span>Wave {run.wave}</span>
 							{run.afk ? <span>{runAfkText(run.afk, "you")}</span> : null}
 						</p>

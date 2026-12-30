@@ -2,7 +2,11 @@
 // the next metal, a meter and the ladder of all four goals.
 
 import type { AchievementState } from "@renown/game-data";
-import { ACHIEVEMENT_TIERS, achievementTask } from "@renown/game-data";
+import {
+	ACHIEVEMENT_TIERS,
+	achievementTask,
+	achievementUnit,
+} from "@renown/game-data";
 
 import { badgeModelName } from "../badge-3d/badge-models";
 import { BadgeStill } from "../badge-3d/badge-still";
@@ -66,7 +70,8 @@ export function AchievementCard({ state }: { state: AchievementState }) {
 				<span className="ac-card__meter">
 					<Meter max={goal} value={Math.min(value, goal)} />
 					<small>
-						{formatNumber(value)} / {formatNumber(goal)} {definition.unit}
+						{formatNumber(value)} / {formatNumber(goal)}{" "}
+						{achievementUnit(definition, goal)}
 					</small>
 				</span>
 				<ol aria-label="Tiers" className="ac-ladder">

@@ -92,7 +92,8 @@ describe("Gauntlet board", () => {
 		depth: number,
 		at: number,
 		playlistId = "gauntlet",
-		seed?: string
+		seed?: string,
+		invalid = false
 	) {
 		sequence += 1;
 		setSystemTime(new Date(at));
@@ -113,6 +114,7 @@ describe("Gauntlet board", () => {
 						durationSeconds: depth * 90,
 						missionId: "mvm_decoy",
 						runId,
+						...(invalid ? { invalid } : {}),
 						...(seed ? { seed } : {}),
 						stars: Math.min(5, Math.floor(depth / 5)),
 						wave: depth + 1,
@@ -175,6 +177,28 @@ describe("Gauntlet board", () => {
 			ben.steamId,
 		]);
 		expect(board.allTime.map((run) => run.depth)).toEqual([21, 12]);
+	});
+
+	test("a run a cheat was used in is on no board", async () => {
+		// A week later, so no other test's board is still in memory.
+		const at = START + 7 * 86_400_000;
+		await syncRun(ada.steamId, "run-fair", 10, at);
+		await syncRun(
+			ben.steamId,
+			"run-cheat",
+			40,
+			at + 1000,
+			"gauntlet",
+			undefined,
+			true
+		);
+		const board = (await (
+			await request("/api/renown/gauntlet/board")
+		).json()) as GauntletBoardAnswer;
+		expect(board.today.map((run) => run.key)).toEqual(["teufort-01:run-fair"]);
+		expect(board.allTime.map((run) => run.key)).toEqual([
+			"teufort-01:run-fair",
+		]);
 	});
 
 	test("keeps the seed of a generated mission and lists only that seed's runs", async () => {

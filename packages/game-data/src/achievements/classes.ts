@@ -83,6 +83,7 @@ export const CLASS_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 		task: "Earn {n} season stars in one season",
 		title: "Workaholic",
 		unit: "stars",
+		unitOne: "star",
 	},
 ];
 
