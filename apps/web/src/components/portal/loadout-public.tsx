@@ -13,6 +13,7 @@ import type { TfClassId } from "@renown/game-data";
 import Image from "next/image";
 import { useState } from "react";
 
+import { usePlayerLook } from "../cosmetics/player-looks";
 import {
 	agoText,
 	boxBuys,
@@ -25,6 +26,7 @@ import {
 	WeaponCard,
 	weaponBoxesFor,
 } from "./loadout-parts";
+import { ownItems } from "./loadout-sheen-rules";
 import type { LastRun } from "./loadout-upgrades";
 import { classPortrait } from "./loadout-view-data";
 import { MercStage } from "./merc-stage";
@@ -66,6 +68,7 @@ export function PublicLoadout({
 	steamId: string;
 }) {
 	const { state } = useTfLoadout(false, steamId);
+	const look = usePlayerLook(steamId);
 	const lastRun =
 		state.kind === "ready" || state.kind === "private" ? state.lastRun : null;
 	const [picked, setPicked] = useState<TfClassId | null>(null);
@@ -81,6 +84,8 @@ export function PublicLoadout({
 	}
 	const worn =
 		state.kind === "ready" ? (state.loadout.classes[merc.id] ?? []) : null;
+	// The merc in 3D wears the Renown sheens; the cards show TF2's own items.
+	const own = worn && ownItems(worn);
 	const run = lastRun?.[merc.id];
 	const note: TfCosmeticsNote =
 		state.kind === "ready"
@@ -138,7 +143,7 @@ export function PublicLoadout({
 					{weaponBoxesFor(merc.id).map((box) => (
 						<WeaponCard
 							box={box}
-							item={boxItem(box, catalog, worn, paintKits)}
+							item={boxItem(box, catalog, own, paintKits)}
 							key={box.tf}
 							run={run ? boxBuys(merc.id, run, box) : undefined}
 						/>
@@ -152,6 +157,7 @@ export function PublicLoadout({
 						classId={merc.id}
 						label={merc.label}
 						loadout={worn ?? []}
+						poseId={look.status === "ready" ? look.data.pose : undefined}
 						zoomable
 					/>
 					<p className="ld-stage__note">
@@ -190,7 +196,7 @@ export function PublicLoadout({
 						catalog={catalog}
 						classLabel={merc.label}
 						note={note}
-						worn={worn}
+						worn={own}
 					/>
 				</div>
 			</div>

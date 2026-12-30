@@ -32,6 +32,8 @@ export const STORE_SHELF_NAMES = [
 	"banner",
 	"backdrop",
 	"profileEffect",
+	"lobby",
+	"loading",
 	"mann-co",
 	"cosmetics",
 ] as const;

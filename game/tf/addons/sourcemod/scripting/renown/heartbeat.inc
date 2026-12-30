@@ -163,7 +163,7 @@ void SyncRenownServerHeartbeat()
     payload.SetString("missionId", mission);
     AddRenownAotSide(payload);
     payload.SetInt("players", players);
-    payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
+    payload.SetInt("maxPlayers", GetRenownMaxMercs());
     payload.SetString("status", status);
     payload.SetString("connectAddress", publicAddress);
     payload.SetString("syncedAt", GetIsoTimestamp());

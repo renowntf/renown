@@ -171,6 +171,12 @@ export interface TimedRunSubmission {
 	durationMs: number;
 	/** ISO time the last wave was cleared. */
 	finishedAt: string;
+	/**
+	 * The five-star time of the route as the game server played it, for the
+	 * Elite XP (elite-xp.ts). Missing from an older plugin and from a run
+	 * without star times.
+	 */
+	fiveStarSeconds?: number;
 	/** Set on a run that does not count (timer-invalid.ts). */
 	invalid?: TimerInvalid;
 	/**

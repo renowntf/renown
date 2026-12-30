@@ -4,6 +4,7 @@
 // (formats, points, tiers) live in `timer.ts` of @renown/game-data.
 
 import type {
+	EliteXpAward,
 	TimerBoard,
 	TimerBoardRow,
 	TimerCategory,
@@ -290,6 +291,19 @@ export function parseTimerPlayer(value: unknown): TimerPlayer | null {
 	};
 }
 
+/** The Elite XP a run paid, or null for none. */
+function parseEliteXp(value: unknown): EliteXpAward | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const fiveStarSeconds = whole(value.fiveStarSeconds);
+	const secondsSaved = whole(value.secondsSaved);
+	const xp = whole(value.xp);
+	return fiveStarSeconds && secondsSaved && xp
+		? { fiveStarSeconds, secondsSaved, xp }
+		: null;
+}
+
 export function parseTimerRun(value: unknown): TimerRunDetail | null {
 	if (!isRecord(value)) {
 		return null;
@@ -300,8 +314,10 @@ export function parseTimerRun(value: unknown): TimerRunDetail | null {
 	if (!(runId && missionId && timeMs)) {
 		return null;
 	}
+	const eliteXp = parseEliteXp(value.eliteXp);
 	return {
 		category: timerCategoryOf(value.category),
+		...(eliteXp ? { eliteXp } : {}),
 		finishedAt: date(value.finishedAt) ?? new Date(0).toISOString(),
 		invalid: parseTimerInvalid(value.invalid),
 		lostTries: whole(value.lostTries) ?? 0,

@@ -1,0 +1,11 @@
+/* The Mann Co. Store (portal/store-view.tsx) and its dialogs
+ * (portal/store-dialog.tsx), which the Loadout opens too. The shelves it
+ * shares with other screens are in views/store.css. */
+
+/* The sections, in cascade order (one partial each in views/). */
+@import "./views/mann-co.css";
+@import "./views/mann-co-home.css";
+@import "./views/mann-co-items.css";
+@import "./views/mann-co-dialogs.css";
+@import "./views/mann-co-sheens.css";
+@import "./views/mann-co-frame.css";

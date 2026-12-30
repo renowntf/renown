@@ -76,6 +76,9 @@ export interface StoredWallet {
 	/** Trims of `credited` so far; missing before the first. */
 	trims?: number | null;
 	updatedAt: Date;
+	/** The sheen picked for one weapon, by roster id (weapon-sheens-store.ts);
+	 *  null once cleared, missing before the first pick. */
+	weaponSheens?: Record<string, string | null>;
 	/** Owned Australium weapons the merc took off (cosmetics-store.ts
 	 *  wearCosmeticWeapon); missing means every owned one is worn. */
 	weaponsOff?: string[];

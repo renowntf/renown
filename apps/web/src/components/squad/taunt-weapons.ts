@@ -128,15 +128,17 @@ export function tauntName(file: string): string {
 /**
  * True when the weapon in his hands stands in the pose of the class's stock
  * weapon (its anim slot, as the stage poses him): the weapon weapon.glb was
- * animated with. True without a catalog, when he holds nothing.
+ * animated with. True without a catalog, when he holds nothing. `hold` is the
+ * loadout slot he was told to hold, on a stage that has one.
  */
 export function holdsAsStock(
 	catalog: ClassCatalog | null,
-	loadout: TfClassLoadout
+	loadout: TfClassLoadout,
+	hold?: string
 ): boolean {
 	return (
 		!catalog ||
-		mercOutfit(catalog, loadout).pose === mercOutfit(catalog, []).pose
+		mercOutfit(catalog, loadout, { hold }).pose === mercOutfit(catalog, []).pose
 	);
 }
 

@@ -67,7 +67,7 @@ description: Every command a merc can type on a Renown server, from !guide and t
 | `!stats` | Your career stats |
 | `!mastery` | The class mastery contracts of the class you play, and the charged robot ranks |
 | `!tokens` | Your class and weapon tokens, and crafting |
-| `!settings` | Settings and help: the run timer HUD, robot callouts, arrows, your trail and the guide |
+| `!settings` | Settings and help: the run timer HUD, robot markers, arrows, your trail and the guide |
 | `!site` | Opens renown.tf. `!achievements` opens your achievement coins there |
 
 Every screen has a title, one line about it, then its items, then Back and Exit. The title says where you are, and Back leads to the group the screen is in.
@@ -112,7 +112,10 @@ Spells work in Expeditions only, Raid, Escort, Civilian and Defend the Fort incl
 | --- | --- |
 | `!trails` or `!trail` | Picks your trail |
 | `!hide` | Hides other mercs' trails |
-| `!callouts`, `!callout` or `!markers` | Turns robot callouts on or off for you. Off by default, and the choice is kept. With them on, once a wave is down to its last 3 robots, each robot still alive gets a marker with its distance, seen through walls |
-| `!spot` | Marks the last robots of a wave once, for 8 seconds, with callouts off. Works again after 15 seconds |
+| `!callout` or `!callouts` | Opens a list of places on the map: the front, the flanks, the bomb hatch, control points, Upgrade Stations, the robots' spawn and full health kits, as far as the map has them. Pick one and your squad sees a marker there with your name and the distance, for 8 seconds. Works again after 10 seconds |
+| `!markers` | Turns robot markers on or off for you. Off by default, and the choice is kept. With them on, once a wave is down to its last 3 robots, each robot still alive gets a marker with its distance, seen through walls |
+| `!spot` | Marks the last robots of a wave once, for 8 seconds, with robot markers off. Works again after 15 seconds |
 | `!arrows` | Turns the arrows to the objective and the last robots on or off for you. On by default, and the choice is kept |
 | `!version` | The Renown and Attack on Teufort builds this server runs |
+
+The front and the flanks in `!callout` come from the arrows the map shows along the bomb's path, so a map without them has the other places only. A server owner can name more places for a map in `configs/renown_callouts.cfg`.

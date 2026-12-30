@@ -14,6 +14,7 @@ import {
 } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
+import { readSiteTokens } from "./site-tokens";
 import { readSiteXp } from "./site-xp";
 import { withSteamNames } from "./steam-names";
 
@@ -81,15 +82,18 @@ export function tokenTotal(inventory: unknown): number {
 /**
  * What a merc holds across all their game servers (#273). Each server keeps
  * its own tokens and spell tokens, so the merc holds every server's, added
- * up; the spell equipped is the one the newest report names.
+ * up, with the tokens from the site that no server has yet (site-tokens.ts);
+ * the spell equipped is the one the newest report names.
  */
 function mergeInventory(
 	rows: readonly StoredServerProgress[],
-	newest: StoredServerProgress | undefined
+	newest: StoredServerProgress | undefined,
+	siteTokens: Readonly<Record<string, number>> | undefined
 ): StoredServerProgress["inventory"] | undefined {
 	const tokens: Record<string, number> = {};
 	const spellTokens: Record<string, number> = {};
-	let reported = false;
+	addCounts(tokens, siteTokens);
+	let reported = siteTokens !== undefined;
 	for (const row of rows) {
 		if (row.inventory) {
 			reported = true;
@@ -131,6 +135,8 @@ export interface XpCount {
 	 * when left out.
 	 */
 	siteSeasonXp?: number;
+	/** Tokens from the site that no server's report holds yet. */
+	siteTokens?: Readonly<Record<string, number>>;
 	/** XP from the site that no server's report holds yet (site-xp.ts). */
 	siteXp?: number;
 }
@@ -144,20 +150,20 @@ export interface XpCount {
  * - season XP is the same sum over the rows of the season that counts, plus
  *   the site's earned in it, up to level 100, and the pass level comes from
  *   it;
- * - the inventory is every server's tokens added up (#273);
+ * - the inventory is every server's tokens added up (#273), plus the site's;
  * - everything else (stats, contracts, map) is the newest row's: the one the
  *   API took last, not the one whose server clock reads latest.
  *
- * A merc with XP from the site only gets a snapshot with just that XP: no
- * server, map or sync time.
+ * A merc with XP or tokens from the site only gets a snapshot with just those:
+ * no server, map or sync time.
  */
 export function mergeServerProgress(
 	rows: readonly StoredServerProgress[],
-	{ seasonNumber, siteSeasonXp, siteXp = 0 }: XpCount = {},
+	{ seasonNumber, siteSeasonXp, siteTokens, siteXp = 0 }: XpCount = {},
 	steamId = rows[0]?.steamId ?? ""
 ): StoredServerProgress | undefined {
 	const latest = newestRow(rows);
-	if (!latest && siteXp <= 0) {
+	if (!latest && siteXp <= 0 && !siteTokens) {
 		return;
 	}
 	const siteSeason = siteXp > 0 ? (seasonNumber ?? 0) : 0;
@@ -171,7 +177,7 @@ export function mergeServerProgress(
 		}
 	}
 	seasonXp = Math.min(seasonXp, SEASON_XP_MAX);
-	const inventory = mergeInventory(rows, latest);
+	const inventory = mergeInventory(rows, latest, siteTokens);
 	return {
 		...(latest ?? { steamId }),
 		...(inventory ? { inventory } : {}),
@@ -221,11 +227,18 @@ export async function latestProgressOf(
 		.limit(SERVER_ROWS_MAX * steamIds.length)
 		.toArray();
 	const siteXp = await readSiteXp(db, steamIds, rows, seasonNumber);
+	// XP_FIELDS has no inventory to add them to.
+	const siteTokens = fields ? null : await readSiteTokens(db, steamIds);
 	for (const steamId of steamIds) {
 		const site = siteXp.get(steamId);
 		const progress = mergeServerProgress(
 			rows.filter((row) => row.steamId === steamId),
-			{ seasonNumber, siteSeasonXp: site?.season, siteXp: site?.career },
+			{
+				seasonNumber,
+				siteSeasonXp: site?.season,
+				siteTokens: siteTokens?.get(steamId),
+				siteXp: site?.career,
+			},
 			steamId
 		);
 		if (progress) {

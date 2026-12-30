@@ -88,6 +88,25 @@ export function steamOutcomeNote(value: unknown): SteamOutcomeNote | null {
 	return STEAM_OUTCOMES[value] ?? null;
 }
 
+/**
+ * The words for `?confirmed=1`, where the link of a confirm mail leads. The
+ * API adds `error` when the link was no good.
+ */
+export function confirmedNote(
+	confirmed: string | null,
+	error: string | null
+): SteamOutcomeNote | null {
+	if (confirmed !== "1") {
+		return null;
+	}
+	return error
+		? {
+				good: false,
+				text: "That link does not work any more. Get a new one on your account page, under Monthly report by email.",
+			}
+		: { good: true, text: "Your email is confirmed." };
+}
+
 /** What the API says after an email was added to a Steam account. */
 export function addEmailDoneLine(joined: boolean): string {
 	return joined

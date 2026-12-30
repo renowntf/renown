@@ -115,7 +115,13 @@ function readItem(raw: unknown): TfWornItem | null {
 	if (paintBlu !== undefined && paintBlu <= 0xff_ff_ff) {
 		item.paintBlu = paintBlu;
 	}
-	for (const key of ["style", "effect", "killstreak", "sheen"] as const) {
+	for (const key of [
+		"style",
+		"effect",
+		"killstreak",
+		"sheen",
+		"renownSheen",
+	] as const) {
 		const value = whole(entry[key]);
 		if (value !== undefined) {
 			item[key] = value;

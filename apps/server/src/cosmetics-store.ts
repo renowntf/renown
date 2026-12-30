@@ -4,9 +4,12 @@ import {
 	type CosmeticLoadout,
 	type CosmeticsMeAnswer,
 	cleanCosmeticLoadout,
+	cleanWeaponSheens,
 	cosmeticItem,
 	FREE_COSMETIC_IDS,
 	isCosmeticSlot,
+	publicLook,
+	unsoldBackground,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 import { spendBarsOnItem } from "./bar-spend";
@@ -20,7 +23,9 @@ import {
 import { BARS_NOT_READY, barsReady } from "./bars-ready";
 import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 import { type CosmeticRefusal, grantEarnedCosmetics } from "./cosmetics-earned";
+import { missionsClearedOn } from "./cosmetics-map-views";
 import { whole } from "./lib/stored-values";
+import { readMyTaunts } from "./taunt-store";
 export { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 export { grantEarnedCosmetics, RUN_SESSIONS } from "./cosmetics-earned";
 export type { CosmeticRefusal } from "./cosmetics-earned";
@@ -39,11 +44,16 @@ export type { CosmeticRefusal } from "./cosmetics-earned";
 //   title feature. It runs on GET /me and on every server sync.
 // - Free items are owned by everyone and never stored.
 // - Equipping puts one owned (or free) item of the slot's kind in the slot.
+// - The lobby and loading slots also take a background that is never sold
+//   (game-data lobby-backgrounds.ts): standard issue, or a map view once the
+//   merc has cleared enough of the map (cosmetics-map-views.ts). It is never
+//   in the owned list. An empty slot shows the site's default.
 // - An Australium weapon has no slot: an owned one is worn until the merc
 //   takes it off (weaponsOff), so a new one is gold without a visit here.
+// - A sheen picked for one weapon is weapon-sheens-store.ts's.
 //
 // Public answers carry the equipped look only, never the balance or the
-// owned list.
+// owned list; a pose in them says by its id whether it moves (publicLookOf).
 
 // Answers ------------------------------------------------------------------
 
@@ -58,17 +68,27 @@ export function ownedOf(wallet: StoredWallet | null): string[] {
 	return [...owned];
 }
 
-/** The equipped look, only items that exist, fit and are owned or free. */
+/**
+ * The equipped look, only items that exist, fit and are owned or free. A
+ * background that is never sold stays: its clears were read when it was
+ * equipped, and clears never go down.
+ */
 export function lookOf(wallet: StoredWallet | null): CosmeticLoadout {
 	const loadout = cleanCosmeticLoadout(wallet?.equipped);
 	const owned = new Set(ownedOf(wallet));
 	for (const slot of Object.keys(loadout) as (keyof CosmeticLoadout)[]) {
 		const id = loadout[slot];
-		if (!(id && owned.has(id))) {
+		if (!(id && (owned.has(id) || unsoldBackground(slot, id)))) {
 			delete loadout[slot];
 		}
 	}
 	return loadout;
+}
+
+/** The equipped look as others see it: a pose whose animated upgrade the merc
+ * owns answers the upgrade's id. */
+export function publicLookOf(wallet: StoredWallet | null): CosmeticLoadout {
+	return publicLook(lookOf(wallet), ownedOf(wallet));
 }
 
 /** The owned Australium weapons the merc took off. */
@@ -101,6 +121,7 @@ export function meAnswer(
 		equipped: lookOf(wallet),
 		owned,
 		steamId,
+		weaponSheens: cleanWeaponSheens(wallet?.weaponSheens, owned),
 		weaponsOff: weaponsOffOf(wallet, owned),
 	};
 }
@@ -120,17 +141,23 @@ export async function readCosmeticsMe(
 		// The old field the migration adds into `bars`.
 		const wallet: (StoredWallet & { metalScrap?: unknown }) | null =
 			await readWallet(db, steamId);
-		return meAnswer(
-			steamId,
-			wallet && {
-				...wallet,
-				bars: whole(wallet.bars) + whole(wallet.metalScrap),
-			}
-		);
+		return {
+			...meAnswer(
+				steamId,
+				wallet && {
+					...wallet,
+					bars: whole(wallet.bars) + whole(wallet.metalScrap),
+				}
+			),
+			...(await readMyTaunts(db, steamId)),
+		};
 	}
 	await creditRewardGrantBars(db, steamId, now);
 	await grantEarnedCosmetics(db, steamId, now);
-	return meAnswer(steamId, await readWallet(db, steamId));
+	return {
+		...meAnswer(steamId, await readWallet(db, steamId)),
+		...(await readMyTaunts(db, steamId)),
+	};
 }
 
 /** Many mercs' looks at once, for lists. Mercs with no wallet wear nothing. */
@@ -147,7 +174,7 @@ export async function readLooks(
 					.toArray()) as StoredWallet[]);
 	const byId = new Map(wallets.map((wallet) => [wallet._id, wallet]));
 	return Object.fromEntries(
-		steamIds.map((id) => [id, lookOf(byId.get(id) ?? null)])
+		steamIds.map((id) => [id, publicLookOf(byId.get(id) ?? null)])
 	);
 }
 
@@ -220,6 +247,20 @@ export async function equipCosmetic(
 		await wallets.updateOne(
 			{ _id: steamId },
 			{ $set: { [`equipped.${kind}`]: null, updatedAt: now } }
+		);
+		return null;
+	}
+	const background = unsoldBackground(kind, itemId);
+	if (background && typeof itemId === "string") {
+		if (
+			background.kind === "clears" &&
+			(await missionsClearedOn(db, steamId, background.map)) < background.step
+		) {
+			return { error: "Clear more missions on that map first", status: 403 };
+		}
+		await wallets.updateOne(
+			{ _id: steamId },
+			{ $set: { [`equipped.${kind}`]: itemId, updatedAt: now } }
 		);
 		return null;
 	}

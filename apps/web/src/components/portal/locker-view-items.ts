@@ -18,6 +18,8 @@ export const KIND_ONE: Readonly<Record<CosmeticKind, string>> = {
 	banner: "Banner",
 	frame: "Avatar frame",
 	hat: "Hat",
+	loading: "Loading screen",
+	lobby: "Lobby background",
 	nameplate: "Nameplate",
 	noisemaker: "Noisemaker",
 	paint: "Paint can",

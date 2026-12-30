@@ -38,6 +38,8 @@ on:
           - tfloadout
           - menus
           - botshop
+          - gauntlet
+          - story
           - unit
           - selftest
       patch:

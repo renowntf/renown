@@ -211,6 +211,7 @@ describe("Admin portal: the player lookup", () => {
 			},
 			links: ["steam", "email", "github"],
 			name: ada.name,
+			pass: null,
 			role: null,
 			steamId: ada.steamId,
 			userId: ada.id,

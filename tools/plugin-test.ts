@@ -6,7 +6,7 @@
 //                            [--timeout <seconds>] [--live <check>]
 //
 // --live runs one in-game check instead of the unit suites: the test build's
-// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive, roster, aotside, sidequest, mastery), which spawns
+// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive, roster, aotside, sidequest, mastery, gauntlet, story), which spawns
 // stand-in mercs or loads a mission, and prints "<name> live: PASS|FAIL ..." lines.
 //
 // --server is the TF2 server folder (the one holding srcds_win64.exe or
@@ -39,6 +39,7 @@ import { join, resolve } from "node:path";
 import { aotRuntimeFiles } from "./aot-files";
 import { navmeshSource } from "./navmesh-source";
 import { fixturesText } from "./plugin-test-fixtures";
+import { gauntletTestMission } from "./plugin-test-fixtures-gauntlet";
 import { pluginInstaller } from "./plugin-test-install";
 import {
 	compileTestBuild,
@@ -79,6 +80,8 @@ const LIVE_CHECKS: readonly string[] = [
 	"aotside",
 	"sidequest",
 	"mastery",
+	"gauntlet",
+	"story",
 ];
 function readArgs(argv: readonly string[]) {
 	const options = {
@@ -213,6 +216,8 @@ function readResults(log: string) {
 		return !expected && /\[SM\] (Blaming|Call stack)/.test(line);
 	});
 	return {
+		// What a suite measured, such as a cost in milliseconds.
+		benches: run.filter((line) => line.startsWith(`${TAG} BENCH`)),
 		done,
 		errors,
 		failed,
@@ -244,6 +249,12 @@ async function main(): Promise<number> {
 	const fixtures = join(sourcemod, "data/renown_test_fixtures.cfg");
 	await mkdir(join(sourcemod, "data"), { recursive: true });
 	await writeFile(fixtures, fixturesText(), "utf8");
+	// A generated mission as the API answers it, for --live gauntlet.
+	await writeFile(
+		join(sourcemod, "data/renown_gauntlet_test.pop"),
+		gauntletTestMission(),
+		"utf8"
+	);
 
 	const work = await mkdtemp(join(tmpdir(), "renown-plugin-test-"));
 	// Every file the run replaces is put back after (plugin-test-install.ts).
@@ -381,7 +392,7 @@ async function main(): Promise<number> {
 		}
 		const results = readResults(log);
 
-		for (const line of results.suites) {
+		for (const line of [...results.suites, ...results.benches]) {
 			console.log(line);
 		}
 		for (const line of results.failed) {

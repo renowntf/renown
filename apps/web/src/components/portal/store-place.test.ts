@@ -20,6 +20,14 @@ describe("the Mann Co. Store's address", () => {
 			type: "sheen",
 		});
 		expect(storePlaceOfHash("#frame")).toEqual({ tab: "card", type: "frame" });
+		expect(storePlaceOfHash("#lobby")).toEqual({
+			tab: "backgrounds",
+			type: "lobby",
+		});
+		expect(storePlaceOfHash("#loading")).toEqual({
+			tab: "backgrounds",
+			type: "loading",
+		});
 	});
 
 	test("old addresses still land", () => {
@@ -48,6 +56,9 @@ describe("the Mann Co. Store's address", () => {
 			"#spells",
 			"#card",
 			"#banner",
+			"#backgrounds",
+			"#lobby",
+			"#loading",
 			"#mann-co",
 		]) {
 			expect(storeHashOf(storePlaceOfHash(hash))).toBe(hash);
@@ -58,6 +69,7 @@ describe("the Mann Co. Store's address", () => {
 		expect(itemsTabOf("noisemaker")).toBe("cosmetics");
 		expect(itemsTabOf("australium")).toBe("weapons");
 		expect(itemsTabOf("profileEffect")).toBe("card");
+		expect(itemsTabOf("loading")).toBe("backgrounds");
 	});
 });
 
@@ -71,7 +83,7 @@ describe("the Mann Co. Store's tabs", () => {
 	test("tabs stand in the Loadout's order of shelves", () => {
 		expect(
 			standingTabs({
-				items: ["card", "weapons", "cosmetics"],
+				items: ["backgrounds", "card", "weapons", "cosmetics"],
 				money: true,
 				spells: true,
 				taunts: true,
@@ -83,6 +95,7 @@ describe("the Mann Co. Store's tabs", () => {
 			"weapons",
 			"spells",
 			"card",
+			"backgrounds",
 			"mann-co",
 		]);
 	});

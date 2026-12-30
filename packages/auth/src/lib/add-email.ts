@@ -15,6 +15,7 @@ import {
 	joinAccounts,
 	readSignInMethods,
 } from "./account-join";
+import { confirmNewAddress } from "./account-mails";
 import { isSteamUser } from "./steam-profile";
 import { isSteamStandInEmail } from "./steam-user";
 
@@ -82,6 +83,11 @@ export const addEmail = createAuthEndpoint(
 				password: await ctx.context.password.hash(password),
 				providerId: "credential",
 				userId: current.id,
+			});
+			await confirmNewAddress(ctx, {
+				...current,
+				email,
+				emailVerified: current.email === email && current.emailVerified,
 			});
 			return ctx.json({ email, joined: false });
 		}

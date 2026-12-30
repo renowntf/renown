@@ -64,9 +64,88 @@
 	display: inline-flex;
 }
 
-/* On a phone, with the stepper, there is no room beside the words. The tag,
-   the stepper and the cross take the first row; the words go under them, with
-   "Read more" at their side. A strip with no stepper stays as it was. */
+/* The arrow that opens a strip's whole text; phones only (below). */
+.nt-banner__more {
+	display: none;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	color: inherit;
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.2);
+	border: 0;
+	border-radius: 50%;
+}
+
+.nt-banner__more svg {
+	width: 12px;
+	height: 12px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.nt-banner__more[aria-expanded="true"] svg {
+	rotate: 180deg;
+}
+
+.nt-banner__more:hover {
+	background: rgba(0, 0, 0, 0.32);
+}
+
+.nt-banner__strip .nt-banner__more:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* A phone has one row for a notice, as tall as the Titan.TF strip it takes
+   the place of, so the page under it does not move when the notice arrives.
+   The arrow opens the whole text and "Read more". */
+@media (max-width: 760px) {
+	.rn-page__scroll > .nt-banner > .nt-banner__strip:not([data-open]) {
+		flex-wrap: nowrap;
+		gap: 8px;
+		min-height: 44px;
+		padding: 6px 12px;
+	}
+
+	.rn-page__scroll > .nt-banner .nt-banner__more {
+		display: grid;
+	}
+
+	.rn-page__scroll
+		> .nt-banner
+		> .nt-banner__strip:not([data-open])
+		.nt-banner__text {
+		flex: 1 1 0;
+		flex-wrap: nowrap;
+	}
+
+	.rn-page__scroll
+		> .nt-banner
+		> .nt-banner__strip:not([data-open])
+		.nt-banner__text
+		b {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.rn-page__scroll
+		> .nt-banner
+		> .nt-banner__strip:not([data-open])
+		:is(.nt-banner__text span, button.nt-btn) {
+		display: none;
+	}
+}
+
+/* Open on a phone, with the stepper, there is no room beside the words. The
+   tag, the stepper, the arrow and the cross take the first row; the words go
+   under them, with "Read more" at their side. */
 @media (max-width: 760px) {
 	/* The strip is as tall as the longest one waiting. A shorter one keeps
 	   its two rows together in the middle; stretched, they stood apart with
@@ -77,20 +156,20 @@
 
 	.rn-page__scroll
 		> .nt-banner
-		> .nt-banner__strip[data-paged]
+		> .nt-banner__strip[data-open]
 		.nt-banner__tag {
 		margin-right: auto;
 	}
 
 	.rn-page__scroll
 		> .nt-banner
-		> .nt-banner__strip[data-paged]
+		> .nt-banner__strip[data-open]
 		.nt-banner__text {
 		flex-basis: calc(100% - 132px);
 		order: 3;
 	}
 
-	.rn-page__scroll > .nt-banner > .nt-banner__strip[data-paged] > .nt-btn {
+	.rn-page__scroll > .nt-banner > .nt-banner__strip[data-open] > .nt-btn {
 		order: 4;
 	}
 }

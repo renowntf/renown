@@ -19,7 +19,7 @@ import {
 import Image from "next/image";
 import { useMemo } from "react";
 import { mercTeam } from "../class-mark-rules";
-import { DebriefTaunts, useVictoryTaunt } from "../lobby/debrief-taunts";
+import { DebriefTaunts, useVictoryTaunts } from "../lobby/debrief-taunts";
 import { MapBackdrop } from "../lobby/map-backdrop";
 import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
@@ -36,6 +36,8 @@ import { useDebriefReveal } from "./run-debrief-reveal";
 import { DebriefBonus, YourTake } from "./run-debrief-sections";
 import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, Stars } from "./shared";
+
+import "../../styles/debrief.css";
 
 function verdictOf(expedition: boolean, won: boolean): string {
 	if (expedition) {
@@ -72,17 +74,28 @@ export function RunDebriefView({
 	const squad = useMemo(() => debriefLineup(debrief), [debrief]);
 	// The lobby's ready marks show on the name plates (post-match-parts.tsx).
 	const lineup = usePostMatchLineup(squad, runId);
-	// You can taunt here as in the lobby, and on a win your merc plays its
-	// victory pose by itself.
+	// You can taunt here as in the lobby, and on a win every merc plays
+	// their victory pose by itself.
 	const me = lineup.find((merc) => merc.you);
 	const myKey = me?.key ?? null;
 	const myClass = me?.classId ?? null;
-	const victory = useVictoryTaunt(myKey, won, myClass);
+	const victory = useVictoryTaunts(lineup, won);
 	// The debrief sits at a signed-in address: share the mission's board,
 	// while that board has rows (board-gate.tsx).
 	const title = missionName(run, mapLabel);
 	const sharePath = useRunSharePath(run);
 
+	const share = sharePath
+		? {
+				path: sharePath,
+				text: runShareText(
+					run,
+					difficulty && title !== mapLabel ? `${title} (${difficulty})` : title,
+					findMapById(run.mapId) ? mapLabel : null
+				),
+				title: `${title} on Renown`,
+			}
+		: null;
 	return (
 		<section
 			aria-label="Mission debrief"
@@ -132,20 +145,8 @@ export function RunDebriefView({
 							<Stars stars={run.stars} />
 							<b>{run.stars} of 5 stars</b>
 						</div>
-						{sharePath ? (
-							<ShareBar
-								className="sh-spot--sheet"
-								compact
-								path={sharePath}
-								text={runShareText(
-									run,
-									difficulty && title !== mapLabel
-										? `${title} (${difficulty})`
-										: title,
-									findMapById(run.mapId) ? mapLabel : null
-								)}
-								title={`${title} on Renown`}
-							/>
+						{share ? (
+							<ShareBar className="sh-spot--sheet" compact {...share} />
 						) : null}
 					</div>
 				</header>
@@ -173,6 +174,11 @@ export function RunDebriefView({
 			{/* Under the first screen, the report on paper: objectives, the
 			    bonus, every merc's crates, your take and your scoreboard. */}
 			<div className="rn-paper db-sheet">
+				{/* On a phone the share row stands here: on the header plate it
+				    pushed the squad under the next match's plate. */}
+				{share ? (
+					<ShareBar className="sh-spot--under" compact {...share} />
+				) : null}
 				<DebriefBonus
 					debrief={debrief}
 					difficulty={difficulty}

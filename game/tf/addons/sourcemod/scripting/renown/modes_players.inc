@@ -67,10 +67,7 @@ void ApplyMvMPlayerLimits()
     {
         SetConVarInt(g_CvarMvmDefenders, players);
     }
-    if (g_CvarMvmMaxConnectedPlayers != null)
-    {
-        SetConVarInt(g_CvarMvmMaxConnectedPlayers, maxConnected);
-    }
+    SetRenownMaxMercs(maxConnected);
     if (MaxClients < players)
     {
         LogError("Renown requested %d MvM players but MaxClients=%d; launch the server with +maxplayers 32 or higher", players, MaxClients);

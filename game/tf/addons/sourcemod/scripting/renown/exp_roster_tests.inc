@@ -368,6 +368,13 @@ bool IsRenownRosterTemplateKnown(const char[] entry, StringMap known)
 
 // ---- In game: TF2 reads the roster -----------------------------------------
 
+// TF2 reads a mission file at its next round start, and starts no round while
+// nobody plays. So a stand-in merc joins, and each file has this many seconds.
+#define RENOWN_ROSTER_LIVE_MERC "Renown Test Merc Roster"
+#define RENOWN_ROSTER_LIVE_WAIT 30
+
+int g_RenownRosterLiveMerc;
+int g_RenownRosterLiveWaited;
 int g_RenownRosterLiveFailed;
 char g_RenownRosterLiveStock[RENOWN_MAX_RUN_MISSION];
 
@@ -383,6 +390,8 @@ void NoteRenownRosterLive(const char[] check, bool passed)
 public Action Command_RenownTestRoster(int args)
 {
     g_RenownRosterLiveFailed = 0;
+    g_RenownRosterLiveWaited = 0;
+    g_RenownRosterLiveMerc = 0;
     char mission[RENOWN_MAX_RUN_MISSION];
     if (!ReadRenownMvmPopfile(mission, sizeof(mission)))
     {
@@ -394,13 +403,61 @@ public Action Command_RenownTestRoster(int args)
     FormatRenownRosterName(g_CurrentMap, name, sizeof(name));
     NoteRenownRosterLive("the roster is written", WriteRenownRoster(name));
     NoteRenownRosterLive("its #base files are there", AOT_ArePopfileBasesPresent(name));
-    ServerCommand("tf_mvm_popfile %s", name);
-    CreateTimer(4.0, Timer_RenownRosterLive, 0, TIMER_FLAG_NO_MAPCHANGE);
+    int merc = CreateFakeClient(RENOWN_ROSTER_LIVE_MERC);
+    if (merc > 0)
+    {
+        ChangeClientTeam(merc, RenownMercTeam());
+        TF2_SetPlayerClass(merc, TFClass_Soldier, false, true);
+        TF2_RespawnPlayer(merc);
+        g_RenownRosterLiveMerc = GetClientUserId(merc);
+    }
+    CreateTimer(1.0, Timer_RenownRosterLiveStock, 0, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     return Plugin_Handled;
+}
+
+int CountRenownRosterLiveBatches()
+{
+    int objective = FindRenownObjectiveResource();
+    return objective != -1 ? GetEntProp(objective, Prop_Send, "m_nMannVsMachineMaxWaveCount") : -1;
+}
+
+bool IsRenownRosterLiveLooped()
+{
+    ConVar endless = FindConVar("tf_mvm_endless_force_on");
+    return endless != null && endless.BoolValue;
+}
+
+// The stock mission first: without its waves, a roster without waves says
+// nothing about the roster.
+public Action Timer_RenownRosterLiveStock(Handle timer)
+{
+    g_RenownRosterLiveWaited++;
+    int batches = CountRenownRosterLiveBatches();
+    bool looped = IsRenownRosterLiveLooped();
+    if (batches < 1 && !looped && g_RenownRosterLiveWaited < RENOWN_ROSTER_LIVE_WAIT)
+    {
+        return Plugin_Continue;
+    }
+    PrintToServer("%s roster live: the stock mission has %d waves after %d s (endless %d)", RENOWN_TEST_TAG, batches, g_RenownRosterLiveWaited, looped ? 1 : 0);
+    NoteRenownRosterLive("TF2 read the stock mission", batches > 0 || looped);
+    char name[RENOWN_MAX_RUN_MISSION];
+    FormatRenownRosterName(g_CurrentMap, name, sizeof(name));
+    g_RenownRosterLiveWaited = 0;
+    ServerCommand("tf_mvm_popfile %s", name);
+    CreateTimer(1.0, Timer_RenownRosterLive, 0, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Stop;
 }
 
 public Action Timer_RenownRosterLive(Handle timer)
 {
+    g_RenownRosterLiveWaited++;
+    bool looped = IsRenownRosterLiveLooped();
+    int batches = CountRenownRosterLiveBatches();
+    bool read = g_RenownRosterLiveWaited >= 4 && batches == (looped ? 0 : RENOWN_ROSTER_BATCHES);
+    if (!read && g_RenownRosterLiveWaited < RENOWN_ROSTER_LIVE_WAIT)
+    {
+        return Plugin_Continue;
+    }
     char name[RENOWN_MAX_RUN_MISSION], loaded[PLATFORM_MAX_PATH];
     FormatRenownRosterName(g_CurrentMap, name, sizeof(name));
     // The objective resource names the file TF2 really parsed.
@@ -411,16 +468,18 @@ public Action Timer_RenownRosterLive(Handle timer)
         NormalizeRenownPopfile(loaded, sizeof(loaded));
     }
     NoteRenownRosterLive("TF2 loaded the roster", StrEqual(loaded, name, false));
-    int batches = objective != -1 ? GetEntProp(objective, Prop_Send, "m_nMannVsMachineMaxWaveCount") : -1;
     // While an Expedition holds TF2's bar full, its total reads from Renown.
     int robots = objective != -1 ? ReadRenownWaveEnemyCount() : -1;
-    ConVar endless = FindConVar("tf_mvm_endless_force_on");
-    bool looped = endless != null && endless.BoolValue;
-    PrintToServer("%s roster live: %s has %d batches, %d robots in the first (endless %d)", RENOWN_TEST_TAG, loaded, batches, robots, looped ? 1 : 0);
+    PrintToServer("%s roster live: %s has %d batches, %d robots in the first after %d s (endless %d)", RENOWN_TEST_TAG, loaded, batches, robots, g_RenownRosterLiveWaited, looped ? 1 : 0);
     // Endless MvM shows no wave total, so TF2 reports 0 batches then.
     NoteRenownRosterLive("TF2 read every batch", batches == (looped ? 0 : RENOWN_ROSTER_BATCHES));
     NoteRenownRosterLive("TF2 counts the first batch's robots", robots >= g_RenownRosterRobotCount[0]);
     ServerCommand("tf_mvm_popfile %s", g_RenownRosterLiveStock);
+    int merc = GetClientOfUserId(g_RenownRosterLiveMerc);
+    if (merc > 0)
+    {
+        KickClient(merc, "Renown test");
+    }
     PrintToServer("%s roster live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownRosterLiveFailed);
     return Plugin_Stop;
 }

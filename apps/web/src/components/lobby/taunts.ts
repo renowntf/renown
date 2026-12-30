@@ -14,11 +14,13 @@
 // Each class's weapon taunt is free. Every other taunt is an item of the
 // Mann Co. Catalog, kind "taunt", with the id given here ("taunt-conga"),
 // bought with Australium bars or earned in play as the Catalog says. A taunt that was
-// first sold as a still pose also belongs to whoever owns that pose.
+// first sold as a still pose also belongs to whoever owns that pose, and one a
+// merc has in their TF2 backpack is theirs here too (game-data
+// cosmetics/taunts.ts).
 //
 // The bar: a merc's taunts stand in its eight slots in the order below,
 // until the merc moves one or takes one off. That arrangement is kept on the
-// device (use-taunt-bar.ts) until the API keeps it.
+// device and by the API (use-taunt-bar.ts).
 //
 // No markup here, so it can be tested on its own.
 //
@@ -98,7 +100,8 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		reach: "all-class",
 	}),
 	// TF2's taunts that need no prop (exported 1 Dec 2026, TF2 build 11278981).
-	// Partner taunts play their opening move alone in the lobby.
+	// A partner taunt plays its opening move; in a party another merc can join
+	// it, and both do it together (use-party-taunts.ts).
 	catalogTaunt({
 		id: "commending-clap",
 		line: "A slow, approving clap for a job well done.",

@@ -158,6 +158,11 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/spell-shop/purchase",
 	},
 	{
+		error: "Token pick is too large",
+		maxSize: 1024,
+		path: "/api/renown/token-claims",
+	},
+	{
 		error: "Enlistment is too large",
 		maxSize: 4096,
 		path: "/api/renown/enlistment",
@@ -267,6 +272,17 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		error: "The takedown is too large",
 		maxSize: 2048,
 		path: "/api/renown/admin/player-missions/*",
+	},
+	{
+		error: "The change is too large",
+		maxSize: 2048,
+		path: "/api/renown/admin/players/*",
+	},
+	{
+		// Both lists of a change, each a full server of SteamID64s.
+		error: "The list is too large",
+		maxSize: 4096,
+		path: "/api/renown/private-server/*",
 	},
 	{
 		error: "Interaction is too large",

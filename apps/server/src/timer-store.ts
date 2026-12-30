@@ -1,5 +1,6 @@
 import {
 	compareTimedRuns,
+	type EliteXpAward,
 	type RunAfk,
 	type TimerCategory,
 	type TimerFeedKind,
@@ -54,6 +55,8 @@ export interface StoredTimedRun {
 	_id: string;
 	/** The squad size class of the run, from the mercs in from the start. */
 	category: Exclude<TimerCategory, "any">;
+	/** What it paid each merc in from the start; missing when it paid none. */
+	eliteXp?: EliteXpAward;
 	finishedAt: string;
 	/** Set on a run that does not count; null once staff cleared it. */
 	invalid?: TimerInvalid | null;

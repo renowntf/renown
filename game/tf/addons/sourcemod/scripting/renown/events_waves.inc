@@ -154,7 +154,7 @@ void BeginRenownWave(int eventWaveIndex)
         PlayRenownWaveStartSound();
         char waveAnnouncement[128], progress[32];
         FormatRenownProgressLabel(progress, sizeof(progress), true);
-        FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "%s INCOMING\nPick up credits for XP%s", progress, RenownRareGradesActive() ? "\nWatch for charged robots" : "");
+        FormatEx(waveAnnouncement, sizeof(waveAnnouncement), "%s INCOMING\nKills, credits and time are XP%s", progress, RenownRareGradesActive() ? "\nWatch for charged robots" : "");
         ShowRenownAnnouncement(waveAnnouncement);
         AnnounceRenownPlaylistWave();
     }
@@ -219,6 +219,7 @@ void EventMvmWaveComplete()
     // A wave with every star is a top wave for its mercs (mvm_stats.inc).
     CountRenownMvmWaveCleared(completedWaveStars);
     RenownTrace("wave_clear", "wave=%d stars=%d", completedWave, completedWaveStars);
+    ReportRenownContractCost(completedWave);
     // The Gauntlet is one wave deeper and picks perks (gauntlet.inc).
     OnRenownGauntletWaveCleared();
     OnRenownExpeditionWaveCleared();

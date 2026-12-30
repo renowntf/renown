@@ -15,8 +15,9 @@ import { softly } from "../lib/or-default";
 import { noteLiveServer } from "../live-counts";
 import { crewHold } from "../matchmaking";
 import { heartbeatAnnouncements } from "../notification-producers";
+import { settleHeartbeat } from "../private-server-store";
 import { serverHeartbeatSchema } from "../schemas";
-import { readServerAccess, type ServerAccess } from "../server-access-store";
+import type { ServerAccess } from "../server-access-store";
 import { heartbeatBuildFields } from "../server-builds";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
@@ -81,19 +82,8 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				if (!gameServers.isKnown(heartbeat.serverId)) {
 					return yield* refuse(403, "Invalid heartbeat server");
 				}
-				// Private or public (server-access-store.ts). When it cannot be
-				// read, the answer leaves it out and the game server keeps what
-				// it had.
-				const access = yield* database
-					.run((db) => readServerAccess(db, heartbeat.serverId))
-					.pipe(
-						softly(
-							"Renown could not read a server's access",
-							(): ServerAccess | null => null
-						)
-					);
 
-				yield* Effect.gen(function* () {
+				const settled = yield* Effect.gen(function* () {
 					yield* database.run((db) =>
 						db
 							.collection("renown_server_heartbeats")
@@ -122,6 +112,35 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 					if (isStaleHeartbeat(existing, heartbeat, now)) {
 						return yield* refuse(409, "Stale heartbeat");
 					}
+					// Private or public (server-access-store.ts), after the rules
+					// of a Pass holder's server ran (private-server-store.ts).
+					// When it cannot be read, the answer leaves it out and the
+					// game server keeps what it had.
+					const { access, claimed } = yield* database
+						.run((db) =>
+							settleHeartbeat(
+								db,
+								heartbeat.serverId,
+								{
+									...crewHold(heartbeat, now),
+									...heartbeatRunFields(heartbeat),
+									map: heartbeat.map,
+									missionId: heartbeat.missionId,
+									players: heartbeat.players,
+								},
+								new Date(now)
+							)
+						)
+						.pipe(
+							softly(
+								"Renown could not read a server's access",
+								(): { access: ServerAccess | null; claimed: boolean } => ({
+									access: null,
+									// Unknown: the fleet leaves the server awake.
+									claimed: true,
+								})
+							)
+						);
 					yield* database.run((db) =>
 						db.collection("renown_server_heartbeats").updateOne(
 							{ serverId: heartbeat.serverId },
@@ -185,7 +204,9 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						},
 						now
 					);
+					return { access, claimed };
 				}).pipe(orUnavailable("Could not persist heartbeat"));
+				const { access, claimed } = settled;
 
 				yield* cache.invalidate;
 				// The admin's live game announcements (notifications.inc).
@@ -208,12 +229,14 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				const { inbound, queued } = roster ?? { inbound: [], queued: [] };
 				// An on-demand server nobody is on, holds a slot for or is on
 				// the way to goes back to sleep before its next paid hour
-				// (alchemy-fleet-idle.ts). Fixed servers are left alone.
+				// (alchemy-fleet-idle.ts). Fixed servers are left alone, and so
+				// is one a Pass holder has open.
 				const now = yield* Clock.currentTimeMillis;
 				yield* (yield* Fleet)
 					.idle({
 						connectAddress: heartbeat.connectAddress || null,
 						empty:
+							!claimed &&
 							heartbeat.players === 0 &&
 							crewHold(heartbeat, now).crewHeld.length === 0 &&
 							roster !== null &&

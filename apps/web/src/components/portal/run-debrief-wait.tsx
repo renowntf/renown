@@ -4,6 +4,8 @@
 
 import { SkelLines } from "../skeleton-bars";
 
+import "../../styles/debrief.css";
+
 const PLATE_BARS = ["30%", "72%", "54%", "36%"] as const;
 
 export function RunDebriefWait() {

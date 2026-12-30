@@ -16,7 +16,7 @@ Contracts are data, not one-off Mission code. The active definitions live in the
 | Mastery | Admin-controlled season window | Class + weapon goals with bonus XP. |
 | Team objective | `loop` cadence, reset on completion | Protect an Engineer, earn melee eliminations, or keep a shared escort alive. |
 
-The Renown Pass adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
+The Renown Pass (not on sale yet, see [private-servers.md](./private-servers.md)) adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
 
 ## Definition shape
 
@@ -82,6 +82,10 @@ The normal `PrintHintText` HUD shows a player's progress. Looping team contracts
 | `renown_gauntlet_wave` / `renown_perk_picked` | Raised by the plugin in [Gauntlet](/docs/gauntlet) for each merc of the run: a cleared wave (`wave`, `boss`), a perk taken (`perk`, `quality`). |
 | `renown_robot_destroyed` / `renown_robot_seen` | Raised by the plugin for one robot. Destroyed counts for every merc who got the kill or the assist, or damaged the robot before the defenders killed it. Seen counts for every merc on the defending team when the robot arrives. |
 | `renown_2x_event_start` / `renown_2x_event_end` | Opens or closes a random live 2x event for the configured server, mode, or map. |
+
+Every contract the API sends counts for every merc from the moment the server has it; there is no step that turns one on. Only two switches stop contracts, and both are on by default: `renown_robot_log` (the robot contracts) and Admin's robot bounties tunable. A fresh server counts the contracts in its seed files from its first map, before the API's list arrives: `configs/renown_contracts.seed.cfg`, and `configs/renown_mvm_contracts.seed.cfg` for the missions and masteries. The robot bounties and Workshop contracts come with the API's list. The plugin finds a contract through the event it listens to (contracts_index.inc), so an event only looks at its own contracts.
+
+Progress lives in the plugin's SQLite table `contract_progress`, one row per merc and contract. A save writes only the rows whose count changed since the store last had them (contracts_saved.inc), in one transaction per merc, so a save with nothing new writes no contract rows. The contract list the API sends about every two minutes is written to SQLite only when it differs from the last one. Counts come back from SQLite when a merc joins, after a map change and after a restart, and they follow their contract by id when the list changes.
 
 The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active merc.
 
@@ -156,6 +160,8 @@ Every class has five ranks, Recruit, Regular, Veteran, Specialist and Master, an
 - A merc's progress is the best across game servers. When a sync shows a new rank, the API keeps it in `renown_class_mastery` and says so once in the sync answer (`mastery`). The game server pays the rank's XP (250, 500, 750, 1,000, 2,000) and announces it; a new Master or Grand Mercenary is announced to the whole server.
 - **Ranks go in order.** The API strikes a class's lowest rank not struck yet, and only when its contract is done (`masteryRanksDue`), so one sync strikes at most one rank per class. The answer's `masteryHeld` lists every rank struck (`<class>:<rank>`); the game server keeps it per merc and counts a mastery contract only when every lower rank is held or done there, and finishes at most one rank per game event (`RenownMasteryRankCounts` in `renown/class_mastery.inc`). Ranks struck out of order before this rule are kept and skipped, never paid twice.
 - **Final reward.** Rank V grants the `title-<class>-master` and `nameplate-<class>-master` cosmetics and all nine grant `title-grand-mercenary` and `nameplate-grand-mercenary` (earn rules in `cosmetics-earned.ts`; a merc who was a Master before the nameplates gets theirs on the next sync). The sync puts each on when its slot is empty and names the title it put on in `masteryWorn` (`apps/server/src/mastery-reward.ts`); the game server shows it in chat. The Loadout mastery panel and the Contracts mastery board show it with a link to the Locker.
+- **Targets.** They come from play data: what a merc does in an hour on the class (#216, December 2026, public API). Ranks I to V ask for about 1, 3, 6, 12 and 24 more hours, and Rank V is 15 missions for every class.
+- **Raising a target.** Never lower one. A rank done at an older target stays done: `renown_class_mastery` keeps struck ranks for good, the game server keeps its own done flag, and the sync accepts a finished mastery contract whose progress is below the target of today (`renown-sync-schema.ts`). Progress of the open rank counts on. `renown_mvm_contracts.seed.cfg` holds the targets too and must match `contract-seed.ts`.
 - **Moving a building.** TF2 fires `player_builtobject` again when an Engineer redeploys a carried building. The game server drops that event (the building has `m_bCarryDeploy` set) for contracts and the buildings stat.
 - `!mastery` lists the five contracts of the class the merc is playing. `GET /api/renown/class-mastery` and `/api/renown/class-mastery/player/{steamId}` answer the ranks, when each was struck and the titles; the signed-in portal answer carries the ranks as `classMastery`.
 
@@ -165,9 +171,18 @@ The three charged robot tiers are three more tracks of class mastery (`packages/
 
 - A step is `renown_robot_destroyed` with the filter `charge`, for any class.
 - Rank V grants `title-<tier>-master` and no nameplate, and does not count for Grand Mercenary.
-- **Targets.** Overcharged 25, 100, 250, 500, 1,000; Australium 5, 15, 35, 70, 140; Cursed 1, 4, 9, 18, 35. At wave 1, 11 in 100 Expedition robots are charged, and of those 85 in 100 are Overcharged, 12 Australium and 3 Cursed (`renown/charge.inc`). At that rate each Rank V takes about 10,600 robots. Change the targets when those chances change.
+- **Targets.** Overcharged 60, 200, 400, 700, 1,400; Australium 10, 25, 50, 100, 200; Cursed 2, 7, 13, 25, 50. At wave 1, 11 in 100 Expedition robots are charged, and of those 85 in 100 are Overcharged, 12 Australium and 3 Cursed (`renown/charge.inc`). At that rate each Rank V takes about 15,000 robots, near 23 hours of Expeditions. Change the targets when those chances change.
 - Only Expeditions charge robots. The site board and `!mastery` > Charged robots say so.
 - The game server logs `Renown charge mastery: first <tier> robot of this map counted, ...` once per tier and map, and `Renown charge mastery: a merc reached <tier> Rank <n>, +<xp> XP` for each rank the API paid (`renown/class_mastery_charge.inc`).
+
+### Weapon mastery goals
+
+Weapon ranks (`packages/game-data/src/weapon-steps.ts`, `weapon-items.ts`) are read from lifetime counts, so the goals are totals: Ranks I to V stand at about 0.5, 1.5, 3, 6 and 12 hours with the weapon. A higher goal would take a rank back, so two things hold it (`weapon-kept.ts`):
+
+- `keptRanks` in `renown_weapon_mastery`: the rank a merc had on each weapon under the goals from before (`weapon-goals-before.ts`, never change it). The API works it out on every read and puts it on record with the merc's first report after the change. A new merc gets `{}`.
+- Every rank in `paid`.
+
+The next rank then asks for the goal of today, with all counts kept. To raise goals again, the ranks under the goals of that day must be put on record the same way first.
 
 ## Class clears
 

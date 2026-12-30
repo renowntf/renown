@@ -43,6 +43,8 @@ import { EmptyState, formatDuration, formatNumber, Rule } from "./shared";
 import { usePickRow } from "./stats-pick-row";
 import { StatsSide } from "./stats-side";
 
+import "../../styles/stats-screen.css";
+
 type Scope = keyof LeaderboardSnapshot;
 
 interface ScopeEntry {

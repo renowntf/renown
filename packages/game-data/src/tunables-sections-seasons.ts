@@ -283,6 +283,20 @@ export const PARTY_SECTION: TunableSection = {
 	public: true,
 };
 
+/** Private servers of the Renown Pass (private-server.ts). */
+export const PRIVATE_SERVERS_SECTION: TunableSection = {
+	fields: [
+		int("keepPublic", "Public servers that always stay", 1, 0, 32, {
+			help: "Nobody can open a private server when fewer live public servers would be left. 0 lets the last one go private.",
+		}),
+	],
+	group: "parties",
+	id: "privateServers",
+	label: "Private servers",
+	plugin: false,
+	public: false,
+};
+
 export const SEASONS_SECTION: TunableSection = {
 	fields: [
 		int("lengthMonths", "Months a season runs (automated schedule)", 1, 1, 12, {

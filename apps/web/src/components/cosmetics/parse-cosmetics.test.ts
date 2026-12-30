@@ -51,6 +51,26 @@ describe("the Australium weapons a merc took off", () => {
 	});
 });
 
+describe("the sheens a merc picked for one weapon", () => {
+	test("they are read by weapon; an answer without them has none", () => {
+		const me = parseMe({
+			bars: 3,
+			owned: ["sheen-hot-rod"],
+			weaponSheens: { knife: null, scattergun: "sheen-hot-rod", shovel: 7 },
+		});
+		expect(me?.weaponSheens).toEqual({ scattergun: "sheen-hot-rod" });
+		expect(parseMe({ bars: 0, owned: [] })?.weaponSheens).toEqual({});
+	});
+
+	test("an update carries them only when the answer does", () => {
+		expect(parseMeUpdate({ bars: 1 })).toEqual({ bars: 1 });
+		expect(parseMeUpdate({ weaponSheens: {} })).toEqual({ weaponSheens: {} });
+		expect(parseMeUpdate({ bars: 1, weaponSheens: ["sheen-hot-rod"] })).toEqual(
+			{ bars: 1 }
+		);
+	});
+});
+
 describe("weapon looks in the catalog", () => {
 	test("a killstreak sheen keeps its number, colour and play rule", () => {
 		const item = parseItem({

@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { recordItemChange } from "../account-history/item-changes";
 import { COSMETIC_WALLETS, type StoredWallet } from "../bar-store";
 import {
 	DISCORD_LINKS,
@@ -121,6 +122,16 @@ export async function takeBackTitle(
 	now: Date
 ): Promise<void> {
 	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
+	if (await wallets.findOne({ _id: steamId, owned: titleId })) {
+		await recordItemChange(db, {
+			amount: -1,
+			at: now,
+			itemId: titleId,
+			reason: "The linked account no longer earns it",
+			source: "Linked accounts",
+			steamId,
+		});
+	}
 	await wallets.updateOne(
 		{ _id: steamId, owned: titleId },
 		{ $pull: { owned: titleId }, $set: { updatedAt: now } }

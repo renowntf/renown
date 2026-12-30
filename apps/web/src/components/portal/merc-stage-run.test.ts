@@ -20,8 +20,9 @@ import type { Stage, StageOptions } from "./merc-stage-scene";
 
 const STYLES = join(import.meta.dir, "..", "..", "styles");
 /** The stage classes MercStage is given (className): the loadout card, the
- * robot file and wanted poster, the community boss, the Mann Up debrief. */
-const STAGE_CLASSES = ["lo-stage", "rb-stage", "cg-model", "mu-stage"];
+ * robot file and wanted poster, the community boss, the Mann Up debrief, a pose of the
+ * Catalog. */
+const STAGE_CLASSES = ["lo-stage", "rb-stage", "cg-model", "mu-stage", "ps-merc"];
 /** The ones that show a robot, whose picture waits for its model. The merc of
  * the Mann Up debrief has the class's outline, as any merc (class-shape.css). */
 const PICTURE_STAGES = ["lo-stage", "rb-stage", "cg-model"];

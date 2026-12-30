@@ -17,6 +17,8 @@ import { type ReactNode, useId, useState } from "react";
 import { PunchCardPocket } from "./punch-card-pocket";
 import { useTilt } from "./use-tilt";
 
+import "../styles/punch-card.css";
+
 /** Days on one time card: the whole 30-day tour. */
 export const CARD_DAYS = 30;
 

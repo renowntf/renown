@@ -30,6 +30,7 @@ import {
 	shadowTexture,
 } from "./lineup-stage-kit";
 import { createStageLooks } from "./lineup-stage-look";
+import { stagePoses } from "./lineup-stage-poses";
 import {
 	CLASS_HEIGHTS,
 	CLASS_YAW,
@@ -176,6 +177,14 @@ export async function createLineupStage(
 	let columns = new Map<number, Built>();
 
 	const clipOf = tauntClips(files);
+	/** The pose each merc equipped, under any taunt he plays. */
+	const poses = stagePoses({
+		THREE,
+		clipOf,
+		reducedMotion,
+		release: looks.release,
+		requestDraw,
+	});
 	async function playTaunt(
 		column: number,
 		taunt: StageTaunt
@@ -191,6 +200,9 @@ export async function createLineupStage(
 		}
 		// The taunt notes the pose it goes back to: not a turned head.
 		looks.release(live);
+		if (clip.keepsWeapon) {
+			poses.showWeapon(built);
+		}
 		startTaunt(THREE, built, clip, taunt, reducedMotion);
 		// As it was for the frame drawn now; the loop eases it out.
 		looks.turn(columns, 0);
@@ -256,7 +268,7 @@ export async function createLineupStage(
 		const now = clock.elapsedTime;
 		looks.release(live);
 		for (const built of live) {
-			if (stepTaunt(built, reducedMotion)) {
+			if (stepTaunt(built, reducedMotion) || poses.step(built, gathered)) {
 				continue;
 			}
 			built.merc.animate(gathered, now);
@@ -364,13 +376,13 @@ export async function createLineupStage(
 				);
 				if (reuse) {
 					claimed.add(reuse);
-					return reuse;
+					return poses.wear(reuse, figure.poseId);
 				}
 				return buildMerc(kit, figure).then((built) => {
 					if (built) {
 						fresh.push(built);
 					}
-					return built;
+					return built && poses.wear(built, figure.poseId);
 				});
 			})
 		);

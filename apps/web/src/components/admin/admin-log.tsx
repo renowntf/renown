@@ -2,7 +2,8 @@
 
 // /admin/moderation/log: what staff did, newest first. The chat's own log
 // (mutes, bans, lines deleted, reports closed), the role changes of the Team
-// page and the timed runs staff marked stand in one list.
+// page, the timed runs staff marked and the Renown Passes they gave stand in
+// one list.
 
 import type {
 	ChatModLogEntry,
@@ -59,7 +60,8 @@ export function RoleRow({ entry }: Readonly<{ entry: TeamLogEntry }>) {
 	);
 }
 
-/** "Ada: Marked a run invalid, Decoy", with the reason. */
+/** "Ada: Marked a run invalid, Decoy" or "Ada: Gave a Renown Pass for 30
+ * days, Ben", with the reason. */
 function RunMarkRow({ entry }: Readonly<{ entry: StaffAction }>) {
 	const zone = useTimeZone();
 	return (
@@ -108,7 +110,10 @@ export function AdminStaffLog() {
 			<LoadWait />
 		);
 	}
-	const items = mergeLog(view.log, overview.roles, overview.runs);
+	const items = mergeLog(view.log, overview.roles, [
+		...overview.runs,
+		...overview.passes,
+	]);
 	return (
 		<section className="rn-panel admin-section" data-testid="admin-log">
 			<div className="admin-section__heading">

@@ -60,7 +60,15 @@ describe("contract rotation rules", () => {
 		expect(rerollBlock(false, rotation, "UTC")?.short).toBe(
 			"Sign in to reroll"
 		);
-		const spent = rerollBlock(true, rotation, "Asia/Kolkata");
+		// An account without Steam is not told it spent rerolls it never had.
+		expect(rerollBlock(true, rotation, "UTC")?.short).toBe(
+			"Link Steam to reroll"
+		);
+		const used = {
+			...rotation,
+			daily: daily({ freeReroll: false, rerollsLeft: 0 }),
+		};
+		const spent = rerollBlock(true, used, "Asia/Kolkata");
 		expect(spent?.short).toBe("No rerolls left today");
 		// 00:00 UTC is 05:30 on this merc's clock.
 		expect(spent?.long).toContain("5:30");
@@ -88,7 +96,7 @@ describe("contract rotation rules", () => {
 		// cosmetics-store.ts refuses every consumable ("Not in the catalog yet").
 		expect(cosmeticItem("useful-contract-reroll")?.consumable).toBe(true);
 		const rotation = {
-			daily: daily({ rerollsLeft: 0 }),
+			daily: daily({ freeReroll: false, rerollsLeft: 0 }),
 		} as Parameters<typeof rerollBlock>[1];
 		const out = rerollBlock(true, rotation, "UTC");
 		expect(out).not.toBeNull();

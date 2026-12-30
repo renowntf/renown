@@ -2,12 +2,12 @@
 // edge, for Mann Co. maps, Attack on Teufort maps and Workshop maps. The maps
 // come from the pools the game runs, not from a list kept here: every stock
 // mission (Missions, Expeditions, Raid, Escort, the Gauntlet), every AOT
-// route on both sides (Defend in Missions, Attack in Invasion) and the AOT
-// map pool's, and every Workshop map.
+// route on both sides (Defend in Missions, Attack in Invasion), the AOT pool
+// maps with a contract of their own, and every Workshop map.
 
 import type { AotRouteDefinition, PortalSnapshot } from "@renown/game-data";
 import {
-	AOT_MISSION_ROUTES,
+	AOT_BOOK_ROUTES,
 	AOT_POOL_ROUTES,
 	AOT_ROUTES,
 	findMapById,
@@ -33,11 +33,9 @@ function missionCount(count: number): string {
 /** TF2's Community quality, the green of items made by the community. */
 const COMMUNITY_GREEN = "#70b04a";
 
-/** Every AOT route a stamp counts: both sides, and the map pool's. */
-const STAMP_AOT_ROUTES: readonly AotRouteDefinition[] = [
-	...AOT_MISSION_ROUTES,
-	...AOT_POOL_ROUTES,
-];
+/** Every AOT route a stamp counts: both sides, and the pool maps whose own
+ * contract shows a clear. */
+const STAMP_AOT_ROUTES = AOT_BOOK_ROUTES;
 
 /** Where a map's AOT routes are played, in words: "defend it on RED in
  * Missions, or attack it from BLU in Invasion". */
@@ -100,6 +98,8 @@ export function stampsChapter(
 		};
 	});
 
+	// A guest's snapshot has no profile of their own.
+	const made = new Set(authenticated ? snapshot.profile.madeMaps : []);
 	const community: BookItem[] = WORKSHOP_MAPS.map((map) => {
 		number += 1;
 		const missions = WORKSHOP_MISSIONS.filter(
@@ -113,14 +113,16 @@ export function stampsChapter(
 		).length;
 		const maker = map.authors.length > 0 ? map.authors.join(", ") : null;
 		const full = missions.length > 0 && cleared === missions.length;
+		const own = made.has(map.id);
+		const kind = own ? "Self-Made map stamp" : "Community map stamp";
 		return {
-			detail: `${maker ? `Made by ${maker} on the Steam Workshop. ` : "From the Steam Workshop. "}A community map's stamp is Community quality.`,
+			detail: `${maker ? `Made by ${maker} on the Steam Workshop. ` : "From the Steam Workshop. "}${own ? "You made this map, so your stamp of it is Self-Made quality." : "A community map's stamp is Community quality."}`,
 			how: inRotation
 				? `Clear any mission on ${map.label}.`
 				: `Clear any mission on ${map.label} while it is in the contract rotation.`,
 			id: `stamp-${map.id}`,
 			image: map.image ?? undefined,
-			kind: full ? "Community map stamp · complete" : "Community map stamp",
+			kind: full ? `${kind} · complete` : kind,
 			label: map.label,
 			modes: ["community"],
 			number,
@@ -138,6 +140,7 @@ export function stampsChapter(
 				maker,
 				mapLabel: map.label,
 				missions: missions.length,
+				own,
 			},
 			tone: COMMUNITY_GREEN,
 		};

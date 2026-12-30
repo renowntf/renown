@@ -18,7 +18,9 @@
 //   Side quests   in a plain Expedition, one at a time, never the same kind
 //                 twice in a row, only kinds the map can host: escort the
 //                 Courier, protect Engineers, defend a spot, destroy robots
-//                 of one class, capture and hold, reach an extraction point.
+//                 of one class, capture and hold, reach an extraction point,
+//                 and the 14 kinds of renowntf/renown#281, such as a bomb to
+//                 defuse or a rogue Tank (sidequest/more.inc lists them).
 //                 Each has a call-out, a marker, a clock and an XP reward. A
 //                 failed one costs only its reward (sidequest/director.inc).
 //
@@ -33,12 +35,14 @@
 #include "renown/sidequest/adapter.inc"
 #include "renown/sidequest/hud.inc"
 #include "renown/sidequest/rules.inc"
+#include "renown/sidequest/rules_more.inc"
 #include "renown/sidequest/zones.inc"
 #include "renown/sidequest/engineers.inc"
 #include "renown/sidequest/guard.inc"
 #include "renown/sidequest/civilian.inc"
 #include "renown/sidequest/fort.inc"
 #include "renown/sidequest/kinds.inc"
+#include "renown/sidequest/more.inc"
 #include "renown/sidequest/director.inc"
 
 void InitRenownSideQuests()
@@ -47,9 +51,10 @@ void InitRenownSideQuests()
     CreateSqFortConVars();
     CreateSqDirectorConVars();
     SqHudInit();
+    InitSqMore();
     HookEventEx("player_death", Event_SqPlayerDeath, EventHookMode_Post);
     HookEventEx("teamplay_round_win", Event_SqRoundEnd, EventHookMode_Post);
-    RegAdminCmd("sm_renown_sidequest", Command_SqForce, ADMFLAG_GENERIC, "Start a side quest now (escort, protect, defend, destroy, capture, extract) or stop the one running");
+    RegAdminCmd("sm_renown_sidequest", Command_SqForce, ADMFLAG_GENERIC, "Start a side quest now (a kind of renown_sidequest_kinds) or stop the one running");
     CreateTimer(SQ_TICK, Timer_SqTick, _, TIMER_REPEAT);
 #if defined RENOWN_TESTS
     InitRenownSideQuestLiveTests();
@@ -67,6 +72,7 @@ void RenownSideQuestMapStart()
     SqGuardMapStart();
     SqCivilianMapStart();
     SqFortMapStart();
+    SqMoreMapStart();
     SqDirectorMapStart();
 }
 

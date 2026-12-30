@@ -159,6 +159,14 @@
 	box-shadow: 0 0 0 2px #14100d;
 }
 
+/* A lobby background or a loading screen: the shape of the screen it fills. */
+.lk-art--image:is([data-kind="lobby"], [data-kind="loading"]) img {
+	width: 64px;
+	height: 36px;
+	object-fit: cover;
+	border-radius: 2px;
+}
+
 .lk-art--plate span {
 	display: grid;
 	place-items: center;

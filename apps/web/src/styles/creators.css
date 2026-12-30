@@ -1,0 +1,360 @@
+/* The creator pages (components/creators): a paper with a creator's maps as
+ * stamps, their missions and Workshop items, the submit form, the shelf on a
+ * profile, and an item in the staff queue. */
+
+.rn-form.cr h1 {
+	overflow-wrap: anywhere;
+}
+
+.cr .rn-input {
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	font-size: 16px;
+	text-transform: none;
+}
+
+.cr > .rn-btn {
+	justify-self: start;
+}
+
+.cr-guest {
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+}
+
+.cr-part {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+	padding-top: 16px;
+	border-top: var(--rn-rule-dashed);
+}
+
+:is(.cr, .cr-shelf) ul {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* ---------- Who ---------- */
+
+.cr-head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 16px;
+	align-items: center;
+}
+
+.cr-head > div {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+}
+
+.cr-face {
+	display: grid;
+	flex: none;
+	place-items: center;
+	overflow: hidden;
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+	border-radius: 6px;
+	object-fit: cover;
+}
+
+.cr-face svg {
+	width: 62%;
+	height: 62%;
+}
+
+.cr-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+}
+
+.cr-links a {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--rn-blu-dark);
+	text-underline-offset: 3px;
+}
+
+/* ---------- Maps, as stamps ---------- */
+
+.cr-maps {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+	gap: 20px 12px;
+}
+
+.cr-maps li {
+	display: grid;
+	gap: 5px;
+	align-content: start;
+	justify-items: center;
+	min-width: 0;
+	text-align: center;
+}
+
+.cr-maps .cb-stamp img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.cr-maps strong {
+	margin-top: 4px;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	overflow-wrap: anywhere;
+}
+
+.cr-maps li > span:not(.cb-stamp) {
+	font-size: 13px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+	overflow-wrap: anywhere;
+}
+
+.cr-maps .cr-links {
+	justify-content: center;
+}
+
+/* ---------- Missions ---------- */
+
+.cr-missions li {
+	display: grid;
+	gap: 2px;
+	padding: 9px 0;
+	border-bottom: var(--rn-rule-dashed);
+}
+
+.cr-missions li:last-child {
+	border-bottom: 0;
+}
+
+.cr-missions strong {
+	font-family: var(--rn-label);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-ink);
+}
+
+.cr-missions span {
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+/* ---------- Workshop items ---------- */
+
+.cr-items {
+	display: grid;
+	gap: 8px;
+}
+
+.cr-item {
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: 14px;
+	align-items: center;
+	min-width: 0;
+}
+
+a.cr-item {
+	padding: 8px;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+a.cr-item:hover {
+	background: rgba(42, 39, 37, 0.16);
+}
+
+.cr-item strong {
+	font-family: var(--rn-label);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.15;
+	overflow-wrap: anywhere;
+}
+
+.cr-item__pic {
+	display: grid;
+	place-items: center;
+	width: 96px;
+	height: 72px;
+	color: var(--rn-cream);
+	background: var(--rn-ink);
+	border-radius: 5px;
+	object-fit: cover;
+}
+
+.cr-item__pic svg {
+	width: 40px;
+	height: 40px;
+}
+
+/* ---------- Every creator ---------- */
+
+.cr-list {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.cr-list a {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr);
+	column-gap: 12px;
+	align-items: center;
+	height: 100%;
+	padding: 8px;
+	color: var(--rn-ink);
+	text-decoration: none;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+.cr-list a:hover {
+	background: rgba(42, 39, 37, 0.16);
+}
+
+.cr-list .cr-face {
+	grid-row: span 2;
+}
+
+.cr-list strong {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.cr-list a > span:not(.cr-face) {
+	font-size: 13px;
+	line-height: 1.3;
+	color: var(--rn-ink-soft);
+}
+
+/* ---------- What a creator sent ---------- */
+
+.cr-own {
+	display: grid;
+	gap: 10px;
+}
+
+.cr-own li {
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: 14px;
+	align-items: start;
+	padding: 10px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+.cr-own li > div {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+
+.cr-own a {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.2;
+	color: var(--rn-ink);
+	overflow-wrap: anywhere;
+}
+
+.rn-form .cr-own__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.cr-own li[data-status="accepted"] .cr-own__status {
+	color: #fff3e2;
+	background: #4c7a34;
+}
+
+.cr-own li[data-status="declined"] .cr-own__status {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+.rn-form .cr-own__reason {
+	color: var(--rn-ink);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* ---------- The shelf on a profile ---------- */
+
+.cr-shelf {
+	display: grid;
+	gap: 10px;
+	margin: 6px 0 18px;
+}
+
+.cr-shelf .cr-maps {
+	justify-items: start;
+}
+
+.cr-shelf .cr-maps li {
+	width: 100%;
+	max-width: 190px;
+}
+
+/* The shelf stands on the dark wall, not on paper. */
+.cr-shelf a.cr-item {
+	color: var(--rn-cream);
+	background: rgba(243, 233, 207, 0.1);
+}
+
+.cr-shelf a.cr-item:hover {
+	background: rgba(243, 233, 207, 0.18);
+}
+
+.cr-shelf > .rn-textlink {
+	justify-self: start;
+	color: inherit;
+}
+
+@media (width < 48rem) {
+	.cr-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cr-maps {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cr-links a {
+		min-height: 44px;
+		line-height: 44px;
+	}
+
+	.cr-own li {
+		grid-template-columns: 72px minmax(0, 1fr);
+	}
+
+	.cr-own .cr-item__pic {
+		width: 72px;
+		height: 54px;
+	}
+}

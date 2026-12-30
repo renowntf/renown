@@ -87,6 +87,25 @@ const TOKEN_CLASSES = [
 	"Sniper",
 	"Spy",
 ] as const;
+
+const TOKEN_SLOTS: readonly WeaponSlot[] = ["primary", "secondary", "melee"];
+
+/**
+ * The Freelance token of each class and weapon slot, by its inventory key:
+ * `class:freelance:scout`, `weapon:freelance:melee`.
+ */
+export const FREELANCE_TOKEN_KEYS: readonly string[] = [
+	...TOKEN_CLASSES.map(
+		(className) => `class:freelance:${className.toLowerCase()}`
+	),
+	...TOKEN_SLOTS.map((slot) => `weapon:freelance:${slot}`),
+];
+
+/** True for the inventory key of a Freelance token, and nothing else. */
+export function isFreelanceToken(key: unknown): key is string {
+	return typeof key === "string" && FREELANCE_TOKEN_KEYS.includes(key);
+}
+
 export const TOKEN_CATALOG: readonly TokenDefinition[] = TOKEN_CLASSES.flatMap(
 	(className) =>
 		TOKEN_TIERS.map((tier) => ({

@@ -1,10 +1,12 @@
 import { useForm } from "@tanstack/react-form";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { useMailSending } from "@/lib/mail-client";
 import { takeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
 
@@ -18,6 +20,7 @@ export default function SignInForm({
 }) {
 	const router = useRouter();
 	const { isPending, refetch } = useSession();
+	const mailSending = useMailSending();
 	// The password was right and the account has an authenticator app: the API
 	// waits for a code before it signs the person in.
 	const [needsCode, setNeedsCode] = useState(false);
@@ -148,6 +151,11 @@ export default function SignInForm({
 				</form.Subscribe>
 			</form>
 
+			{mailSending === "yes" ? (
+				<Link className="rn-textlink" href="/login/reset">
+					Forgot your password?
+				</Link>
+			) : null}
 			<button className="rn-textlink" onClick={onSwitchToSignUp} type="button">
 				No account yet? Create one
 			</button>

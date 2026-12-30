@@ -126,7 +126,7 @@ describe("weapon mastery roster", () => {
 			expect(new Set(blows).size).toBe(blows.length);
 		}
 		expect(definition("buff-banner").steps[0]?.task).toBe(
-			"Blow the Buff Banner 10 times"
+			"Blow the Buff Banner 30 times"
 		);
 	});
 
@@ -193,13 +193,13 @@ describe("weapon mastery roster", () => {
 describe("weapon progress", () => {
 	test("ranks need the steps in order", () => {
 		const direct = definition("direct-hit");
-		// 600 kills but no giants: stuck at Rank II.
-		expect(weaponProgress(direct, { kills: 600 }).rank).toBe(2);
-		const giants = weaponProgress(direct, { giants: 30, kills: 600 });
+		// 1,500 kills but no giants: stuck at Rank II.
+		expect(weaponProgress(direct, { kills: 1500 }).rank).toBe(2);
+		const giants = weaponProgress(direct, { giants: 90, kills: 1500 });
 		expect(giants.rank).toBe(3);
-		expect(giants.goal).toBe(100);
-		expect(giants.progress).toBe(30);
-		const done = weaponProgress(direct, { giants: 100, kills: 2000 });
+		expect(giants.goal).toBe(150);
+		expect(giants.progress).toBe(90);
+		const done = weaponProgress(direct, { giants: 150, kills: 5000 });
 		expect(done.rank).toBe(5);
 		expect(done.goal).toBe(0);
 	});
@@ -225,7 +225,7 @@ describe("weapon progress", () => {
 
 	test("snapshots skip unknown weapons and empty ones", () => {
 		const snapshot = weaponMasterySnapshot({
-			"direct-hit": { kills: 60 },
+			"direct-hit": { kills: 210 },
 			"medi-gun": {},
 			"not-a-weapon": { kills: 5 },
 		});
@@ -255,7 +255,7 @@ describe("reports", () => {
 describe("ranks held and strikes", () => {
 	test("keys for each rank, Rank V titles, and no repeats", () => {
 		const keys = weaponRanksHeld(
-			weaponMasterySnapshot({ "direct-hit": { giants: 100, kills: 2000 } })
+			weaponMasterySnapshot({ "direct-hit": { giants: 150, kills: 5000 } })
 		);
 		expect(keys).toEqual([1, 2, 3, 4, 5].map((r) => `weapon:direct-hit:${r}`));
 		expect(weaponStrike("weapon:direct-hit:5")).toEqual({
@@ -298,13 +298,13 @@ describe("ranks held and strikes", () => {
 			WEAPON_MASTERY.find((entry) => entry.weapon.id === id)?.steps.find(
 				(step) => step.counter === "tankDamage"
 			);
-		expect(tank("fan-owar")?.goal).toBe(2500);
-		expect(tank("fan-owar")?.task).toBe("Deal 2,500 damage to Tanks with it");
-		expect(tank("wrap-assassin")?.goal).toBe(3500);
-		expect(tank("bat")?.goal).toBe(10_000);
-		expect(tank("liberty-launcher")?.goal).toBe(37_500);
+		expect(tank("fan-owar")?.goal).toBe(12_500);
+		expect(tank("fan-owar")?.task).toBe("Deal 12,500 damage to Tanks with it");
+		expect(tank("wrap-assassin")?.goal).toBe(17_500);
+		expect(tank("bat")?.goal).toBe(50_000);
+		expect(tank("liberty-launcher")?.goal).toBe(187_500);
 		// An afterburn penalty is not a penalty on what hits the Tank.
-		expect(tank("degreaser")?.goal).toBe(50_000);
+		expect(tank("degreaser")?.goal).toBe(250_000);
 	});
 
 	test("weapon lookup by id", () => {

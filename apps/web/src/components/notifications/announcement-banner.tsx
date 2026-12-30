@@ -99,11 +99,14 @@ export function AnnouncementStrip({
 	/** Where it stands among the waiting strips, from 0, when several wait. */
 	place?: { at: number; count: number };
 }) {
+	// A phone shows the title on one row; the arrow opens the rest
+	// (notifications-queue.css). Wider screens always show it all.
+	const [open, setOpen] = useState(false);
 	return (
 		<div
 			className="nt-banner__strip"
 			data-current={current ? "true" : undefined}
-			data-paged={place ? "true" : undefined}
+			data-open={open ? "true" : undefined}
 			data-severity={announcement.severity}
 		>
 			<span className="nt-banner__tag">
@@ -131,6 +134,19 @@ export function AnnouncementStrip({
 					pagerRef={pagerRef}
 				/>
 			) : null}
+			<button
+				aria-expanded={open}
+				aria-label={`Whole notice: ${announcement.title}`}
+				className="nt-banner__more"
+				data-sound="tab"
+				data-testid="announcement-more"
+				onClick={() => setOpen(!open)}
+				type="button"
+			>
+				<svg aria-hidden="true" viewBox="0 0 16 16">
+					<path d="M3 6l5 5 5-5" />
+				</svg>
+			</button>
 			<button
 				aria-label={`Dismiss: ${announcement.title}`}
 				className="nt-banner__close"

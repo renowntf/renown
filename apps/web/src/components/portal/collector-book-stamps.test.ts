@@ -36,6 +36,22 @@ describe("map stamps", () => {
 		}
 	});
 
+	test("a creator's own map is Self-Made, and only their own", () => {
+		const MADE = "mvm_coastrock_rc3";
+		const creator = {
+			...GUEST,
+			profile: { madeMaps: [MADE] },
+		} as unknown as PortalSnapshot;
+		const mine = stampsChapter(creator, true)
+			.sets.flatMap((set) => set.items)
+			.filter((item) => item.stamp?.own);
+		expect(mine.map((item) => item.id)).toEqual([`stamp-${MADE}`]);
+		expect(mine[0]?.kind).toBe("Self-Made map stamp");
+		// Making a map clears nothing: the stamp is still earned.
+		expect(mine[0]?.owned).toBe(false);
+		expect(items.some((item) => item.stamp?.own)).toBe(false);
+	});
+
 	test("no stamp counts one mission as missions", () => {
 		for (const item of items) {
 			expect(`${item.detail} ${item.progressText ?? ""}`).not.toMatch(

@@ -23,10 +23,11 @@ import {
 import { useEffect, useState } from "react";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { tauntsOwned } from "../cosmetics/types";
 import { openLoadout, openStore } from "../portal/store-nav";
 import { playSound } from "../sound";
 import { BarAmount, barsShort } from "../tf-backpack-art";
-import { playLobbyTaunt } from "./taunt-bar";
+import { playLobbyTaunt } from "./play-taunt";
 import { tauntBarIds } from "./taunt-bar-slots";
 import { tauntClassLine, tauntReachLabel } from "./taunt-classes";
 import { type TauntOffer, tauntOffers } from "./taunt-offers";
@@ -68,7 +69,7 @@ export function TauntShop({
 	const sources = useTauntSources();
 	const save = useTauntBar();
 	const me = mine.status === "ready" ? mine.data : null;
-	const owned = me?.owned ?? [];
+	const owned = tauntsOwned(me);
 	// Taunts not in the Catalog are not shown at all (tauntOffers).
 	const offers = tauntOffers(owned, sources, classId);
 	// The saved places, whatever your class: a taunt of another class holds

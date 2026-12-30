@@ -10,8 +10,8 @@
 // random among renown_sidequest_kinds that the map can host now, never the
 // kind that came last. Each gets a call-out, a marker, its own clock
 // (renown_sidequest_<kind>_seconds) and an XP reward for every merc
-// (renown_sidequest_<kind>_xp). Failing one costs only its reward; the run
-// goes on. None starts while Renown's own Courier escort walks or its
+// (renown_sidequest_<kind>_xp, at most renown_sidequest_xp_max). Failing one
+// costs only its reward; the run goes on. None starts while Renown's own Courier escort walks or its
 // extraction is open, and a lost wave stops the one running.
 
 ConVar g_SqCvarEnabled;
@@ -19,12 +19,21 @@ ConVar g_SqCvarFirst;
 ConVar g_SqCvarGap;
 ConVar g_SqCvarChance;
 ConVar g_SqCvarKinds;
+ConVar g_SqCvarXpMax;
 ConVar g_SqCvarSeconds[SQ_KIND_COUNT];
 ConVar g_SqCvarXp[SQ_KIND_COUNT];
 
-int g_SqDefaultSeconds[SQ_KIND_COUNT] = { 240, 150, 120, 150, 150, 90 };
+int g_SqDefaultSeconds[SQ_KIND_COUNT] = {
+    240, 150, 120, 150, 150, 90,
+    60, 120, 90, 60, 60, 150, 90,
+    70, 120, 150, 60, 30, 180, 120
+};
 // The escort pays renown_escort_xp itself.
-int g_SqDefaultXp[SQ_KIND_COUNT] = { 0, 200, 200, 150, 200, 150 };
+int g_SqDefaultXp[SQ_KIND_COUNT] = {
+    0, 200, 200, 150, 200, 150,
+    200, 250, 250, 150, 200, 200, 150,
+    250, 250, 200, 200, 150, 300, 200
+};
 
 float g_SqNextAt;
 // Kinds that could not start this time, left out of the next pick.
@@ -36,7 +45,8 @@ void CreateSqDirectorConVars()
     g_SqCvarFirst = CreateConVar("renown_sidequest_first", "60", "Expeditions: seconds into the wave before the first side quest", FCVAR_NOTIFY, true, 0.0);
     g_SqCvarGap = CreateConVar("renown_sidequest_gap", "90", "Expeditions: seconds after a side quest ends before the next", FCVAR_NOTIFY, true, 0.0);
     g_SqCvarChance = CreateConVar("renown_sidequest_chance", "75", "Expeditions: percent chance a side quest comes each time one is due (else the next try is a gap later)", FCVAR_NOTIFY, true, 0.0, true, 100.0);
-    g_SqCvarKinds = CreateConVar("renown_sidequest_kinds", "escort,protect,defend,destroy,capture,extract", "Expeditions: side quest kinds that may come (escort, protect, defend, destroy, capture, extract)", FCVAR_NOTIFY);
+    g_SqCvarKinds = CreateConVar("renown_sidequest_kinds", "escort,protect,defend,destroy,capture,extract,defuse,nest,tank,sniper,medic,supply,gold,line,giant,magnet,buster,crits,noshop,laststand", "Expeditions: side quest kinds that may come, comma separated (the default is all of them)", FCVAR_NOTIFY);
+    g_SqCvarXpMax = CreateConVar("renown_sidequest_xp_max", "500", "Expeditions: most XP one side quest gives a merc, before the playlist's boosts (0 no limit)", FCVAR_NOTIFY, true, 0.0);
     char name[64], value[16], help[160];
     for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
     {
@@ -68,7 +78,7 @@ void SqDirectorMapStart()
 // The kinds renown_sidequest_kinds allows that the map can host now.
 int SqFeasibleKinds()
 {
-    char list[160];
+    char list[SQ_KIND_LIST_LENGTH];
     g_SqCvarKinds.GetString(list, sizeof(list));
     int allowed = SqParseKinds(list);
     int bits = 0;
@@ -207,6 +217,7 @@ void EndSideQuest(int outcome)
     }
     SqGuardStop(SQ_GUARD_COURIER);
     SqZoneClose();
+    SqMoreStop();
     SqHudClear();
     g_SqNextAt = GetGameTime() + g_SqCvarGap.FloatValue;
 }
@@ -224,7 +235,7 @@ void SucceedSideQuest()
         // The Courier paid and told the mercs itself.
         return;
     }
-    int xp = SqPayTeam(g_SqCvarXp[kind].IntValue, SQ_SOUND_SUCCESS);
+    int xp = SqPayTeam(SqCappedXp(g_SqCvarXp[kind].IntValue, g_SqCvarXpMax.IntValue), SQ_SOUND_SUCCESS);
     char announcement[192];
     if (xp > 0)
     {

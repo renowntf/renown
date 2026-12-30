@@ -69,6 +69,7 @@ const LOADOUT_WAIT_MS = 2500;
 const HERO_SCALE = 1.34;
 
 const NO_ITEMS: readonly CosmeticItem[] = [];
+const NO_TAUNTS: readonly LineupTaunt[] = [];
 
 export function SquadLineup({
 	caption,
@@ -79,7 +80,7 @@ export function SquadLineup({
 	mercs,
 	open = [],
 	variant,
-	victory = null,
+	victory = NO_TAUNTS,
 }: {
 	/** A line over the room: "Searching 1:24", "4 of 6 mercs". */
 	caption?: ReactNode;
@@ -95,9 +96,9 @@ export function SquadLineup({
 	/** Empty places after the mercs: six in all, or ten for a Big Squad. */
 	open?: readonly LineupOpenSlot[];
 	variant: "party" | "lobby" | "debrief";
-	/** A won run: this merc plays its victory taunt once, as soon as it
-	 * stands on the stage. */
-	victory?: LineupTaunt | null;
+	/** A won run: each of these mercs plays its victory taunt once, as soon
+	 * as it stands on the stage. */
+	victory?: readonly LineupTaunt[];
 }) {
 	// A Big Squad party (7 to 10 mercs) stands all ten places, as the end
 	// screen does.
@@ -184,11 +185,13 @@ export function SquadLineup({
 	// What the stage stands up (lineup-figures.ts). It rebuilds only when a
 	// class, a place, the front merc or what someone wears changes, not on
 	// every poll.
+	const equipped = usePlayerLooks(steamIds);
 	const figures = stageFigures(columns, places, {
 		celebrate,
 		forwardKey,
 		heroScale: hero ? HERO_SCALE : 1,
 		loadouts,
+		looks: equipped,
 	});
 	const figuresKey = JSON.stringify(figures);
 
@@ -234,7 +237,6 @@ export function SquadLineup({
 		stageVersion,
 	});
 
-	const equipped = usePlayerLooks(steamIds);
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog =
 		catalogAnswer.status === "ready" ? catalogAnswer.data : NO_ITEMS;

@@ -15,6 +15,7 @@ Renown has one currency: **Australium bars**, earned in play and never sold for 
 
 - **Stored:** the wallet in `renown_cosmetics` keeps the balance in `bars`. Every credit and spend is a row of the bar ledger, `renown_bar_ledger`, keyed by its source, so a replayed sync never pays twice.
 - **API:** `GET /api/renown/cosmetics/me` answers the balance as `bars`. A catalog item sold for bars has the source `{ "kind": "bars", "bars": 18 }`. Reward grants, birthday gifts, daily duty and level rewards are stored as kind `"bars"` with the amount in `bars`.
+- **Account history (#210):** `/account/history` for the merc and `/admin/players/history?player=<Steam ID>` for staff who may open Players (`GET /api/renown/account/history`, `GET /api/renown/admin/players/:steamId/history`) list every change of XP, bars, items and tokens, newest first. A change is kept in one place: bars and purchases are read from the bar ledger, grants, contracts, coins, ranks and badges from their own records, and what had no record goes in `renown_account_ledger`: XP from play (one line per session, what the site told the server to pay taken off), tokens found and used, and items earned or taken back. `renown_account_marks` holds the last report counted per game server and merc, so a replayed sync adds nothing, and the day the ledger started. Nothing older is filled in. XP and token lines expire after a year. The list of records is `apps/server/src/account-history/sources.ts`; trades (#202) join there as one more, at the end.
 - **Migration (10 Dec 2026):** Renown used to count metal in Scrap, Reclaimed and Refined. Every balance, price and reward was carried over 1:1 from Scrap: N Scrap is now N bars (1 Reclaimed is 3 bars, 1 Refined is 9), so nothing rounded and nobody lost or gained. `migrateToBars` in `apps/server/src/bars-migration.ts` runs at server start before routes serve: it moves each wallet's `metalScrap` into `bars`, moves `renown_metal_ledger` into `renown_bar_ledger` (the old collection is dropped once every row is in the new one), rewrites stored kind `"metal"` and `scrap`/`metalScrap`/`meltedScrap` fields to `"bars"`/`bars`/`meltedBars`, and renames the tunable keys (`dailyDuty.punchScrap` to `punchBars`, `streakRewards.reclaimedDay` to `barsDay`, `streakRewards.refinedDay` to `bigBarsDay`, `levels.starScrap` to `starBars`, `levels.weaponTopScrap` to `weaponTopBars`). It is safe to run again. `tools/migrate-bars.ts --dry-run` prints the counts and totals without writing.
 - **Payback (28 Dec 2026, #350):** four Australium purchases (Grenade Launcher, Minigun, Stickybomb Launcher, Wrench; 135 bars each, 540 in all) are paid back once, because the Store did not say well enough that only the Upgradeable copy turns gold. `payBackAustraliums` in `apps/server/src/australium-payback.ts` runs at server start, keyed `refund:buy:<item>` next to the purchase in the ledger. The mercs keep the gold style. It logs counts and the buyers' total balance before and after, no names.
 
@@ -51,6 +52,8 @@ Every item carries a TF2 quality. The quality colours the item's name everywhere
 **Medal titles** come with each season medal: Tank Buster, Giant Slayer, Field Medic, Nest Breaker and the rest.
 
 **Feat titles** are one-offs: Extraction Specialist (10 extractions), Mission Control (pass), Five-Star General (every mission at 5 stars), Founding Merc (played in Season 0).
+
+**Shop titles** (#282) are twelve fixed titles for 9 or 18 bars, in game-data `cosmetics/titles-sold.ts`. They are plain catalog items of kind `title`, so the buy and equip routes and the title slot are the same as for an earned one. A title the merc writes themself is not built.
 
 ## Avatar hats
 
@@ -150,6 +153,15 @@ Hazard stripe, Mann Co. paper, Blueprint, RED dossier, Gravel pit, Saxxy gold (e
 
 The header image of your profile card. The existing pass banners (Foundry Route, Invasion Route) plus a painted postcard for every stock map: 18 bars each, or free for the map you have cleared most.
 
+## Lobby backgrounds and loading screens
+
+Two slots of the site itself, `lobby` and `loading` (#357).
+
+- **On sale:** ten of TF2's main menu backgrounds, 18 bars each, as the map postcards (one full picture on one place). The rows are game-data `cosmetics/backgrounds.ts`; an id is the key of the same picture in the site's `lobby/lobby-art.ts`, and `lobby-art.test.ts` holds the two together. Buying is the Catalog's own buy.
+- **Never sold:** the standard issue and the map views, in game-data `lobby-backgrounds.ts`. They are no Catalog items. The equip route takes their keys, and reads the merc's cleared missions for a map view (`cosmetics-map-views.ts`).
+- **The default:** the live 3D map of the mission, and TF2's main menu on the loading screen, are the empty slot. Their keys are never saved.
+- **On the site:** `lobby/use-account-look.ts` tells the look store what the account has equipped; the browser keeps a copy, so the next visit draws it at once. A choice made in the browser before the account kept it is moved up once, when the account's slot is empty. Signed out, or without Steam, the browser alone keeps it.
+
 ## Medal shelf
 
 Pin 3 of your season medals to your profile card. Free, always.
@@ -186,7 +198,9 @@ A hat goes on any model that has a head. The Sentry Buster and the Tank wear the
 
 ### Poses
 
-A pose is one moment of a real TF2 animation, frozen at its best frame.
+A pose is one moment of a real TF2 animation, frozen at its best frame. Your merc stands in it on the 3D stages: in the lobby, on the end screen and on your public profile. A taunt plays over the pose and ends back in it. The weapon is put away unless TF2 keeps it in hand in that animation. Your own Loadout page shows the merc holding the weapon instead, because that page is about the weapon. The Loadout and the Store preview every pose on every class.
+
+Where each pose stops and which part of the clip an animated one plays is in `apps/web/src/components/squad/poses.ts`.
 
 | Pose | From | Price |
 | --- | --- | --- |
@@ -202,21 +216,24 @@ Robot models use the same poses, so a Robot Soldier can laugh too.
 
 ### Animated avatars
 
-Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. In lists the avatar stays still, and the animation plays on the profile card, in the lobby, and when you hover a player.
+Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. The upgrade has no slot: whoever owns it is seen moving whenever they wear the pose. Public looks answer the upgrade's id in the pose slot (`publicLook` in game-data), so a stage needs no list of what a merc owns. It is bought under "Make it move" on the pose, in the Loadout and in the Store. With reduced motion or low performance mode the pose is held still.
 
 ### Taunts
 
-A taunt is a real TF2 taunt animation your merc plays in the lobby. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
+A taunt is a real TF2 taunt animation your merc plays in the lobby and on the end screen. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
 
 - **Free:** each class's own weapon taunt.
 - **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 27 bars for a one-class taunt, 36 for an all-class one, 45 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
+- **From TF2:** a taunt in your TF2 backpack is yours here too, without buying it, while Steam shows your backpack (`taunts` on the Steam copy, read with the loadout).
 - **Buying:** in the Store's Taunts section, each with TF2's own backpack icon (`public/assets/renown/taunt-icons`, made by `tools/taunt-icons.py` from `tools/taunt-icons.json`; the Director's Vision has no icon in TF2's files and shows the Renown rosette). A class filter narrows the shelf to what one class can play.
 - **The taunt panel:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy. A taunt you do not own shows its price and a Buy in the Store button. The Store's Try it on opens the lobby with the panel up (`/?taunts`).
 - **The bar:** 8 slots. A taunt you get takes the first empty slot. In the taunt panel you move it to any slot or take it off.
 
-For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The slot arrangement is kept on the device today; it needs a taunt loadout (8 item ids) on `GET /cosmetics/me` and a way to save it.
+For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The items and their TF2 item numbers are in `packages/game-data/src/cosmetics/taunts.ts`. `GET /cosmetics/me` answers `steamTaunts` and `tauntBar`; `PUT /cosmetics/taunts` keeps the bar and the victory pose; `GET /cosmetics/victory?ids=` answers what a squad plays on a won end screen.
 
-Not built: your party seeing your taunt, partner taunts, taunts you own on Steam, and taunts in the game server.
+In a party, `POST /party/taunt` passes your taunt on to the others (event `party.taunt`). A partner taunt can be joined for 10 seconds, and both mercs then start it together; as in TF2, only the one who started it needs to own it.
+
+Not built: the second half of the partner taunts that touch (High Five, Fist Bump, Flippin' Awesome, Rock, Paper, Scissors, Skullcracker, Bear Hug, Neck Snap), where both mercs play the opening move, taunts that need a prop, and taunts in the game server.
 
 ### Rules
 
@@ -228,21 +245,38 @@ Not built: your party seeing your taunt, partner taunts, taunts you own on Steam
 
 Two looks go on a merc's weapons in the server. Both are TF2's own effects, so they follow the money rule: bought with bars or paid by play, never sold for real money. Neither changes what a weapon does. The data is in game-data `cosmetics/weapons.ts`.
 
-The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
+The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows. A merc can also put an owned sheen on one weapon alone, which wins there: the Loadout's weapon tiles have the picker (`loadout-sheen-picker.tsx`), and the rules are in game-data `weapon-sheens.ts`.
 
 ## In the server
 
 These follow you into TF2, through the game plugin.
 
 - **Name colour and title** in in-game chat.
+- **Title** over the merc's head (plugin `renown/title_text.inc`, see below).
 - **Killstreak sheen** on every weapon, and **Australium weapons** in gold (plugin `renown/weapon_looks.inc`, see below).
 - **Trails and auras** from the pass (already in the game through Trails Chroma).
 - **Noisemaker** on connect.
+
+How the title over the head works:
+
+- Every worn title shows, earned or bought, in its quality colour. The text is a `point_worldtext`, made and placed by the same code as the names over charged robots (`world_text.inc`).
+- One entity for each merc with a title. It is removed on death, team change, cloak, disguise and disconnect, and when the plugin unloads. The timer (every 0.25 seconds) makes it again. No new one is made with `renown_robot_labels_reserve` free edicts or fewer.
+- A SetTransmit hook decides who gets it: not the wearer, not somebody who spectates through the wearer's eyes, not closer than 64 units or farther than the range. It also asks for cloak and disguise on every update.
+- `SetRenownOverheadText(client, text, hex)` shows other words instead of the title until the merc leaves (`""` ends it), for features such as daily honours (#203).
+- Log line, once for each title of a merc, when TF2 first sends it to another player: `Renown title text: "Hired Gun" over <name> is shown to other players (3 title texts, 912 of 2048 edicts)`. A merc alone on a server gives no line.
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_title_text` | 1 | 0 turns the titles over heads off |
+| `renown_title_text_size` | 7.5 | Text size at normal player size |
+| `renown_title_text_gap` | 6 | Units between the head and the text |
+| `renown_title_text_range` | 2500 | Players farther away do not get the text |
 
 How the weapon looks work:
 
 - The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour: on join, on every sync tick (2 minutes), and when the merc spawns or resupplies, at most every 15 seconds. The answer dresses the weapons they hold, so a pick made on the site shows from the next spawn.
 - An Australium weapon has no slot. Every owned one is worn until the merc takes it off: the wallet keeps the ones taken off in `weaponsOff` (none stored means all on), and `weapons.australium` leaves them out. `PUT /api/renown/cosmetics/weapon` with `{ "itemId": "australium-black-box", "worn": false }` changes one; it refuses a weapon the merc does not own (403), and asking twice is safe. The site has the switch on the Loadout's weapon tiles (`loadout-finishes.tsx`) and on the Australiums shelf.
+- A sheen on one weapon: `PUT /api/renown/cosmetics/weapon-sheen` with `{ "weapon": "scattergun", "itemId": "sheen-mean-green" }` (`null` lets the weapon follow the slot again). It refuses a sheen the merc does not own (403) and a weapon they do not have (409); asking twice is safe. The wallet keeps the picks in `weaponSheens`, by weapon id. The look answer lists them as `weapons.sheens`, each `{ "items": [13, 200], "killstreak": 2, "sheen": 4 }`. The public loadout answer marks the items as `renownSheen`, so the merc in 3D holds the weapon with its sheen (`lib/tf-stage-renown/held-sheen.ts`). An item with its own killstreak kit is never covered.
 - On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
 - Only the items TF2 can draw gold turn gold (the nineteen, and the plain and Festive SMG; `sm_renown_test_weaponlooks` prints which copy of each does); anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
 - A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).
@@ -270,7 +304,7 @@ None of these touch combat.
 | Live board squad | Nameplate, name colour, title |
 | Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |
 | In-game chat | Name colour, title |
-| In the server | Killstreak sheen on every weapon, worn Australium weapons in gold |
+| In the server | Title over the head, killstreak sheen on every weapon, worn Australium weapons in gold |
 
 ## How looks are loaded
 

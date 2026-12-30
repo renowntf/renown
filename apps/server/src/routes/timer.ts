@@ -1,6 +1,7 @@
 import {
 	birthdayConfig,
 	DEFAULT_SEASON,
+	effectiveTunables,
 	findMissionWaves,
 	PLAYER_REGION_IDS,
 	TIMER_ALL_TIME,
@@ -216,9 +217,24 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					);
 				}
 				const seasonId = yield* currentSeasonId;
+				const { playXp } = effectiveTunables(yield* readRenownConfig);
+				const eliteRates = {
+					limit: playXp.eliteLimit,
+					perSecond: playXp.elitePerSecond,
+				};
 				const result = yield* database
-					.run((db) => submitTimedRun(db, run, seasonId, new Date(now)))
+					.run((db) =>
+						submitTimedRun(db, run, seasonId, eliteRates, new Date(now))
+					)
 					.pipe(orUnavailable("Could not store the timed run"));
+				const { eliteXp, runId } = result.answer;
+				if (eliteXp && !result.repeat) {
+					yield* Effect.forEach(eliteXp.steamIds, (steamId) =>
+						Effect.logInfo(
+							`Elite XP: ${steamId} gets ${eliteXp.xp} XP for ${eliteXp.secondsSaved} s under the five-star time of ${eliteXp.fiveStarSeconds} s in run ${runId}`
+						)
+					);
+				}
 				return c.json(result.answer, result.repeat ? 202 : 201, NO_STORE);
 			})
 		)

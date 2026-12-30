@@ -11,8 +11,8 @@ import { requireRecentStep, requireStaffStep } from "./second-step-guard";
 import { Auth } from "./services/auth";
 
 // Who may open which part of the admin portal (game-data admin-access.ts).
-// An `admin` opens every area; a `mod` opens Overview, Moderation and
-// Players. The role is read from the session on every request, never from
+// An `admin` opens every area; a `mod` opens Overview, Moderation,
+// Players and Applications. The role is read from the session on every request, never from
 // the browser, so a role in a body or a header changes nothing. Every admin
 // route also passes the second step here (second-step-guard.ts).
 

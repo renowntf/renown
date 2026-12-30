@@ -2,9 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import {
+	type BackgroundSlot,
+	COSMETIC_CATALOG,
 	clearedMissionsByMap,
 	MVM_MISSIONS,
 	SEASON_MAP_LINEUPS,
+	unsoldBackground,
+	unsoldBackgroundKeys,
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
 
@@ -56,7 +60,7 @@ describe("background art", () => {
 		}
 	});
 
-	test("art made from TF2's files is never the kind that could be priced", () => {
+	test("art made from TF2's files is never the kind that could cost money", () => {
 		for (const art of BACKGROUND_ART) {
 			if (
 				art.image === null ||
@@ -227,10 +231,30 @@ describe("catalog backgrounds", () => {
 		}
 	});
 
-	test("the real Catalog lists none of them today", async () => {
-		const { COSMETIC_CATALOG } = await import("@renown/game-data");
+	test("the Catalog sells every one of them for bars, as the same thing", () => {
+		const sold = COSMETIC_CATALOG.filter(
+			(item) => item.kind === "lobby" || item.kind === "loading"
+		);
+		expect(sold.map((item) => item.id).sort()).toEqual(
+			catalogArt.map((art) => art.key).sort()
+		);
+		for (const art of catalogArt) {
+			const item = sold.find((entry) => entry.id === art.key);
+			expect(item?.kind).toBe(art.slot);
+			expect(item?.name).toBe(art.name);
+			expect(item?.image).toBe(art.image ?? "");
+			expect(item?.blurb).toBe(art.line);
+			expect(item?.source.kind).toBe("bars");
+		}
+	});
+
+	test("the Catalog never lists the live 3D map, a map view or a standard one", () => {
 		const ids = new Set(COSMETIC_CATALOG.map((item) => item.id));
-		expect(catalogArt.filter((art) => ids.has(art.key))).toEqual([]);
+		for (const art of BACKGROUND_ART) {
+			if (art.source !== "catalog") {
+				expect(ids.has(art.key)).toBe(false);
+			}
+		}
 	});
 
 	test("a listed one shows with what the Catalog says about it", () => {
@@ -245,9 +269,14 @@ describe("catalog backgrounds", () => {
 			[twoFort.key, { how: "Clear Mann Manor", kind: "earned" }],
 		]);
 		expect(artSourceLabel(twoFort, earned)).toBe("Clear Mann Manor");
-		// Listed, still tried on only: the Catalog's equip path has no
-		// background slot.
+	});
+
+	test("one is kept by the merc who bought it, and by no one else", () => {
 		expect(canKeepArt(twoFort, NONE)).toBe(false);
+		expect(canKeepArt(twoFort, NONE, new Set(["lobby-menu-upward"]))).toBe(
+			false
+		);
+		expect(canKeepArt(twoFort, NONE, new Set([twoFort.key]))).toBe(true);
 	});
 
 	test("free and map art keep their own words", () => {
@@ -257,5 +286,44 @@ describe("catalog backgrounds", () => {
 		expect(first ? artSourceLabel(first, NO_SOURCES) : "").toBe(
 			"Clear a mission on Mannworks"
 		);
+	});
+});
+
+// The API equips the backgrounds that are never sold by the game-data list
+// (packages/game-data/src/lobby-backgrounds.ts): it has to be this list.
+describe("the backgrounds the API knows", () => {
+	const unsold = (slot: BackgroundSlot) =>
+		artOfSlot(slot).filter(
+			(art) => art.source !== "catalog" && art.key !== DEFAULT_ART[slot]
+		);
+
+	test("are the site's standard issue and map views, in both slots", () => {
+		for (const slot of ["lobby", "loading"] as const) {
+			expect(unsoldBackgroundKeys(slot).sort()).toEqual(
+				unsold(slot)
+					.map((art) => art.key)
+					.sort()
+			);
+		}
+	});
+
+	test("take the clears the picker says", () => {
+		for (const art of unsold("lobby")) {
+			const known = unsoldBackground("lobby", art.key);
+			if (art.source === "map") {
+				expect(known).toEqual({
+					kind: "clears",
+					map: art.map ?? "",
+					step: art.step ?? 0,
+				});
+			} else {
+				expect(known?.kind).toBe("standard");
+			}
+		}
+	});
+
+	test("have no key for a slot's default: it is the empty slot", () => {
+		expect(unsoldBackground("lobby", DEFAULT_ART.lobby)).toBeUndefined();
+		expect(unsoldBackground("loading", DEFAULT_ART.loading)).toBeUndefined();
 	});
 });

@@ -35,6 +35,11 @@ function trimTrailingSlashes(value: string): string {
 }
 
 export interface OutgoingEmail {
+	/**
+	 * Extra mail headers, such as `List-Unsubscribe`. Part of the request body,
+	 * so a retry under the same idempotency key must carry the same ones.
+	 */
+	headers?: Readonly<Record<string, string>>;
 	html: string;
 	/**
 	 * A stable description of this one email, the same on every retry, such as
@@ -135,6 +140,7 @@ function requestBody(
 		subject: email.subject,
 		text: email.text,
 		to: [email.to],
+		...(email.headers ? { headers: email.headers } : {}),
 		...(replyTo ? { replyTo } : {}),
 	});
 }

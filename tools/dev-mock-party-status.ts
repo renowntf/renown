@@ -12,6 +12,7 @@ import type {
 } from "../packages/game-data/src/index";
 import {
 	getPortalSnapshot,
+	partyCapacity,
 	queueConduct,
 } from "../packages/game-data/src/index";
 import {
@@ -198,6 +199,10 @@ export function partyStatus(): PartyStatus {
 		queue
 	);
 	return {
+		capacity: partyCapacity(
+			snapshot.playlists,
+			party?.selection ?? { entryIds: [] }
+		),
 		conduct: conductStatus(),
 		generatedAt: now,
 		invites: state.incoming

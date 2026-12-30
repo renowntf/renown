@@ -17,6 +17,8 @@ import {
 	type BoardKinds,
 	type BoardPicksAnswer,
 	isTimerTrack,
+	MERC_PAGES_PATH,
+	type MercPagesAnswer,
 	NO_BOARD_KINDS,
 	RECORDS_GATE_PATH,
 	TIMER_ALL_TIME,
@@ -24,7 +26,7 @@ import {
 } from "../packages/game-data/src/index";
 
 import { type MockAnswer, ok } from "./dev-mock/answer";
-import { boardOf } from "./dev-mock-timer-boards";
+import { boardOf, playerAnswer } from "./dev-mock-timer-boards";
 import { SEASON_ID } from "./dev-mock-timer-runs";
 
 const open = process.env.MOCK_RECORDS === "open";
@@ -44,12 +46,23 @@ function boardPicks(params: URLSearchParams): BoardPicksAnswer {
 	};
 }
 
-/** `GET /api/renown/records/open`: one word per kind of board, and
- *  `GET /api/renown/records/board-picks`: the boards of a mission track. */
+/** The asked mercs with an example run: without that answer the address of a
+ *  merc's profile ends on the not-found page. */
+function mercPages(params: URLSearchParams): MercPagesAnswer {
+	const ids = (params.get("ids") ?? "").split(",").filter(Boolean);
+	return { mercs: ids.filter((id) => playerAnswer(id) !== null) };
+}
+
+/** `GET /api/renown/records/open`: one word per kind of board,
+ *  `GET /api/renown/records/board-picks`: the boards of a mission track, and
+ *  `GET /api/renown/records/mercs`: the mercs with a profile. */
 export function handleMockRecordsGate(request: Request): MockAnswer | null {
 	const { pathname, searchParams } = new URL(request.url);
 	if (pathname === BOARD_PICKS_PATH) {
 		return ok(boardPicks(searchParams));
+	}
+	if (pathname === MERC_PAGES_PATH) {
+		return ok(mercPages(searchParams));
 	}
 	if (pathname !== RECORDS_GATE_PATH) {
 		return null;

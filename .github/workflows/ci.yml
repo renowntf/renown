@@ -56,6 +56,8 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo bash infra/game-server/test/tf2-update.test.sh
+      # Run recordings: packed once finished, oldest deleted first (#290).
+      - run: bash infra/game-server/test/demo-store.test.sh
 
   # The site in a phone-sized browser with touch: from one bottom drawer to
   # the next. The runner image has Chrome.

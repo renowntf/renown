@@ -166,7 +166,7 @@ with no tag in front. The lines are in
 `sm_renown_adverts_reload`); the same defaults are built in for when the file
 is missing. The shipped lines: host your own TF2 server on Alchemy
 (`alchemy.titan.tf`), the `!renown` menu, credits as XP and the Contracts
-page, and the records site with `!rank`.
+page, the records site with `!rank`, and `!callout`.
 
 | Convar | Default | Meaning |
 | --- | --- | --- |
@@ -228,6 +228,9 @@ game chat, as on the site's profile cards:
 [Robot Wrecker] Merc :  message
 ```
 
+A merc who holds an honour today ("Daily honours" on renown.tf) wears that
+title instead, in honour green (`#70b04a`), until the honour ends.
+
 The tag is in the title's quality colour (Unique gold, Strange orange and so
 on) and the name in the paint colour. Team Spirit follows the speaker's team
 (RED `#b8383b`, BLU `#5885a2`). With a title and no paint the name keeps its
@@ -238,6 +241,10 @@ everyone when the API cannot be reached. Nothing here changes combat.
 | Convar | Default | Meaning |
 | --- | --- | --- |
 | `renown_cosmetics_chat` | `1` | Show equipped titles and name paint in chat (1/0). |
+| `renown_honor_boost_max` | `50` | Most extra XP in percent a merc's honours can give on this server (0 = no bonus). The percent itself is set in Admin, "Daily honours". |
+
+The honour title and its bonus come with each sync answer (`honors`) and end
+ten minutes after the last one, so neither is there while the API is down.
 
 Both reads are public, sent without the sync token:
 
@@ -487,3 +494,6 @@ pool switches the server to another type, and once a minute; a change of
 cvar when present. A playlist window with Big Squad raises the team to ten.
 Launch the server with enough `+maxplayers` capacity; Renown
 does not overwrite an existing server installation during deployment.
+
+`renown_demos 1` records every run with SourceTV (off by default). First read
+[Run recordings](../../docs/internal/run-recordings.md): it takes a player slot.

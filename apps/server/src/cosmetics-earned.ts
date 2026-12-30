@@ -7,6 +7,10 @@ import {
 	weaponRankKey,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
+import {
+	type EarnedItem,
+	recordEarnedItems,
+} from "./account-history/earned-items";
 import { ACHIEVEMENT_COINS } from "./achievement-store";
 import {
 	COSMETIC_WALLETS,
@@ -301,22 +305,23 @@ export async function grantEarnedCosmetics(
 	const wallet = await readWallet(db, steamId);
 	const owned = new Set(wallet?.owned ?? []);
 	const facts = new EarnFacts(db, steamId, now);
-	const due: string[] = [];
+	const due: EarnedItem[] = [];
 	for (const { item, rule } of EARNED_ITEMS) {
 		if (!owned.has(item.id) && (await ruleMet(rule, facts))) {
-			due.push(item.id);
+			due.push({ id: item.id, rule });
 		}
 	}
 	if (due.length === 0) {
 		return [];
 	}
 	await ensureWallet(db, steamId, now);
+	await recordEarnedItems(db, steamId, due, await facts.grantedItems(), now);
 	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
-	for (const id of due) {
+	for (const { id } of due) {
 		await wallets.updateOne(
 			{ _id: steamId },
 			{ $addToSet: { owned: id }, $set: { updatedAt: now } }
 		);
 	}
-	return due;
+	return due.map(({ id }) => id);
 }

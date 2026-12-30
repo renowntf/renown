@@ -106,3 +106,5 @@ public void RenownTest_ContractShare()
     g_ContractShareBase[client][contract] = savedBase;
     g_ContractCount = contract;
 }
+
+#include "renown/contracts_saved_tests.inc"

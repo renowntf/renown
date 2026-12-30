@@ -107,6 +107,7 @@ export interface MeAnswer {
 	equipped: Record<string, string>;
 	owned: string[];
 	steamId: string;
+	weaponSheens: Record<string, string>;
 	weaponsOff: string[];
 }
 
@@ -123,6 +124,7 @@ export interface InGameWeapons {
 	australium: number[];
 	killstreak?: number;
 	sheen?: number;
+	sheens?: { items: number[]; killstreak: number; sheen: number }[];
 }
 
 export interface PlayerAnswer {
@@ -154,6 +156,14 @@ export async function wear(itemId: string, worn: boolean) {
 	return await json<MeAnswer>(
 		"/api/renown/cosmetics/weapon",
 		siteWrite("PUT", { itemId, worn })
+	);
+}
+
+/** Puts an owned sheen on one weapon, or with null takes it off. */
+export async function sheenOn(weapon: string, itemId: string | null) {
+	return await json<MeAnswer>(
+		"/api/renown/cosmetics/weapon-sheen",
+		siteWrite("PUT", { itemId, weapon })
 	);
 }
 
@@ -203,6 +213,7 @@ export function wallet(steamId = merc.steamId) {
 				bars?: number;
 				equipped?: Record<string, string | null>;
 				owned?: string[];
+				weaponSheens?: Record<string, string | null>;
 				weaponsOff?: string[];
 		  }
 		| undefined;

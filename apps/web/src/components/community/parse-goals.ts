@@ -31,6 +31,8 @@ export interface CommunityGoalEntry {
 	contributors: number;
 	definition: CommunityGoalDefinition;
 	me: CommunityMe | null;
+	/** The API said the signed-in account has no Steam, so `me` never comes. */
+	needsSteam?: boolean;
 	state: CommunityGoalState;
 	top: readonly CommunityTopMerc[];
 }
@@ -134,9 +136,13 @@ export function parseCommunityGoals(
 	if (!(isRecord(value) && Array.isArray(value.goals))) {
 		return null;
 	}
+	const needsSteam = value.needsSteam === true;
 	return value.goals.flatMap((entry) => {
 		const goal = parseCommunityGoal(entry);
-		return goal && goal.definition.enabled !== false ? [goal] : [];
+		if (!goal || goal.definition.enabled === false) {
+			return [];
+		}
+		return [needsSteam ? { ...goal, needsSteam } : goal];
 	});
 }
 

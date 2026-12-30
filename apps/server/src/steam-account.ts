@@ -96,6 +96,59 @@ export async function adminSteamIds(
 	return admins;
 }
 
+/** What a list shows of a site account. */
+export interface AccountPerson {
+	image: string | null;
+	/** Null for an account with no name. */
+	name: string | null;
+}
+
+/**
+ * The name and picture of the site accounts these Steam IDs belong to. A
+ * Steam ID without an account is not in the answer.
+ */
+export async function accountPeople(
+	db: Db,
+	steamIds: readonly string[]
+): Promise<Map<string, AccountPerson>> {
+	const people = new Map<string, AccountPerson>();
+	if (steamIds.length === 0) {
+		return people;
+	}
+	const accounts = await db
+		.collection<StoredAccount>("account")
+		.find({ accountId: { $in: [...steamIds] }, providerId: "steam" })
+		.limit(steamIds.length * 2)
+		.toArray();
+	const steamIdOfUser = new Map(
+		accounts.flatMap(({ accountId, userId }): [string, string][] =>
+			userId && typeof accountId === "string"
+				? [[String(userId), accountId]]
+				: []
+		)
+	);
+	const users = await db
+		.collection<{ _id: string | ObjectId; image?: unknown; name?: unknown }>(
+			"user"
+		)
+		.find({ _id: { $in: [...steamIdOfUser.keys()].flatMap(storedUserIds) } })
+		.limit(steamIdOfUser.size + 1)
+		.toArray();
+	for (const user of users) {
+		const steamId = steamIdOfUser.get(String(user._id));
+		if (steamId) {
+			people.set(steamId, {
+				image: typeof user.image === "string" ? user.image : null,
+				name:
+					typeof user.name === "string" && user.name.trim() !== ""
+						? user.name
+						: null,
+			});
+		}
+	}
+	return people;
+}
+
 /**
  * The name of the site account a Steam ID is linked to, or null when no
  * account has it (a merc who only ever played) or the account has no name.

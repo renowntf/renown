@@ -57,6 +57,51 @@
 	}
 }
 
+/* The merc's own map, in TF2's Self-Made quality: two sparkles that come and
+   go over the picture. */
+.cb-stamp[data-own="true"] .cb-stamp__pic::before,
+.cb-stamp[data-own="true"] .cb-stamp__pic::after {
+	position: absolute;
+	top: 10%;
+	left: 9%;
+	z-index: 1;
+	width: 20px;
+	height: 20px;
+	content: "";
+	background: #fffbe0;
+	clip-path: polygon(
+		50% 0,
+		58% 42%,
+		100% 50%,
+		58% 58%,
+		50% 100%,
+		42% 58%,
+		0 50%,
+		42% 42%
+	);
+	animation: cb-sparkle 2.8s ease-in-out infinite;
+}
+
+.cb-stamp[data-own="true"] .cb-stamp__pic::after {
+	top: 28%;
+	left: 72%;
+	width: 14px;
+	height: 14px;
+	animation-delay: -1.4s;
+}
+
+.cb-mount.is-missing .cb-stamp[data-own="true"] .cb-stamp__pic::before,
+.cb-mount.is-missing .cb-stamp[data-own="true"] .cb-stamp__pic::after {
+	display: none;
+}
+
+@keyframes cb-sparkle {
+	50% {
+		opacity: 0.25;
+		scale: 0.5;
+	}
+}
+
 .cb-stamp__pic {
 	position: relative;
 	display: block;
@@ -135,6 +180,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.cb-stamp[data-own="true"] .cb-stamp__pic::before,
+	.cb-stamp[data-own="true"] .cb-stamp__pic::after,
 	.cb-stamp[data-community="true"] {
 		animation: none;
 	}

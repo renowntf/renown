@@ -13,15 +13,18 @@ export const STEAM_REQUIRED_STATUS = 409;
 
 /** Every feature that lives on the Steam account, and how a page names it. */
 export const STEAM_FEATURES = {
+	apply: "applications",
 	backpack: "your backpack",
 	birthday: "birthdays",
 	chat: "chat",
+	creators: "creator pages",
 	"daily-duty": "daily duty",
 	loadout: "your TF2 loadout",
 	locker: "your cosmetics",
 	matchmaking: "matchmaking settings",
 	party: "parties",
 	picks: "perk picks",
+	"private-server": "private servers",
 	queue: "the queue",
 	rating: "ratings",
 	reroll: "contract rerolls",

@@ -1,0 +1,10 @@
+[Unit]
+Description=Packs and cleans up the run recordings of the Renown servers, every 15 min (renowntf/renown#290)
+
+[Timer]
+OnBootSec=10min
+OnCalendar=*:7/15
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -11,6 +11,7 @@ import {
 } from "@renown/game-data";
 
 import type { SoundId } from "../sound";
+import { tokenArt } from "./shared";
 
 export type ItemFilter = "all" | "badges" | "spells" | "tokens" | "heads";
 
@@ -37,6 +38,30 @@ export function tokenName(key: string): string {
 	return words
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
 		.join(" ");
+}
+
+/** The class and weapon tokens as backpack items: one stack a token. */
+export function tokenItems(
+	inventory: Readonly<Record<string, number>>,
+	tiers: readonly { id: string; label: string }[]
+): BackpackItem[] {
+	return Object.entries(inventory).flatMap(([key, count]) => {
+		if (count <= 0) {
+			return [];
+		}
+		const tier = tiers.find((entry) => entry.id === key.split(":")[1]);
+		return [
+			{
+				count,
+				detail: `${tier ? `${tier.label} tier. ` : ""}You have ${count}.`,
+				id: `token-${key}`,
+				image: tokenArt(key),
+				kind: "tokens" as const,
+				label: tokenName(key),
+				quality: "Contract token",
+			},
+		];
+	});
 }
 
 /** The pickup sound of an item, as TF2's backpack plays it: a weapon spell

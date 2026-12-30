@@ -27,6 +27,8 @@ import {
 	usePlayerLook,
 	usePlayerPicture,
 } from "../cosmetics/use-cosmetics";
+import { usePlayerCreator } from "../creators/creators-api";
+import { ProfileHero } from "../profile-hero/profile-hero";
 import { ShareBar } from "../share-bar";
 import { ShowcaseShelf } from "../showcase";
 import {
@@ -44,6 +46,8 @@ import { useTimerAnswer } from "../use-timer";
 import { usePlayerWeaponMastery } from "../use-weapon-mastery";
 import { ClassStats } from "./class-stats";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
+import { CreatorShelf } from "./creator-shelf";
+import { HeldTitles } from "./honors";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
 import { PlayerPrestige } from "./prestige-strip";
@@ -62,6 +66,7 @@ import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
 
+import "../../styles/birthday/balloon.css";
 import "../../styles/records.css";
 
 type ServedPlayer = TimerPlayer & {
@@ -348,6 +353,7 @@ export function RecordsPlayer({
 	const { done: showcaseDone, slots: showcase } = usePlayerShowcase(steamId);
 	const weapons = usePlayerWeaponMastery(steamId);
 	const sheet = usePlayerStatSheet(steamId);
+	const { creator, done: creatorDone } = usePlayerCreator(steamId);
 	usePlayerLevelsLoad(steamId);
 	const lookAnswer = usePlayerLook(steamId);
 	const picture = usePlayerPicture(steamId);
@@ -393,11 +399,18 @@ export function RecordsPlayer({
 					size="hero"
 				/>
 			</div>
+			<ProfileHero
+				key={`hero:${player.steamId}`}
+				own={shared.authenticated && shared.mySteamId === player.steamId}
+				player={player}
+				sheet={sheet}
+			/>
 
 			<header className="rc-dossier">
 				<div className="rc-dossier__who">
 					{/* The card above is the heading: it shows the name and rank. */}
 					<h2 className="sr-only">{player.displayName}</h2>
+					<HeldTitles all steamId={steamId} />
 					<ServiceMark since={player.serviceSince} />
 					<ContributorMark links={player.links} />
 					<BirthdayMark
@@ -423,7 +436,12 @@ export function RecordsPlayer({
 			/>
 			<PlayerSections
 				key={steamId}
-				ready={showcaseDone && weapons.done && sheet.status !== "loading"}
+				ready={
+					showcaseDone &&
+					weapons.done &&
+					creatorDone &&
+					sheet.status !== "loading"
+				}
 				steamId={player.steamId}
 			>
 				<PlayerPrestige season={shared.season} steamId={player.steamId} />
@@ -435,6 +453,7 @@ export function RecordsPlayer({
 					</section>
 				) : null}
 
+				<CreatorShelf creator={creator} />
 				<WeaponMasteryShelf answer={weapons.answer} />
 				<PlayerClassesAndWeapons
 					displayName={player.displayName}

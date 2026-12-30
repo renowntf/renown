@@ -91,3 +91,80 @@
 	padding: 10px 14px 8px;
 	font-size: 16px;
 }
+
+/* A box with no gold weapon says its sheen, on the tile's plain tan. */
+.ld-item__finish[data-finish="sheen"][data-on="true"] {
+	background: var(--rn-tan);
+}
+
+/* The sheens one weapon can wear (loadout-sheen-picker.tsx): a wrap of
+   buttons, each with its colour. */
+.ld-sheens {
+	display: grid;
+	gap: 10px;
+}
+
+.ld-sheens h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--rn-cream);
+}
+
+.ld-sheens__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.ld-sheen {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 44px;
+	padding: 8px 14px 8px 10px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	cursor: pointer;
+	background: var(--mc-tile);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition:
+		color 120ms ease,
+		background-color 120ms ease;
+}
+
+.ld-sheen:hover {
+	background: #57493f;
+}
+
+.ld-sheen[aria-pressed="true"] {
+	color: var(--rn-ink);
+	background: var(--rn-tan);
+}
+
+.ld-sheen:focus-visible {
+	outline: 2px solid var(--rn-cream);
+	outline-offset: 2px;
+}
+
+.ld-sheen:disabled {
+	cursor: default;
+	opacity: 0.7;
+}
+
+.ld-sheen__dot {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+}
+
+/* No sheen: an empty ring. */
+.ld-sheen__dot[data-none="true"] {
+	box-shadow: inset 0 0 0 2px currentcolor;
+}

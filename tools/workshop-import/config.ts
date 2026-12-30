@@ -57,7 +57,11 @@ export const POP_ENTRY = /(^|\/)([^/]+)\.pop$/i;
 export const WORKSHOP_COPY = /(^|\/)population\/workshop\//i;
 export const BSP_ENTRY = /(^|\/)([^/]+)\.bsp$/i;
 export const LINK = /https?:\/\/[^\s[\]"<>]+/g;
-export const CREATOR_NAME = /class="friendBlockContent">\s*([^<]*?)\s*<br>/g;
+/** One person under "Created by": their account number, then their name. */
+export const CREATOR_BLOCK =
+	/class="friendBlock [^>]*data-miniprofile="(\d+)".*?class="friendBlockContent">\s*([^<]*?)\s*<br>/gs;
+/** Added to an account number it makes the 64-bit Steam ID. */
+export const STEAM_ID_BASE = 76_561_197_960_265_728n;
 export const SSR_DATA =
 	/<script type="application\/json" id="valve-ssr-data"[^>]*>(.*?)<\/script>/s;
 export const MAP_TITLE_NOISE = /\b(mvm|\(mvm\))\b|[_]/gi;
@@ -86,10 +90,16 @@ export interface MissionSource {
 	packed?: boolean;
 }
 
+export interface WorkshopAuthor {
+	name: string;
+	steamId: string;
+}
+
 export interface MapSource {
 	/** The season the map joins, such as "season-0". */
 	addedIn: string;
-	authors?: string[];
+	/** Who made the map, when the Workshop page does not say it right. */
+	authors?: WorkshopAuthor[];
 	label?: string;
 	/** The map's file name on the Workshop, without ".bsp". */
 	mapId?: string;

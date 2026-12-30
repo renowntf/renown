@@ -28,6 +28,8 @@ import { type WaveBarTile, waveBar } from "./robot-sightings";
 import { robotStage } from "./robot-stage";
 import { formatNumber, Meter } from "./shared";
 
+import "../../styles/robots.css";
+
 /** The mission's robots in the order of TF2's wave bar, each by its own head
  * as this mission dresses it, and the bounties that name them. A robot opens
  * its file from the Collector's Book. */

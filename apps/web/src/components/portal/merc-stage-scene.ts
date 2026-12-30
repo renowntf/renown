@@ -25,6 +25,7 @@ import { TF_ASSET_URL } from "@/lib/tf-stage-renown/catalog";
 import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 import { buildRenownRobot } from "@/lib/tf-stage-renown/robot";
 
+import type { HeldPose } from "../squad/held-pose";
 import {
 	createMercRenderer,
 	freeMeshes,
@@ -32,6 +33,7 @@ import {
 	loadMercKit,
 } from "./merc-stage-kit";
 import { lightStage, shadeModel } from "./merc-stage-look";
+import { loadPose } from "./merc-stage-pose";
 import { createRobotScan, type RobotScan } from "./merc-stage-scan";
 import { createTurnControl } from "./merc-stage-turn";
 import { createViewControl, HOME, type View } from "./merc-stage-view";
@@ -48,6 +50,9 @@ export interface StageDressing {
 	/** The loadout slot whose weapon he holds; the stage's pick if not set. */
 	hold?: string;
 	loadout: TfClassLoadout;
+	/** The Catalog pose he stands in, as a public look answers it
+	 * (squad/poses.ts); his stand pose without one. */
+	poseId?: string;
 }
 
 export interface StageOptions {
@@ -131,6 +136,8 @@ export async function createStage(
 	/** The dressed merc, built by titan.tf's stage: he breathes in his stand
 	 * pose, or plays his idle when he has no pose to stand in. */
 	let built: BuiltMerc | null = null;
+	/** The Catalog pose he is held in; he does not breathe under it. */
+	let held: HeldPose | null = null;
 	const scanPhase = Math.random() * Math.PI * 2;
 	let disposed = false;
 	/** The model's bounds, once it is in: height, and the widest it gets
@@ -272,7 +279,10 @@ export async function createStage(
 	}
 
 	async function show(gltf: GLTF) {
-		const dressed = await dress(gltf);
+		const [dressed, strike] = await Promise.all([
+			dress(gltf),
+			loadPose(THREE, files, dressing, gltf.animations, reducedMotion),
+		]);
 		if (disposed) {
 			return;
 		}
@@ -290,6 +300,11 @@ export async function createStage(
 		model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
 		restY = model.position.y;
 		height = size.y;
+		if (dressed && built && strike) {
+			held = strike(built.root);
+			// Arms up reach over the head: they stay in the picture.
+			height = Math.max(height, posedBox(THREE, model).max.y);
+		}
 		framed = { height, width: Math.hypot(size.x, size.z) };
 		resize();
 		onReady();
@@ -346,7 +361,11 @@ export async function createStage(
 			view = viewControl.step(delta);
 			place();
 		}
-		built?.animate(delta, clock.elapsedTime);
+		if (held) {
+			held.step(delta);
+		} else {
+			built?.animate(delta, clock.elapsedTime);
+		}
 		if ((mixer || built) && !reducedMotion) {
 			mixer?.update(delta);
 			scan?.update(clock.elapsedTime);
@@ -372,6 +391,8 @@ export async function createStage(
 			intersection.disconnect();
 			turn.dispose();
 			viewControl?.dispose();
+			held?.stop();
+			held = null;
 			// What the merc wears is his own; the rest is the loaded model's.
 			built?.release();
 			built = null;

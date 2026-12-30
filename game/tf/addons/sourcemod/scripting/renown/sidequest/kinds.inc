@@ -14,6 +14,8 @@
 //   destroy  robots of the class most on the field now
 //   capture  a marked spot to stand in, alone, for a while
 //   extract  a marked extraction point every living merc must reach
+//
+// The kinds after those are in more.inc and the files it includes.
 
 // The side quest that runs and its progress.
 int g_SqKind = SQ_KIND_NONE;
@@ -51,6 +53,7 @@ void CreateSqKindConVars()
     g_SqCvarProtectEngineers = CreateConVar("renown_sidequest_protect_engineers", "2", "Side quests: Engineers to protect", FCVAR_NOTIFY, true, 1.0, true, float(SQ_MAX_ENGINEERS));
     g_SqCvarProtectHealth = CreateConVar("renown_sidequest_protect_health", "400", "Side quests: each protected Engineer's health with one merc", FCVAR_NOTIFY, true, 125.0, true, 5000.0);
     CreateSqGuardConVars();
+    CreateSqMoreConVars();
 }
 
 // Living robots by class (TFClassType).
@@ -82,6 +85,10 @@ bool SqKindFeasible(int kind)
         int counts[10];
         SqCountRobotClasses(counts);
         return SqMostCommonClass(counts) != 0;
+    }
+    if (kind >= SQ_KIND_MORE)
+    {
+        return SqMoreFeasible(kind);
     }
     return true;
 }
@@ -156,7 +163,7 @@ bool SqStartKind(int kind, char[] goal, int maxlen)
         }
         default:
         {
-            return false;
+            return SqStartMore(kind, goal, maxlen);
         }
     }
     return true;
@@ -172,6 +179,10 @@ void SqSetFail(const char[] reason, bool tell)
 // marker. 1 done, -1 failed (g_SqFailReason says why), 0 going on.
 int SqTickKind(int kind, bool timeUp)
 {
+    if (kind >= SQ_KIND_MORE)
+    {
+        return SqTickMore(kind, timeUp);
+    }
     char line[96];
     int mercs, robots, alive;
     switch (kind)
@@ -278,23 +289,21 @@ void OnSqDeath(int victim, int attacker)
     {
         g_SqCourierDown = true;
     }
-    SqCountRobotKill(victim, attacker);
-}
-
-// A robot of the wanted class destroyed by a merc (or the mercs' buildings
-// and bots, whose owner is on the mercs' team).
-void SqCountRobotKill(int victim, int attacker)
-{
-    if (g_SqKind != SQ_KIND_DESTROY || attacker == victim || attacker < 1 || attacker > MaxClients || !IsClientInGame(attacker))
-    {
-        return;
-    }
-    if (GetClientTeam(victim) != SqRobotTeam() || GetClientTeam(attacker) != SqMercTeam())
-    {
-        return;
-    }
-    if (view_as<int>(TF2_GetPlayerClass(victim)) == g_SqTargetClass)
+    if (g_SqKind == SQ_KIND_DESTROY && SqMercKilledRobot(victim, attacker) && view_as<int>(TF2_GetPlayerClass(victim)) == g_SqTargetClass)
     {
         g_SqDone++;
     }
+    OnSqMoreDeath(victim, attacker);
+}
+
+// A robot destroyed by a merc (or the mercs' buildings and bots, whose owner
+// is on the mercs' team).
+bool SqMercKilledRobot(int victim, int attacker)
+{
+    return attacker != victim && GetClientTeam(victim) == SqRobotTeam() && SqIsOnMercTeam(attacker);
+}
+
+bool SqIsOnMercTeam(int client)
+{
+    return client >= 1 && client <= MaxClients && IsClientInGame(client) && GetClientTeam(client) == SqMercTeam();
 }

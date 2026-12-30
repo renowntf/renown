@@ -117,12 +117,8 @@ void InitRenownTests()
     CreateTimer(1.0, Timer_RenownTestMercs, 0, TIMER_REPEAT);
     // The queue the self-test plays (queue_ready_tests.inc).
     InitRenownQueueReadyTests();
-    // The live radar's objective on a real map (radar_live_tests.inc).
-    InitRenownRadarLiveTests();
-    // A stand-in Defender Bot at the station (bot_shop_tests.inc).
-    InitRenownBotShopLiveTests();
-    // Every menu screen drawn for a stand-in merc (menu_live_tests.inc).
-    InitRenownMenuLiveTests();
+    // The commands of the in-game checks (live_tests.inc).
+    InitRenownLiveTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change
@@ -163,13 +159,6 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         ServerCommand("quit");
     }
     return Plugin_Stop;
-}
-
-// Seconds a live check may run before the server quits.
-float GetRenownLiveBackstop(const char[] live)
-{
-    if (StrEqual(live, "sm_renown_test_spells") || StrEqual(live, "sm_renown_test_sidequest")) return 180.0;
-    return StrEqual(live, "sm_renown_test_revive") ? 90.0 : 10.0;
 }
 
 public Action Timer_RenownTestQuit(Handle timer, any value)
@@ -232,6 +221,8 @@ void RunRenownTests()
     // Defined in gauntlet_tests.inc: the Gauntlet and its game-data parity.
     // Pure rules, so they run before the suites that make bots.
     RunRenownGauntletTests();
+    // Defined in story_tests.inc: the story prototype's rules.
+    RunRenownStoryTests();
     // Defined in heads_tests.inc: robot heads and their game-data parity.
     RunRenownHeadTests();
     // Defined in mvm_stats_tests.inc: MvM stats and their game-data parity.
@@ -267,8 +258,8 @@ void RunRenownTests()
     RunRenownTestSuite("payout ids", RenownTest_PayoutIds);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);
-    // Defined in cosmetics.inc.
     RunRenownTestSuite("chat cosmetics", RenownTest_Cosmetics);
+    RunRenownTestSuite("daily honours", RenownTest_Honors);
     // Defined in weapon_looks_tests.inc: sheens, Australium and their parity.
     RunRenownWeaponLooksTests();
     // Defined in smissmas.inc.
@@ -310,8 +301,8 @@ void RunRenownTests()
     // Defined in exp_roster_tests.inc: the roster, steady money (exp_cash.inc).
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
     RunRenownTestSuite("expeditions pay steady cash", RenownTest_ExpCash);
-    // Defined in contracts_share_tests.inc.
-    RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);
+    // Defined in contracts_saved_tests.inc: sharing, saving and costs.
+    RunRenownContractStoreTests();
     // Defined in class_mastery_tests.inc.
     RunRenownTestSuite("class mastery ranks go in order", RenownTest_ClassMasteryOrder);
     // Defined in radar_tests.inc.
@@ -378,8 +369,8 @@ void RunRenownTests()
     RunRenownTestSuite("health after a web window", RenownTest_MotdHud);
     // Defined in live_ready.inc: who is ready and when the wave starts.
     RunRenownTestSuite("live ready", RenownTest_LiveReady);
-    // Defined in xp_share_tests.inc: one level from every server's XP.
-    RunRenownTestSuite("xp share", RenownTest_XpShare);
+    // Defined in play_xp_tests.inc: the XP suites.
+    RunRenownXpTests();
     // Defined in queue_ready_tests.inc: the queue run's ready. Late: it
     // readies a stand-in.
     RunRenownQueueReadyTests();

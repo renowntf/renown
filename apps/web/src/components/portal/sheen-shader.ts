@@ -1,8 +1,11 @@
 // The killstreak sheen's light, added to a weapon's own material for
-// sheen-stage.ts: a narrow glossy streak of the sheen colour that runs along
+// sheen-stage.ts (a gun on a tile) and lib/tf-stage-renown/held-sheen.ts (the
+// gun in a merc's hands): a narrow glossy streak of the sheen colour that runs along
 // the gun, as TF2 draws a Specialized Killstreak weapon.
 
 import type * as Three from "three";
+
+import { paintOf, paintShader } from "@/lib/tf-stage/materials";
 
 export interface SheenUniforms {
 	uSheenAt: { value: number };
@@ -12,18 +15,37 @@ export interface SheenUniforms {
 
 /** The sheen on a standard material: a broad band of the tint, a hot line
  * in its middle and a thin streak behind it, crossing the gun on a slant.
- * It is added as light, so the gun's own paint shows through. */
+ * It is added as light, so the gun's own paint shows through.
+ *
+ * Without `frame` the gun lies along the scene's x axis, one unit long. A gun
+ * that moves in a merc's hands gives `frame` instead: from the mesh's own
+ * rest pose to that same place, so the sheen stays with the gun. */
 export function addSheen(
 	material: Three.MeshStandardMaterial,
-	uniforms: SheenUniforms
+	uniforms: SheenUniforms,
+	frame?: Three.Matrix4
 ) {
+	const place = frame
+		? "(uSheenFrame * vec4(position, 1.0)).xyz"
+		: "(modelMatrix * vec4(transformed, 1.0)).xyz";
+	// An item with a paint mask already has a step of its own; keep it.
+	const paint = paintOf(material);
 	material.onBeforeCompile = (shader) => {
+		if (paint) {
+			paintShader(shader, paint);
+		}
 		Object.assign(shader.uniforms, uniforms);
+		if (frame) {
+			shader.uniforms.uSheenFrame = { value: frame };
+		}
 		shader.vertexShader = shader.vertexShader
-			.replace("#include <common>", "#include <common>\nvarying vec3 vSheenAt;")
+			.replace(
+				"#include <common>",
+				`#include <common>\nvarying vec3 vSheenAt;${frame ? "\nuniform mat4 uSheenFrame;" : ""}`
+			)
 			.replace(
 				"#include <project_vertex>",
-				"#include <project_vertex>\nvSheenAt = (modelMatrix * vec4(transformed, 1.0)).xyz;"
+				`#include <project_vertex>\nvSheenAt = ${place};`
 			);
 		shader.fragmentShader = shader.fragmentShader
 			.replace(
@@ -59,6 +81,7 @@ export function addSheen(
 				}`
 			);
 	};
-	material.customProgramCacheKey = () => "renown-sheen";
+	const key = `renown-sheen${frame ? "-held" : ""}${paint ? "-paint" : ""}`;
+	material.customProgramCacheKey = () => key;
 	material.needsUpdate = true;
 }

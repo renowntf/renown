@@ -7,8 +7,9 @@
 // API sends back after connecting Steam (`?steam=<outcome>`). With Steam
 // connected it also links GitHub and Discord (components/linked-accounts.tsx)
 // and words how a link went (`?linked=<provider>`, with `error` on a failure).
-// The time zone of every time on the site and the notifications of this
-// browser are set here too.
+// The link of a confirm mail ends here as well (`?confirmed=1`).
+// The time zone of every time on the site, the notifications of this browser
+// and the monthly report by email are set here too.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,11 +19,14 @@ import { toast } from "sonner";
 import AddEmailForm from "@/components/add-email-form";
 import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
+import { MailSetting } from "@/components/mail-setting";
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { PrivateServerLink } from "@/components/private-server/private-server-link";
 import { PushSetting } from "@/components/push-setting";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { TimeZoneSetting } from "@/components/time-zone-setting";
 import {
+	confirmedNote,
 	isStandInEmail,
 	type SignInMethods,
 	type SteamOutcomeNote,
@@ -56,16 +60,23 @@ export default function AccountPage() {
 		}
 	}, [loadMethods, userId]);
 
-	// The answer of the Steam or link round trip is read once, then left out
-	// of the address so a reload does not show it again.
+	// The answer of the Steam, link or confirm mail round trip is read once,
+	// then left out of the address so a reload does not show it again.
 	useEffect(() => {
 		const params = new URLSearchParams(window.location.search);
 		const found =
 			steamOutcomeNote(params.get("steam")) ??
+			confirmedNote(params.get("confirmed"), params.get("error")) ??
 			linkOutcomeNote(params.get("linked"), params.get("error"));
 		if (found) {
 			setNote(found);
-			for (const key of ["steam", "linked", "error", "error_description"]) {
+			for (const key of [
+				"steam",
+				"confirmed",
+				"linked",
+				"error",
+				"error_description",
+			]) {
 				params.delete(key);
 			}
 			const rest = params.toString();
@@ -206,6 +217,13 @@ export default function AccountPage() {
 
 				<PushSetting userId={session.user.id} />
 
+				{/* A new address is another setting: it starts unconfirmed. */}
+				<MailSetting email={email} key={email} />
+
+				{ways.steamId ? <PrivateServerLink /> : null}
+				<Link className="rn-textlink" href="/account/history">
+					History: XP, bars, items and tokens
+				</Link>
 				<Link className="rn-textlink" href="/account/security">
 					Security: two-step sign-in and passkeys
 				</Link>
