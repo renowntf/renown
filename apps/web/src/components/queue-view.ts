@@ -265,6 +265,7 @@ function findView(entry: LobbyPlaylist, input: QueueViewInput): QueueView {
 		detail = detail.replace("Press Play", "Connect Steam, then press Play");
 	} else if (!input.authenticated) {
 		headline = "Sign in with Steam to queue";
+		detail = detail.replace("Press Play", "Sign in, then press Play");
 	}
 	return {
 		...NOTHING,

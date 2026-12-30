@@ -250,7 +250,7 @@ describe("queueView without a ticket", () => {
 		expect(view.connectSteam).toBe(false);
 		expect(view.headline).toBe("Sign in with Steam to queue");
 		expect(view.detail).toBe(
-			"No server is up. Press Play and one starts for you. That takes a few minutes."
+			"No server is up. Sign in, then press Play and one starts for you. That takes a few minutes."
 		);
 	});
 	test("an account without Steam is shown the link-Steam line, not a failure", () => {
