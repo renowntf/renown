@@ -149,6 +149,34 @@ describe("Records boards", () => {
 		expect(html).toContain("all time");
 	});
 
+	test("ranking: a link to a season that is over keeps it while it has a time", () => {
+		answer(store.gateRead, only("timer"));
+		const view = (
+			<Ranking
+				mySteamId={null}
+				route={{ ...HUB, period: "s0", view: "ranking" }}
+				shared={SHARED}
+			/>
+		);
+		timer.set("/ranking?period=all", {
+			ranked: 1,
+			rows: [{ ...RANK_ROW, displayName: "Merc All" }],
+			you: null,
+		});
+		timer.set("/ranking?period=s0", {
+			ranked: 1,
+			rows: [{ ...RANK_ROW, displayName: "Merc Past" }],
+			you: null,
+		});
+		const html = render(view);
+		expect(html).toContain("Merc Past");
+		expect(html).toContain("Earlier season");
+		timer.set("/ranking?period=s0", { ranked: 0, rows: [], you: null });
+		const none = render(view);
+		expect(none).toContain("Merc All");
+		expect(none).not.toContain("Earlier season");
+	});
+
 	test("ranking: the podium shares the ranking on screen", () => {
 		answer(store.gateRead, only("timer"));
 		const rows = [1, 2, 3].map((place) => ({

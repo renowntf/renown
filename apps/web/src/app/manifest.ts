@@ -1,8 +1,9 @@
-import { DEFAULT_SEASON_PARTS, PLAY_PATH } from "@renown/game-data";
+import { PLAY_PATH } from "@renown/game-data";
 import type { MetadataRoute } from "next";
 
 import { versioned } from "@/lib/build-id";
 import { boardPageOpen } from "@/lib/records-gate";
+import { loadSeasonName } from "@/lib/season-name-load";
 
 /** Rebuilt every minute: the Records shortcut is there only while a board
  *  on Records has rows (lib/records-gate.ts). */
@@ -10,7 +11,10 @@ export const revalidate = 60;
 
 /** Lets the site be installed as an app, which then opens without a network. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-	const open = await boardPageOpen("records");
+	const [open, season] = await Promise.all([
+		boardPageOpen("records"),
+		loadSeasonName(),
+	]);
 	return {
 		background_color: "#1b1715",
 		categories: ["games", "entertainment"],
@@ -58,7 +62,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 				: []),
 			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
 			{
-				name: `Enlist for ${DEFAULT_SEASON_PARTS.season}`,
+				name: `Enlist for ${season}`,
 				short_name: "Enlist",
 				url: "/enlist",
 			},

@@ -384,18 +384,22 @@ export interface RecordsShared {
 }
 
 /** A tab or a switch that is a link, so each choice has its own address.
- * A choice that leads to a closed screen is left out. */
+ * A choice that leads to a closed screen is left out, unless the caller
+ * knows that it has rows (`held`). */
 export function RecordsTab({
+	held = false,
 	href,
 	label,
 	on,
 }: {
+	held?: boolean;
 	href: string;
 	label: string;
 	on: boolean;
 }) {
 	const open = useRecordsClick(href);
-	if (!useWayIn(href)) {
+	const wayIn = useWayIn(href);
+	if (!(wayIn || held)) {
 		return null;
 	}
 	return (

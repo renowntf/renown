@@ -141,14 +141,17 @@ const runDetailQuerySchema = z
 	.object({ category: categorySchema.optional().default("any") })
 	.strict();
 
-/** The season boards count for: the configured season, or the default. */
-export const currentSeasonId = Effect.gen(function* () {
+/** The season in force at a time: the configured season, or the default. */
+const seasonIdAt = Effect.fnUntraced(function* (at?: Date) {
 	const config = yield* readRenownConfig;
-	const id = config.season ? seasonInForce(config).id : undefined;
+	const id = config.season ? seasonInForce(config, at).id : undefined;
 	return typeof id === "string" && periodSchema.safeParse(id).success
 		? id
 		: DEFAULT_SEASON.id;
 });
+
+/** The season boards count for. */
+export const currentSeasonId = Effect.suspend(() => seasonIdAt());
 
 /**
  * The Steam ID of the signed-in merc, or undefined for a guest. A failed
@@ -222,7 +225,9 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 						"Run finish time is outside the accepted window"
 					);
 				}
-				const seasonId = yield* currentSeasonId;
+				// A run counts in the season it was finished in, also when its
+				// report arrives after the season changed.
+				const seasonId = yield* seasonIdAt(new Date(run.finishedAt));
 				const { playXp } = effectiveTunables(yield* readRenownConfig);
 				const eliteRates = {
 					limit: playXp.eliteLimit,

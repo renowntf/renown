@@ -133,9 +133,10 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 			// A country view, a map board or a Nations read shows no stand-ins.
 			return options.only || options.limit ? [] : defaultBoard(scope);
 		}
+		const levels = scope === "career" || scope === "season" ? scope : null;
 		const ranked =
-			(scope === "career" || scope === "season") && !options.limit
-				? yield* withLevelsNow(entries, scope, season)
+			levels && !options.limit
+				? yield* withLevelsNow(entries, levels, season)
 				: entries;
 		// The places stand now; what is shown beside them is read side by side.
 		const [named, classed, placed] = yield* Effect.all(
@@ -146,7 +147,7 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 			],
 			{ concurrency: "unbounded" }
 		);
-		return placed.map((entry, index) => {
+		const shown = placed.map((entry, index) => {
 			const classId = classed[index]?.classId;
 			return {
 				...entry,
@@ -154,6 +155,15 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 				...(classId === undefined ? {} : { classId }),
 			};
 		});
+		// A Nations read takes every merc on the board, and only those with a
+		// country count: their levels alone are read again.
+		return levels && options.limit
+			? yield* withLevelsNow(
+					shown.filter((entry) => entry.country),
+					levels,
+					season
+				)
+			: shown;
 	}
 );
 
@@ -165,7 +175,7 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
  * ranks higher. A failed read leaves the board as it is.
  */
 const withLevelsNow = Effect.fn("withLevelsNow")(function* (
-	entries: LeaderboardEntry[],
+	entries: readonly LeaderboardEntry[],
 	scope: "career" | "season",
 	season: number | null | undefined
 ) {
@@ -181,7 +191,7 @@ const withLevelsNow = Effect.fn("withLevelsNow")(function* (
 		)
 		.pipe(orDefault(() => null));
 	if (!progress) {
-		return entries;
+		return [...entries];
 	}
 	return entries
 		.map((entry) => {

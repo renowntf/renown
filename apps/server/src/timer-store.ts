@@ -67,6 +67,12 @@ export interface StoredTimedRun {
 	lowestTeamSize?: number | null;
 	mapId: string;
 	missionId: string;
+	/**
+	 * The most mercs on RED at once, when more than the mercs in from the
+	 * start: it picks the team class board. Missing on older runs, which stay
+	 * on the board they were put on.
+	 */
+	mostOnRed?: number;
 	/** Null until the run was judged on every board. */
 	outcomes: TimerOutcome[] | null;
 	receivedAt: Date;

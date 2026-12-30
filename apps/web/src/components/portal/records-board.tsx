@@ -40,6 +40,7 @@ import {
 	boardTrack,
 	fallbackTitle,
 	lastPageInstead,
+	pastSeasonOf,
 } from "./records-board-route";
 import { BoardRows } from "./records-board-rows";
 import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
@@ -62,7 +63,13 @@ export function RecordsBoard({
 	const timed = timedSummaries(shared.index.data);
 	const track = boardTrack(asked, timed);
 	const picks = useShared(
-		track ? boardPicksRead(asked.missionId, track) : null
+		track
+			? boardPicksRead(
+					asked.missionId,
+					track,
+					pastSeasonOf(asked.period, shared.seasonId)
+				)
+			: null
 	);
 	const choices =
 		track && picks.answered && picks.value

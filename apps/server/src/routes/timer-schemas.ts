@@ -85,6 +85,8 @@ export const submissionSchema = z
 			)
 			.min(1)
 			.max(TIMER_MAX_SQUAD),
+		// Optional, an older plugin sends none: the most mercs on RED at once.
+		squadSize: z.number().int().min(1).max(TIMER_MAX_SQUAD).optional(),
 		startWave: z.number().int().min(1).max(TIMER_MAX_WAVES),
 		track: trackSchema,
 	})

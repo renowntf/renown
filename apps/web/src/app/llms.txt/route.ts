@@ -1,7 +1,6 @@
 import {
 	type BoardsKnown,
 	boardPathOpen,
-	DEFAULT_SEASON_PARTS,
 	MAPS,
 	MODIFIERS,
 	PLAY_PATH,
@@ -11,6 +10,7 @@ import {
 
 import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import { boardsKnown } from "@/lib/records-gate";
+import { loadSeasonName } from "@/lib/season-name-load";
 import {
 	docsUrl,
 	PLAYLIST_COUNT_WORD,
@@ -89,7 +89,7 @@ function recordsPart(known: BoardsKnown): string[] {
 	return lines.length > 0 ? ["## Records", "", ...lines, ""] : [];
 }
 
-function body(known: BoardsKnown): string {
+function body(known: BoardsKnown, season: string): string {
 	return [
 		`# ${SITE_NAME}`,
 		"",
@@ -115,7 +115,7 @@ function body(known: BoardsKnown): string {
 		"## Get started",
 		"",
 		link(
-			`Enlist for ${DEFAULT_SEASON_PARTS.season}`,
+			`Enlist for ${season}`,
 			"/enlist",
 			// No server status here: this file is static and would go stale.
 			"Sign in with Steam to hold your place, earn XP and call up your squad."
@@ -148,7 +148,8 @@ function body(known: BoardsKnown): string {
 }
 
 export async function GET() {
-	return new Response(body(await boardsKnown()), {
+	const [known, season] = await Promise.all([boardsKnown(), loadSeasonName()]);
+	return new Response(body(known, season), {
 		headers: {
 			"Cache-Control": `public, max-age=${revalidate}, s-maxage=${revalidate}`,
 			"Content-Type": "text/markdown; charset=utf-8",

@@ -123,13 +123,15 @@ export const readUntimedMerc = Effect.fn("readUntimedMerc")(function* (
 	return player;
 });
 
-/** The squad sizes and periods of one mission track that hold a time. */
+/** The squad sizes of one mission track that hold a time, for all time and
+ *  each of these seasons. */
 export const readBoardPicks = Effect.fn("readBoardPicks")(function* (
 	missionId: string,
 	track: TimerTrack,
-	seasonId: string
+	seasonIds: readonly string[]
 ) {
-	const boards = [TIMER_ALL_TIME, seasonId].flatMap((period) =>
+	const periods = new Set([TIMER_ALL_TIME, ...seasonIds]);
+	const boards = [...periods].flatMap((period) =>
 		TIMER_CATEGORIES.map((category): BoardPick => ({ category, period }))
 	);
 	const found = yield* Effect.all(

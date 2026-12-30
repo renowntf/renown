@@ -49,12 +49,17 @@ export const levelPicksRead = sharedRead(
 const NO_BOARD_PICKS: BoardPicksAnswer = { boards: [] };
 const boardPicksReads = new Map<string, SharedRead<BoardPicksAnswer>>();
 
-/** The squad sizes and periods of one mission track that hold a time. */
+/** The squad sizes and periods of one mission track that hold a time: all
+ *  time, the running season and, for an old link, one earlier season. */
 export function boardPicksRead(
 	missionId: string,
-	track: TimerTrack
+	track: TimerTrack,
+	pastSeason: string | null = null
 ): SharedRead<BoardPicksAnswer> {
 	const query = new URLSearchParams({ missionId, track });
+	if (pastSeason) {
+		query.set("period", pastSeason);
+	}
 	const path = `${BOARD_PICKS_PATH}?${query}`;
 	let read = boardPicksReads.get(path);
 	if (!read) {

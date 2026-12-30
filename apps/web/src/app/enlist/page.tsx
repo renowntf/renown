@@ -5,11 +5,7 @@
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
-import {
-	DEFAULT_SEASON_PARTS,
-	PLAY_PATH,
-	serverStatusLine,
-} from "@renown/game-data";
+import { PLAY_PATH, serverStatusLine } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
@@ -287,9 +283,7 @@ export default function EnlistPage() {
 						<h1 id="renown-enlist-title">
 							{/* The page's name for search and screen readers; the card
 							    shows only the recruit's number. */}
-							<span className="sr-only">
-								Enlist for Renown {DEFAULT_SEASON_PARTS.season}:{" "}
-							</span>
+							<span className="sr-only">Enlist for Renown: </span>
 							<span className="enl-card__label">Recruit No.</span>
 							{me ? (
 								<b className="enl-card__number">

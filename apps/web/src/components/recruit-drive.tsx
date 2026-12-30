@@ -11,7 +11,6 @@ import {
 	CHECK_IN_STREAKS,
 	CHECK_IN_XP,
 	callUpPath,
-	DEFAULT_SEASON_PARTS,
 	EARLY_REWARDS,
 	earlyRewardEarned,
 	GENUINE_GREEN,
@@ -29,6 +28,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+
+import { seasonNameAt } from "@/lib/season-name";
 
 import { SlipPay } from "./portal/contract-pay";
 import { Medal } from "./portal/medal";
@@ -286,7 +287,7 @@ export function RecruitDriveBoard({
 		const share = navigator.share
 			? () =>
 					navigator.share({
-						text: `Mann Co. needs mercenaries. Enlist for Renown ${DEFAULT_SEASON_PARTS.season} with my call-up:`,
+						text: `Mann Co. needs mercenaries. Enlist for Renown ${seasonNameAt(new Date())} with my call-up:`,
 						title: "Renown call-up",
 						url: link,
 					})

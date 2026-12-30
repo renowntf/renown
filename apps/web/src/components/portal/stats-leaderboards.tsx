@@ -170,20 +170,23 @@ function rowsOf(
 		.slice(0, 20);
 }
 
+/** The map a record was set on; a board over every map calls its map
+ *  "global": no map to name. */
+function mapOf(row: LeaderboardEntry): string {
+	return row.mapId && row.mapId !== "global"
+		? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
+		: "";
+}
+
 function placesOf(
 	scope: Scope,
 	podium: readonly LeaderboardEntry[],
 	mySteamId: string | null
 ): PodiumPlace[] {
 	return podium.map((row) => {
-		// A board over every map calls its map "global": no map to name.
-		const map =
-			row.mapId && row.mapId !== "global"
-				? (findMapById(row.mapId)?.label ?? playerFacing(row.mapId))
-				: "";
 		return {
 			classId: row.classId ?? undefined,
-			detail: map || undefined,
+			detail: mapOf(row) || undefined,
 			key: `${scope}-${row.rank}-${row.displayName}`,
 			name: row.displayName,
 			plainName: row.displayName,
@@ -346,6 +349,12 @@ function ScopePicks({
 	));
 }
 
+/** The small words under a name: the board of a search, the record's map. */
+function RowNote({ parts }: { parts: readonly string[] }) {
+	const words = parts.filter(Boolean).join(" · ");
+	return words ? <small>{words}</small> : null;
+}
+
 function BoardRows({
 	rows,
 	search,
@@ -372,7 +381,7 @@ function BoardRows({
 					</span>
 					<span className="rn-row__name">
 						{row.displayName}
-						{search ? <small>{from.label}</small> : null}
+						<RowNote parts={[search ? from.label : "", mapOf(row)]} />
 					</span>
 					<span className="rn-row__value">
 						{scoreOf(from.id, row.value)}
@@ -392,7 +401,10 @@ function MineRow({ row, scope }: { row: LeaderboardEntry; scope: Scope }) {
 				<span className="rn-row__pos" data-rank={row.rank}>
 					{row.rank}
 				</span>
-				<span className="rn-row__name">{row.displayName}</span>
+				<span className="rn-row__name">
+					{row.displayName}
+					<RowNote parts={[mapOf(row)]} />
+				</span>
 				<span className="rn-row__value">
 					{scoreOf(scope, row.value)}
 					<small>{unitOf(scope, row.unit)}</small>

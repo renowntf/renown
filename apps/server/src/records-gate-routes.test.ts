@@ -355,14 +355,33 @@ describe("GET /api/renown/records/board-picks", () => {
 		expect((await read(board("blitz"))).body).toEqual({ boards: [] });
 	});
 
+	test("an earlier season is answered only when it is asked for", async () => {
+		const [collection, [row]] = rowOf("timer");
+		database.seed(collection, [
+			{ ...row, _id: "all" },
+			{ ...row, _id: "past", period: "season-0" },
+		]);
+		const all = { category: "any", period: "all" };
+		expect((await read(board("mission"))).body).toEqual({ boards: [all] });
+		expect((await read(`${board("mission")}&period=season-0`)).body).toEqual({
+			boards: [all, { category: "any", period: "season-0" }],
+		});
+		expect((await read(`${board("mission")}&period=season-9`)).body).toEqual({
+			boards: [all],
+		});
+	});
+
 	test("refuses an unknown track or a bad mission id", async () => {
 		const refused = await Promise.all(
 			[
 				"missionId=mvm_rottenburg_adv&track=nope",
 				"missionId=BAD%20ID&track=mission",
 				"track=mission",
+				"missionId=mvm_rottenburg_adv&track=mission&period=BAD%20ID",
 			].map((query) => read(`/api/renown/records/board-picks?${query}`))
 		);
-		expect(refused.map((answer) => answer.status)).toEqual([400, 400, 400]);
+		expect(refused.map((answer) => answer.status)).toEqual([
+			400, 400, 400, 400,
+		]);
 	});
 });

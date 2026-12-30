@@ -71,6 +71,27 @@ describe("Stats > Leaderboards", () => {
 		expect(html).not.toMatch(EMPTY_WORDS);
 	});
 
+	test("a clear time names its map on every row, not on the podium only", () => {
+		answer(store.gateRead, only("leaderboards"));
+		const rows = [1, 2, 3, 4].map((rank) => ({
+			...MERC_ROW,
+			displayName: `Merc ${rank}`,
+			mapId: rank === 4 ? "mvm_mannworks" : "mvm_decoy",
+			rank,
+			steamId: `7656119800000000${rank}`,
+			unit: "seconds",
+			value: 600 + rank,
+		}));
+		const html = render(
+			<Boards
+				mySteamId="76561198000000004"
+				snapshot={withBoards({ ...empty.leaderboards, mission: rows })}
+			/>
+		);
+		// The fourth row, and the same merc's own row under the list.
+		expect(html.match(/<small>Mannworks<\/small>/g)).toHaveLength(2);
+	});
+
 	test("two leaderboards with rows: the picker lists those two", () => {
 		answer(store.gateRead, only("leaderboards"));
 		const html = render(

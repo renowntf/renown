@@ -140,6 +140,42 @@ describe("Nations board", () => {
 		expect(JSON.stringify(answer)).not.toContain("site");
 	});
 
+	test("a merc counts with the level they have now, as on the board itself", async () => {
+		database.seed(
+			"renown_leaderboard_entries",
+			[1, 2, 3, 4].map((n) => row(n, 10))
+		);
+		countries({
+			1: { steam: "SG" },
+			2: { steam: "SG" },
+			3: { steam: "SG" },
+		});
+		// More XP since the last sync wrote their row.
+		database.seed("renown_server_progress", [
+			{
+				serverId: "teufort-01",
+				steamId: sid(1),
+				syncedAt: new Date(START),
+				xp: { career: 5_000_000, season: 0 },
+			},
+		]);
+		const board = await json<{ entries: { steamId: string; value: number }[] }>(
+			"/api/renown/leaderboards?scope=career"
+		);
+		const now = board.entries.find((entry) => entry.steamId === sid(1))?.value;
+		expect(now).toBeGreaterThan(10);
+		const { nations } = await json<NationsAnswer>(
+			"/api/renown/leaderboards/countries?scope=career"
+		);
+		expect(nations).toHaveLength(1);
+		expect(nations[0]).toMatchObject({
+			country: "SG",
+			mercs: 3,
+			score: (now ?? 0) + 20,
+			top: { steamId: sid(1), value: now },
+		});
+	});
+
 	test("scores clear times against each mission's record", async () => {
 		const clear = {
 			mapId: "mvm_decoy",

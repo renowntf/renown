@@ -41,7 +41,7 @@ export interface WaveRecordsKey {
 /** What the wave records read of a stored run. */
 export type WaveRun = Pick<
 	StoredTimedRun,
-	"_id" | "finishedAt" | "splitsMs" | "squad" | "startWave"
+	"_id" | "finishedAt" | "mostOnRed" | "splitsMs" | "squad" | "startWave"
 >;
 
 export interface WaveBest {
@@ -129,12 +129,15 @@ export function sumOfBestWaves(
 
 /** Whether a run counts on a squad size board, as timer-submit.ts files it. */
 export function countsOnCategory(
-	run: Pick<WaveRun, "squad">,
+	run: Pick<WaveRun, "mostOnRed" | "squad">,
 	category: TimerCategory
 ): boolean {
 	return (
 		category === "any" ||
-		timerCategoriesForSquad(timedRunFinishers(run).length).includes(category)
+		timerCategoriesForSquad(
+			timedRunFinishers(run).length,
+			run.mostOnRed
+		).includes(category)
 	);
 }
 
@@ -156,6 +159,7 @@ export async function readWaveRecords(
 			{
 				projection: {
 					finishedAt: 1,
+					mostOnRed: 1,
 					splitsMs: 1,
 					squad: 1,
 					startWave: 1,

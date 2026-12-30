@@ -80,6 +80,12 @@ export function fallbackTitle(missionId: string): string {
 	return missionId.replace(MAP_PREFIX, "").replaceAll(SEPARATORS, " ");
 }
 
+/** The earlier season an address asks for (a link shared while it ran), or
+ *  null for all time and the running season. */
+export function pastSeasonOf(period: string, seasonId: string): string | null {
+	return period === TIMER_ALL_TIME || period === seasonId ? null : period;
+}
+
 /** The choices of a board page that hold a time, and the route they make. */
 export interface BoardChoices {
 	categories: TimerCategory[];
@@ -114,7 +120,8 @@ export function boardTrack(
  * What a board page offers (board-gate.tsx): only the tracks, squad sizes
  * and periods that hold a time, read from the records index and the board
  * picks of the shown track (one read for every option). A choice asked for with none lands on
- * the first that has one. Null while the mission has no time at all.
+ * the first that has one. An earlier season is a choice only for an address
+ * that asks for it. Null while the mission has no time at all.
  */
 export function boardChoices(
 	asked: BoardRoute,
@@ -127,8 +134,9 @@ export function boardChoices(
 	if (track === null) {
 		return null;
 	}
-	const periods = [TIMER_ALL_TIME, seasonId].filter((entry) =>
-		boardPickHasRows(picks, null, entry)
+	const past = pastSeasonOf(asked.period, seasonId);
+	const periods = [TIMER_ALL_TIME, seasonId, ...(past ? [past] : [])].filter(
+		(entry) => boardPickHasRows(picks, null, entry)
 	);
 	const period = pickShown(periods, asked.period);
 	if (period === null) {

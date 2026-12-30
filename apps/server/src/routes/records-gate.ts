@@ -6,8 +6,9 @@
 //                                          open while any page is
 //   GET /api/renown/records/mercs?ids=     the mercs with a records page
 //   GET /api/renown/records/level-picks    the level boards with rows
-//   GET /api/renown/records/board-picks?missionId=&track=
-//                                          one mission track's boards with rows
+//   GET /api/renown/records/board-picks?missionId=&track=&period=
+//                                          one mission track's boards with rows;
+//                                          period adds an earlier season
 
 import {
 	anyPageOpen,
@@ -36,6 +37,7 @@ import {
 import { readBoardKinds } from "../game-records";
 import { type AppEnv, decode, route } from "../http";
 import { currentSeasonId } from "./timer";
+import { missionIdSchema, periodSchema, queryOf } from "./timer-schemas";
 
 const KEEP_SECONDS = BOARD_GATE_KEEP_MS / 1000;
 
@@ -50,7 +52,8 @@ const mercsQuerySchema = z
 
 const boardPicksQuerySchema = z
 	.object({
-		missionId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+		missionId: missionIdSchema,
+		period: periodSchema.optional(),
 		track: z.custom<TimerTrack>(isTimerTrack),
 	})
 	.strict();
@@ -100,18 +103,16 @@ export function registerRecordsGateRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/records/board-picks")(function* (c) {
 				const query = yield* decode(
 					boardPicksQuerySchema,
-					{
-						missionId: c.req.query("missionId") ?? "",
-						track: c.req.query("track") ?? "",
-					},
+					queryOf(c, ["missionId", "period", "track"]),
 					400,
 					"Invalid mission board"
 				);
+				const seasonId = yield* currentSeasonId;
 				const answer: BoardPicksAnswer = {
 					boards: yield* readBoardPicks(
 						query.missionId,
 						query.track,
-						yield* currentSeasonId
+						query.period ? [seasonId, query.period] : [seasonId]
 					),
 				};
 				return c.json(answer, 200, PUBLIC);

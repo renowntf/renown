@@ -83,22 +83,27 @@ function periods(seasonId: string): string[] {
 
 /** Every board a run counts on. */
 export function boardsOfRun(
-	run: Pick<StoredTimedRun, "missionId" | "seasonId" | "squad" | "track">
+	run: Pick<
+		StoredTimedRun,
+		"missionId" | "mostOnRed" | "seasonId" | "squad" | "track"
+	>
 ): TimerBoardKey[] {
-	return timerCategoriesForSquad(timedRunFinishers(run).length).flatMap(
-		(category) =>
-			periods(run.seasonId).map((period) => ({
-				category,
-				missionId: run.missionId,
-				period,
-				track: run.track,
-			}))
+	return timerCategoriesForSquad(
+		timedRunFinishers(run).length,
+		run.mostOnRed
+	).flatMap((category) =>
+		periods(run.seasonId).map((period) => ({
+			category,
+			missionId: run.missionId,
+			period,
+			track: run.track,
+		}))
 	);
 }
 
 /** Whether a run counts for a board's squad size and period. */
 export function onBoard(
-	run: Pick<StoredTimedRun, "seasonId" | "squad">,
+	run: Pick<StoredTimedRun, "mostOnRed" | "seasonId" | "squad">,
 	board: TimerBoardKey
 ): boolean {
 	return (
@@ -404,6 +409,9 @@ export async function submitTimedRun(
 	}
 	const eliteXp = eliteXpForRun(run, eliteRates);
 	const finishers = timedRunFinishers(run);
+	// The mercs who came in later were on RED too: with them the run may be a
+	// Big Squad one, however few were in from the start.
+	const mostOnRed = Math.max(run.squadSize ?? 0, run.squad.length);
 	const finishedAt = new Date(run.finishedAt).toISOString();
 	const squad: StoredSquadMember[] = run.squad.map((merc) => ({
 		...(merc.afk ? { afk: merc.afk } : {}),
@@ -422,6 +430,7 @@ export async function submitTimedRun(
 		...(run.lowestTeamSize ? { lowestTeamSize: run.lowestTeamSize } : {}),
 		mapId: run.mapId,
 		missionId: run.missionId,
+		...(mostOnRed > finishers.length ? { mostOnRed } : {}),
 		outcomes: run.invalid ? [] : null,
 		receivedAt: now,
 		seasonId,

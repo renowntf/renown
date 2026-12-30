@@ -3,7 +3,8 @@
 // The Ranking view of the records hub: the points ranking for all time or the
 // season, its top three on the podium, paged 50 at a time. A board
 // (board-gate.tsx): nothing while it has no rows, loads or fails; the season
-// is a choice only once it has a time. A picked region keeps the board, and
+// is a choice only once it has a time, an earlier one only for a link that
+// asks for it. A picked region keeps the board, and
 // the picker, with no rows (region-filter.tsx).
 
 import type { TimerRanking, TimerRankingRow } from "@renown/game-data";
@@ -31,6 +32,7 @@ import {
 } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
 import { Podium, type PodiumPlace } from "./podium";
+import { pastSeasonOf } from "./records-board-route";
 import { keptAnswer } from "./records-held";
 import {
 	Pager,
@@ -242,6 +244,22 @@ function useRankingPage(asked: number, period: string, region?: string) {
 			};
 }
 
+/** The periods to pick from: all time, the season once it has a time, and
+ *  the earlier season a link asks for unless it turns out to have none. */
+function useRankingPeriods(asked: string, shared: RecordsShared): string[] {
+	const past = pastSeasonOf(asked, shared.seasonId);
+	const answer = useTimerAnswer(
+		past ? `/ranking?period=${encodeURIComponent(past)}&limit=1` : null,
+		parseTimerRanking
+	);
+	const none = answer.status !== "loading" && (answer.data?.ranked ?? 0) === 0;
+	return [
+		TIMER_ALL_TIME,
+		...(seasonHasTimes(shared.index.data) ? [shared.seasonId] : []),
+		...(past && !none ? [past] : []),
+	];
+}
+
 export function RankingView({
 	mySteamId,
 	route,
@@ -251,11 +269,8 @@ export function RankingView({
 	route: Extract<RecordsRoute, { kind: "hub" }>;
 	shared: RecordsShared;
 }) {
-	// The season is a choice once it has a time; asked for before, the
-	// ranking of all time shows.
-	const periods = seasonHasTimes(shared.index.data)
-		? [TIMER_ALL_TIME, shared.seasonId]
-		: [TIMER_ALL_TIME];
+	// A season asked for with no time shows the ranking of all time.
+	const periods = useRankingPeriods(route.period, shared);
 	const period = pickShown(periods, route.period) ?? TIMER_ALL_TIME;
 	const navigate = useContext(RecordsNav);
 	const { region } = route;
@@ -282,6 +297,7 @@ export function RankingView({
 						<div aria-label="Period" className="rn-picks" role="tablist">
 							{periods.map((entry) => (
 								<RecordsTab
+									held={entry !== TIMER_ALL_TIME && entry !== shared.seasonId}
 									href={recordsHref({ ...route, page: 1, period: entry })}
 									key={entry}
 									label={periodLabel(entry, shared.season)}
