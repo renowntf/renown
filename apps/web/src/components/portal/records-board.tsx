@@ -39,6 +39,7 @@ import {
 	boardPath,
 	boardTrack,
 	fallbackTitle,
+	lastPageInstead,
 } from "./records-board-route";
 import { BoardRows } from "./records-board-rows";
 import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
@@ -79,11 +80,8 @@ function BoardScreen({
 }) {
 	const { route } = choices;
 	const { index, seasonId } = shared;
-	const offset = (route.page - 1) * BOARD_PAGE_SIZE;
-	const board = useTimerAnswer(
-		boardPath(route, route.period, offset, BOARD_PAGE_SIZE),
-		parseTimerBoard
-	);
+	// While another page or filter loads, the last one stays, dimmed.
+	const { loading, page, shown } = useBoardPage(route);
 	// The world record and the season record stay everyone's.
 	const world = { ...route, region: undefined };
 	const record = useTimerAnswer(
@@ -98,11 +96,8 @@ function BoardScreen({
 	const waves = useBoardWaves(route);
 	const { waveRecords } = waves;
 	const showInvalid = useShowInvalid();
-	// While another page or filter loads, the last one stays, dimmed.
-	const shown = keptAnswer(board);
 	const topsLoading =
-		record.status === "loading" ||
-		(seasonHeld && season.status === "loading");
+		record.status === "loading" || (seasonHeld && season.status === "loading");
 	// The last top times stay too, so the pickers under them do not move
 	// under the pointer.
 	const recordRow = keptAnswer(record)?.rows[0] ?? null;
@@ -139,9 +134,7 @@ function BoardScreen({
 				title={title}
 			/>
 
-			<HeldBlocks
-				ready={!(board.status === "loading" || topsLoading || waves.loading)}
-			>
+			<HeldBlocks ready={!(loading || topsLoading || waves.loading)}>
 				<TopTimes
 					loading={topsLoading}
 					looks={looks}
@@ -173,13 +166,13 @@ function BoardScreen({
 						{shown ? (
 							<BoardRows
 								board={shown}
-								loading={board.status === "loading"}
+								loading={loading}
 								looks={looks}
-								route={route}
+								route={{ ...route, page }}
 								you={you}
 							/>
 						) : null}
-						{route.region && board.data?.total === 0 ? (
+						{route.region && !loading && shown?.total === 0 ? (
 							<RegionEmpty region={route.region} />
 						) : null}
 						{showInvalid ? <InvalidRuns route={route} you={you} /> : null}
@@ -203,6 +196,37 @@ function BoardScreen({
 			</HeldBlocks>
 		</>
 	);
+}
+
+/** The page of the board the route asks for; past the end, the last page. */
+function useBoardPage(route: BoardRoute): {
+	loading: boolean;
+	page: number;
+	shown: TimerBoard | null;
+} {
+	const pathOf = (page: number) =>
+		boardPath(
+			route,
+			route.period,
+			(page - 1) * BOARD_PAGE_SIZE,
+			BOARD_PAGE_SIZE
+		);
+	const asked = useTimerAnswer(pathOf(route.page), parseTimerBoard);
+	const askedShown = keptAnswer(asked);
+	const lastPage = lastPageInstead(askedShown);
+	const last = useTimerAnswer(
+		lastPage === null ? null : pathOf(lastPage),
+		parseTimerBoard
+	);
+	const loading = asked.status === "loading";
+	if (lastPage === null) {
+		return { loading, page: route.page, shown: askedShown };
+	}
+	return {
+		loading: loading || last.status === "loading",
+		page: loading ? route.page : lastPage,
+		shown: keptAnswer(last),
+	};
 }
 
 /** The record time of the period the wave records are of: all time, the

@@ -55,6 +55,8 @@ Class and weapon levels have their own boards, as scopes of the usual `GET /api/
 
 `class` is one of the nine class ids, `weapon` a weapon id from the weapon mastery list. A missing or unknown one answers 400 "Invalid leaderboard query". The other scopes ignore both.
 
+The page's address names the open board: `/records?view=leaderboards&board=class&class=pyro` for a level board, `&board=career` (or `mission`, `wave`) for the other leaderboards, and nothing for Season. A refresh, Back and a picked region keep it.
+
 The answer is the usual `{ entries, scope }`, plus `class` or `weapon` when asked, at most 50 entries. A merc with no XP on the board is not on it. Each entry has `rank`, `displayName`, `steamId`, `unit` ("level", or "levels" on the boards that add up), `value` (the level or the sum) and `xp` (the XP that breaks a tie). Class boards add `masteryRank` (class mastery rank, 0 to 5) and `seconds` played as the class. Weapon boards add `strange` (the Strange rank name), `mainCount` and `mainCounter` (the weapon's Strange count, kills for most, or healing for a Medi Gun). Ties after XP go by Steam ID, so the order never jumps.
 
 Names are the merc's Steam profile name, or "Steam" and the last six digits of the Steam ID when Steam has none. The answer is public and cached for 30 seconds. While the database is down a board answers empty.

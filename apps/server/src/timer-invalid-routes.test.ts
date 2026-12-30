@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
 	parseAdminOverview,
+	type TimedRunMerc,
 	type TimerBoard,
 	type TimerInvalidRuns,
 	type TimerPlayer,
@@ -182,6 +183,38 @@ describe("Staff marking a saved run", () => {
 				(split, index, all) => split - (all[index - 1] ?? 0)
 			)
 		);
+	});
+
+	test("invalid: a wave the merc was AFK for is still no best of theirs", async () => {
+		await run(SLOW, squadOf(ada));
+		// The second wave went fast while Ada was away.
+		const splitsMs = evenSplits(WAVES, SLOW - 100_000);
+		splitsMs[1] = (splitsMs[0] ?? 0) + 60_000;
+		const [merc] = squadOf(ada);
+		const away = { counts: false, of: 60, seconds: 50, wave: 2 };
+		await run(
+			SLOW - 100_000,
+			[
+				{
+					...(merc as TimedRunMerc),
+					afk: { counts: true, of: 1400, seconds: 50, waves: [away] },
+				},
+			],
+			{ splitsMs }
+		);
+		const best = async () => {
+			const player = await getJson<TimerPlayer>(
+				`/api/renown/timer/players/${ada.steamId}`
+			);
+			return player.personalBests.map((pb) => pb.bestSegmentsMs);
+		};
+		const before = await best();
+		expect(before[0]?.[1]).toBe(SLOW / WAVES);
+		const marked = await run(SLOW + 100_000, squadOf(ada));
+		signIn("mod");
+		await mark(marked.runId, { reason: "Example reason", valid: false });
+		setSession(null);
+		expect(await best()).toEqual(before);
 	});
 
 	test("valid again: everything stands as if it was never marked", async () => {

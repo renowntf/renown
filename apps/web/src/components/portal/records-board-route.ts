@@ -7,15 +7,19 @@ import {
 	TIMER_ALL_TIME,
 	TIMER_CATEGORIES,
 	TIMER_TRACKS,
+	type TimerBoard,
 	type TimerCategory,
 	type TimerMissionSummary,
 	type TimerTrack,
 } from "@renown/game-data";
 import { missionByTimerId } from "@/lib/share-data";
 
-import type { RecordsRoute } from "../timer-view";
+import { BOARD_PAGE_SIZE, type RecordsRoute } from "../records-routes";
 
 export type BoardRoute = Extract<RecordsRoute, { kind: "board" }>;
+
+/** The furthest place the API pages to (apps/server routes/timer.ts). */
+const MAX_OFFSET = 100_000;
 
 /** The API path of one page of a board, for one period, of one region's
  *  mercs when the route names a region. */
@@ -29,7 +33,7 @@ export function boardPath(
 		category: route.category,
 		limit: String(limit),
 		missionId: route.missionId,
-		offset: String(offset),
+		offset: String(Math.min(offset, MAX_OFFSET)),
 		period,
 		track: route.track,
 	});
@@ -37,6 +41,16 @@ export function boardPath(
 		query.set("region", route.region);
 	}
 	return `/board?${query.toString()}`;
+}
+
+/** The board's last page, for an answer from past the end: runs but no rows
+ *  (an old link, or runs taken off since). Null for any other answer. */
+export function lastPageInstead(
+	board: Pick<TimerBoard, "rows" | "total"> | null
+): number | null {
+	return board && board.rows.length === 0 && board.total > 0
+		? Math.ceil(board.total / BOARD_PAGE_SIZE)
+		: null;
 }
 
 /** The API path of the invalid runs of the same board. */

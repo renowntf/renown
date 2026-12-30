@@ -140,6 +140,7 @@ import { GameServers } from "./services/game-servers";
 import { PostMatch } from "./services/post-match";
 import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
 import { STARTUP_INDEXES } from "./startup-indexes";
+import { lateRunRounds } from "./timer-late-runs";
 import { LOG_REDACT } from "./trace/secret-patterns";
 import {
 	API_BUILD,
@@ -403,6 +404,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// (trading/sweep.ts), also while trading is switched off.
 	setTradingOpen(env.RENOWN_TRADING !== "off", env.RENOWN_TRADING === "staff");
 	runtime.runFork(tradeRounds);
+	// Timed runs that were saved but not judged (timer-late-runs.ts).
+	runtime.runFork(lateRunRounds);
 	runtime.runFork(announcementPushRounds);
 	runtime.runFork(monthlyMailRounds);
 	// Staff sync: owners and admins hear when a game server stops fetching

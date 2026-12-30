@@ -2,7 +2,6 @@ import {
 	judgeTimedRun,
 	mergeBestSegments,
 	type StaffAction,
-	TIMER_ALL_TIME,
 	type TimerInvalid,
 	type TimerInvalidRuns,
 	timedRunFinishers,
@@ -24,8 +23,8 @@ import {
 	TIMER_PBS,
 	type TimerBoardKey,
 } from "./timer-store";
-import { boardsOfRun, writeFeed } from "./timer-submit";
-import { countsOnCategory, forgetWaveRecords } from "./timer-wave-records";
+import { afkWavesOf, boardsOfRun, onBoard, writeFeed } from "./timer-submit";
+import { forgetWaveRecords } from "./timer-wave-records";
 
 // Runs that do not count (game-data timer-invalid.ts): the list a board shows
 // under its places, and staff marking a saved run invalid or valid again.
@@ -70,14 +69,6 @@ export async function readTimerMarks(
 		reason: mark.reason,
 		target: timerMissionTitle(mark.missionId),
 	}));
-}
-
-/** Whether a run counts for a board's squad size and period. */
-function onBoard(run: StoredTimedRun, board: TimerBoardKey): boolean {
-	return (
-		(board.period === TIMER_ALL_TIME || run.seasonId === board.period) &&
-		countsOnCategory(run, board.category)
-	);
 }
 
 /** The runs of one board that do not count, the newest first. */
@@ -133,10 +124,7 @@ async function rebuildBest(
 		)
 		.sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
 	const [best] = [...mine].sort((a, b) =>
-		compareHeld(
-			heldBy({ ...a, runId: a._id }),
-			heldBy({ ...b, runId: b._id })
-		)
+		compareHeld(heldBy({ ...a, runId: a._id }), heldBy({ ...b, runId: b._id }))
 	);
 	const [first] = mine;
 	const newest = mine.at(-1);
@@ -144,10 +132,18 @@ async function rebuildBest(
 		await pbs.deleteOne({ _id });
 		return;
 	}
-	let bestSegmentsMs = mergeBestSegments(null, first.splitsMs);
-	for (const run of mine.slice(1)) {
-		bestSegmentsMs = mergeBestSegments(bestSegmentsMs, run.splitsMs);
-	}
+	const bestSegmentsMs = mine.reduce<number[]>(
+		(segments, run) =>
+			mergeBestSegments(
+				segments,
+				run.splitsMs,
+				afkWavesOf(
+					run.squad.find((merc) => merc.steamId === steamId),
+					run
+				)
+			),
+		[]
+	);
 	await pbs.replaceOne(
 		{ _id },
 		{

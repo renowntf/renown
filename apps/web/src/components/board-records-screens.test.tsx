@@ -19,6 +19,7 @@ import {
 	timer,
 	withBoards,
 } from "./board-screens-fakes";
+import type * as EntitiesModule from "./board-entities-store";
 import type * as BoardModule from "./portal/records-board";
 import type * as BoardRunsModule from "./portal/records-board-runs";
 import type * as GauntletModule from "./portal/records-gauntlet";
@@ -36,11 +37,13 @@ import type * as StoreModule from "./records-gate-store";
 // only. The boards that were on Stats are in board-screens.test.tsx.
 
 let store: typeof StoreModule;
+let entities: typeof EntitiesModule;
 let Wall: typeof MapsModule.MapsWall;
 let Missions: typeof MissionsModule.MissionsIndex;
 let Recent: typeof RecentModule.RecentView;
 let Top: typeof BoardRunsModule.TopRun;
 let Tops: typeof BoardModule.TopTimes;
+let MissionBoard: typeof BoardModule.RecordsBoard;
 let Held: typeof HeldModule.HeldBlocks;
 let kept: typeof HeldModule.keptAnswer;
 let Hub: typeof HubModule.RecordsView;
@@ -50,13 +53,16 @@ let Gauntlet: typeof GauntletModule.RecordsGauntlet;
 beforeAll(async () => {
 	await fakeBoardScreens(mock);
 	store = await import("./records-gate-store");
+	entities = await import("./board-entities-store");
 	({ MapsWall: Wall } = await import("./portal/records-maps"));
 	({ MissionsIndex: Missions } = await import(
 		"./portal/records-view-missions"
 	));
 	({ RecentView: Recent } = await import("./portal/records-view-recent"));
 	({ TopRun: Top } = await import("./portal/records-board-runs"));
-	({ TopTimes: Tops } = await import("./portal/records-board"));
+	({ RecordsBoard: MissionBoard, TopTimes: Tops } = await import(
+		"./portal/records-board"
+	));
 	({ HeldBlocks: Held, keptAnswer: kept } = await import(
 		"./portal/records-held"
 	));
@@ -208,6 +214,37 @@ describe("Records boards", () => {
 		expect(html).toContain("World record");
 		expect(html.match(/data-kind=/g)).toHaveLength(1);
 		expect(html).not.toContain("Your best");
+	});
+
+	test("a page past the end shows the last page", () => {
+		const missionId = "mvm_mannworks_adv";
+		answer(store.gateRead, only("timer"));
+		answer(entities.boardPicksRead(missionId, "mission"), {
+			boards: [{ category: "any", period: "all" }],
+		});
+		const board = { finishers: 26, rows: [], total: 26, you: null };
+		const pageAt = (offset: number) =>
+			`/board?category=any&limit=25&missionId=${missionId}&offset=${offset}&`;
+		timer.set(pageAt(200), board);
+		timer.set(pageAt(25), {
+			...board,
+			rows: [{ ...BOARD_ROW, place: 26, runId: "srv:r26" }],
+		});
+		const html = render(
+			<MissionBoard
+				route={{
+					category: "any",
+					kind: "board",
+					missionId,
+					page: 9,
+					period: "all",
+					track: "mission",
+				}}
+				shared={SHARED}
+			/>
+		).replaceAll("<!-- -->", "");
+		expect(html).toContain("/records/run/srv%3Ar26");
+		expect(html).toContain("Page 2 of 2");
 	});
 
 	test("a page's blocks show together, once every answer is in", () => {

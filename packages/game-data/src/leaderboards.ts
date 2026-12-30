@@ -31,6 +31,19 @@ export interface LeaderboardSnapshot {
 	wave: readonly LeaderboardEntry[];
 }
 
+export type LeaderboardScope = keyof LeaderboardSnapshot;
+
+export const LEADERBOARD_SCOPES = [
+	"career",
+	"mission",
+	"season",
+	"wave",
+] as const satisfies readonly LeaderboardScope[];
+
+export function isLeaderboardScope(value: unknown): value is LeaderboardScope {
+	return (LEADERBOARD_SCOPES as readonly unknown[]).includes(value);
+}
+
 export const DEFAULT_LEADERBOARDS: LeaderboardSnapshot = {
 	career: [],
 	mission: [],

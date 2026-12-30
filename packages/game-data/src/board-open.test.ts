@@ -179,6 +179,19 @@ describe("ways in to the board pages", () => {
 		}
 	});
 
+	test("a leaderboard's own address opens with the leaderboards", () => {
+		const ranked = known({ leaderboards: true });
+		const runs = known({ runs: true });
+		for (const board of ["season", "career", "mission", "wave"]) {
+			const href = `/records?view=leaderboards&board=${board}`;
+			expect([href, boardPathOpen(href, ranked)]).toEqual([href, true]);
+			expect([href, boardPathOpen(href, runs)]).toEqual([href, false]);
+		}
+		expect(
+			boardPathOpen("/records?view=leaderboards&board=nonsense", ranked)
+		).toBe(false);
+	});
+
 	test("a level board opens with rows on it", () => {
 		const levels = {
 			class: ["pyro"],

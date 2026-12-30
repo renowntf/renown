@@ -2,21 +2,14 @@
 // defensive reader for each answer. No markup.
 
 import { env } from "@renown/env/web";
-import type {
-	GameModeId,
-	LeaderboardEntry,
-	LeaderboardSnapshot,
-	PlayerRegionId,
+import {
+	type GameModeId,
+	LEADERBOARD_SCOPES,
+	type LeaderboardEntry,
+	type LeaderboardScope,
+	type LeaderboardSnapshot,
+	type PlayerRegionId,
 } from "@renown/game-data";
-
-export const LEADERBOARD_SCOPES = [
-	"career",
-	"mission",
-	"season",
-	"wave",
-] as const satisfies readonly (keyof LeaderboardSnapshot)[];
-
-type LeaderboardScope = (typeof LEADERBOARD_SCOPES)[number];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);

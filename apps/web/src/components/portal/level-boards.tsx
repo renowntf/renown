@@ -13,6 +13,7 @@
 import {
 	LEVEL_CLASSES,
 	LEVEL_SCOPE_KINDS,
+	type LeaderboardScope,
 	type LevelBoardScope,
 	type LevelPicksAnswer,
 	levelBoardHasRows,
@@ -23,11 +24,12 @@ import {
 	weaponsOfClass,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useContext, useEffect, useId, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useState } from "react";
 import { levelPicksRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
 import { ClassMark } from "../class-mark";
 import {
+	FIRST_BOARD,
 	LEVEL_BOARD_CHOICES,
 	type LevelBoardRoute,
 	levelBoardDetail,
@@ -35,8 +37,9 @@ import {
 	levelBoardRoute,
 	levelBoardTitle,
 	levelBoardValue,
-	parseLevelBoardRoute,
-	searchWithBoard,
+	type OpenBoard,
+	parseOpenBoard,
+	writeOpenBoard,
 } from "../level-boards-view";
 import { useShared } from "../shared-answer";
 import { recordsHref } from "../timer-view";
@@ -48,28 +51,30 @@ import { TfDropdown } from "./tf-dropdown";
 
 import "../../styles/level-boards.css";
 
-/** The open level board, kept in the page's address. */
-export function useLevelBoardRoute(): [
-	LevelBoardRoute | null,
-	(route: LevelBoardRoute | null) => void,
-] {
-	const [route, setRoute] = useState<LevelBoardRoute | null>(null);
+/** The open board, kept in the page's address: a level board, or one of the
+ *  four leaderboards. */
+export function useOpenBoard(): {
+	level: LevelBoardRoute | null;
+	scope: LeaderboardScope;
+	setLevel: (route: LevelBoardRoute) => void;
+	setScope: (scope: LeaderboardScope) => void;
+} {
+	const [board, setBoard] = useState<OpenBoard>(FIRST_BOARD);
 	useEffect(() => {
-		const read = () => setRoute(parseLevelBoardRoute(window.location.search));
+		const read = () => setBoard(parseOpenBoard(window.location.search));
 		read();
 		window.addEventListener("popstate", read);
 		return () => window.removeEventListener("popstate", read);
 	}, []);
-	function open(next: LevelBoardRoute | null) {
-		setRoute(next);
-		const { hash, pathname, search } = window.location;
-		window.history.replaceState(
-			null,
-			"",
-			`${pathname}${searchWithBoard(search, next)}${hash}`
-		);
-	}
-	return [route, open];
+	const open = useCallback((next: OpenBoard) => {
+		setBoard(next);
+		writeOpenBoard(next);
+	}, []);
+	const picked =
+		typeof board === "string"
+			? { level: null, scope: board }
+			: { level: board, scope: FIRST_BOARD };
+	return { ...picked, setLevel: open, setScope: open };
 }
 
 /** The level boards with rows: the picks the API answered, the scopes

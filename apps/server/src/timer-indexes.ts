@@ -20,6 +20,8 @@ const PLAYER_INDEX = { steamId: 1, period: 1, finishedAt: -1 } as const;
 /** The runs of one mission and track, and of one season: wave records. */
 // biome-ignore assist/source/useSortedKeys: index key order matters
 const WAVE_INDEX = { missionId: 1, track: 1, seasonId: 1 } as const;
+/** The runs that wait to be judged, oldest first: timer-late-runs.ts. */
+const LATE_INDEX = { receivedAt: 1 } as const;
 
 /**
  * Indexes for the timer boards. The server creates them in the background
@@ -50,6 +52,11 @@ export const ensureTimerIndexes = Effect.gen(function* () {
 			database.run((db) => db.collection(TIMER_PBS).createIndex(PLAYER_INDEX)),
 			database.run((db) => db.collection(TIMER_PBS).createIndex({ runId: 1 })),
 			database.run((db) => db.collection(TIMED_RUNS).createIndex(WAVE_INDEX)),
+			database.run((db) =>
+				db.collection(TIMED_RUNS).createIndex(LATE_INDEX, {
+					partialFilterExpression: { outcomes: null },
+				})
+			),
 			database.run((db) =>
 				db.collection(TIMER_FEED).createIndex({ createdAt: -1 })
 			),

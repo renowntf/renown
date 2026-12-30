@@ -121,7 +121,7 @@ AFK time: `afk` is `{ counts, of, seconds, waves }`, in seconds of the fight, se
 Answers:
 
 - `201` with a `TimerSubmitAnswer` for a new run.
-- `202` with the same answer for a run id that was already stored. Nothing changes, so a game server may safely send a run again.
+- `202` with the same answer for a run id that was already stored. Nothing changes, so a game server may safely send a run again. A run that was stored but not judged, because the first try stopped half way, is judged now and gets its places.
 - `400` for a run that breaks the limits above, with the reason as `error`.
 - `403` for an unknown server, `409` for a finish time outside the clock window, `415` for a body that is not JSON, `503` without the sync token.
 
@@ -141,6 +141,8 @@ The answer, a `TimerSubmitAnswer`, has `accepted`, `runId` (the public run id) a
 | `recordGainMs` | By how much, or null when the board was empty |
 | `place` | The merc's place on the board after the run, from their personal best |
 | `finishers` | Mercs with a time on the board |
+
+A stored run with no `outcomes` was not judged. Every minute the API judges the ones older than five minutes, the oldest first and at most 50 (`timer-late-runs.ts`). Such a run is judged against the runs that finished before it, so its gains and records are those of its own day. Judging a run twice writes the same, also on two servers at once.
 
 A new record also goes on the records feed: kind `record` for an all-time record (including the first clear of an empty board), and `season-record` for a season record that is not also the all-time record.
 

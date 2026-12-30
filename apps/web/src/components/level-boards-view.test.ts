@@ -6,6 +6,7 @@ import {
 	parseLevelBoard,
 	weaponsOfClass,
 } from "@renown/game-data";
+import type { HistoryLike } from "@renown/ui/lib/back-entry";
 
 import {
 	firstWeaponOf,
@@ -20,7 +21,9 @@ import {
 	mainCountLine,
 	masteryRankName,
 	parseLevelBoardRoute,
+	parseOpenBoard,
 	searchWithBoard,
+	writeOpenBoard,
 } from "@/components/level-boards-view";
 
 const mercs: readonly LevelBoardMerc[] = [
@@ -109,13 +112,48 @@ describe("routes", () => {
 	});
 
 	test("keeps other params when the board changes", () => {
-		expect(searchWithBoard("?country=de&board=class&class=pyro", null)).toBe(
-			"?country=de"
-		);
+		expect(
+			searchWithBoard("?country=de&board=class&class=pyro", "season")
+		).toBe("?country=de");
 		expect(searchWithBoard("?country=de", levelBoardRoute("classes"))).toBe(
 			"?country=de&board=classes"
 		);
-		expect(searchWithBoard("", null)).toBe("");
+		expect(searchWithBoard("", "season")).toBe("");
+	});
+
+	test("the address holds the open leaderboard too", () => {
+		for (const board of ["career", "mission", "season", "wave"] as const) {
+			const search = searchWithBoard(
+				"?view=leaderboards&region=europe&board=class&class=pyro",
+				board
+			);
+			expect(parseOpenBoard(search)).toBe(board);
+			expect(search).toContain("view=leaderboards&region=europe");
+			expect(search).not.toContain("class=");
+		}
+		expect(parseOpenBoard("?view=leaderboards")).toBe("season");
+		expect(parseOpenBoard("?board=season")).toBe("season");
+		expect(parseOpenBoard("?board=nonsense")).toBe("season");
+		expect(parseOpenBoard("?board=class&class=pyro")).toEqual(
+			levelBoardRoute("class", "pyro")
+		);
+	});
+
+	test("opening a board keeps what Back needs on the history entry", () => {
+		const written: unknown[][] = [];
+		const history: HistoryLike = {
+			pushState: () => written.push(["a new entry"]),
+			replaceState: (...entry) => written.push(entry),
+			state: { __NA: true, rnKey: "k1" },
+		};
+		writeOpenBoard("career", history, {
+			hash: "#top",
+			pathname: "/records",
+			search: "?view=leaderboards",
+		});
+		expect(written).toEqual([
+			[{ rnKey: "k1" }, "", "/records?view=leaderboards&board=career#top"],
+		]);
 	});
 });
 

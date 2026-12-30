@@ -1,13 +1,15 @@
-// Level boards on Stats: which board is open, its address, and the words
-// each row shows. The ranking itself is the API's (game-data
-// level-boards.ts); nothing here ranks, it only reads.
+// The Leaderboards screen's boards: which one is open, its address, and the
+// words each row of a level board shows. The ranking itself is the API's
+// (game-data level-boards.ts); nothing here ranks, it only reads.
 
 import type {
+	LeaderboardScope,
 	LevelBoardEntry,
 	LevelBoardScope,
 	MasteryClassId,
 } from "@renown/game-data";
 import {
+	isLeaderboardScope,
 	isLevelBoardScope,
 	isLevelClass,
 	LEVEL_CLASSES,
@@ -16,6 +18,7 @@ import {
 	weaponById,
 	weaponsOfClass,
 } from "@renown/game-data";
+import { entryMarks, type HistoryLike } from "@renown/ui/lib/back-entry";
 
 import { formatCount, formatPlayTime, statLabel } from "./levels-view";
 
@@ -76,6 +79,20 @@ export function parseLevelBoardRoute(search: string): LevelBoardRoute | null {
 	return levelBoardRoute(scope, params.get("class"), params.get("weapon"));
 }
 
+/** The open board: one of the four leaderboards, or a level board. */
+export type OpenBoard = LeaderboardScope | LevelBoardRoute;
+
+/** The board an address without one opens. */
+export const FIRST_BOARD: LeaderboardScope = "season";
+
+/** Reads `?board=career`, or a level board (parseLevelBoardRoute). */
+export function parseOpenBoard(search: string): OpenBoard {
+	const board = new URLSearchParams(search).get("board");
+	return isLeaderboardScope(board)
+		? board
+		: (parseLevelBoardRoute(search) ?? FIRST_BOARD);
+}
+
 /**
  * The board's own fields, as search params. The page also keeps the class
  * of a weapon board (the Shotgun is in several); the API needs only the
@@ -117,25 +134,39 @@ export function levelBoardQuery(route: LevelBoardRoute): string {
 }
 
 /**
- * The page's search with the board set or cleared; other params stay (a
- * country filter, for one).
+ * The page's search with this board open; other params stay (the region, for
+ * one). The first board needs no param.
  */
-export function searchWithBoard(
-	search: string,
-	route: LevelBoardRoute | null
-): string {
+export function searchWithBoard(search: string, board: OpenBoard): string {
 	const params = new URLSearchParams(search);
 	for (const key of ["board", "class", "weapon"]) {
 		params.delete(key);
 	}
-	if (route) {
-		params.set("board", route.scope);
-		for (const [key, value] of routeParams(route)) {
+	if (typeof board !== "string") {
+		params.set("board", board.scope);
+		for (const [key, value] of routeParams(board)) {
 			params.set(key, value);
 		}
+	} else if (board !== FIRST_BOARD) {
+		params.set("board", board);
 	}
 	const text = params.toString();
 	return text ? `?${text}` : "";
+}
+
+/** Puts the open board in the address, in place. The history entry keeps its
+ *  marks, so Back still finds the search text and the scroll. */
+export function writeOpenBoard(
+	board: OpenBoard,
+	history: HistoryLike = window.history,
+	location: Pick<Location, "hash" | "pathname" | "search"> = window.location
+): void {
+	const { hash, pathname, search } = location;
+	history.replaceState(
+		entryMarks(history),
+		"",
+		`${pathname}${searchWithBoard(search, board)}${hash}`
+	);
 }
 
 /** What the board ranks: "Pyro level", "Direct Hit level". */

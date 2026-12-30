@@ -16,6 +16,7 @@ import {
 	seasonHasTimes,
 } from "./board-rows";
 import { LEVEL_SCOPE_KINDS, RECORDS_VIEWS, viewOpen } from "./board-views";
+import { isLeaderboardScope } from "./leaderboards";
 import { isLevelBoardScope } from "./level-board-scopes";
 import { isRecordsPath } from "./records-gate";
 import { isTimerTrack, TIMER_ALL_TIME, type TimerTrack } from "./timer";
@@ -58,7 +59,7 @@ export function boardShown(
 }
 
 /** /records?view=ranking&period=...: the view, and for the ranking a
- *  season that has a time; for the leaderboards a level board with rows.
+ *  season that has a time; for the leaderboards a board with rows.
  *  No view is the hub, open with its page. */
 function hubOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	const view = query.get("view");
@@ -70,7 +71,7 @@ function hubOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 		return false;
 	}
 	if (view === "leaderboards") {
-		return levelBoardOpen(query, known);
+		return leaderboardOpen(query, known);
 	}
 	const period = query.get("period");
 	return (
@@ -81,12 +82,16 @@ function hubOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	);
 }
 
-/** /records?view=leaderboards&board=class&class=pyro: a level board, open
- *  with rows on it. No board named is the leaderboards themselves. */
-function levelBoardOpen(query: URLSearchParams, known: BoardsKnown): boolean {
+/** /records?view=leaderboards&board=career: one of the leaderboards, open
+ *  with their kind. &board=class&class=pyro: a level board, open with rows on
+ *  it. No board named is the leaderboards themselves. */
+function leaderboardOpen(query: URLSearchParams, known: BoardsKnown): boolean {
 	const scope = query.get("board");
 	if (scope === null) {
 		return true;
+	}
+	if (isLeaderboardScope(scope)) {
+		return known.kinds.leaderboards;
 	}
 	if (!(isLevelBoardScope(scope) && known.kinds[LEVEL_SCOPE_KINDS[scope]])) {
 		return false;

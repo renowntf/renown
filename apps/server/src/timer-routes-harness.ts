@@ -11,6 +11,7 @@ import {
 	type TimerOutcome,
 	type TimerSubmitAnswer,
 } from "@renown/game-data";
+import type { Db } from "mongodb";
 
 import { refusingDuplicateIds } from "./test-helpers/collection-faults";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
@@ -66,10 +67,22 @@ function personalBests() {
 	};
 }
 
+function collectionOf(name: string) {
+	if (name === "renown_timer_pbs") {
+		return personalBests();
+	}
+	const collection = database.collection(name);
+	return name === "renown_timer_feed"
+		? refusingDuplicateIds(collection)
+		: collection;
+}
+
+/** The database as the app reads it, for work no route starts. */
+export const appDb = { collection: collectionOf } as unknown as Db;
+
 function mockModules(): void {
 	mockRouteModules({
-		collection: (name) =>
-			name === "renown_timer_pbs" ? personalBests() : database.collection(name),
+		collection: collectionOf,
 		env: testEnv,
 		session: () => authSession,
 	});

@@ -26,6 +26,7 @@ import {
 // - timer-boards.ts: one board ranked and the place of a run on it.
 // - timer-ranking.ts: the points ranking of a period.
 // - timer-submit.ts: storing and judging a finished run.
+// - timer-late-runs.ts: judging the runs whose first try stopped half way.
 // - timer-invalid.ts: runs that do not count, and staff marking them.
 // - timer-reads.ts: the player page, a board, the feed and the index.
 // - timer-run-reads.ts: one run's page and the split compare.

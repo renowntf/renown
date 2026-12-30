@@ -9,7 +9,8 @@
 // with rows, a board asked for with none opens the first that has some, and
 // with one board left the picker gives way to its name. With no board at all
 // the section is left out. The region picker (region-filter.tsx) narrows every
-// board to one region's mercs; the picker keeps the boards everyone has.
+// board to one region's mercs; the picker keeps the boards everyone has. The
+// address names the open board, so a refresh, Back and a shared link keep it.
 
 import {
 	findMapById,
@@ -29,12 +30,13 @@ import {
 } from "../level-boards-view";
 import { playerFacing } from "../playlist-data";
 import { useRegionLeaderboards } from "../use-region-leaderboards";
+import { noRowsWords } from "./leaderboard-words";
 import {
 	LevelBoardPanel,
 	LevelBoardPicks,
 	type LevelChoices,
-	useLevelBoardRoute,
 	useLevelChoices,
+	useOpenBoard,
 } from "./level-boards";
 import { Podium, type PodiumPlace } from "./podium";
 import { RecordsRegion, RegionEmpty, RegionPicker } from "./region-filter";
@@ -198,18 +200,16 @@ function Leaderboards({
 	mySteamId: string | null;
 	snapshot: PortalSnapshot;
 }) {
-	const [picked, setScope] = useBackState<Scope>("boards:scope", "season");
 	const [query, setQuery] = useBackState("boards:query", "");
 	const scopes = useLeaderboardScopes(snapshot);
 	const region = useContext(RecordsRegion);
 	const regional = useRegionLeaderboards(region);
-	const boards = region ? regional : snapshot.leaderboards;
+	const boards = region ? regional.boards : snapshot.leaderboards;
 	// The search reads the leaderboards' rows: with none there is no search.
 	const searchable = scopes.length > 0;
 	const search = searchable ? query.trim().toLowerCase() : "";
 	const levels = useLevelChoices();
-	// A level board (class, weapon...) when one is open: level-boards.tsx.
-	const [asked, setLevel] = useLevelBoardRoute();
+	const { level: asked, scope: picked, setLevel, setScope } = useOpenBoard();
 	const level = shownLevel(asked, levels, scopes);
 	const levelOpen = level !== null && !search;
 	const scope = pickShown(scopes, picked) ?? "season";
@@ -219,13 +219,12 @@ function Leaderboards({
 	const pickScope = useCallback(
 		(next: Scope) => {
 			setScope(next);
-			setLevel(null);
 			setQuery("");
 		},
-		[setLevel]
+		[setScope]
 	);
 	const pickLevel = useCallback(
-		(next: LevelBoardRoute | null) => {
+		(next: LevelBoardRoute) => {
 			setLevel(next);
 			setQuery("");
 		},
@@ -249,6 +248,12 @@ function Leaderboards({
 		search || levelOpen ? undefined : board.find((row) => isMe(row, mySteamId));
 	const picker = pickerShown(options);
 	const note = noteOf(search, picker, levelOpen ? level : null, chosen);
+	const words = noRowsWords({
+		board: levelOpen ? [] : boards[scope],
+		found: rows.length,
+		search,
+		status: regional.status,
+	});
 
 	return (
 		<section
@@ -307,9 +312,8 @@ function Leaderboards({
 					/>
 				) : null}
 				{mine ? <MineRow row={mine} scope={scope} /> : null}
-				{/* A visitor's own search that finds nobody: the boards have rows. */}
-				{search && rows.length === 0 ? (
-					<EmptyState title="No merc by that name" />
+				{words ? (
+					<EmptyState title={words.title}>{words.detail}</EmptyState>
 				) : null}
 			</div>
 		</section>
