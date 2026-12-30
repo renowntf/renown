@@ -12,14 +12,18 @@
 // renown_ping_url an https address on this host that answers 204, which
 // browsers time for the exact ping. A value the API would refuse is left out
 // of the heartbeat, so a typo never stops the server reporting.
+// renown_honor_region names the region of a host on none of those locations,
+// for the region Warlords only (#203): no ping limit reads it.
 
 ConVar g_CvarServerLocation;
 ConVar g_CvarPingUrl;
+ConVar g_CvarHonorRegion;
 
 void CreateRenownHeartbeatConVars()
 {
     g_CvarServerLocation = CreateConVar("renown_server_location", "", "Alchemy location id this server runs in (nbg1, fsn1, hel1, ash, hil, sin); empty when unknown");
     g_CvarPingUrl = CreateConVar("renown_ping_url", "", "HTTPS URL on this host that answers 204 for browser ping timing; empty to use the location's metro probe");
+    g_CvarHonorRegion = CreateConVar("renown_honor_region", "", "Region this server's runs count for with the Warlords when it has no location: eu-central, us-east, us-west or ap-southeast; empty for none");
 }
 
 // Lower case letters, digits and '-', 1 to 16 of them.
@@ -78,6 +82,17 @@ void AddRenownServerPlace(JSONObject payload)
     else if (location[0] != '\0')
     {
         LogError("renown_server_location \"%s\" is not a location id; left out of the heartbeat", location);
+    }
+    char honorRegion[32];
+    GetConVarString(g_CvarHonorRegion, honorRegion, sizeof(honorRegion));
+    TrimString(honorRegion);
+    if (IsRenownLocationId(honorRegion))
+    {
+        payload.SetString("honorRegion", honorRegion);
+    }
+    else if (honorRegion[0] != '\0')
+    {
+        LogError("renown_honor_region \"%s\" is not a region id; left out of the heartbeat", honorRegion);
     }
     GetConVarString(g_CvarPingUrl, pingUrl, sizeof(pingUrl));
     TrimString(pingUrl);
