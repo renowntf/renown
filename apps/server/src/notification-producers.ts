@@ -124,6 +124,26 @@ export function notifyPartyRemoved(
 	);
 }
 
+/** Tells a merc that the party went on without them while they were away. */
+export function notifyPartyAway(
+	db: Db,
+	away: { partyId: string; steamId: string },
+	now: Date
+): Promise<boolean> {
+	return notifyDb(
+		db,
+		away.steamId,
+		{
+			body: "You were away for 5 minutes, so you are no longer in the party.",
+			data: { partyId: away.partyId },
+			dedupeKey: `party_removed:${away.partyId}:${now.getTime()}`,
+			kind: "party_removed",
+			link: PLAY_PATH,
+		},
+		now
+	);
+}
+
 /** How a merc got out of the queue without their party. */
 export type QueueLeftWhy = "joined_server" | "left";
 

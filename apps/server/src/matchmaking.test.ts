@@ -7,9 +7,12 @@ import {
 	queuePlaylistId,
 	lobbyPlaylist,
 	MATCH_HOLD_MS,
+	PARTY_WAIT_MS,
 	planPlaylist,
 	publicTicket,
 	type StoredQueueTicket,
+	TICKET_IDLE_MS,
+	ticketsInLine,
 } from "./matchmaking";
 
 const NOW = Date.parse("2026-11-28T12:00:00.000Z");
@@ -320,5 +323,69 @@ describe("what players see", () => {
 		expect(hasHeldSlot(earlier, NOW)).toBe(true);
 		expect(hasHeldSlot(held(7, "missions-01", 0), NOW)).toBe(false);
 		expect(hasHeldSlot(ticket(1), NOW)).toBe(false);
+	});
+});
+
+describe("A party member who went quiet", () => {
+	/** A member of the example party who last asked this long ago. */
+	const member = (
+		order: number,
+		silentMs: number,
+		fields: Partial<StoredQueueTicket> = {}
+	) =>
+		ticket(order, {
+			partyId: "example-party",
+			seenAt: new Date(NOW - silentMs),
+			...fields,
+		});
+	/** The plan for a live server with room for everyone. */
+	const planFor = (...tickets: StoredQueueTicket[]) =>
+		planPlaylist(
+			"missions",
+			{
+				heartbeats: [server()],
+				held: [],
+				tickets: ticketsInLine(tickets, NOW),
+			},
+			NOW
+		);
+	const LATE = TICKET_IDLE_MS + 1000;
+
+	test("is waited for, and the players behind go on", () => {
+		const plan = planFor(member(1, 0), member(2, LATE), ticket(3));
+		expect([...plan.seats.keys()]).toEqual([ticket(3)._id]);
+		expect([...plan.awaiting]).toEqual([ticket(1)._id, ticket(2)._id]);
+		expect(plan.unseated.map((waiting) => waiting._id)).toEqual([
+			ticket(1)._id,
+			ticket(2)._id,
+		]);
+	});
+
+	test("is waited for until the wait is over", () => {
+		const last = planFor(member(1, 0), member(2, PARTY_WAIT_MS));
+		expect(last.seats.size).toBe(0);
+		const over = planFor(member(1, 0), member(2, PARTY_WAIT_MS + 1));
+		expect([...over.seats.keys()]).toEqual([ticket(1)._id]);
+		expect(over.awaiting.size).toBe(0);
+	});
+
+	test("is not waited for once they closed the page", () => {
+		const closedAt = new Date(NOW - LATE);
+		const plan = planFor(member(1, 0), member(2, LATE, { closedAt }));
+		expect([...plan.seats.keys()]).toEqual([ticket(1)._id]);
+	});
+
+	test("keeps their place when their hidden tab asks once a minute", () => {
+		const plan = planFor(member(1, 0), member(2, 60_000, { slow: true }));
+		expect([...plan.seats.keys()]).toEqual([ticket(1)._id, ticket(2)._id]);
+	});
+
+	test("is passed over like anyone when nobody of the party is there", () => {
+		expect(ticketsInLine([member(1, LATE), member(2, LATE)], NOW)).toEqual([]);
+	});
+
+	test("a player alone is passed over after the usual time", () => {
+		const alone = ticket(1, { seenAt: new Date(NOW - LATE), slow: true });
+		expect(ticketsInLine([alone, ticket(2)], NOW)).toEqual([ticket(2)]);
 	});
 });

@@ -3,18 +3,28 @@
 // The party answer, asked for again and again: every 4 seconds while
 // something is going on (other members, invites, a queue), every 15 seconds
 // otherwise, and at once when the API says the party, an invite or the queue
-// changed (presence-push.ts). A hidden tab asks only while its merc is in the
-// queue, or when the API says so. When to ask again after a known state or a
+// changed (presence-push.ts). A hidden tab asks as often while its merc is in
+// the queue, every 30 seconds while they are in a party with others, and else
+// only when the API says so. When to ask again after a known state or a
 // failure is party-poll-rules.ts.
 
 import type { PartyStatus } from "@renown/game-data";
-import { type Dispatch, type SetStateAction, useEffect } from "react";
+import {
+	type Dispatch,
+	type SetStateAction,
+	useCallback,
+	useEffect,
+	useRef,
+} from "react";
 
 import {
+	hiddenWait,
+	inPartyWithOthers,
 	mayAskParty,
 	newerParty,
 	nextPartyPoll,
 	partyOutcome,
+	saysClosing,
 } from "./party-poll-rules";
 import { askPartyDesk } from "./party-request";
 import { PARTY_POLL_BUSY_MS, partyPollDelay } from "./party-roster";
@@ -26,16 +36,22 @@ import {
 } from "./presence-push";
 import { useInputIdle } from "./use-input-idle";
 
-/** Polls the party desk while `enabled`, into `setStatus` and `setAvailability`. */
+/**
+ * Polls the party desk while `enabled`, into `setStatus` and
+ * `setAvailability`. Answers a function that asks at once.
+ */
 export function usePartyPoll(
 	enabled: boolean,
 	status: PartyStatus | null,
 	setStatus: Dispatch<SetStateAction<PartyStatus | null>>,
 	setAvailability: Dispatch<SetStateAction<PartyAvailability>>
-): void {
+): () => void {
 	const isIdle = useInputIdle();
 	const fast = partyPollDelay(status) === PARTY_POLL_BUSY_MS;
 	const queued = Boolean(status?.queue);
+	const inParty = inPartyWithOthers(status);
+	const closing = enabled && saysClosing(status);
+	const askRef = useRef<(() => void) | null>(null);
 	// The party desk answers a merc with Steam only, so its Steam ID is the
 	// one the presence push may follow.
 	usePresencePush(enabled ? status?.me.steamId || null : null);
@@ -53,7 +69,7 @@ export function usePartyPoll(
 			turn += 1;
 			const mine = turn;
 			const hidden = document.visibilityState === "hidden";
-			if (stopped || !mayAskParty({ hidden, pushed, queued })) {
+			if (stopped || !mayAskParty({ hidden, inParty, pushed, queued })) {
 				return;
 			}
 			let answer: Awaited<ReturnType<typeof askPartyDesk>> | null = null;
@@ -93,19 +109,43 @@ export function usePartyPoll(
 				stopped = true;
 				return;
 			}
-			timer = window.setTimeout(ask, wait);
+			timer = window.setTimeout(
+				ask,
+				hiddenWait(wait, {
+					hidden: document.visibilityState === "hidden",
+					queued,
+				})
+			);
 		}
 		const ask = () => void load();
 		ask();
+		askRef.current = () => void load(true);
 		document.addEventListener("visibilitychange", ask);
 		const stopPresence = onPresenceChange(ask);
 		const stopQueue = onQueueChange(() => void load(true));
 		return () => {
 			controller.abort();
+			askRef.current = null;
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", ask);
 			stopPresence();
 			stopQueue();
 		};
-	}, [enabled, fast, isIdle, queued, setAvailability, setStatus]);
+	}, [enabled, fast, inParty, isIdle, queued, setAvailability, setStatus]);
+
+	// The party waits a while for a member who goes quiet in the queue. This
+	// says it need not (#788). A page that was only reloaded asks again at
+	// once, which takes it back.
+	useEffect(() => {
+		if (!closing) {
+			return;
+		}
+		const sayClosing = () => {
+			askPartyDesk("/closed", {}).catch(() => undefined);
+		};
+		window.addEventListener("pagehide", sayClosing);
+		return () => window.removeEventListener("pagehide", sayClosing);
+	}, [closing]);
+
+	return useCallback(() => askRef.current?.(), []);
 }

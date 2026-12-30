@@ -3,13 +3,12 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { closeForOthers } from "../events/streams";
-import { closePartyInvite } from "../notification-producers";
+import { closePartyInvite, notifyPartyAway } from "../notification-producers";
 import { dropArrivals } from "../party-arrivals";
 import { idleLeadSuccessor, withLeader } from "../party-lead";
 import { keepPlaying } from "../party-presence";
 import { markReady } from "../party-ready";
 import {
-	MEMBER_AWAY_MS,
 	newPartyCode,
 	PARTIES,
 	PARTY_TTL_MS,
@@ -110,6 +109,20 @@ export function makePartyStore(
 	const tell = (run: (db: Db) => Promise<unknown>) =>
 		database.run(run).pipe(Effect.ignore);
 
+	/** Tells the members who were dropped for being away too long (#791). */
+	const tellAway = (before: StoredParty, after: StoredParty, now: number) =>
+		tell(async (db) => {
+			for (const steamId of before.memberIds) {
+				if (!after.memberIds.includes(steamId)) {
+					await notifyPartyAway(
+						db,
+						{ partyId: before._id, steamId },
+						new Date(now)
+					);
+				}
+			}
+		});
+
 	/** Saves a party and tells its members and the mercs it invites. */
 	const save = (party: StoredParty, now: number) =>
 		Effect.tap(write(party, now), () =>
@@ -183,23 +196,13 @@ export function makePartyStore(
 			: Effect.succeed(null);
 
 	/**
-	 * Whether the leader is in the queue. For a leader whose site still asks
-	 * this counts as their own ask and keeps their ticket: a browser lets a
-	 * hidden tab ask only once a minute, longer than a ticket lasts without
-	 * one. For a leader who is gone it only looks, or the others' browsers
-	 * would keep a place in the queue for somebody who is not there (#411).
+	 * Whether the leader is in the queue. It only looks: were it to count as
+	 * the leader's own ask, the others' browsers would keep a place in the
+	 * queue for somebody who is not there (#411). A leader in a hidden tab,
+	 * which asks once a minute, keeps theirs by matchmaking-line.ts.
 	 */
-	const leaderQueued = (party: StoredParty, now: number) =>
-		Effect.gen(function* () {
-			const { leaderId } = party;
-			const seenAt = party.members
-				.find((member) => member.steamId === leaderId)
-				?.seenAt.getTime();
-			if (seenAt !== undefined && now - seenAt < MEMBER_AWAY_MS) {
-				return Boolean((yield* queue.detail(leaderId)).queue);
-			}
-			return (yield* queue.queued([leaderId])).has(leaderId);
-		});
+	const leaderQueued = ({ leaderId }: StoredParty) =>
+		Effect.map(queue.queued([leaderId]), (queued) => queued.has(leaderId));
 
 	/**
 	 * The party after a leader who is away handed the lead on. Only while
@@ -211,7 +214,7 @@ export function makePartyStore(
 			if (!successor) {
 				return party;
 			}
-			return (yield* leaderQueued(party, now))
+			return (yield* leaderQueued(party))
 				? party
 				: withLeader(party, successor, "away", now);
 		});
@@ -268,6 +271,7 @@ export function makePartyStore(
 			if (partyChanged(stored, party)) {
 				yield* letGo(stored, party);
 				yield* save(party, now);
+				yield* tellAway(stored, party, now);
 			} else if (stale) {
 				// Only that the player was here: nobody needs to hear it.
 				yield* write(party, now);
@@ -342,6 +346,7 @@ export function makePartyStore(
 		standing,
 		stopQueueOf,
 		tell,
+		tellAway,
 		withoutInvite,
 		withoutMember,
 		write,

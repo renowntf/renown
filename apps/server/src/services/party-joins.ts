@@ -39,7 +39,17 @@ import { asMember, leaderOnly } from "./party-store";
  * joins from the friends list and the requests a leader answers.
  */
 export function makePartyJoins(kit: PartyKit) {
-	const { change, database, gates, parties, queue, save, standing, tell } = kit;
+	const {
+		change,
+		database,
+		gates,
+		parties,
+		queue,
+		save,
+		standing,
+		tell,
+		tellAway,
+	} = kit;
 
 	/** Counts one invite or join request of the player; false when too many. */
 	const mayInvite = (player: PartyPlayer, now: number) =>
@@ -197,10 +207,12 @@ export function makePartyJoins(kit: PartyKit) {
 				return yield* refused(409, partyFullRefusal(capacity, "That"));
 			}
 			const current = yield* kit.load(player, now);
+			// Out of the queue first, as their own choice: a ready match they
+			// walk out on counts as declined (#790).
+			yield* queue.dequeue([player.steamId], null, player.steamId);
 			if (current) {
 				yield* kit.withoutMember(current, player.steamId, now);
 			}
-			yield* queue.dequeue([player.steamId], null, player.steamId);
 			yield* kit.stopQueueOf(stored);
 			yield* save(
 				{
@@ -213,6 +225,7 @@ export function makePartyJoins(kit: PartyKit) {
 				},
 				now
 			);
+			yield* tellAway(stored, party, now);
 			yield* tell(async (db) => {
 				await closePartyInvite(db, player.steamId, party._id, new Date(now));
 				await notifyPartyJoined(

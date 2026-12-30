@@ -287,8 +287,8 @@ describe("A party after a run", () => {
 		await partyUp(ada, bo);
 		await setAutoQueue(ada, true);
 		await runEndsFor("run-1", ada, bo);
-		// Bo's site has not asked for a minute: away for the party.
-		advance(60_000);
+		// Bo's site has not asked for a minute and a half: away for the party.
+		advance(90_000);
 		await setAutoQueue(ada, false);
 		await setAutoQueue(ada, true);
 		advance(10_000);

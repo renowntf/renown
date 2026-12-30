@@ -14,19 +14,68 @@ import { lookAtQueue } from "./queue-view";
 // member leaves it alone, or a queued player joins a server on their own
 // from the game.
 
-/** Calls off the missions that servers still load for these order keys. */
-const callOffOrders = (runtime: QueueRuntime, keys: readonly string[]) =>
+/** More slots than one server ever holds for a mission it loads. */
+const ORDER_WAITERS_MAX = 20;
+
+/**
+ * The ticket that waits longest for the mission this server still loads, of
+ * the ones left in the queue.
+ */
+const waitsOnLoad = (runtime: QueueRuntime, serverId: string, now: number) =>
+	Effect.map(
+		runtime.tickets((collection) =>
+			collection
+				.find({
+					"match.expiresAt": { $gt: new Date(now) },
+					"match.serverId": serverId,
+				})
+				.sort({ joinedAt: 1 })
+				.limit(ORDER_WAITERS_MAX)
+				.toArray()
+		),
+		(held) =>
+			held.find(
+				(ticket) => hasHeldSlot(ticket, now) && ticket.match.preparingSince
+			)
+	);
+
+/**
+ * Calls off the missions that servers still load for these order keys. When
+ * other players hold a slot for the same mission, the order goes to them
+ * instead (#792): the server goes on loading it, from the same start, and
+ * then takes the missions they picked. Their own Cancel calls it off.
+ */
+const callOffOrders = (
+	runtime: QueueRuntime,
+	keys: readonly string[],
+	now: number
+) =>
 	Effect.gen(function* () {
 		for (const key of keys) {
 			const waiting = yield* runtime.orders((collection) =>
 				collection.find({ partyId: key }).limit(10).toArray()
 			);
 			for (const order of waiting) {
-				if (!order.fulfilledAt) {
+				if (order.fulfilledAt) {
+					continue;
+				}
+				const next = yield* waitsOnLoad(runtime, order._id, now);
+				if (!next) {
 					yield* runtime.orders((collection) =>
 						collection.deleteOne({ _id: order._id })
 					);
+					continue;
 				}
+				const partyId = next.partyId ?? soloKey(next._id);
+				const others = (next.entryIds ?? []).filter(
+					(entryId) => entryId !== order.entryId
+				);
+				yield* runtime.orders((collection) =>
+					collection.updateOne(
+						{ _id: order._id },
+						{ $set: { partyId, wanted: [order.entryId, ...others] } }
+					)
+				);
 			}
 		}
 	});
@@ -121,9 +170,9 @@ export const dequeuePlayers = (
 		if (chose?.partyId) {
 			yield* tellQueueLeft(runtime, chose, "left", now);
 		}
-		// A mission a server still loads for these players is called off, so
-		// the server is free for the next party.
-		yield* callOffOrders(runtime, keys);
+		// A mission a server still loads for these players alone is called off,
+		// so the server is free for the next party.
+		yield* callOffOrders(runtime, keys, now);
 	});
 
 /** Takes the player out of the queue. Answers the queue as a stranger sees it. */

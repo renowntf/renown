@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { toast } from "sonner";
 
@@ -77,6 +77,35 @@ describe("Joining a friend from the friends list", () => {
 		answerWith(FRIEND, ME);
 		expect(await partyHook().joinFriend(FRIEND, "Example Gray")).toBe(true);
 		expect(lastToast()).toBe("You joined Example Gray's party");
+	});
+
+	test("a press without an answer is given up on, and not sent again", async () => {
+		const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() =>
+			AbortSignal.abort(new DOMException("Too long", "TimeoutError"))
+		);
+		const sent: string[] = [];
+		globalThis.fetch = ((_url: URL, init: RequestInit) => {
+			sent.push(init.method ?? "GET");
+			return init.signal?.aborted
+				? Promise.reject(init.signal.reason)
+				: new Promise(() => undefined);
+		}) as unknown as typeof fetch;
+		try {
+			expect(await partyHook().joinFriend(FRIEND, "Example Gray")).toBe(false);
+			expect(await partyHook().joinByCode("ABCDEFGH")).toBe(
+				"The party desk did not answer. Try again."
+			);
+		} finally {
+			timeout.mockRestore();
+		}
+		expect(lastToast()).toBe("The party desk did not answer. Try again.");
+		expect(sent).toEqual(["POST", "POST"]);
+	});
+
+	test("the party is asked for again only when a press may have worked", async () => {
+		const { mayHaveWorked } = await import("./party-request");
+		expect([0, 502, 503].map(mayHaveWorked)).toEqual([true, true, true]);
+		expect([400, 403, 404, 409, 429].some(mayHaveWorked)).toBe(false);
 	});
 
 	test("says asked when the merc is still in their own party", async () => {

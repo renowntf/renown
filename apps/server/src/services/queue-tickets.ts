@@ -75,10 +75,12 @@ export const joinQueue = (
 			readPlaying(db, [player.steamId], now)
 		);
 		const refreshed = {
+			closedAt: null,
 			displayName: player.displayName,
 			expiresAt: new Date(now + TICKET_TTL_MS),
 			joinInProgress,
 			seenAt: new Date(now),
+			slow: false,
 			userId: player.userId,
 		};
 		yield* tickets((collection) =>
@@ -194,6 +196,7 @@ export const enqueuePlayers = (
 					{ _id: player.steamId },
 					{
 						$set: {
+							closedAt: null,
 							displayName: player.displayName,
 							expiresAt: new Date(now + TICKET_TTL_MS),
 							joinInProgress: request.joinInProgress ?? true,
@@ -203,6 +206,7 @@ export const enqueuePlayers = (
 							pings: player.pings ?? null,
 							pingsAt: player.pings ? new Date(now) : null,
 							seenAt: new Date(now),
+							slow: false,
 							userId: player.userId,
 							...(keepsPlace
 								? {}
@@ -291,11 +295,14 @@ export const queuedOf = (runtime: QueueRuntime, steamIds: readonly string[]) =>
 			new Set(tickets.map((ticket) => ticket._id))
 	);
 
-/** New ping facts for a player's ticket, if they have one. */
+/** New facts about a player for their ticket, if they have one. */
 export const noteTicket = (
 	runtime: QueueRuntime,
 	steamId: string,
-	fields: Pick<StoredQueueTicket, "pingLimit" | "pings" | "pingsAt">
+	fields: Pick<
+		StoredQueueTicket,
+		"closedAt" | "pingLimit" | "pings" | "pingsAt"
+	>
 ) =>
 	Effect.gen(function* () {
 		yield* runtime.tickets((collection) =>

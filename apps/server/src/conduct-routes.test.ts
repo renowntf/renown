@@ -11,6 +11,7 @@ import {
 	signIn,
 	status,
 	syncToken,
+	third,
 	usePartyRoutes,
 } from "./party-routes-harness";
 
@@ -193,6 +194,36 @@ describe("declined matches", () => {
 			"declined",
 		]);
 		expect(offences(second.steamId)).toEqual([]);
+	});
+
+	test("a member who leaves the party on a ready match declined it", async () => {
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(0);
+		await partyUp(second);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW));
+		signIn(second);
+		expect((await post("/leave")).response.status).toBe(200);
+		expect(offences(second.steamId).map((entry) => entry.reason)).toEqual([
+			"declined",
+		]);
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
+	test("so did a member who went over to another party", async () => {
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(0);
+		signIn(third);
+		const code = (await post("/create")).data.party?.code;
+		await partyUp(second);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW));
+		signIn(second);
+		expect((await post("/join", { code })).response.status).toBe(200);
+		expect(offences(second.steamId).map((entry) => entry.reason)).toEqual([
+			"declined",
+		]);
+		expect(offences(leader.steamId)).toEqual([]);
 	});
 
 	test("leaving within 10 seconds of the match being found is a slip", async () => {

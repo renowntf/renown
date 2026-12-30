@@ -18,6 +18,7 @@ import {
 	planPlaylist,
 	publicPartyQueue,
 	publicTicket,
+	TICKET_IDLE_MS,
 	ticketPlaylists,
 } from "../matchmaking";
 import type { FleetStatus } from "./fleet";
@@ -161,6 +162,7 @@ export const viewQueue = (
 			const payer = unseated.find(
 				(ticket) =>
 					!claimed.has(ticket._id) &&
+					!round.plan.awaiting.has(ticket._id) &&
 					// A drop-in Join now is a click on purpose: no wait.
 					(round.dropIn ||
 						now - ticket.joinedAt.getTime() >= queueTuning.wakeAfterMs) &&
@@ -265,7 +267,14 @@ export const lookAtQueue = (
 		yield* tickets((collection) =>
 			collection.updateOne(
 				{ _id: ticket._id },
-				{ $set: { expiresAt: new Date(now + TICKET_TTL_MS), seenAt } }
+				{
+					$set: {
+						closedAt: null,
+						expiresAt: new Date(now + TICKET_TTL_MS),
+						seenAt,
+						slow: now - ticket.seenAt.getTime() > TICKET_IDLE_MS,
+					},
+				}
 			)
 		);
 		const { lobby, plans, rejoinOf } = yield* viewQueue(

@@ -50,6 +50,8 @@ export function partySelection(status: PartyStatus): QueueSelection {
 /** Polling: fast while something is going on that others can change. */
 export const PARTY_POLL_BUSY_MS = 4000;
 export const PARTY_POLL_IDLE_MS = 15_000;
+/** A hidden tab of a merc in a party, so the party knows they are here. */
+export const PARTY_POLL_HIDDEN_MS = 30_000;
 
 export function partyPollDelay(status: PartyStatus | null): number {
 	if (!status) {

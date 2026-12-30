@@ -24,7 +24,7 @@ export function makePartyRequeue(kit: PartyKit) {
 	 * any mission of it, as the leader's Find a game does: the leader only,
 	 * everyone here and ready, the party's size rules, each member's ping
 	 * limit and the queue's own checks (cooldowns, servers up). A member
-	 * counts as here while the site has them (45 s) or, after a run, while a
+	 * counts as here while the site has them (90 s) or, after a run, while a
 	 * game server still has them (`present`). Those `present` also count as
 	 * ready: they just played the run the party queues again for.
 	 */

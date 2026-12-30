@@ -139,6 +139,11 @@ export class Queue extends Context.Service<
 			serverId: string,
 			steamIds: readonly string[]
 		): Effect.Effect<void, DatabaseError>;
+		/**
+		 * The player's page is closing: their party does not wait for them
+		 * once they are quiet (matchmaking-line.ts). The next ask undoes it.
+		 */
+		closed(steamId: string): Effect.Effect<void, DatabaseError>;
 		/** Every playlist as the lobby shows it. It changes nothing. */
 		readonly lobby: Effect.Effect<LobbyState, DatabaseError>;
 		/**
@@ -223,6 +228,12 @@ export class Queue extends Context.Service<
 				// Not one at a time with the rest: a game server must not wait
 				// for a matchmaking pass, and this only shortens one hold.
 				arrived: (steamId, serverId) => noteArrival(runtime, steamId, serverId),
+				closed: (steamId) =>
+					serial(
+						Effect.flatMap(Clock.currentTimeMillis, (now) =>
+							noteTicket(runtime, steamId, { closedAt: new Date(now) })
+						)
+					),
 				dequeue: (steamIds, partyId, by) =>
 					serial(dequeuePlayers(runtime, steamIds, partyId, by ?? null)),
 				detail: (steamId) =>

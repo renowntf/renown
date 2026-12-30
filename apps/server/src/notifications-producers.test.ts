@@ -9,6 +9,7 @@ import {
 	db,
 	now,
 	producers,
+	request,
 	send,
 	setNotificationsDown,
 	signIn,
@@ -20,6 +21,8 @@ useNotificationRoutes();
 
 const DAY_MS = 86_400_000;
 const INVITE_TTL_MS = 600_000;
+/** Past MEMBER_GONE_MS (party-rules.ts). */
+const AWAY_TOO_LONG_MS = 301_000;
 
 async function itemsOf(merc: {
 	id: string;
@@ -90,6 +93,29 @@ describe("Party notifications", () => {
 		).toBe(200);
 		expect((await itemsOf(ben)).map((item) => [item.kind, item.body])).toEqual([
 			["party_removed", "Example Saxton removed you from the party."],
+		]);
+	});
+
+	test("a merc dropped for being away is told, once", async () => {
+		signIn(ada);
+		const sent = await send("POST", "/api/renown/party/invite", {
+			steamId: ben.steamId,
+		});
+		const partyId = (sent.data.party as { id: string }).id;
+		signIn(ben);
+		await send("POST", "/api/renown/party/join", { partyId });
+
+		advance(AWAY_TOO_LONG_MS);
+		signIn(ada);
+		for (let ask = 0; ask < 2; ask += 1) {
+			expect((await request("/api/renown/party")).status).toBe(200);
+			advance(5000);
+		}
+		expect((await itemsOf(ben)).map((item) => [item.kind, item.body])).toEqual([
+			[
+				"party_removed",
+				"You were away for 5 minutes, so you are no longer in the party.",
+			],
 		]);
 	});
 

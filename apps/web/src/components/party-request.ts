@@ -5,6 +5,7 @@ import { env } from "@renown/env/web";
 import type { PartyStatus } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import { limited } from "@/lib/request-limit";
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
 import { parsePartyStatus } from "./party-parse";
@@ -22,7 +23,10 @@ export type PartyAnswer =
 
 const FALLBACK_ERROR = "The party desk did not answer. Try again.";
 
-/** Asks the party desk: GET without a body, POST with one. */
+/**
+ * Asks the party desk: GET without a body, POST with one. Throws when there
+ * is no answer within the time limit (lib/request-limit.ts).
+ */
 export async function askPartyDesk(
 	path: string,
 	body?: unknown,
@@ -40,7 +44,7 @@ export async function askPartyDesk(
 			// A change still arrives when the player leaves the page right after.
 			keepalive: body !== undefined,
 			method: body === undefined ? "GET" : "POST",
-			signal,
+			signal: limited(signal),
 		}
 	);
 	const answer: unknown = await response.json().catch(() => null);
@@ -67,6 +71,15 @@ export async function askPartyDesk(
 		httpStatus: response.status,
 		kind: "refused",
 	};
+}
+
+/**
+ * Whether the party desk may have done what was asked without saying so: no
+ * answer in time (status 0), or an error on the way. The page then asks for
+ * the party again. It never sends the change a second time (#789).
+ */
+export function mayHaveWorked(httpStatus: number): boolean {
+	return httpStatus === 0 || httpStatus >= 500;
 }
 
 /** The message for a request that never got an answer. */

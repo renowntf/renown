@@ -259,6 +259,78 @@ describe("A queue for chosen missions", () => {
 		expect((await serverAsks(running)).inWindow).toBe(true);
 	});
 
+	test("the order goes to whoever still waits for the mission", async () => {
+		const [running, , , wanted, other] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		const start = Date.now();
+		setSystemTime(new Date(start));
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		await post("/queue");
+		signIn(second);
+		await post("/selection", {
+			entryIds: [other.id, wanted.id],
+			pick: "chosen",
+		});
+		expect((await post("/queue")).data.queue).toMatchObject({
+			match: { entryId: wanted.id },
+			stage: "preparing",
+		});
+
+		// The merc who had it ordered leaves (#792). The server goes on
+		// loading, from the same start, and then takes the other's missions.
+		setSystemTime(new Date(start + 10_000));
+		signIn(leader);
+		await post("/queue/leave");
+		expect(database.documents("renown_server_orders")).toMatchObject([
+			{
+				_id: "teufort-01",
+				createdAt: new Date(start),
+				entryId: wanted.id,
+				partyId: `solo:${second.steamId}`,
+				wanted: [wanted.id, other.id],
+			},
+		]);
+		expect((await serverAsks(running)).next.mapId).toBe(wanted.mapId);
+		signIn(second);
+		expect((await status()).queue?.stage).toBe("preparing");
+
+		setSystemTime(new Date(start + 20_000));
+		database.seed("renown_server_heartbeats", [serverOn(wanted)]);
+		expect((await status()).queue).toMatchObject({
+			match: { entryId: wanted.id, serverId: "teufort-01" },
+			stage: "ready",
+		});
+	});
+
+	test("an order that was handed on is called off by its new owner", async () => {
+		const [running, , , wanted] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		for (const merc of [leader, second]) {
+			signIn(merc);
+			await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+			expect((await post("/queue")).data.queue?.stage).toBe("preparing");
+		}
+		signIn(leader);
+		await post("/queue/leave");
+		expect(database.documents("renown_server_orders")).toHaveLength(1);
+		signIn(second);
+		await post("/queue/leave");
+		expect(database.documents("renown_server_orders")).toHaveLength(0);
+		expect((await serverAsks(running)).inWindow).toBe(true);
+	});
+
 	test("only uncompleted: missions every member cleared are left out", async () => {
 		const [cleared, half, fresh] = (await missions()) as [
 			PlaylistEntry,

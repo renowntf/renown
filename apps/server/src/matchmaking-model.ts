@@ -26,6 +26,13 @@ export const JOIN_SETTLE_MS = 45_000;
 export const TICKET_IDLE_MS = 30_000;
 
 /**
+ * A party waits this long, from their last ask, for a member whose browser
+ * went quiet without closing the page (matchmaking-line.ts). A browser slows
+ * the timers of a hidden tab to one a minute, so one such ask always fits.
+ */
+export const PARTY_WAIT_MS = 90_000;
+
+/**
  * Players are seated only on a server that reported this recently. A server
  * reports every 30 seconds, so one that missed two reports may be gone.
  */
@@ -83,6 +90,11 @@ export type StoredQueueMatch = {
 export type StoredQueueTicket = {
 	/** The Steam ID, so a player holds one ticket at most. */
 	_id: string;
+	/**
+	 * When the player's page said it was closing. The next ask clears it, so
+	 * a reload keeps everything.
+	 */
+	closedAt?: Date | null;
 	displayName: string;
 	/**
 	 * The missions the ticket waits for, best first. Empty or missing means
@@ -121,6 +133,11 @@ export type StoredQueueTicket = {
 	playlistIds?: readonly PlaylistId[] | null;
 	/** The last time the player's browser asked about the ticket. */
 	seenAt: Date;
+	/**
+	 * The last ask came later than TICKET_IDLE_MS after the one before: a
+	 * hidden tab whose timers the browser slows down (matchmaking-line.ts).
+	 */
+	slow?: boolean | null;
 	userId: string;
 };
 
@@ -256,11 +273,16 @@ export type QueueSnapshot = {
 	heartbeats: readonly StoredServerHeartbeat[];
 	/** Tickets with a slot that is still held, on any playlist. */
 	held: readonly StoredQueueTicket[];
-	/** Tickets refreshed in the idle window, oldest first. */
+	/** The tickets in line (matchmaking-line.ts), oldest first. */
 	tickets: readonly StoredQueueTicket[];
 };
 
 export type PlaylistPlan = {
+	/**
+	 * The players of `unseated` whose party waits for a member who went quiet
+	 * (matchmaking-line.ts). No server is started for them yet.
+	 */
+	awaiting: ReadonlySet<string>;
 	/** Free slots on the live servers before `seats` are taken. */
 	openSlots: number;
 	/**

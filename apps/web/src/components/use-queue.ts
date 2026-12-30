@@ -21,6 +21,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { limited } from "@/lib/request-limit";
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
 import { onPresenceChange, onQueueChange } from "./presence-push";
@@ -28,14 +29,6 @@ import { errorText, parseLobby, parseQueueStatus } from "./queue-view";
 
 const LOBBY_EVERY_MS = 15_000;
 const TICKET_EVERY_MS = 4000;
-/** A request without an answer for this long is given up on. */
-const REQUEST_TIMEOUT_MS = 10_000;
-
-/** The signal of a request: aborted with the screen, or after the time limit. */
-function limited(signal: AbortSignal | undefined): AbortSignal {
-	const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-	return signal ? AbortSignal.any([signal, timeout]) : timeout;
-}
 
 export interface QueueHandle {
 	join: (playlistId: PlaylistId) => Promise<void>;

@@ -8,6 +8,7 @@ import {
 	partyUp,
 	post,
 	readyUp,
+	request,
 	second,
 	signIn,
 	status,
@@ -17,6 +18,20 @@ import {
 } from "./party-routes-harness";
 
 usePartyRoutes();
+
+/** The leader and the second merc wait in line: the only server is full. */
+async function queuedOnFullServer(at: number): Promise<void> {
+	setSystemTime(new Date(at));
+	database.seed("renown_server_heartbeats", [heartbeat({ players: 6 })]);
+	await partyUp(second);
+	expect((await post("/queue")).data.queue?.stage).toBe("searching");
+}
+
+/** It is `at` now, and the server reports that everyone left. */
+function roomAt(at: number): void {
+	setSystemTime(new Date(at));
+	database.seed("renown_server_heartbeats", [heartbeat()]);
+}
 
 describe("The party queue", () => {
 	test("a party gets slots on one server, and the leader can cancel", async () => {
@@ -137,6 +152,71 @@ describe("The party queue", () => {
 		expect((await post("/queue")).data.queue?.stage).toBe("ready");
 		expect(ticket().match).toEqual(match);
 		expect(ticket().joinedAt.getTime()).toBe(start);
+	});
+
+	test("a party waits for a member who went quiet, and nobody waits behind it", async () => {
+		const start = Date.now();
+		await queuedOnFullServer(start);
+		signIn(third);
+		expect((await post("/queue")).data.queue?.stage).toBe("searching");
+
+		// Room for all three. The second merc's browser is quiet for 40 s.
+		roomAt(start + 40_000);
+		expect((await status()).queue?.stage).toBe("ready");
+		signIn(leader);
+		expect((await status()).queue).toMatchObject({
+			match: null,
+			stage: "searching",
+		});
+
+		// They are back, and the party plays together.
+		roomAt(start + 45_000);
+		for (const merc of [second, leader]) {
+			signIn(merc);
+			expect((await status()).queue).toMatchObject({
+				match: { serverId: "teufort-01" },
+				stage: "ready",
+			});
+		}
+	});
+
+	test("a party does not wait for a member who closed the page", async () => {
+		const start = Date.now();
+		await queuedOnFullServer(start);
+		signIn(second);
+		const closed = await request("/api/renown/party/closed", {
+			body: "{}",
+			headers: { "content-type": "application/json" },
+			method: "POST",
+		});
+		expect(closed.status).toBe(200);
+		expect(await closed.json()).toEqual({ ok: true });
+
+		roomAt(start + 40_000);
+		signIn(leader);
+		expect((await status()).queue?.stage).toBe("ready");
+		expect(
+			database
+				.documents("renown_queue_tickets")
+				.filter((ticket) => ticket.match)
+				.map((ticket) => ticket._id)
+		).toEqual([leader.steamId]);
+	});
+
+	test("a page that was only reloaded keeps the member's place", async () => {
+		const start = Date.now();
+		await queuedOnFullServer(start);
+		signIn(second);
+		await post("/closed");
+		setSystemTime(new Date(start + 5000));
+		await status();
+
+		roomAt(start + 40_000);
+		signIn(leader);
+		expect((await status()).queue).toMatchObject({
+			match: null,
+			stage: "searching",
+		});
 	});
 
 	test("everyone has to be here to start, and nobody queues before the servers open", async () => {

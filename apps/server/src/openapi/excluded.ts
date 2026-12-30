@@ -70,6 +70,8 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "post", path: "/api/renown/server-report", reason: "game-server" },
 	{ method: "post", path: "/api/renown/trace/client", reason: "internal" },
 	{ method: "post", path: "/api/renown/reports", reason: "internal" },
+	// The site says its page is closing (routes/party.ts).
+	{ method: "post", path: "/api/renown/party/closed", reason: "internal" },
 	// Applications (routes/applications*.ts): a player's own on the apply page,
 	// and the staff queue with its limits.
 	{ method: "get", path: "/api/renown/applications", reason: "internal" },

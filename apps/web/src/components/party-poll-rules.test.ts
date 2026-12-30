@@ -3,13 +3,20 @@ import type { PartyStatus } from "@renown/game-data";
 
 import {
 	FAILED_MAX_MS,
+	hiddenWait,
+	inPartyWithOthers,
 	mayAskParty,
 	newerParty,
 	nextPartyPoll,
 	PARTY_MISSING_MS,
 	partyOutcome,
+	saysClosing,
 } from "./party-poll-rules";
-import { PARTY_POLL_BUSY_MS, PARTY_POLL_IDLE_MS } from "./party-roster";
+import {
+	PARTY_POLL_BUSY_MS,
+	PARTY_POLL_HIDDEN_MS,
+	PARTY_POLL_IDLE_MS,
+} from "./party-roster";
 
 // R-30: a known state of the party desk is told once and never asked again;
 // a real failure backs off.
@@ -71,13 +78,49 @@ describe("party poll", () => {
 	});
 
 	test("a hidden tab goes on asking while its merc is in the queue", () => {
-		const hidden = { hidden: true, pushed: false, queued: false };
+		const hidden = {
+			hidden: true,
+			inParty: false,
+			pushed: false,
+			queued: false,
+		};
 		expect(mayAskParty({ ...hidden, hidden: false })).toBe(true);
 		expect(mayAskParty(hidden)).toBe(false);
 		// Without it the ticket is passed over after 30 seconds.
 		expect(mayAskParty({ ...hidden, queued: true })).toBe(true);
 		// The leader started the queue: the API told this tab.
 		expect(mayAskParty({ ...hidden, pushed: true })).toBe(true);
+		// Or the party drops them as away (#791).
+		expect(mayAskParty({ ...hidden, inParty: true })).toBe(true);
+	});
+
+	test("a hidden tab outside the queue asks every 30 seconds", () => {
+		const busy = PARTY_POLL_BUSY_MS;
+		expect(hiddenWait(busy, { hidden: true, queued: false })).toBe(
+			PARTY_POLL_HIDDEN_MS
+		);
+		expect(hiddenWait(busy, { hidden: true, queued: true })).toBe(busy);
+		expect(hiddenWait(busy, { hidden: false, queued: false })).toBe(busy);
+		// A longer wait after failures stays.
+		expect(hiddenWait(FAILED_MAX_MS, { hidden: true, queued: false })).toBe(
+			FAILED_MAX_MS
+		);
+	});
+
+	test("only a page whose party waits in the queue says it closes", () => {
+		const partyOf = (size: number, queue: unknown) =>
+			({
+				...SOLO,
+				party: { members: Array.from({ length: size }, () => ({})) },
+				queue,
+			}) as unknown as PartyStatus;
+		expect(saysClosing(null)).toBe(false);
+		expect(saysClosing(SOLO)).toBe(false);
+		expect(saysClosing(partyOf(1, {}))).toBe(false);
+		expect(saysClosing(partyOf(2, null))).toBe(false);
+		expect(saysClosing(partyOf(2, {}))).toBe(true);
+		expect(inPartyWithOthers(partyOf(1, null))).toBe(false);
+		expect(inPartyWithOthers(partyOf(2, null))).toBe(true);
 	});
 
 	test("a poll that comes in after a newer action does not undo it", () => {

@@ -66,10 +66,12 @@ export function makePartyActions(kit: PartyKit) {
 		change(player, (now) =>
 			Effect.gen(function* () {
 				const party = yield* kit.load(player, now);
+				// Out of the queue first, as their own choice: a ready match
+				// they walk out on counts as declined (#790).
+				yield* queue.dequeue([player.steamId], null, player.steamId);
 				if (party) {
 					yield* kit.withoutMember(party, player.steamId, now);
 				}
-				yield* queue.dequeue([player.steamId], null, player.steamId);
 			})
 		);
 

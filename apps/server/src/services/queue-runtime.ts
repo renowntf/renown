@@ -5,10 +5,11 @@ import { Clock, Effect } from "effect";
 import type { StoredServerHeartbeat } from "../domain";
 import type { DatabaseError } from "../errors";
 import {
+	PARTY_WAIT_MS,
 	type QueueSnapshot,
 	type StoredQueueTicket,
 	type StoredServerOrder,
-	TICKET_IDLE_MS,
+	ticketsInLine,
 } from "../matchmaking";
 import { closeQueueReady, notifyQueueReady } from "../notification-producers";
 import { clearArrivals } from "../party-arrivals";
@@ -131,12 +132,15 @@ export function makeQueueRuntime(
 				orders: orders((collection) =>
 					collection.find({}).limit(200).toArray()
 				),
-				tickets: tickets((collection) =>
-					collection
-						.find({ seenAt: { $gte: new Date(now - TICKET_IDLE_MS) } })
-						.sort({ joinedAt: 1 })
-						.limit(500)
-						.toArray()
+				tickets: Effect.map(
+					tickets((collection) =>
+						collection
+							.find({ seenAt: { $gte: new Date(now - PARTY_WAIT_MS) } })
+							.sort({ joinedAt: 1 })
+							.limit(500)
+							.toArray()
+					),
+					(asked) => ticketsInLine(asked, now)
 				),
 			},
 			{ concurrency: "unbounded" }

@@ -7,6 +7,8 @@ Old frontmatter description: How the portal seats players on game servers, how i
 ## How a player moves through the queue
 
 - The browser asks about its ticket every 4 seconds, also in a hidden tab. A ticket nobody asked about for 30 seconds is passed over, and removed after 10 minutes.
+- A party waits for a member whose browser went quiet, up to 90 seconds after their last ask, so nobody plays without them (`apps/server/src/matchmaking-line.ts`). It keeps its place in line and holds no slots meanwhile: the players behind it go on, and no server is started for it. It does not wait for a member whose page said it was closing (`/api/renown/party/closed`), nor for a hidden tab that the browser lets ask only once a minute: that one has its place between two asks.
+- When the player who had a mission ordered leaves, and others hold a slot for the same mission on that server, the order goes to them: the server goes on loading it, from the same start.
 - "Find a game" again for the same missions (a second window, an answer that got lost) keeps the place in line and a match that waits for the merc.
 - When the game server asks for the player's config, the player has arrived: the hold ends 45 seconds later, once the server counts the player in its own report.
 - Nobody is seated on a server whose last report is older than 75 seconds.
@@ -40,6 +42,7 @@ A party is up to 6 mercs who queue and play together, like a TF2 party. It sits 
 - **Party code.** The party sheet shows the party's code with Copy code, and a Join with code box (`portal/party-codes.tsx`) that takes the code or a pasted invite link (`partyCodeFromInput`) and posts `{ code }` to `/api/renown/party/join`. The API's refusals (404 "No party has this code", 429 "Too many tries. Wait a moment.", 409 full) show under the box. The lobby's party line opens the sheet in join mode for a merc on their own.
 - **An away leader passes it on.** The site tells the API when nobody touched it for a minute. A leader who did nothing on the site for 5 minutes, while the party is not in the queue, hands the lead to the longest-standing member who is here (not away, active within 5 minutes). If nobody is, the lead stays. The old leader stays in the party.
 - **Telling the party.** Every change of leader (away, left, promoted) comes with the party answer for 2 minutes as `handover`. The site shows it as a Party leader card: "You lead the party now" for the new leader, "New party leader" for the rest.
+- **Away and gone.** A hidden tab of a merc in a party with others asks every 30 seconds, which a browser may slow to once a minute. So a member shows as away only after 90 seconds without an ask, and drops out after 5 minutes, with a `party_removed` notification.
 - **Before play opens.** A party can form while `RENOWN_PLAY` is closed. Only the queue waits for play to open.
 - **Ignoring invites.** A player who ticks Ignore invites to parties gets no invites at all: the API drops them without telling the sender, and the friends list shows that player as Not taking invites.
 
@@ -128,6 +131,7 @@ All take a signed-in Steam account and refuse requests another site made a playe
 | `/api/renown/party/queue` | `{ "pings"? }` | Leader only. Starts the queue, with the leader's latest pings per region when the site has them. |
 | `/api/renown/party/ping` | `{ "pings" }` | The player's latest ping per region, for their party and their ticket. Once per 10 seconds. |
 | `/api/renown/party/queue/leave` | `{}` | Any member. Leaves the queue. |
+| `/api/renown/party/closed` | `{}` | The site sends it as its page closes, while the party is in the queue: the party does not wait for this member. Answers `{ "ok": true }`. The next ask takes it back. |
 
 Parties live in the `renown_parties` collection, and the orders to game servers in `renown_server_orders`.
 

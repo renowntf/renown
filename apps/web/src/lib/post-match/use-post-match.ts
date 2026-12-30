@@ -25,6 +25,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { onPostMatchChange } from "@/components/presence-push";
 import { noteAutoQueue } from "@/components/use-matchmaking-settings";
+import { limited } from "../request-limit";
 import { Store } from "../shared-store";
 import { steamRequiredOf } from "../steam-required";
 import {
@@ -132,6 +133,7 @@ async function call(
 						headers: { "Content-Type": "application/json" },
 						method: "POST",
 					}),
+			signal: limited(),
 		});
 		return {
 			body: await response.json().catch(() => null),
@@ -274,7 +276,9 @@ async function act(action: PostMatchAction, path: string, body: unknown) {
 	update({ busy: action, error: null });
 	const error = apply(await call(path, body));
 	update({ busy: null, error });
-	schedule();
+	// Without an answer it may have worked all the same: ask at once, and
+	// never send it again.
+	schedule(error === UNREACHABLE ? 0 : undefined);
 	return error === null;
 }
 

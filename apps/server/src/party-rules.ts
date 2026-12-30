@@ -22,8 +22,13 @@ import type { StoredPartyReady } from "./party-ready";
 // invites still stand, and what its members see. Nothing here reads the
 // database or the clock.
 
-/** A member whose browser did not ask for this long shows as away. */
-export const MEMBER_AWAY_MS = 45_000;
+/**
+ * A member whose browser did not ask for this long shows as away. A hidden
+ * tab asks every 30 seconds, but a browser may slow its timers to one a
+ * minute, and the last ask is written down only every SEEN_WRITE_MS: together
+ * 75 seconds, so a member behind another tab is not away (#791).
+ */
+export const MEMBER_AWAY_MS = 90_000;
 /** A member whose browser did not ask for this long is out of the party. */
 export const MEMBER_GONE_MS = 300_000;
 /** An invite nobody answered stands for this long. */

@@ -19,6 +19,7 @@ import {
 	playableEntry,
 	ticketPlaylists,
 } from "./matchmaking-crew";
+import { isAwaited } from "./matchmaking-line";
 import {
 	groupPassesLimits,
 	groupServerPing,
@@ -225,9 +226,19 @@ export function planPlaylist(
 	);
 	const seats = new Map<string, Seat>();
 	const unseated: StoredQueueTicket[] = [];
+	const awaiting = new Set<string>();
 	for (const group of groupTickets(waiting)) {
 		const first = group[0];
 		if (!first) {
+			continue;
+		}
+		// The party waits for its quiet member with its place in line. It
+		// holds no slots meanwhile, so the players behind it go on.
+		if (group.some((ticket) => isAwaited(ticket, now))) {
+			unseated.push(...group);
+			for (const ticket of group) {
+				awaiting.add(ticket._id);
+			}
 			continue;
 		}
 		const best = pickServer(open, group, first, entries, context);
@@ -282,6 +293,7 @@ export function planPlaylist(
 		}
 	}
 	return {
+		awaiting,
 		openSlots,
 		pool: pool.size,
 		seats,

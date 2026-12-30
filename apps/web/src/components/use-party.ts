@@ -3,10 +3,12 @@
 // Parties and the mission queue, as the site talks to the API about them.
 // The party answer is asked for every 4 seconds while something is going on
 // (other members, invites, a queue) and every 15 seconds otherwise. A hidden
-// tab asks only while its merc is in the queue. Every action answers the whole
-// party, so the screen takes the answer as it is, unless it shows a newer one
-// (newerParty). The rules of what a pick queues live in `resolveSelection` of
-// @renown/game-data, not here.
+// tab asks only while its merc is in the queue or in a party with others.
+// Every action answers the whole party, so the screen takes the answer as it
+// is, unless it shows a newer one (newerParty). An action without an answer
+// is not sent again: the party is asked for, as it may have worked. The rules
+// of what a pick queues live in `resolveSelection` of @renown/game-data, not
+// here.
 
 import type { PartyStatus, QueueSelection } from "@renown/game-data";
 import { ANY_MISSION } from "@renown/game-data";
@@ -21,7 +23,12 @@ import {
 	storeLink,
 } from "./party-link-store";
 import { newerParty } from "./party-poll-rules";
-import { askPartyDesk, type PartyAnswer, partyRefusal } from "./party-request";
+import {
+	askPartyDesk,
+	mayHaveWorked,
+	type PartyAnswer,
+	partyRefusal,
+} from "./party-request";
 import {
 	partyCodeFromInput,
 	partyCodeFromSearch,
@@ -65,7 +72,7 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 	const [panel, setPanel] = useState<PartyPanel>(null);
 	const enabled = ready && userId !== null;
 
-	usePartyPoll(enabled, status, setStatus, setAvailability);
+	const askNow = usePartyPoll(enabled, status, setStatus, setAvailability);
 
 	// Signing out forgets the party at once.
 	useEffect(() => {
@@ -107,18 +114,22 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 				} else {
 					playSound("error");
 					toast.error(answer.error);
+					if (mayHaveWorked(answer.httpStatus)) {
+						askNow();
+					}
 				}
 				return answer;
 			} catch (caught) {
 				const error = partyRefusal(caught);
 				playSound("error");
 				toast.error(error);
+				askNow();
 				return { error, httpStatus: 0, kind: "refused" };
 			} finally {
 				setBusy(key, false);
 			}
 		},
-		[setBusy]
+		[askNow, setBusy]
 	);
 
 	/** `send`, answering the new party, or null when it was refused. */
@@ -257,6 +268,9 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 				const answer = await askPartyDesk("/join", { code });
 				if (answer.kind !== "status") {
 					playSound("error");
+					if (mayHaveWorked(answer.httpStatus)) {
+						askNow();
+					}
 					return answer.error;
 				}
 				const next = answer.status;
@@ -268,12 +282,13 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 				return null;
 			} catch (error) {
 				playSound("error");
+				askNow();
 				return partyRefusal(error);
 			} finally {
 				setBusy("join-code", false);
 			}
 		},
-		[setBusy]
+		[askNow, setBusy]
 	);
 
 	const answerLink = useCallback(

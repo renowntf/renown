@@ -28,6 +28,7 @@ import {
 } from "../party-schemas";
 import { mayPlay } from "../play-gate";
 import { Parties, type PartyPlayer } from "../services/party";
+import { Queue } from "../services/queue";
 import { steamAvatar } from "../steam-friends";
 import { requireSteamId } from "../steam-required";
 import { requireOwnSite } from "./queue";
@@ -208,5 +209,26 @@ export function registerPartyRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/party/queue/leave",
 		emptyPartyRequestSchema,
 		(parties, player) => parties.stopQueue(player)
+	);
+
+	// The player's page is closing while their party is in the queue: the
+	// party does not wait for them (matchmaking-line.ts). Not a change, as
+	// that answers the party and so counts as the player being here.
+	app.post(
+		"/api/renown/party/closed",
+		route(
+			Effect.fn("POST /api/renown/party/closed")(function* (c) {
+				const queue = yield* Queue;
+				const player = yield* requirePlayer(c);
+				yield* requireJson(c, "Party request must be JSON");
+				yield* decodePartyRequest(
+					"/api/renown/party/closed",
+					emptyPartyRequestSchema,
+					yield* jsonBody(c)
+				);
+				yield* queue.closed(player.steamId).pipe(orUnavailable(UNAVAILABLE));
+				return c.json({ ok: true }, 200, PRIVATE);
+			})
+		)
 	);
 }

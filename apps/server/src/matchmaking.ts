@@ -17,6 +17,7 @@ export {
 	CREW_HOLD_MAX_MS,
 	JOIN_SETTLE_MS,
 	MATCH_HOLD_MS,
+	PARTY_WAIT_MS,
 	PREPARE_ETA_SECONDS,
 	PREPARE_MS,
 	SEAT_FRESH_MS,
@@ -43,6 +44,7 @@ export {
 	ticketPlaylists,
 } from "./matchmaking-crew";
 export type { CrewRejoin } from "./matchmaking-crew";
+export { ticketsInLine } from "./matchmaking-line";
 export { planPlaylist } from "./matchmaking-plan";
 
 // The rules of the queue as pure functions: who waits, which live server has

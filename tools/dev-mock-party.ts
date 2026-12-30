@@ -253,6 +253,9 @@ function act(action: string, body: Record<string, unknown>): MockAnswer | null {
 		case "/queue/leave":
 			state.queue = null;
 			return null;
+		// The page is closing: the mock's mercs wait for nobody.
+		case "/closed":
+			return null;
 		default:
 			return refuse("Not in the mock API", 404);
 	}
