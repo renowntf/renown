@@ -12,9 +12,13 @@ import {
 	useRenownRoutes,
 } from "./renown-routes-harness";
 import type { AppEnv } from "./http";
-import { registerHeartbeatRoute } from "./routes/game-server-heartbeat";
 import { listenTo } from "./test-helpers/listen-mongo";
 import { createRequests } from "./test-helpers/route-app";
+
+// After the harness: it sets the environment this module reads as it loads.
+const { registerHeartbeatRoute } = await import(
+	"./routes/game-server-heartbeat"
+);
 
 // Route invariants of game server heartbeats and the playlist schedule.
 
