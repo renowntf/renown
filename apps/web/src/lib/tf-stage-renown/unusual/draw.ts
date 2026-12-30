@@ -68,6 +68,12 @@ void main() {
 const FLAME_COVER = 0.65;
 /** A factor on linear light, as a factor on a finished colour. */
 const TO_FINISHED = 1 / 2.2;
+/**
+ * TF2's flames are brighter still, most likely by the HDR scale at the end of
+ * its shader. This number is fitted to a TF2 picture of the Burning Flames:
+ * with less they stay brown, with more they turn yellow.
+ */
+const FLAME_LIGHT = 2;
 
 const FRAGMENT = `
 uniform sampler2D uSprite;
@@ -84,7 +90,7 @@ void main() {
 #ifdef GLOW
 	seen.a = pow(clamp(seen.a * vTint.a, 0.0, 1.0), float(${FLAME_COVER}));
 	seen.rgb *= seen.a * pow(1.0 + uSelf * vTint.a, float(${TO_FINISHED}));
-	seen.rgb *= vTint.rgb;
+	seen.rgb *= vTint.rgb * float(${FLAME_LIGHT});
 #else
 	seen *= vTint;
 #endif
