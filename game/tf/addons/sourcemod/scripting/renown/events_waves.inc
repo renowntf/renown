@@ -247,6 +247,10 @@ void EventMvmWaveComplete()
     {
         FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nYour waves count for your session", completedWave);
     }
+    else if (IsRenownPlayerMissionMap())
+    {
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nNext wave is preparing", completedWave);
+    }
     else
     {
         FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\n%d star%s recorded\nNext wave is preparing", completedWave, completedWaveStars, completedWaveStars == 1 ? "" : "s");

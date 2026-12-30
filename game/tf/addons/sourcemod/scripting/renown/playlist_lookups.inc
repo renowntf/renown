@@ -39,10 +39,11 @@ int FindRenownModifier(const char[] id)
 }
 
 // The playlist renown_playlist names, or -1 when it is empty or unknown. An
-// unknown value is logged once per value.
+// unknown value is logged once per value. None while a party's workshop
+// mission holds the server (player_mission.inc).
 int GetConfiguredRenownPlaylist()
 {
-    if (g_CvarPlaylist == null)
+    if (g_CvarPlaylist == null || IsRenownPlayerMissionHeld())
     {
         return -1;
     }

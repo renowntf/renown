@@ -284,6 +284,10 @@ void TickRenownGauntlet()
 #include "renown/gauntlet_squad.inc"
 #include "renown/gauntlet_mission_pop.inc"
 #include "renown/gauntlet_mission.inc"
+// Mission workshop missions a party starts from their page (#360).
+#include "renown/player_mission_pop.inc"
+#include "renown/player_mission.inc"
+#include "renown/player_mission_load.inc"
 #include "renown/gauntlet_picks.inc"
 #include "renown/gauntlet_menu.inc"
 #include "renown/gauntlet_api.inc"

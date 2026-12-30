@@ -315,6 +315,7 @@ void RenownPlaylistMapStart()
 
 void RenownPlaylistMapEnd()
 {
+    RenownPlayerMissionMapEnd();
     g_PlaylistSerial++;
     // SourceMod closes TIMER_FLAG_NO_MAPCHANGE timers on map change.
     g_PlaylistTimer = null;
@@ -352,6 +353,8 @@ void RenownPlaylistConfigsExecuted()
     // Attack on Teufort in the pool: its maps and votes (server_pool.inc).
     RenownServerPoolConfigsExecuted();
     ApplyRenownPlaylistMapCycle();
+    // A workshop mission a party started here is fetched now.
+    RenownPlayerMissionConfigsExecuted();
     if (GetConfiguredRenownPlaylist() < 0)
     {
         return;

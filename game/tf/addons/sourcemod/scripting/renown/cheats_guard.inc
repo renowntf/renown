@@ -10,6 +10,8 @@
 // surge bonus or sync. What was earned before is saved first. A map change
 // loads each merc's saved progress again (renown.sp OnClientPutInServer), so
 // what the paused map added in memory goes with it.
+// A map a party's Mission workshop mission plays on is paused the same way
+// (player_mission.inc): anyone can make an easy mission.
 // Included from modes.inc.
 
 ConVar g_CvarRenownCheats;
@@ -56,8 +58,10 @@ bool IsRenownProgressPaused(int client)
 
 void RenownCheatsMapStart()
 {
+    // First, so nothing on a workshop mission's map can count.
+    RenownPlayerMissionMapStart();
     bool cheatsOn = g_CvarRenownCheats != null && g_CvarRenownCheats.BoolValue;
-    g_RenownProgressPaused = RenownProgressPausedAfter(g_RenownProgressPaused, cheatsOn, true);
+    g_RenownProgressPaused = RenownProgressPausedAfter(g_RenownProgressPaused, cheatsOn, true) || IsRenownPlayerMissionMap();
     for (int client = 0; client <= MaxClients; client++)
     {
         g_RenownPauseToldUserId[client] = 0;
@@ -106,6 +110,11 @@ void TellRenownProgressPaused(int client)
         return;
     }
     g_RenownPauseToldUserId[client] = userId;
+    if (IsRenownPlayerMissionMap())
+    {
+        RenownChat(client, "This is a {value}Mission workshop{reset} mission: no XP, drops, contracts, stars or records count");
+        return;
+    }
     RenownChat(client, "{error}sv_cheats is on:{reset} no XP, stats, drops or records count");
     RenownChat(client, "It counts again once a map starts with cheats off");
 }

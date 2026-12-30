@@ -46,6 +46,13 @@ void InitRenownRatings()
 // Called by FinishRenownRun once the run is over.
 void OnRenownMatchRatingRunEnded(bool completed)
 {
+    if (IsRenownPlayerMissionMap())
+    {
+        // The site has no run to rate (player_mission.inc).
+        g_RatingRunId[0] = '\0';
+        g_RatingOpenUntil = 0;
+        return;
+    }
     strcopy(g_RatingRunId, sizeof(g_RatingRunId), g_RunId);
     strcopy(g_RatingMap, sizeof(g_RatingMap), g_CurrentMap);
     strcopy(g_RatingMission, sizeof(g_RatingMission), g_CurrentMission);

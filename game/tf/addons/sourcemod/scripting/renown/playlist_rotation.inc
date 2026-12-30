@@ -12,6 +12,8 @@
 // mission_end.inc), or an empty Expedition run ended: move on to the next map.
 void OnRenownPlaylistRunEnded()
 {
+    // A workshop mission that was won gives the server back first.
+    OnRenownPlayerMissionRunEnded();
     if (GetConfiguredRenownPlaylist() >= 0)
     {
         BeginRenownPlaylistRotation(Rotation_RunEnd, true);
@@ -239,7 +241,9 @@ public Action Timer_RenownPlaylistTick(Handle timer)
         TickRenownAotPool();
         return Plugin_Continue;
     }
-    if (GetConfiguredRenownPlaylist() < 0 || g_PlaylistRotationStage != Rotation_Idle)
+    // A workshop mission's map only waits for the next one: nothing starts on
+    // it, for nothing on it counts (player_mission.inc).
+    if (GetConfiguredRenownPlaylist() < 0 || IsRenownPlayerMissionMap() || g_PlaylistRotationStage != Rotation_Idle)
     {
         return Plugin_Continue;
     }

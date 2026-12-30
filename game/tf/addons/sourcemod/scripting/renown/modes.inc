@@ -43,6 +43,8 @@ void CreateRenownModeConVars()
     CreateRenownExpeditionConVars();
     CreateRenownRobotScaleConVars();
     CreateRenownGauntletConVars();
+    // The workshop mission a party started here (player_mission.inc).
+    CreateRenownPlayerMissionConVars();
     // No progress counts with sv_cheats on (cheats_guard.inc).
     InitRenownCheatsGuard();
     // Expeditions are one endless wave (one_wave.inc).
@@ -172,11 +174,11 @@ void RenownMapStart()
 }
 
 // renown_mode, except that Attack on Teufort in the pool runs its maps as
-// AOT whatever the profile says.
+// AOT whatever the profile says, and a workshop mission is a plain mission.
 void GetRenownConfiguredMode(char[] mode, int maxlen)
 {
     GetConVarString(g_CvarMode, mode, maxlen);
-    if (IsRenownAotServerType())
+    if (IsRenownAotServerType() || IsRenownPlayerMissionMap())
     {
         strcopy(mode, maxlen, "rift");
     }

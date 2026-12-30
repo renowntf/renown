@@ -23,6 +23,8 @@
 //                                     (gauntlet_wave_end_tests.inc)
 //   gauntlet mission names, gauntlet mission file
 //                                     (gauntlet_mission_tests.inc)
+//   workshop mission names, workshop mission file, workshop mission order
+//                                     (player_mission_tests.inc)
 
 void RunRenownGauntletTests()
 {
@@ -38,6 +40,9 @@ void RunRenownGauntletTests()
     RunRenownTestSuite("gauntlet wave end", RenownTest_GauntletWaveEnd);
     RunRenownTestSuite("gauntlet mission names", RenownTest_GauntletMissionNames);
     RunRenownTestSuite("gauntlet mission file", RenownTest_GauntletMissionFile);
+    RunRenownTestSuite("workshop mission names", RenownTest_PlayerMissionNames);
+    RunRenownTestSuite("workshop mission file", RenownTest_PlayerMissionFile);
+    RunRenownTestSuite("workshop mission order", RenownTest_PlayerMissionOrder);
 }
 
 public void RenownTest_GauntletRules()
@@ -367,3 +372,4 @@ public void RenownTest_PlaylistStatParity()
 #include "renown/gauntlet_late_tests.inc"
 #include "renown/gauntlet_wave_end_tests.inc"
 #include "renown/gauntlet_mission_tests.inc"
+#include "renown/player_mission_tests.inc"

@@ -14,6 +14,7 @@
 //
 // While a playlist runs, TF2's change waits longer than the playlist's ever
 // does. It stays as the way out for a server whose playlist has no next map.
+// A party's workshop mission (player_mission.inc) has its own end too.
 // Included from playlist.inc.
 
 // Seconds TF2 waits. The playlist waits up to 120 (renown_playlist_rotate_delay)
@@ -33,7 +34,7 @@ void CreateRenownPlaylistMapCycle()
 // From RenownPlaylistConfigsExecuted, on every map.
 void ApplyRenownPlaylistMapCycle()
 {
-    if (GetConfiguredRenownPlaylist() >= 0)
+    if (GetConfiguredRenownPlaylist() >= 0 || IsRenownPlayerMissionMap())
     {
         SetRenownEndlessCvar("tf_mvm_victory_reset_time", RENOWN_TF2_MAP_CYCLE_SECONDS, g_RenownTf2MapCycleBefore);
         return;
@@ -49,5 +50,5 @@ void RestoreRenownPlaylistMapCycle()
 
 public Action Listener_RenownLootViewed(int client, const char[] command, int args)
 {
-    return GetConfiguredRenownPlaylist() >= 0 ? Plugin_Handled : Plugin_Continue;
+    return GetConfiguredRenownPlaylist() >= 0 || IsRenownPlayerMissionMap() ? Plugin_Handled : Plugin_Continue;
 }

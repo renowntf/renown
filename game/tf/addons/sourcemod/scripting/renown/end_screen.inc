@@ -77,7 +77,8 @@ void ResetRenownEndScreen()
 void OnRenownEndScreenRunEnded()
 {
     ResetRenownEndScreen();
-    if (!GetConVarBool(g_CvarEndScreen) || g_RunId[0] == '\0')
+    // A workshop mission's run is never sent, so the page has nothing to show.
+    if (!GetConVarBool(g_CvarEndScreen) || g_RunId[0] == '\0' || IsRenownPlayerMissionMap())
     {
         return;
     }

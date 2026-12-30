@@ -125,7 +125,8 @@ stock void GetRenownTimerTierLabel(const char[] tierId, char[] buffer, int maxle
 // is the full mission track.
 bool ResolveRenownTimerTrack(char[] track, int maxlen)
 {
-    if (g_Mode == Mode_Expedition || !IsRenownMvmRuntime())
+    // A workshop mission has no records (player_mission.inc).
+    if (g_Mode == Mode_Expedition || !IsRenownMvmRuntime() || IsRenownPlayerMissionMap())
     {
         return false;
     }

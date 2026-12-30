@@ -54,6 +54,11 @@ bool TakeBackRenownSeatLeave(const char[] steamId)
 // Tells the API a merc left the run; it counts once per run.
 void ReportRenownLeaver(const char[] steamId, const char[] reason)
 {
+    if (IsRenownPlayerMissionMap())
+    {
+        // Leaving a workshop mission costs nobody anything.
+        return;
+    }
     char url[256], token[256], serverId[64], runId[72];
     if (!GetRenownServerEndpoint("/server-leaver", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)) || serverId[0] == '\0')
     {

@@ -54,8 +54,9 @@ void FinishRenownRun(bool completed)
     int duration = GetRunDurationSeconds();
     if (completed) PlayRenownMissionCompleteSound();
     else PlayRenownMissionFailSound();
-    // A run with a cheat has no stars and no board row (timer_invalid.inc).
-    g_RunStars = IsRenownRunInvalid() ? 0 : CalculateRunStars(g_RunBestWave, duration, completed);
+    // A run with a cheat has no stars and no board row (timer_invalid.inc),
+    // nor has a workshop mission (player_mission.inc).
+    g_RunStars = IsRenownRunInvalid() || IsRenownPlayerMissionMap() ? 0 : CalculateRunStars(g_RunBestWave, duration, completed);
     g_RunDucks = g_RunStars;
     RenownTrace("run_end", "completed=%d best_wave=%d stars=%d seconds=%d", completed, g_RunBestWave, g_RunStars, duration);
     for (int client = 1; client <= MaxClients; client++)
@@ -75,6 +76,10 @@ void FinishRenownRun(bool completed)
     else if (IsRenownExpeditionMode())
     {
         strcopy(recordMessage, sizeof(recordMessage), "EXPEDITION RUN ENDED\nYour session is saved");
+    }
+    else if (IsRenownPlayerMissionMap())
+    {
+        FormatEx(recordMessage, sizeof(recordMessage), "WORKSHOP MISSION %s\nWave %d · %d:%02d", completed ? "COMPLETE" : "ENDED", g_RunBestWave, duration / 60, duration % 60);
     }
     else
     {

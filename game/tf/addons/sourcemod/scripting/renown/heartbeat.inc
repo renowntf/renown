@@ -168,7 +168,9 @@ void SyncRenownServerHeartbeat()
     payload.SetString("connectAddress", publicAddress);
     payload.SetString("syncedAt", GetIsoTimestamp());
     char playlistId[32];
-    if (GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
+    // Not on a workshop mission's map: nothing counts there until the next
+    // map, so the queue sends nobody (player_mission.inc).
+    if (!IsRenownPlayerMissionMap() && GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
     {
         payload.SetString("playlistId", playlistId);
     }
@@ -195,6 +197,8 @@ void SyncRenownServerHeartbeat()
         ListRenownPlaylistIds(runs, sizeof(runs));
         payload.SetString("playlists", runs);
     }
+    // The workshop mission a party started here (player_mission.inc).
+    AddRenownPlayerMissionReport(payload);
     AddRenownCrewHeld(payload);
     // In a run or not, its wave and the seats the queue may fill (shorthanded.inc).
     AddRenownRunFields(payload);
@@ -246,11 +250,14 @@ public void OnRenownHeartbeatResponse(HTTPResponse response, any value)
             return;
         }
         LogError("Renown heartbeat failed with HTTP status %d", response.Status);
+        NoteRenownPlayerMissionRefused(view_as<int>(response.Status));
         return;
     }
     NoteRenownApiBack(g_HeartbeatOutage, "heartbeat");
     // Private or public, and who may play here (private_server.inc).
     ApplyRenownServerAccessAnswer(view_as<JSONObject>(response.Data));
+    // After the access list, which says who the mission is for.
+    ApplyRenownPlayerMissionAnswer(view_as<JSONObject>(response.Data), value);
     // A private server leaves the browser, a public Expedition joins it.
     ApplyRenownExpeditionMode();
     // The admin's live announcements (notifications.inc).
