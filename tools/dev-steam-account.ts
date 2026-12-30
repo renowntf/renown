@@ -8,11 +8,12 @@
 //
 // Usage (dev flag and a local database only, devSteamRefusal):
 //   RENOWN_DEV_STEAM=1 DATABASE_URL=mongodb://127.0.0.1:27017/<db> \
-//     bun tools/dev-steam-account.ts <email> <password>
+//     bun tools/dev-steam-account.ts <email> <password> [number] [name]
+// Each number is another made-up Steam ID, for a party of several accounts.
 
 import { createRequire } from "node:module";
 
-import { DEV_STEAM_ID, devSteamRefusal } from "./dev-steam-guard";
+import { devSteamId, devSteamRefusal } from "./dev-steam-guard";
 
 const refusal = devSteamRefusal(process.env);
 if (refusal) {
@@ -20,13 +21,16 @@ if (refusal) {
 	process.exit(1);
 }
 
-const [email, password] = process.argv.slice(2);
+const [email, password, number = "0", name = "Local Dev Steam Merc"] =
+	process.argv.slice(2);
 if (!(email && password && password.length >= 8)) {
 	console.error(
-		"usage: bun tools/dev-steam-account.ts <email> <password of 8 or more>"
+		"usage: bun tools/dev-steam-account.ts <email> <password of 8 or more> [number] [name]"
 	);
 	process.exit(1);
 }
+
+const steamId = devSteamId(Number(number));
 
 const fromAuth = createRequire(
 	new URL("../packages/auth/package.json", import.meta.url)
@@ -38,8 +42,6 @@ const { mongodbAdapter } = fromAuth(
 const { MongoClient, ObjectId } = fromAuth(
 	"mongodb"
 ) as typeof import("mongodb");
-
-const NAME = "Local Dev Steam Merc";
 
 const mongo = new MongoClient(process.env.DATABASE_URL ?? "");
 await mongo.connect();
@@ -58,13 +60,13 @@ const known = await db
 const userId = known
 	? known._id
 	: new ObjectId(
-			(await auth.api.signUpEmail({ body: { email, name: NAME, password } }))
+			(await auth.api.signUpEmail({ body: { email, name, password } }))
 				.user.id
 		);
 
 const accounts = db.collection("account");
 const taken = await accounts.findOne({
-	accountId: DEV_STEAM_ID,
+	accountId: steamId,
 	providerId: "steam",
 });
 if (taken && String(taken.userId) !== String(userId)) {
@@ -76,7 +78,7 @@ const now = new Date();
 await accounts.updateOne(
 	{ providerId: "steam", userId },
 	{
-		$set: { accountId: DEV_STEAM_ID, updatedAt: now },
+		$set: { accountId: steamId, updatedAt: now },
 		$setOnInsert: { createdAt: now, providerId: "steam", userId },
 	},
 	{ upsert: true }
@@ -84,8 +86,8 @@ await accounts.updateOne(
 console.log(
 	JSON.stringify({
 		email,
-		name: NAME,
-		steamId: DEV_STEAM_ID,
+		name,
+		steamId,
 		userId: String(userId),
 	})
 );

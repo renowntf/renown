@@ -18,9 +18,9 @@ import { join } from "node:path";
 import { sleep } from "bun";
 
 export const SITE = "https://renown.tf";
-/** The site's API. This browser never finds it, so nothing the check does,
- * a click included, can reach it. */
-const API_HOST = "api.renown.tf";
+/** The site's API is not found by this browser, so nothing the check does, a
+ * click included, can reach it. signed-in/push.ts gives it an API of its own. */
+const NO_API = ["--host-resolver-rules=MAP api.renown.tf ~NOTFOUND"];
 
 const START_MS = 30_000;
 const STEP_MS = 150;
@@ -43,15 +43,14 @@ interface Reply {
 	result?: Record<string, unknown>;
 }
 
-export interface Chrome {
+/** What the checks ask of a browser, on this machine or on a phone. */
+export interface Driver {
 	/** Lets the site show notifications, where the profile's setting did not. */
 	allow: () => Promise<void>;
 	/** Attaches to a page or worker, for `read` and `send`. */
 	attach: (targetId: string) => Promise<string>;
 	close: () => Promise<void>;
 	closeTab: (targetId: string) => Promise<void>;
-	/** Hands this browser a click on a Windows notification. */
-	handClick: (launchId: string) => void;
 	open: (url: string) => Promise<string>;
 	/** Runs `code` (an expression) in an attached page or worker. */
 	read: <T>(session: string, code: string, limitMs?: number) => Promise<T>;
@@ -64,6 +63,11 @@ export interface Chrome {
 	/** The open pages and the workers that run. */
 	targets: () => Promise<Target[]>;
 	version: string;
+}
+
+export interface Chrome extends Driver {
+	/** Hands this browser a click on a Windows notification. */
+	handClick: (launchId: string) => void;
 }
 
 /** Google Chrome on this machine. Never Chromium: it has no push service. */
@@ -105,7 +109,16 @@ function freshProfile(): string {
 	return folder;
 }
 
-function flags(folder: string, popup: Popup): string[] {
+function flags(
+	folder: string,
+	popup: Popup,
+	api: readonly string[]
+): string[] {
+	const off = [
+		...(popup === "chrome" ? ["NativeNotifications"] : []),
+		// A public page may ask this machine, where signed-in/push.ts has the API.
+		...(api === NO_API ? [] : ["LocalNetworkAccessChecks"]),
+	];
 	return [
 		"--remote-debugging-port=0",
 		`--user-data-dir=${folder}`,
@@ -113,8 +126,8 @@ function flags(folder: string, popup: Popup): string[] {
 		"--no-default-browser-check",
 		"--window-position=0,0",
 		"--window-size=900,700",
-		`--host-resolver-rules=MAP ${API_HOST} ~NOTFOUND`,
-		...(popup === "chrome" ? ["--disable-features=NativeNotifications"] : []),
+		...api,
+		...(off.length > 0 ? [`--disable-features=${off.join(",")}`] : []),
 		...(process.platform === "win32"
 			? ["--do-not-de-elevate"]
 			: ["--no-sandbox", "--disable-dev-shm-usage", "--password-store=basic"]),
@@ -139,13 +152,9 @@ async function socketAddress(folder: string): Promise<string> {
 	throw new Error("Chrome did not start");
 }
 
-export async function startChrome(popup: Popup): Promise<Chrome> {
-	const path = chromePath();
-	const folder = freshProfile();
-	const chrome = spawn(path, flags(folder, popup), { stdio: "ignore" });
-	process.once("exit", () => chrome.kill("SIGKILL"));
-
-	const socket = new WebSocket(await socketAddress(folder));
+/** The browser at the other end of a debugging socket. */
+export async function connectChrome(address: string): Promise<Driver> {
+	const socket = new WebSocket(address);
 	await new Promise((resolve, reject) => {
 		socket.addEventListener("open", resolve, { once: true });
 		socket.addEventListener(
@@ -164,7 +173,7 @@ export async function startChrome(popup: Popup): Promise<Chrome> {
 		}
 	});
 
-	const send: Chrome["send"] = async (
+	const send: Driver["send"] = async (
 		method,
 		params = {},
 		sessionId,
@@ -215,27 +224,9 @@ export async function startChrome(popup: Popup): Promise<Chrome> {
 		async close() {
 			await send("Browser.close").catch(() => undefined);
 			socket.close();
-			chrome.kill("SIGKILL");
-			try {
-				rmSync(folder, {
-					force: true,
-					maxRetries: 5,
-					recursive: true,
-					retryDelay: 200,
-				});
-			} catch {
-				// Windows may hold a file for a moment: the machine goes anyway.
-			}
 		},
 		async closeTab(targetId) {
 			await send("Target.closeTarget", { targetId });
-		},
-		handClick(launchId) {
-			spawn(
-				path,
-				[`--user-data-dir=${folder}`, `--notification-launch-id=${launchId}`],
-				{ stdio: "ignore" }
-			).unref();
 		},
 		async open(url) {
 			const { targetId } = await send("Target.createTarget", { url });
@@ -264,5 +255,41 @@ export async function startChrome(popup: Popup): Promise<Chrome> {
 			return targetInfos as Target[];
 		},
 		version: String(product),
+	};
+}
+
+export async function startChrome(
+	popup: Popup,
+	api: readonly string[] = NO_API
+): Promise<Chrome> {
+	const path = chromePath();
+	const folder = freshProfile();
+	const chrome = spawn(path, flags(folder, popup, api), { stdio: "ignore" });
+	process.once("exit", () => chrome.kill("SIGKILL"));
+
+	const driver = await connectChrome(await socketAddress(folder));
+	return {
+		...driver,
+		async close() {
+			await driver.close();
+			chrome.kill("SIGKILL");
+			try {
+				rmSync(folder, {
+					force: true,
+					maxRetries: 5,
+					recursive: true,
+					retryDelay: 200,
+				});
+			} catch {
+				// Windows may hold a file for a moment: the machine goes anyway.
+			}
+		},
+		handClick(launchId) {
+			spawn(
+				path,
+				[`--user-data-dir=${folder}`, `--notification-launch-id=${launchId}`],
+				{ stdio: "ignore" }
+			).unref();
+		},
 	};
 }

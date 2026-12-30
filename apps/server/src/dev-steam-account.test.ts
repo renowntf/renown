@@ -12,9 +12,10 @@ const ROOT = join(import.meta.dir, "..", "..", "..");
 // path rather than imported.
 const guard = (await import(join(ROOT, "tools", "dev-steam-guard.ts"))) as {
 	DEV_STEAM_ID: string;
+	devSteamId: (number: number) => string;
 	devSteamRefusal: (env: Record<string, string | undefined>) => string | null;
 };
-const { DEV_STEAM_ID, devSteamRefusal } = guard;
+const { DEV_STEAM_ID, devSteamId, devSteamRefusal } = guard;
 const LOCAL = "mongodb://127.0.0.1:27017/renown-dev";
 const SOURCE = /\.(ts|tsx|mjs|js)$/;
 
@@ -60,6 +61,18 @@ describe("dev Steam account", () => {
 				RENOWN_DEV_STEAM: "1",
 			})
 		).toBeNull();
+	});
+
+	test("every made-up account has its own Steam ID, below Steam's first one", () => {
+		expect(devSteamId(0)).toBe(DEV_STEAM_ID);
+		const ids = [1, 2, 999].map(devSteamId);
+		expect(new Set(ids).size).toBe(3);
+		for (const id of ids) {
+			expect(id).toMatch(/^7656119\d{10}$/);
+			expect(BigInt(id) < BigInt(DEV_STEAM_ID)).toBe(true);
+		}
+		expect(() => devSteamId(-1)).toThrow();
+		expect(() => devSteamId(1000)).toThrow();
 	});
 
 	test("the API bundle is built from src/index.ts alone", () => {

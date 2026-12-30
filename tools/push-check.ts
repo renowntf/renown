@@ -27,18 +27,26 @@ import {
 	type Popup,
 	SITE,
 	startChrome,
-	type Target,
 } from "./push-check-chrome";
 import { type Desk, pictureNote, startDesk } from "./push-check-desktop";
 import {
 	differences,
-	type Shown,
 	type TestMessage,
 	testMessage,
 	throwawayKeys,
 } from "./push-check-message";
+import {
+	ARRIVE_MS,
+	type InWorker,
+	isSitePage,
+	listShown,
+	poll,
+	stopWorker,
+	WORKER,
+	waitShown,
+	workerReader,
+} from "./push-check-worker";
 
-const WORKER = `${SITE}/sw.js`;
 /** As the API sends a ready match that is held for 45 seconds. */
 const DELIVERY = { ttlSeconds: 45, urgency: "high" } as const;
 
@@ -46,12 +54,9 @@ const TOTAL_MS = 270_000;
 const WORKER_MS = 45_000;
 const SUBSCRIBE_TRIES = 4;
 const SUBSCRIBE_PAUSE_MS = 3000;
-const ARRIVE_MS = 30_000;
 const PAGE_MS = 10_000;
 const CLEAR_MS = 5000;
 const SETTLE_MS = 2000;
-const STEP_MS = 250;
-const SLEEP_TRIES = 8;
 
 const folder = resolve(process.argv[2] ?? "push-check");
 mkdirSync(folder, { recursive: true });
@@ -84,27 +89,6 @@ function must(round: Round, name: string, ok: boolean, saw: string): void {
 		throw new Stop(name);
 	}
 }
-
-/** Looks until there is something, or null when the time is over. */
-async function poll<T>(
-	look: () => Promise<T | null | undefined>,
-	limitMs: number
-): Promise<T | null> {
-	for (const end = Date.now() + limitMs; Date.now() < end; ) {
-		// biome-ignore lint/performance/noAwaitInLoops: polls until it is there.
-		const found = await look().catch(() => null);
-		if (found) {
-			return found;
-		}
-		await sleep(STEP_MS);
-	}
-	return null;
-}
-
-const isWorker = (target: Target) =>
-	target.type === "service_worker" && target.url === WORKER;
-const isSitePage = (target: Target) =>
-	target.type === "page" && target.url.startsWith(SITE);
 
 /** Opens the site, waits for its worker and subscribes: what the "Turn on in
  * this browser" button does, with this run's key and without our API. */
@@ -175,48 +159,15 @@ async function subscribe(
 
 /** Stops the site's worker, so the message itself has to wake it. */
 async function closeSite(chrome: Chrome, round: Round): Promise<void> {
-	const blank = (await chrome.targets()).find(
-		(target) => target.type === "page" && !isSitePage(target)
-	);
-	const session = blank ? await chrome.attach(blank.targetId) : null;
-	let asleep = false;
-	for (let i = 0; i < SLEEP_TRIES && session && !asleep; i += 1) {
-		// biome-ignore lint/performance/noAwaitInLoops: a closing tab can wake the worker again.
-		await chrome.send("ServiceWorker.enable", {}, session).catch(() => ({}));
-		await chrome
-			.send("ServiceWorker.stopAllWorkers", {}, session)
-			.catch(() => ({}));
-		await sleep(STEP_MS * 2);
-		asleep = !(await chrome.targets()).some(isWorker);
-	}
+	const asleep = await stopWorker(chrome);
 	const open = (await chrome.targets()).filter(isSitePage).length;
 	must(
 		round,
 		"The tab is closed, the browser runs on",
-		open === 0 && blank !== undefined,
+		open === 0,
 		`${open} pages of the site open, its worker is ${asleep ? "asleep" : "still awake"}`
 	);
 }
-
-/** Runs `code` in the site's worker, which only runs once a message woke it.
- * The attached session then keeps it awake. */
-function workerReader(chrome: Chrome) {
-	let held: { session: string; targetId: string } | null = null;
-	return async <T>(code: string): Promise<T> => {
-		const worker = (await chrome.targets()).find(isWorker);
-		if (!worker) {
-			throw new Error("The site's worker is not running");
-		}
-		if (held?.targetId !== worker.targetId) {
-			held = {
-				session: await chrome.attach(worker.targetId),
-				targetId: worker.targetId,
-			};
-		}
-		return await chrome.read<T>(held.session, code);
-	};
-}
-type InWorker = ReturnType<typeof workerReader>;
 
 /** What the steps after the subscription share. */
 interface Live {
@@ -225,18 +176,6 @@ interface Live {
 	post: (message: TestMessage) => ReturnType<typeof sendWebPush>;
 	round: Round;
 }
-
-const listShown = (inWorker: InWorker) =>
-	inWorker<Shown[]>(
-		`registration.getNotifications().then((all) => all.map(({ body, data, tag, title }) => ({ body, id: data?.id ?? "", tag, title, url: data?.url ?? "" })))`
-	);
-
-/** Waits until the worker has a notification up: all of them, or null. */
-const waitShown = (inWorker: InWorker) =>
-	poll(async () => {
-		const all = await listShown(inWorker);
-		return all.length > 0 ? all : null;
-	}, ARRIVE_MS);
 
 /** The worker's own answer to a click, for when no real click got through. A
  * script's event may not open a window or wait, so both are stood in for;

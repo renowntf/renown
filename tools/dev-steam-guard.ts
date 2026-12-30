@@ -6,6 +6,20 @@
 /** The Steam ID of the dev account: account number 0, which Steam never gives anyone. */
 export const DEV_STEAM_ID = "76561197960265728";
 
+const MOST_ACCOUNTS = 1000;
+
+/**
+ * The Steam ID of made-up account `number`: the dev account itself for 0, and
+ * the numbers just below it for more. Steam's own accounts start above it, so
+ * none of these can ever be a real person's.
+ */
+export function devSteamId(number: number): string {
+	if (!(Number.isInteger(number) && number >= 0 && number < MOST_ACCOUNTS)) {
+		throw new Error(`Account number 0 to ${MOST_ACCOUNTS - 1}, not ${number}`);
+	}
+	return String(BigInt(DEV_STEAM_ID) - BigInt(number));
+}
+
 export const DEV_STEAM_FLAG = "RENOWN_DEV_STEAM";
 
 export interface DevSteamEnv {

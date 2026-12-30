@@ -1,0 +1,137 @@
+# The live renown.tf, signed in: made-up mercs in a real browser, with the API
+# of this commit on an empty MongoDB in place of the live one
+# (tools/signed-in/stack.ts). For what a signed-out visit cannot show: a party
+# of two screens, notifications of an account, the account's own pages.
+# Started by hand, the pictures and report.txt are the run's artifact:
+# gh workflow run signed-in.yml -f check=look
+# check is a file of tools/signed-in/. With patch, as in try.yml, a change that
+# is not pushed yet. No secrets, no real account, and nothing is written to the
+# live API or its database. Actions are pinned to commit SHAs.
+name: Signed in
+run-name: "Signed in: ${{ inputs.check }} ${{ inputs.label }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: A file of tools/signed-in/, without .ts, or push-phone
+        default: look
+        type: string
+      label:
+        description: A short name for the list of runs
+        default: ""
+        type: string
+      patch:
+        description: A change to try, as base commit:blob
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+# Each run opens the live site in real browsers: one at a time.
+concurrency:
+  group: signed-in
+  queue: max
+
+jobs:
+  check:
+    if: inputs.check != 'push-phone'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02 # 7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Apply the change
+        if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      # The API starts as it does live, but the payment service is not to hear
+      # of the made-up mercs.
+      - name: Keep the payment service out
+        run: echo "127.0.0.1 api.polar.sh sandbox-api.polar.sh" | sudo tee -a /etc/hosts
+      - name: Get playwright-core
+        run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.65.2
+      - name: Get a camera for the virtual screen
+        if: inputs.check == 'push'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq scrot xvfb
+      - name: Check
+        env:
+          CHECK: ${{ inputs.check }}
+          DATABASE_URL: mongodb://127.0.0.1:27017/renown-signed-in
+        run: |
+          [[ "$CHECK" =~ ^[a-z-]+$ ]] || { echo "Not a check: $CHECK"; exit 1; }
+          export CHROMIUM="$RUNNER_TEMP/pw/node_modules/playwright-core/index.mjs"
+          mkdir -p signed-in
+          xvfb-run -a -s "-screen 0 1280x800x24" bun "tools/signed-in/$CHECK.ts" signed-in
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: signed-in-${{ inputs.check }}
+          path: signed-in
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # The notifications of push.ts on an Android phone: an emulator with Google's
+  # own Chrome and the push service of real phones.
+  phone:
+    if: inputs.check == 'push-phone'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      mongo:
+        image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02 # 7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Apply the change
+        if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      # The API starts as it does live, but the payment service is not to hear
+      # of the made-up mercs.
+      - name: Keep the payment service out
+        run: echo "127.0.0.1 api.polar.sh sandbox-api.polar.sh" | sudo tee -a /etc/hosts
+      - name: Let the emulator use the machine's own processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: mkdir -p signed-in
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          DATABASE_URL: mongodb://127.0.0.1:27017/renown-signed-in
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bun tools/signed-in/push.ts signed-in phone
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: signed-in-push-phone
+          path: signed-in
+          retention-days: 30
+          if-no-files-found: ignore
