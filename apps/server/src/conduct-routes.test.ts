@@ -246,6 +246,15 @@ describe("declined matches", () => {
 		expect(offences(leader.steamId)).toEqual([]);
 	});
 
+	test("leaving a match on a server that went quiet costs nothing", async () => {
+		setSystemTime(new Date(NOW - 2 * MIN));
+		await leaderMatched();
+		// Two minutes later the server has not reported again: it crashed.
+		setSystemTime(new Date(NOW));
+		expect((await post("/queue/leave")).response.status).toBe(200);
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
 	test("a merc who joined the empty server meanwhile was let down", async () => {
 		setSystemTime(new Date(NOW - PAST_GRACE));
 		liveServer(0);

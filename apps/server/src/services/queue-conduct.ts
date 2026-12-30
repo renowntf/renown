@@ -67,8 +67,9 @@ export function waitsOnReadyMatch(
 
 /**
  * Whether someone besides the merc waited on their match: mercs on its
- * server when it was found or now, or other mercs matched to it. A
- * server that went quiet may have had someone, so it counts as waiting.
+ * server when it was found or now, or other mercs matched to it. Nobody
+ * waits on a server that went quiet: it crashed, and the match with it, as
+ * for a missed one (couldHaveJoined).
  */
 const someoneWaited = (
 	runtime: QueueRuntime,
@@ -77,15 +78,16 @@ const someoneWaited = (
 ) =>
 	Effect.gen(function* () {
 		const { match } = ticket;
-		if ((match.playersAtHold ?? 0) > 0) {
-			return true;
-		}
 		const heartbeat = yield* runtime.database.run((db) =>
 			db
 				.collection<StoredServerHeartbeat>("renown_server_heartbeats")
 				.findOne({ serverId: match.serverId })
 		);
-		if (mercsOnServer(heartbeat, now) !== 0) {
+		const there = mercsOnServer(heartbeat, now);
+		if (there === null) {
+			return false;
+		}
+		if (there > 0 || (match.playersAtHold ?? 0) > 0) {
 			return true;
 		}
 		// Party members, or other mercs the queue sent to the same server.

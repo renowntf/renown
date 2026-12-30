@@ -1,6 +1,7 @@
 import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
 import { Effect } from "effect";
 
+import type { StoredServerHeartbeat } from "../domain";
 import {
 	hasHeldSlot,
 	MATCH_HOLD_MS,
@@ -13,20 +14,78 @@ import {
 } from "../matchmaking";
 import { pushQueueChange } from "../queue-push";
 import { ORDER_TTL_MS } from "../server-orders";
+import { waitsOnReadyMatch } from "./queue-conduct";
 import { ORDER_IDLE_MS, soloKey, TICKET_TTL_MS } from "./queue-model";
 import type { QueueRuntime } from "./queue-runtime";
+
+/**
+ * Lets go of the ready matches on servers that stopped reporting: they
+ * crashed or went offline, so nobody can join (#909). The merc searches on
+ * with their place in line, and the notice of the match closes. `reports` are
+ * all servers heard from in ONLINE_WINDOW_MS, long enough for a map change. A
+ * merc who arrived was on the server, and their slot goes by itself.
+ */
+const letGoOfGone = (
+	runtime: QueueRuntime,
+	now: number,
+	snapshot: Pick<QueueSnapshot, "held"> & {
+		reports: readonly StoredServerHeartbeat[];
+	}
+) =>
+	Effect.gen(function* () {
+		const reporting = new Set(snapshot.reports.map(({ serverId }) => serverId));
+		const freed: string[] = [];
+		for (const ticket of snapshot.held) {
+			if (
+				!waitsOnReadyMatch(ticket, now) ||
+				!ticket.match ||
+				reporting.has(ticket.match.serverId)
+			) {
+				continue;
+			}
+			const { expiresAt, serverId } = ticket.match;
+			// Only this very match: the merc may have arrived or left meanwhile.
+			const { matchedCount } = yield* runtime.tickets((collection) =>
+				collection.updateOne(
+					{
+						_id: ticket._id,
+						"match.expiresAt": expiresAt,
+						"match.serverId": serverId,
+					},
+					{ $set: { expiresAt: new Date(now + TICKET_TTL_MS), match: null } }
+				)
+			);
+			if (matchedCount === 0) {
+				continue;
+			}
+			freed.push(ticket._id);
+			runtime.answers.forget(ticket._id);
+			pushQueueChange([ticket._id]);
+			yield* Effect.logWarning(
+				`Server ${serverId} stopped reporting: a merc matched to it is back in line`
+			);
+		}
+		if (freed.length > 0) {
+			yield* runtime.callOffReady(freed, now);
+		}
+		return freed.length > 0;
+	});
 
 /**
  * Follows up on the orders. A server that reports its ordered mission lets
  * the waiting party in. One that did not load it in time loses the order,
  * and its party waits in line again. So does the party of a mission that left
  * the schedule since the order: no server is told to load that one. An order
- * whose party left frees the server. Answers true when something changed.
+ * whose party left frees the server. A ready match on a server that is gone is
+ * let go too. Answers true when something changed.
  */
 export const settleOrders = (
 	runtime: QueueRuntime,
 	now: number,
-	snapshot: QueueSnapshot & { orders: readonly StoredServerOrder[] },
+	snapshot: QueueSnapshot & {
+		orders: readonly StoredServerOrder[];
+		reports: readonly StoredServerHeartbeat[];
+	},
 	entriesOf: ReadonlyMap<PlaylistId, readonly PlaylistEntry[]>
 ) =>
 	Effect.gen(function* () {
@@ -126,7 +185,8 @@ export const settleOrders = (
 				);
 			}
 		}
-		return changed;
+		const freed = yield* letGoOfGone(runtime, now, snapshot);
+		return changed || freed;
 	});
 
 /**
