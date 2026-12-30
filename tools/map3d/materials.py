@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from PIL import Image
 from srctools.filesys import FileSystemChain, VPKFileSystem, ZipFileSystem
+from srctools.tokenizer import TokenSyntaxError
 from srctools.vmt import Material
 from srctools.vtf import VTF
 
@@ -81,8 +82,12 @@ class Library:
             file = self.fsys[path]
         except FileNotFoundError:
             return None
-        with file.open_str() as handle:
-            material = Material.parse(handle, path)
+        try:
+            with file.open_str() as handle:
+                material = Material.parse(handle, path)
+        except TokenSyntaxError as error:  # One in pl_corruption has a brace too many.
+            print(f"{path} is broken, left out: {error}")
+            return None
         try:
             return material.apply_patches(self.fsys)
         except Exception:  # A broken include: use the material as it is.

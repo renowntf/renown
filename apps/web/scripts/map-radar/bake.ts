@@ -146,44 +146,52 @@ function shownHeights(floors: Floors, reached: Uint8Array): Float32Array {
 }
 
 /** For each patch of floor, by its number in `label`, whether it lies further
- * from the patch `main` than that one is long. */
-function farOff(label: Int32Array, main: number, grid: Grid): boolean[] {
-	const boxes: { maxC: number; maxR: number; minC: number; minR: number }[] =
-		[];
+ * from every one of the `main` patches than that one is long, sideways or up
+ * or down. A map has more than one: its stages, or the arena a boss takes
+ * the mercs to, which can be larger than the map itself (Doomsday). */
+function farOff(
+	label: Int32Array,
+	main: readonly number[],
+	grid: Grid,
+	shown: Float32Array
+): boolean[] {
+	/** Each patch's box in cells: columns, rows and height. */
+	const boxes: { high: number[]; low: number[] }[] = [];
 	for (let i = 0; i < label.length; i += 1) {
 		const id = label[i] as number;
 		if (id >= 0) {
-			const c = i % grid.columns;
-			const r = Math.floor(i / grid.columns);
-			const box = boxes[id] ?? { maxC: c, maxR: r, minC: c, minR: r };
-			box.maxC = Math.max(box.maxC, c);
-			box.maxR = Math.max(box.maxR, r);
-			box.minC = Math.min(box.minC, c);
-			box.minR = Math.min(box.minR, r);
-			boxes[id] = box;
+			const at = [
+				i % grid.columns,
+				Math.floor(i / grid.columns),
+				(shown[i] as number) / grid.cell,
+			];
+			const box = boxes[id] ?? { high: at, low: at };
+			boxes[id] = {
+				high: box.high.map((most, k) => Math.max(most, at[k] as number)),
+				low: box.low.map((least, k) => Math.min(least, at[k] as number)),
+			};
 		}
 	}
-	const home = boxes[main];
-	if (!home) {
-		return [];
-	}
-	const long = Math.max(home.maxC - home.minC, home.maxR - home.minR);
-	return boxes.map(
-		(box) =>
-			Math.max(
-				box.minC - home.maxC,
-				home.minC - box.maxC,
-				box.minR - home.maxR,
-				home.minR - box.maxR
-			) > long
+	return boxes.map((box) =>
+		main.every((id) => {
+			const { high, low } = boxes[id] as (typeof boxes)[number];
+			const long = Math.max(
+				...high.map((most, k) => most - (low[k] as number))
+			);
+			return box.low.some(
+				(least, k) =>
+					least - (high[k] as number) > long ||
+					(low[k] as number) - (box.high[k] as number) > long
+			);
+		})
 	);
 }
 
 /** Clears the patches of floor that stand apart from the play space and are
  * a small part of it: a seed that landed on a roof, a ledge seen through a
  * window. A patch with a `spawn` cell on it stays, however small, unless it
- * is a room hidden far outside the map (Doublecross has one): the picture
- * would shrink the map to a corner to have that on it. */
+ * is a room hidden far outside or below the map (Doublecross and Gorge have
+ * one): the picture would shrink the map to a corner to have that on it. */
 function dropSpecks(shown: Float32Array, grid: Grid, spawn: Uint8Array): void {
 	const label = new Int32Array(shown.length).fill(-1);
 	const sizes: number[] = [];
@@ -199,7 +207,8 @@ function dropSpecks(shown: Float32Array, grid: Grid, spawn: Uint8Array): void {
 	}
 	const largest = sizes.reduce((most, size) => Math.max(most, size), 0);
 	const keep = largest * SPECK;
-	const far = farOff(label, sizes.indexOf(largest), grid);
+	const main = [...sizes.keys()].filter((id) => (sizes[id] as number) >= keep);
+	const far = farOff(label, main, grid, shown);
 	const lived = new Set(label.filter((id, i) => spawn[i] && !far[id]));
 	for (let i = 0; i < shown.length; i += 1) {
 		const id = label[i] as number;

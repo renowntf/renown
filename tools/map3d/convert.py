@@ -120,7 +120,9 @@ def angle_matrix(pitch, yaw, roll) -> np.ndarray:
 
 
 def vector(text: str) -> np.ndarray:
-    return np.array([float(v) for v in str(text).split()[:3]])
+    """Three numbers of the map's text. The game reads a missing one as 0
+    (koth_slasher and koth_camp_saxton leave one out)."""
+    return np.array([float(v) for v in [*str(text).split(), "0", "0", "0"][:3]])
 
 
 # The most light the backdrop keeps: 4 times a texture's own colour. The

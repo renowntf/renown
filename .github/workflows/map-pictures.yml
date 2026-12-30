@@ -12,6 +12,10 @@
 #   openssl cms -decrypt -binary -inform DER -in pictures.cms -inkey key.pem \
 #     -out pictures.tgz && tar xzf pictures.tgz
 #
+# For some maps TF2 has no nav mesh, and their pictures then miss whole parts.
+# Our servers have one we made (nav-meshes.yml): give the number of the run
+# that made it with -f navs="<run id> <run id>".
+#
 # Ten maps go in one job, and each job has an artifact of its own. The tables
 # in it hold the rows of its own maps and the ones in git: with more than one
 # job, put the new rows of them all together.
@@ -37,12 +41,17 @@ on:
         required: true
         type: string
 
+      navs:
+        description: Runs of nav-meshes.yml to take nav meshes from, with spaces between
+        default: ""
+        type: string
       patch:
         description: A change to try that is not pushed yet, as base commit:blob
         default: ""
         type: string
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -62,7 +71,9 @@ jobs:
           CERT: ${{ inputs.cert }}
           LC_ALL: C
           MAPS: ${{ inputs.maps }}
+          NAVS: ${{ inputs.navs }}
         run: |
+          [[ "$NAVS" =~ ^[0-9\ ]*$ ]] || { echo "::error::Give the runs as numbers."; exit 1; }
           read -r -a maps <<< "${MAPS//[$'\n\r\t']/ }"
           [ "${#maps[@]}" -gt 0 ] || { echo "::error::Give a map."; exit 1; }
           for map in "${maps[@]}"; do
@@ -127,6 +138,22 @@ jobs:
           cd tools
           python -m map3d.convert $STOCK --tf "$TF_DIR" --bun "" --plain --out ../apps/web/public/assets/maps/3d ||
             echo "::error::Some of these maps got no 3D file."
+      - name: Get the nav meshes we made
+        if: inputs.navs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAVS: ${{ inputs.navs }}
+        run: |
+          mkdir -p game/tf/maps
+          for run in $NAVS; do
+            made=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.path + " " + .head_branch')
+            [ "$made" = ".github/workflows/nav-meshes.yml master" ] || { echo "::error::Run $run made no nav meshes."; exit 1; }
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n nav-meshes -D "$RUNNER_TEMP/navs-$run"
+            for map in $NAMES; do
+              file=$RUNNER_TEMP/navs-$run/$map.nav
+              [ ! -s "$file" ] || { cp "$file" game/tf/maps/ && echo "$map: nav mesh of run $run"; }
+            done
+          done
       - name: Get the maps of the Workshop
         run: |
           assets=apps/web/public/assets/maps

@@ -29,18 +29,25 @@ const triangles = Float32Array.from([
 	...floor(2060, 1000, 200, 200),
 	// A room hidden far outside the map.
 	...floor(9000, 9000, 200, 200),
+	// One not as far to the side, but far below.
+	...floor(3500, 3500, 200, -9000),
 ]);
 const world = { count: triangles.length / 9, triangles };
+// The same with an arena larger than the field far away, as Doomsday has.
+const more = Float32Array.from([...triangles, ...floor(12_000, 0, 3000, 0)]);
+const withArena = { count: more.length / 9, triangles: more };
+const arena: Point = [13_000, 1000, 40];
 const field: Point = [1000, 1000, 40];
 const beside: Point = [2100, 300, 210];
 const apart: Point = [2160, 1100, 210];
 const hidden: Point = [9100, 9100, 210];
+const below: Point = [3600, 3600, -8990];
 const nav = [
 	{ id: 1, maxX: 1980, maxY: 1980, minX: 20, minY: 20, next: [], z: 0 },
 ];
 
-function shows(played: Played): boolean[] {
-	const bake = bakeRadar(world, [field], 10, played);
+function shows(played: Played, map = world): boolean[] {
+	const bake = bakeRadar(map, [field], 10, played);
 	return [field, beside, apart].map(([x, y]) => {
 		const c = Math.floor((x - bake.x0) / bake.cell);
 		const r = Math.floor((bake.y0 - y) / bake.cell);
@@ -64,10 +71,17 @@ describe("spawn rooms on the live radar", () => {
 		expect(shows({ spawns: [beside, apart] })).toEqual([true, true, true]);
 	});
 
+	test("are drawn when an arena far away is larger than the map (#913)", () => {
+		const spawns = [beside, apart, arena];
+		expect(shows({ spawns }, withArena)).toEqual([true, true, true]);
+	});
+
 	test("are left out when hidden far outside the map (#913)", () => {
-		const spawns = [beside, apart, hidden];
-		expect(shows({ spawns })).toEqual([true, true, true]);
-		const bake = bakeRadar(world, [field], 10, { spawns });
-		expect(bake.width * bake.cell).toBeLessThan(3000);
+		for (const far of [hidden, below]) {
+			const spawns = [beside, apart, far];
+			expect(shows({ spawns })).toEqual([true, true, true]);
+			const bake = bakeRadar(world, [field], 10, { spawns });
+			expect(bake.width * bake.cell).toBeLessThan(3000);
+		}
 	});
 });
