@@ -13,7 +13,7 @@ html[data-season="winter"] .rn-tabs a[data-event-tab] {
 		0 2px 0 rgba(13, 30, 48, 0.7),
 		0 0 6px rgba(13, 30, 48, 0.45);
 	background:
-		var(--xm-ribbon) right 3px top / 5px 100% no-repeat,
+		var(--xm-ribbon) right 2px top / 4px 100% no-repeat,
 		var(--xm-paper) 0 0 / 18px 18px,
 		linear-gradient(#5795cc, var(--xm-blu) 52%, #2a5884);
 	box-shadow:
@@ -31,7 +31,7 @@ html[data-season="winter"] .rn-tabs a[data-event-tab]::before {
 html[data-season="winter"] .rn-tabs a[data-event-tab]::after {
 	position: absolute;
 	top: -9px;
-	right: -6px;
+	right: -8px;
 	width: 23px;
 	height: 17px;
 	pointer-events: none;
@@ -45,7 +45,7 @@ html[data-season="winter"] .rn-tabs a[data-event-tab]::after {
 html[data-season="winter"] .rn-tabs a[data-event-tab]:hover {
 	color: #fff;
 	background:
-		var(--xm-ribbon) right 3px top / 5px 100% no-repeat,
+		var(--xm-ribbon) right 2px top / 4px 100% no-repeat,
 		var(--xm-paper) 0 0 / 18px 18px,
 		linear-gradient(#6aa7dc, #4179ae 52%, #306495);
 }
@@ -63,7 +63,7 @@ html[data-season="winter"] .rn-tabs
 		0 2px 0 rgba(13, 30, 48, 0.7),
 		0 0 6px rgba(13, 30, 48, 0.45);
 	background:
-		var(--xm-ribbon) right 3px top / 5px 100% no-repeat,
+		var(--xm-ribbon) right 2px top / 4px 100% no-repeat,
 		var(--xm-paper) 0 0 / 18px 18px,
 		linear-gradient(#6aa7dc, #4179ae 52%, #306495);
 	box-shadow:

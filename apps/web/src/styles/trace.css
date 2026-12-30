@@ -39,7 +39,7 @@
 	margin: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-family: var(--rn-mono, ui-monospace, monospace);
+	font-family: var(--rn-text);
 	font-size: 13px;
 	white-space: nowrap;
 }

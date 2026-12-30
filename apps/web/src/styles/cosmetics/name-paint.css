@@ -51,6 +51,15 @@
 	border-radius: var(--rn-r-label);
 }
 
+/* The title under such a plate stands clear of it. */
+:is(.rn-row:not(.is-on), .pd__card)
+	:not(.cos-card__plate[data-plate])
+	> .cos-name
+	> .cos-name__text:is([data-light], .cos-name__text--shine)
+	+ .cos-name__title {
+	margin-top: 4px;
+}
+
 /* Australium Gold paint. */
 .cos-name__text--shine {
 	color: #e7b53b;

@@ -94,6 +94,10 @@
 	text-align: center;
 }
 
+.enl-card__or .rn-textlink {
+	margin-left: 4px;
+}
+
 .rn-stamp.enl-card__stamp {
 	position: absolute;
 	top: 118px;
