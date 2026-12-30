@@ -438,7 +438,8 @@
 
 	.ws-preview,
 	.ws-wave__squads {
-		position: static;
+		/* Not static: a static paper sheet lets its paper out over the page. */
+		top: auto;
 		grid-row: auto;
 		grid-column: auto;
 	}

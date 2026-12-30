@@ -35,7 +35,7 @@
 }
 
 .rn-sec__state.is-on {
-	color: var(--rn-red);
+	color: var(--rn-green-dark);
 }
 
 /* The sheet stretches its buttons; section buttons keep their own width. */
