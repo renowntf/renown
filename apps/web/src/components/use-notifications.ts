@@ -20,6 +20,7 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { answerPushes, clearDonePushes } from "@/lib/push/push-shown";
+import { readMarks, writeMarks } from "./notifications/notification-marks";
 import {
 	carryCards,
 	EMPTY_LEDGER,
@@ -83,7 +84,8 @@ const INITIAL: StoreState = {
 };
 
 let state: StoreState = INITIAL;
-let restored = false;
+/** Whose notices these are. */
+let owner: string | null = null;
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -93,52 +95,36 @@ function subscribe(listener: () => void) {
 	};
 }
 
-interface Saved {
-	allReadAt: number | null;
-	dismissed: string[];
-	popped: string[];
-	read: string[];
-}
-
-function restore() {
-	if (restored || typeof window === "undefined") {
+/** Shows the notices of this merc from now on. Another merc's, from before
+ * in this browser, are gone: their marks would call new notices read. */
+function show(merc: string) {
+	if (owner === merc) {
 		return;
 	}
-	restored = true;
+	owner = merc;
+	let saved: string | null = null;
 	try {
-		const saved = JSON.parse(
-			window.localStorage.getItem(STORE_KEY) ?? "null"
-		) as Partial<Saved> | null;
-		const list = (value: unknown) =>
-			Array.isArray(value)
-				? value.filter((id): id is string => typeof id === "string")
-				: [];
-		if (saved && typeof saved === "object") {
-			state = {
-				...state,
-				ledger: {
-					allReadAt:
-						typeof saved.allReadAt === "number" ? saved.allReadAt : null,
-					dismissed: new Set(list(saved.dismissed)),
-					read: new Set(list(saved.read)),
-				},
-				popped: list(saved.popped),
-			};
-		}
+		saved = window.localStorage.getItem(STORE_KEY);
 	} catch {
-		// Private mode or a value this code did not write: start fresh.
+		// Private mode: start fresh.
 	}
+	state = {
+		...state,
+		...readMarks(saved, merc),
+		answer: null,
+		cards: [],
+		events: [],
+		status: "off",
+	};
 }
 
 function persist() {
-	const saved: Saved = {
-		allReadAt: state.ledger.allReadAt,
-		dismissed: remember([], [...state.ledger.dismissed]),
-		popped: [...state.popped],
-		read: remember([], [...state.ledger.read]),
-	};
+	// Before the merc is known there is nothing to keep.
+	if (!owner) {
+		return;
+	}
 	try {
-		window.localStorage.setItem(STORE_KEY, JSON.stringify(saved));
+		window.localStorage.setItem(STORE_KEY, writeMarks(state, owner));
 	} catch {
 		// Nowhere to keep it: it holds until the page is closed.
 	}
@@ -168,12 +154,7 @@ function update(change: (current: StoreState) => StoreState) {
 			items
 		),
 	};
-	const fresh = itemsToPop(
-		items,
-		new Set(next.popped),
-		next.ledger,
-		now
-	);
+	const fresh = itemsToPop(items, new Set(next.popped), next.ledger, now);
 	if (fresh.length > 0) {
 		const ids = fresh.map((item) => item.id);
 		next = {
@@ -300,18 +281,19 @@ export const notificationActions = {
 };
 
 /**
- * Runs the one poll. Mount it once, where the session is known. While
- * `enabled` is false (signed out, offline) it asks nothing.
+ * Runs the one poll. Mount it once, where the session is known. While `merc`
+ * (the account's id) is null (signed out, offline) it asks nothing.
  */
-export function useNotificationsPoll(enabled: boolean) {
+export function useNotificationsPoll(merc: string | null) {
 	const listOpen = useSyncExternalStore(
 		subscribe,
 		() => state.listOpen,
 		() => false
 	);
 	useEffect(() => {
-		restore();
-		if (!enabled) {
+		if (merc) {
+			show(merc);
+		} else {
 			update((current) => ({
 				...current,
 				answer: null,
@@ -384,7 +366,7 @@ export function useNotificationsPoll(enabled: boolean) {
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", load);
 		};
-	}, [enabled, listOpen]);
+	}, [merc, listOpen]);
 }
 
 export interface NotificationsView {

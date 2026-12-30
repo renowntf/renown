@@ -102,8 +102,9 @@ export function NotificationCenter({
 }) {
 	const router = useRouter();
 	const { data: session } = useSession();
-	useNotificationsPoll(enabled);
-	usePushSync(enabled ? (session?.user.id ?? null) : null);
+	const merc = enabled ? (session?.user.id ?? null) : null;
+	useNotificationsPoll(merc);
+	usePushSync(merc);
 
 	// The site's own notices, made again from every trade and party answer.
 	// The playlists change with the clock; they are read, not watched. With
