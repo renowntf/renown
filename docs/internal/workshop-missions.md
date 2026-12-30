@@ -42,7 +42,7 @@ A merc can start 6 times a minute and 40 times an hour.
 
 **The steps.** The next heartbeat is answered with the order, within 30 seconds. The game server changes to the map, fetches the file and has TF2 load it. Only when it says that TF2 plays the mission does the page show the way in. If a stranger was on the server first, it stays theirs and the page says so.
 
-**The end.** Won, stopped by its starter, refused by the server, or out of time: 4 minutes to load, 10 minutes for the first merc, 3 minutes with everyone gone. The page tells why for 10 minutes. The server stays private until it is off the mission, 15 minutes at most, so the queue seats nobody in the rest of such a run.
+**The end.** Won, stopped by its starter, refused by the server, or out of time: 4 minutes to load, 10 minutes for the first merc, 3 minutes with everyone gone, or a server that stopped reporting for 3 minutes (10 when mercs were on it in its last report). The page tells why for 10 minutes. The server stays private until it is off the mission, 15 minutes at most, so the queue seats nobody in the rest of such a run.
 
 **It pays nothing, twice.** The plugin pauses the whole map as with cheats on. Apart from that, the API answers 409 to every report that earns or records something, from the moment the server got the file, and as long as its heartbeat names a workshop mission. What mercs earned on that server before still counts.
 

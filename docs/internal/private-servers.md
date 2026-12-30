@@ -46,7 +46,7 @@ Every change is safe to send twice, and answers the same shape as the `GET`. Giv
 
 **Closing.** The host closes it, or the Pass ends or runs out. With nobody on, it is public at once. With mercs on, it stays private with the same list until the run is over, the map or mission changes, everyone left, or 3 hours went by. The list is locked meanwhile, and a new Pass does not reopen it.
 
-**Left alone.** An open server with nobody on for 15 minutes goes back by itself. So does one that stopped reporting for 3 minutes.
+**Left alone.** An open server with nobody on for 15 minutes goes back by itself. So does one that stopped reporting for 3 minutes, or for 10 minutes when mercs were on it in its last report: the API may have been away, not the server.
 
 **An admin's setting wins.** `POST /api/renown/admin/servers/:serverId/access` ends the host's claim, whichever way it sets the server.
 

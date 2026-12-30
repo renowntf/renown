@@ -265,6 +265,10 @@ const silentMs = (row: StoredServerHeartbeat, now: Date): number =>
 export const isReporting = (row: StoredServerHeartbeat, now: Date): boolean =>
 	silentMs(row, now) <= ONLINE_WINDOW_MS;
 
+/** Silent for a short while only, with mercs on in its last report. */
+export const silentInUse = (row: StoredServerHeartbeat, now: Date): boolean =>
+	silentMs(row, now) <= PRIVATE_SILENT_MS && inUse(row, row.syncedAt);
+
 /** The server's row, or undefined once it stopped reporting. */
 export async function reportingRow(
 	db: Db,
@@ -289,11 +293,7 @@ export async function hostClaim(
 	if (row && isReporting(row, now)) {
 		return settleClaim(db, claim, row, now);
 	}
-	return row &&
-		inUse(row, row.syncedAt) &&
-		silentMs(row, now) <= PRIVATE_SILENT_MS
-		? claim
-		: release(db, claim, now);
+	return row && silentInUse(row, now) ? claim : release(db, claim, now);
 }
 
 /**

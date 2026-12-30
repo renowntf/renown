@@ -8,10 +8,12 @@ import {
 } from "./matchmaking-model";
 import { PARTIES, pruneParty, type StoredParty } from "./party-rules";
 import {
+	isReporting,
+	lastRow,
 	PRIVATE_SERVERS,
 	type PrivateServerClaim,
-	reportingRow,
 	type StoredRow,
+	silentInUse,
 } from "./private-server-store";
 import { writeServerAccess } from "./server-access-store";
 import { SERVER_ORDERS } from "./server-orders";
@@ -77,7 +79,9 @@ export async function workshopParty(
 
 /**
  * The open run one of these mercs is in, or null. One whose server stopped
- * reporting is closed first, as no heartbeat does it any more.
+ * reporting is closed first, as no heartbeat does it any more. While mercs may
+ * still play there (the API may have been away) it stays open, unless its
+ * leader stopped it.
  */
 export async function openRunOf(
 	db: Db,
@@ -88,11 +92,18 @@ export async function openRunOf(
 		mercs: { $in: [...mercs] },
 		open: true,
 	});
-	if (run && !(await reportingRow(db, run._id, now))) {
-		await endWorkshopRun(db, run, "The server went away.", now);
+	if (!run) {
 		return null;
 	}
-	return run ?? null;
+	const row = await lastRow(db, run._id);
+	if (
+		row &&
+		(isReporting(row, now) || (run.ended === null && silentInUse(row, now)))
+	) {
+		return run;
+	}
+	await endWorkshopRun(db, run, "The server went away.", now);
+	return null;
 }
 
 /** Whether nobody but the party is on the server, and no wave was played. */

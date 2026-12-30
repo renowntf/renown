@@ -148,6 +148,30 @@ describe("Workshop missions: how a run ends", () => {
 		expect(runOn()?.open).toBe(false);
 	});
 
+	test("silent with mercs on, the run goes on for 10 minutes", async () => {
+		const order = await loadedServer();
+		await report(onMission(order, { players: 1 }));
+		// The API was away, and the page asks before the server reports.
+		advance(9 * MINUTE);
+		expect((await desk()).run?.ended).toBeNull();
+		expect(await report(onMission(order, { players: 1 }))).toMatchObject({
+			private: true,
+			workshop: { order },
+		});
+		advance(11 * MINUTE);
+		expect((await desk()).run?.ended).toBe("The server went away.");
+		expect(runOn()?.open).toBe(false);
+	});
+
+	test("silent with mercs on, its leader can still stop it", async () => {
+		const order = await loadedServer();
+		await report(onMission(order, { players: 1 }));
+		advance(4 * MINUTE);
+		await stop();
+		expect((await desk()).run?.ended).toBe("Your party's leader stopped it.");
+		expect(runOn()?.open).toBe(false);
+	});
+
 	test("an admin's own setting wins", async () => {
 		await loadedServer();
 		signIn(admin, "admin");
