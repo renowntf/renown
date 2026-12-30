@@ -12,7 +12,9 @@
 // SHOT_THEMES: "dark" or "light dark".
 // SHOT_CLICK: selectors to click after the load, split by ";;"; "hover:" in
 // front of one only points at it, "freeze:150:" clicks it and stops the page's
-// clock 150 ms later, for a state that is over too soon for a picture.
+// clock 150 ms later, for a state that is over too soon for a picture. A
+// selector that is not on the screen is passed over; "wait:" in front of one
+// waits for it (without a click) and fails the picture when it never comes.
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf,
 // returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts).
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
@@ -246,7 +248,8 @@ async function click(node, step, name, row) {
 
 /** In the page: whether a picture on the screen is still on its way, or a
  * merc's stage still shows the outline that stands in for the model. A squad
- * (squad-lineup.tsx) draws all its mercs on one canvas and marks each. */
+ * (squad-lineup.tsx) draws all its mercs on one canvas and marks each; before
+ * that it says that it waits, with outlines only. */
 function stillLoading() {
 	const onScreen = (node) => {
 		const box = node.getBoundingClientRect();
@@ -264,14 +267,15 @@ function stillLoading() {
 	const squad = [...document.querySelectorAll(".sq-fig[data-drawn=false]")].filter(
 		(merc) => merc.closest(".sq")?.querySelector(".sq__canvas") && onScreen(merc)
 	);
-	return late.length + stages.length + squad.length;
+	const waiting = [...document.querySelectorAll(".sq[data-mode=wait]")].filter(onScreen);
+	return late.length + stages.length + squad.length + waiting.length;
 }
 
-/** Waits until the screen has its pictures and its mercs, 45 seconds at most
+/** Waits until the screen has its pictures and its mercs, 75 seconds at most
  * (a full squad is drawn by the processor here);
  * the report says how many were still missing then. */
 async function settle(page, row) {
-	const until = Date.now() + 45_000;
+	const until = Date.now() + 75_000;
 	let left = await page.evaluate(stillLoading);
 	while (left > 0 && Date.now() < until) {
 		await page.waitForTimeout(500);
@@ -342,6 +346,10 @@ async function shoot(browser, target, size, theme) {
 		row.status = answer?.status();
 		await page.waitForTimeout(6000);
 		for (const step of clicks) {
+			if (step.startsWith("wait:")) {
+				await page.locator(step.slice(5)).first().waitFor({ state: "visible", timeout: 45_000 });
+				continue;
+			}
 			const hover = step.startsWith("hover:");
 			const [freeze, after] = FREEZE.exec(step) ?? [];
 			const node = page.locator(step.slice(hover ? 6 : (freeze?.length ?? 0))).first();

@@ -25,7 +25,7 @@ on:
         required: false
         default: "dark"
       click:
-        description: "Selectors to click first, split by ;;"
+        description: "Selectors to click first, split by ;; (wait: in front of one only waits for it)"
         required: false
         default: ""
       options:
