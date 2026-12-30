@@ -8,10 +8,14 @@
 //                               squad's robot heads (Head count)
 //   /match?runId=mock-run-...   as example: the run MOCK_POST_MATCH ended
 //   Every debrief carries each merc's robot heads (dev-mock-heads.ts).
+//
+// A merc's playerId is their Steam id, as the API answers it: with it the
+// squad stands in the hats and looks of the party's example mercs.
 
 import type { RunSession } from "../packages/game-data/src/index";
 import { DEFAULT_STATS } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
+import { EXAMPLE_MERC } from "./dev-mock-examples";
 import { mockHeadCount, withMockHeads } from "./dev-mock-heads";
 
 const AVATAR = null;
@@ -103,7 +107,7 @@ const WIN = {
 			],
 			// EXAMPLE DATA: the proposed damage and robots for the squad lineup.
 			damage: 48210,
-			playerId: "heavy",
+			playerId: "76561198000000011",
 			robots: 212,
 			ribbon: "Most damage",
 			xp: {
@@ -142,7 +146,7 @@ const WIN = {
 				},
 			],
 			damage: 6120,
-			playerId: "medic",
+			playerId: "76561198000000012",
 			robots: 31,
 			ribbon: "Most healing",
 			xp: {
@@ -175,7 +179,7 @@ const WIN = {
 				},
 			],
 			damage: 19340,
-			playerId: "scout",
+			playerId: "76561198000000014",
 			robots: 118,
 			ribbon: "Most credits",
 			xp: {
@@ -214,7 +218,7 @@ const WIN = {
 				},
 			],
 			damage: 27650,
-			playerId: "engie",
+			playerId: "76561198000000013",
 			robots: 164,
 			ribbon: null,
 			xp: {
@@ -247,7 +251,7 @@ const WIN = {
 				},
 			],
 			damage: 33480,
-			playerId: "demo",
+			playerId: "76561198000000015",
 			robots: 171,
 			ribbon: null,
 			xp: {
@@ -292,7 +296,7 @@ const WIN = {
 				},
 			],
 			damage: 39905,
-			playerId: "example-user",
+			playerId: EXAMPLE_MERC.steamId,
 			robots: 189,
 			ribbon: "Tank buster",
 			xp: {
@@ -338,7 +342,7 @@ const LOSS = {
 					goalId: "cash",
 				},
 			],
-			playerId: "pyro",
+			playerId: "76561198000000021",
 			ribbon: null,
 			xp: { credits: 1700, stars: 200 },
 		},
@@ -354,7 +358,7 @@ const LOSS = {
 				},
 				{ count: 2, kind: "ducks", source: "goal", goalId: "cash" },
 			],
-			playerId: "example-user",
+			playerId: EXAMPLE_MERC.steamId,
 			ribbon: "Most damage",
 			xp: { credits: 1700, stars: 200, contracts: 200 },
 			you: true,

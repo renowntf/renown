@@ -181,4 +181,9 @@
 		justify-self: end;
 		margin: 6px 0 0;
 	}
+
+	/* Room for the button above the squad: it hid the head under it. */
+	.db-scene:has(.db-taunt) .sq {
+		margin-top: 52px;
+	}
 }

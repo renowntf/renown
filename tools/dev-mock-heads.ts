@@ -8,6 +8,7 @@
 
 import { bankHeads } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
+import { EXAMPLE_MERC } from "./dev-mock-examples";
 
 /** EXAMPLE DATA: the backpack before the example run (Collector's Book ids). */
 const BACKPACK_BEFORE: Readonly<Record<string, number>> = {
@@ -37,11 +38,13 @@ const BACKPACK_BEFORE: Readonly<Record<string, number>> = {
 	"uber-medic": 12,
 };
 
-/** EXAMPLE DATA: each example merc's sack from the example run. */
+/** EXAMPLE DATA: each example merc's sack from the example run, by Steam id
+ * (the party's mercs, dev-mock-party-data.ts). */
 const SACKS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-	demo: { demoknight: 3, soldier: 2, spy: 1 },
-	engie: { engineer: 1, scout: 2 },
-	"example-user": {
+	// Demo, Engie.
+	"76561198000000015": { demoknight: 3, soldier: 2, spy: 1 },
+	"76561198000000013": { engineer: 1, scout: 2 },
+	[EXAMPLE_MERC.steamId]: {
 		"crit-soldier": 2,
 		"giant-charged-soldier": 2,
 		"giant-heavy": 1,
@@ -51,17 +54,18 @@ const SACKS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
 		"sergeant-crits": 1,
 		soldier: 3,
 	},
-	heavy: {
+	// Heavy, Medic, Scout.
+	"76561198000000011": {
 		"giant-charged-soldier": 1,
 		heavy: 3,
 		"heavyweight-champ": 2,
 		scout: 6,
 	},
-	medic: { "uber-medic": 1 },
-	scout: { "force-a-nature-scout": 1, pyro: 2, scout: 5 },
+	"76561198000000012": { "uber-medic": 1 },
+	"76561198000000014": { "force-a-nature-scout": 1, pyro: 2, scout: 5 },
 };
 
-const BANKED = bankHeads(BACKPACK_BEFORE, SACKS["example-user"] ?? {});
+const BANKED = bankHeads(BACKPACK_BEFORE, SACKS[EXAMPLE_MERC.steamId] ?? {});
 
 /** Adds the example sacks to a debrief's squad, as banked into a backpack. The
  * reader banks into the example backpack; the others into empty backpacks. */
@@ -76,7 +80,7 @@ export function withMockHeads<T extends { squad: readonly object[] }>(
 			if (!sack) {
 				return merc;
 			}
-			const result = id === "example-user" ? BANKED : bankHeads({}, sack);
+			const result = id === EXAMPLE_MERC.steamId ? BANKED : bankHeads({}, sack);
 			return { ...merc, heads: result.heads };
 		}),
 	};
