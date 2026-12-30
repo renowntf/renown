@@ -3,7 +3,8 @@
 // in code though nothing draws it since Renown has one currency (#178). A browser
 // allows only a handful of WebGL canvases at once, and each costs memory, so
 // the icons are plain 2D canvases: each frame the stage is drawn once, at the
-// largest icon's size, and copied into every icon that is on screen.
+// largest icon's size, and copied into every icon that is on screen once the
+// graphics card has finished it (picture-line.ts), so the page never waits.
 //
 // three.js loads only once an icon is in view and the page itself is done
 // loading (the top bar's purse is in view from the start). Icons off screen
@@ -16,6 +17,7 @@
 import type * as Three from "three";
 
 import { REBUILDS, watch3d } from "@/lib/lost-3d";
+import { warmUp } from "@/lib/stage-warm-up";
 
 import { afterPageLoad } from "../shell/warm-later";
 import {
@@ -25,6 +27,7 @@ import {
 	createBarStage,
 	STILL_TIME,
 } from "./bar-stage";
+import { markDrawing, type PictureLine, pictureLine } from "./picture-line";
 import { createShardStage } from "./shard-stage";
 
 /** The kinds of live currency icon, each drawn on its own stage. */
@@ -43,7 +46,18 @@ interface Icon {
 	width: number;
 }
 
+/** One drawing of a stage, for the icons that show it. */
+interface Picture {
+	group: Icon[];
+	seconds: number;
+	/** How far the bar has spun from a click, in radians. */
+	spin: number;
+	stage: BarStage;
+}
+
 interface Engine {
+	/** The pictures of the turning icons, drawn and then copied. */
+	line: PictureLine<Picture>;
 	renderer: Three.WebGLRenderer;
 	/** Each kind's stage, built when its first icon shows. */
 	stages: Map<CurrencyKind, BarStage>;
@@ -88,8 +102,19 @@ async function startEngine(): Promise<Engine | null> {
 			onBack: startAgain,
 			onLost: () => loseEngine(renderer),
 		});
-		ready = { renderer, stages: new Map(), THREE };
-		return ready;
+		const gl: Engine = {
+			line: pictureLine({
+				copy: ({ group }) => copyTo(gl, group),
+				draw: (picture) => render(gl, picture),
+				mark: () =>
+					markDrawing(renderer.getContext() as WebGL2RenderingContext),
+			}),
+			renderer,
+			stages: new Map(),
+			THREE,
+		};
+		ready = gl;
+		return gl;
 	} catch {
 		// No WebGL: every icon keeps its still picture.
 		return null;
@@ -101,6 +126,7 @@ let rebuilds = REBUILDS;
 
 /** The context is gone: a copy of it would be empty, so the stills show. */
 function loseEngine(renderer: Three.WebGLRenderer) {
+	ready?.line.clear();
 	ready = null;
 	engine = Promise.resolve(null);
 	building.clear();
@@ -136,7 +162,14 @@ function stageFor(gl: Engine, kind: CurrencyKind): Promise<BarStage | null> {
 	if (!stage) {
 		const create = kind === "shard" ? createShardStage : createBarStage;
 		stage = create(gl.THREE, gl.renderer)
-			.then((made) => {
+			.then(async (made) => {
+				await warmUp({
+					camera: made.camera,
+					renderer: gl.renderer,
+					roots: [made.scene],
+					scene: made.scene,
+					stale: () => ready !== gl,
+				});
 				gl.stages.set(kind, made);
 				return made;
 			})
@@ -210,43 +243,50 @@ function copyTo(gl: Engine, group: Icon[]) {
 	}
 }
 
-function draw(gl: Engine, seconds: number, only?: Icon[]) {
-	const visible = only ?? [...icons].filter((icon) => icon.visible);
+function render(gl: Engine, { seconds, spin, stage }: Picture) {
+	stage.pose(seconds, spin);
+	gl.renderer.render(stage.scene, stage.camera);
+}
+
+/** The pictures these icons need at a moment, with the shared drawing sized
+ * for them. */
+function picturesOf(gl: Engine, seconds: number, visible: Icon[]): Picture[] {
 	// A lost context draws nothing, and loseEngine is about to be told.
 	if (visible.length === 0 || gl.renderer.getContext().isContextLost()) {
-		return;
+		return [];
 	}
 	fitRenderer(gl, visible);
-	for (const [kind, stage] of gl.stages) {
-		drawKind(
-			gl,
+	return [...gl.stages].flatMap(([kind, stage]) =>
+		picturesOfKind(
 			stage,
 			seconds,
 			visible.filter((icon) => icon.kind === kind)
-		);
-	}
+		)
+	);
 }
 
-/** Draws one kind's icons: those at rest share one picture; one spinning
- * from a click gets its own. */
-function drawKind(gl: Engine, stage: BarStage, seconds: number, group: Icon[]) {
+/** One kind's pictures: the icons at rest share one; one spinning from a
+ * click gets its own. */
+function picturesOfKind(
+	stage: BarStage,
+	seconds: number,
+	group: Icon[]
+): Picture[] {
 	const now = performance.now();
 	const resting: Icon[] = [];
+	const pictures: Picture[] = [];
 	for (const icon of group) {
 		const spin = spinOf(icon, now);
 		if (spin === 0) {
 			resting.push(icon);
-			continue;
+		} else {
+			pictures.push({ group: [icon], seconds, spin, stage });
 		}
-		stage.pose(seconds, spin);
-		gl.renderer.render(stage.scene, stage.camera);
-		copyTo(gl, [icon]);
 	}
 	if (resting.length > 0) {
-		stage.pose(seconds);
-		gl.renderer.render(stage.scene, stage.camera);
-		copyTo(gl, resting);
+		pictures.push({ group: resting, seconds, spin: 0, stage });
 	}
+	return pictures;
 }
 
 function tick(now: number) {
@@ -254,14 +294,18 @@ function tick(now: number) {
 	if (!ready || stillOnly()) {
 		return;
 	}
-	const anyVisible = [...icons].some((icon) => icon.visible);
-	if (!anyVisible) {
+	const gl = ready;
+	const visible = [...icons].filter((icon) => icon.visible);
+	if (visible.length === 0) {
 		return;
 	}
-	if (now - lastFrame >= 1000 / FPS - 2) {
+	gl.line.step(() => {
+		if (now - lastFrame < 1000 / FPS - 2) {
+			return [];
+		}
 		lastFrame = now;
-		draw(ready, now / 1000);
-	}
+		return picturesOf(gl, now / 1000, visible);
+	});
 	frameId = requestAnimationFrame(tick);
 }
 
@@ -272,7 +316,11 @@ function wake(icon?: Icon) {
 	}
 	if (stillOnly()) {
 		const still = icon ? [icon] : [...icons].filter((one) => one.visible);
-		draw(ready, STILL_TIME, still);
+		ready.line.clear();
+		for (const picture of picturesOf(ready, STILL_TIME, still)) {
+			render(ready, picture);
+			copyTo(ready, picture.group);
+		}
 		return;
 	}
 	if (frameId === 0) {
