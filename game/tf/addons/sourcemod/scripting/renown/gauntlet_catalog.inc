@@ -156,7 +156,7 @@ char g_RenownPerkLines[Perk_Count][] =
     "up:+10% fire rate",
     "up:Once per wave, lethal damage leaves you at 1 HP|up:2 s of invulnerability after it",
     "up:+20% damage to giants and Tanks",
-    "up:+40% more overheal from Medics and dispensers",
+    "up:+40% more overheal from Medics",
     "up:Robot kills drop a small ammo pack 30% of the time",
     "up:+35% damage|down:-30% max health",
     "up:The squad gains 1 Spare Part",

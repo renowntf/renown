@@ -183,21 +183,38 @@ void AddContractPoints(int client, int contract, int amount, const char[] object
     }
 }
 
+// The message is one text for the whole team, and every merc has a count of
+// their own. It shows the count when all have the same one, else only the
+// goal: each merc's own hint has their count (AddContractPoints).
 void SendSharedContractHint(int contract, const char[] objective)
 {
-    int progress = 0;
+    int counts[MAXPLAYERS + 1], mercs = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsRenownPlayer(client))
         {
-            progress = g_ContractProgress[client][contract];
-            break;
+            counts[mercs++] = g_ContractProgress[client][contract];
         }
     }
-    char text[256];
-    FormatEx(text, sizeof(text), "TEAM CONTRACT\n%s\n%s\n%d / %d", g_ContractDisplayNames[contract], objective, progress, g_ContractTarget[contract]);
+    char text[256], count[32];
+    FormatRenownSharedCount(counts, mercs, g_ContractTarget[contract], count, sizeof(count));
+    FormatEx(text, sizeof(text), "TEAM CONTRACT\n%s\n%s\n%s", g_ContractDisplayNames[contract], objective, count);
     ShowRenownSharedMessage(text);
     ShowRenownSideNotice(text);
+}
+
+// "3 / 50" when every merc has the same count, else "Goal: 50".
+void FormatRenownSharedCount(const int[] counts, int mercs, int target, char[] buffer, int maxlen)
+{
+    for (int merc = 1; merc < mercs; merc++)
+    {
+        if (counts[merc] != counts[0])
+        {
+            FormatEx(buffer, maxlen, "Goal: %d", target);
+            return;
+        }
+    }
+    FormatEx(buffer, maxlen, "%d / %d", mercs > 0 ? counts[0] : 0, target);
 }
 
 void ShowRenownSharedMessage(const char[] text)

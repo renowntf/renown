@@ -84,7 +84,7 @@ SourceMod menu with the same 3 offers.
 | `rapid_fire` Rapid Fire | Strange | 2 | +10% fire rate |
 | `second_wind` Second Wind | Strange | 2 | Once per wave, lethal damage leaves you at 1 HP with 2 s of invulnerability |
 | `giant_slayer` Giant Slayer | Strange | 2 | +20% damage to giants and Tanks |
-| `overheal` Overheal | Strange | 2 | +40% more overheal from Medics and dispensers |
+| `overheal` Overheal | Strange | 2 | +40% more overheal from Medics |
 | `scavenger` Scavenger | Strange | 2 | Robot kills drop a small ammo pack 30% of the time |
 | `glass_cannon` Glass Cannon | Unusual | 1 | +35% damage, -30% max health |
 | `spare_part` Spare Part | Unusual | 1 | The squad gains 1 Spare Part |

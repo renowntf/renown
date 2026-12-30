@@ -242,7 +242,7 @@ export const GAUNTLET_PERKS: readonly GauntletPerk[] = [
 		"strange",
 		"upgrade_medigun_duration",
 		[40],
-		["+40% more overheal from Medics and dispensers"]
+		["+40% more overheal from Medics"]
 	),
 	perk(
 		"scavenger",

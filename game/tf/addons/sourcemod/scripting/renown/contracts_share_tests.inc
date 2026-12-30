@@ -92,6 +92,15 @@ public void RenownTest_ContractShare()
     SetRenownShareTestMerc(client, contract, 0, 0);
     AssertFalse("a loop contract is never raised", RaiseRenownSharedContract(client, contract, 0, 9));
 
+    // The team message has one text: a count only when all have the same.
+    char shared[32];
+    int counts[3] = { 4, 4, 4 };
+    FormatRenownSharedCount(counts, 3, 50, shared, sizeof(shared));
+    AssertStrEq("the team message shows a count all have", shared, "4 / 50");
+    counts[2] = 9;
+    FormatRenownSharedCount(counts, 3, 50, shared, sizeof(shared));
+    AssertStrEq("and the goal when they differ", shared, "Goal: 50");
+
     // Nothing to raise: a missing contract or no count.
     AssertFalse("no contract", RaiseRenownSharedContract(client, -1, 0, 9));
     AssertFalse("no count", RaiseRenownSharedContract(client, contract, 0, 0));

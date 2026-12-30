@@ -90,6 +90,13 @@ public void RenownTest_GauntletRules()
     AssertEq("Glass Cannon's health number", GetRenownPerkNumber(Perk_GlassCannon, 1), 30);
     AssertEq("a number past the last is 0", GetRenownPerkNumber(Perk_GlassCannon, 2), 0);
     AssertTrue("Phoenix's share", FloatAbs(GetRenownPerkShare(Perk_Phoenix, 2) - 0.5) < 0.001);
+    float savedRise = g_GauntletPhoenixRiseUntil[1];
+    g_GauntletPhoenixRiseUntil[1] = GetGameTime() + 1.0;
+    AssertEq("a Phoenix rise starts at half health", GetRenownGauntletSpawnHealth(1, 250), 125);
+    AssertEq("and never at none", GetRenownGauntletSpawnHealth(1, 1), 1);
+    g_GauntletPhoenixRiseUntil[1] = 0.0;
+    AssertEq("every other spawn is full", GetRenownGauntletSpawnHealth(1, 250), 250);
+    g_GauntletPhoenixRiseUntil[1] = savedRise;
     AssertEq("perk id lookup", FindRenownPerk("second_wind"), view_as<int>(Perk_SecondWind));
     AssertEq("unknown perk", FindRenownPerk("nope"), -1);
     AssertTrue("the objective id", ParseRenownObjectiveId("gauntlet") == RenownObjective_Gauntlet);

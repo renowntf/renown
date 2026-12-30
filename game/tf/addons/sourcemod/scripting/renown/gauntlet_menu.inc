@@ -111,6 +111,7 @@ public Action CommandRenownGauntletPerk(int client, int args)
 {
     if (!IsRenownPlayer(client))
     {
+        RenownReply(client, client == 0 ? "Perks show in game only" : "Pick a team first, then type {cmd}!perk{reset}");
         return Plugin_Handled;
     }
     if (!HasRenownGauntletPick(client))

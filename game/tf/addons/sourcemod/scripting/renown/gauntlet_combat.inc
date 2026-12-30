@@ -34,6 +34,8 @@ bool g_GauntletSecondWindUsed[MAXPLAYERS + 1];
 bool g_GauntletPhoenixUsed[MAXPLAYERS + 1];
 // Game time the merc stands up again, 0 when no Phoenix is pending.
 float g_GauntletPhoenixAt[MAXPLAYERS + 1];
+// Until this game time the merc's spawn is a Phoenix rise.
+float g_GauntletPhoenixRiseUntil[MAXPLAYERS + 1];
 float g_GauntletKillTimes[MAXPLAYERS + 1][RENOWN_PERK_SPREE_MAX_KILLS];
 
 void PrecacheRenownGauntletCombat()
@@ -46,6 +48,7 @@ void ResetRenownGauntletCombat(int client)
     g_GauntletSecondWindUsed[client] = false;
     g_GauntletPhoenixUsed[client] = false;
     g_GauntletPhoenixAt[client] = 0.0;
+    g_GauntletPhoenixRiseUntil[client] = 0.0;
     for (int kill = 0; kill < RENOWN_PERK_SPREE_MAX_KILLS; kill++)
     {
         g_GauntletKillTimes[client][kill] = 0.0;
@@ -300,6 +303,9 @@ public Action Timer_RenownGauntletPhoenix(Handle timer, any userId)
         return Plugin_Stop;
     }
     // Back at the grave, as a revive brings a merc (events_players.inc).
+    // The perks fill the health of a spawn 0.3 s later (gauntlet_effects.inc):
+    // this one gets the Phoenix share (#877).
+    g_GauntletPhoenixRiseUntil[client] = GetGameTime() + 1.0;
     TF2_RespawnPlayer(client);
     CreateTimer(0.1, Timer_RenownGauntletPhoenixHealth, userId, TIMER_FLAG_NO_MAPCHANGE);
     RenownTrace("gauntlet_phoenix_rise", "client=%d", client);
@@ -311,11 +317,21 @@ public Action Timer_RenownGauntletPhoenixHealth(Handle timer, any userId)
     int client = GetClientOfUserId(userId);
     if (client >= 1 && IsClientInGame(client) && IsPlayerAlive(client))
     {
-        int maxHealth = GetRenownClientMaxHealth(client);
-        int health = maxHealth * GetRenownPerkNumber(Perk_Phoenix, 2) / 100;
-        SetEntityHealth(client, health > 1 ? health : 1);
+        SetEntityHealth(client, GetRenownGauntletSpawnHealth(client, GetRenownClientMaxHealth(client)));
     }
     return Plugin_Stop;
+}
+
+// The health a merc starts with: all of it, or the Phoenix share when this
+// spawn is a rise.
+int GetRenownGauntletSpawnHealth(int client, int maxHealth)
+{
+    int health = maxHealth;
+    if (GetGameTime() < g_GauntletPhoenixRiseUntil[client])
+    {
+        health = maxHealth * GetRenownPerkNumber(Perk_Phoenix, 2) / 100;
+    }
+    return health > 1 ? health : 1;
 }
 
 // A merc whose Phoenix will stand them up counts as standing for the wipe

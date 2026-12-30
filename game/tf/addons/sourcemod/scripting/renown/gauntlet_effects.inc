@@ -137,7 +137,7 @@ int GetRenownGauntletHealthDelta(int client)
 }
 
 // Puts the merc's perks on them as they are now. `spawned` also fills their
-// health to the new maximum, as a spawn does.
+// health to the new maximum, as a spawn does (half of it for a Phoenix rise).
 void ApplyRenownGauntletPerks(int client, bool spawned)
 {
     if (!IsRenownPlayer(client))
@@ -165,7 +165,7 @@ public Action Timer_RenownGauntletFillHealth(Handle timer, any userId)
         int maxHealth = GetRenownClientMaxHealth(client);
         if (maxHealth > 0)
         {
-            SetEntityHealth(client, maxHealth);
+            SetEntityHealth(client, GetRenownGauntletSpawnHealth(client, maxHealth));
         }
     }
     return Plugin_Stop;
