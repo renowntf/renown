@@ -146,7 +146,7 @@ export async function createLineupStage(
 		camera.lookAt(0, middle, 0);
 		camera.updateProjectionMatrix();
 		columnPx = unit;
-		arrangeMercs(live, layout, unit);
+		arrangeMercs(live, layout, unit, half);
 	}
 
 	// ---------- Drawing on demand ----------
@@ -198,7 +198,7 @@ export async function createLineupStage(
 		start();
 		// As it was for the frame drawn now; the loop eases it out.
 		looks.turn(columns, 0);
-		arrangeMercs(live, layout, columnPx);
+		arrangeMercs(live, layout, columnPx, camera.right);
 		updateLoop();
 		requestDraw();
 	}
@@ -289,7 +289,7 @@ export async function createLineupStage(
 			built.merc.animate(gathered, now);
 		}
 		if (live.some((built) => built.pair)) {
-			arrangeMercs(live, layout, columnPx);
+			arrangeMercs(live, layout, columnPx, camera.right);
 		}
 		looks.turn(columns, gathered);
 		gathered = 0;

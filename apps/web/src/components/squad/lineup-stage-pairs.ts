@@ -43,6 +43,10 @@ export interface StagePair {
 /** Square to each other: the one on the left faces the viewer's right. */
 const FACE = Math.PI / 2;
 
+/** Room beside the middle of a merc in a pair, in columns at his plain size:
+ * half of him, and the arm he does not reach out with. */
+const BESIDE = 0.4;
+
 /** A merc's part in a pair, on Built. */
 export interface PairPart {
 	apart: number;
@@ -90,10 +94,15 @@ export async function pairClips(
 }
 
 /** Where the two of a pair meet: halfway between their places, both as large
- * as the larger one stands, so that their hands are at one height. */
-function meet(one: Built, two: Built) {
-	const middle = (one.place.x + two.place.x) / 2;
+ * as the larger one stands, so that their hands are at one height. Nearer the
+ * middle of the stage when one of them would stand over its edge, `half` away
+ * from there (a phone, where one of two is in the middle already). */
+function meet(one: Built, two: Built, half = Number.POSITIVE_INFINITY) {
 	const grow = Math.max(one.place.grow, two.place.grow);
+	const apart = one.pair?.apart ?? 0;
+	const room = Math.max(0, half - (apart / 2 + BESIDE) * grow);
+	const halfway = (one.place.x + two.place.x) / 2;
+	const middle = Math.min(room, Math.max(-room, halfway));
 	const oneLeft = one.place.x <= two.place.x;
 	for (const built of [one, two]) {
 		if (built.pair) {
@@ -172,8 +181,9 @@ export function leavePair(built: Built) {
 }
 
 /** Looks after the pairs among the mercs on stage: ends one that is over or
- * has lost a merc, and moves one whose places changed. */
-export function settlePairs(live: readonly Built[]) {
+ * has lost a merc, and moves one whose places or whose stage changed. `half` is
+ * half the stage's width, in columns. */
+export function settlePairs(live: readonly Built[], half?: number) {
 	const now = clockNow();
 	for (const built of live) {
 		const { pair } = built;
@@ -194,7 +204,7 @@ export function settlePairs(live: readonly Built[]) {
 			partner.pair?.partner === built &&
 			live.includes(partner)
 		) {
-			meet(built, partner);
+			meet(built, partner, half);
 		} else {
 			leavePair(built);
 		}

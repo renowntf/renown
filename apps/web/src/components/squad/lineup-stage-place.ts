@@ -61,13 +61,15 @@ export function placeMerc(
  * screen. The camera has no perspective, so the stage gives the depth
  * itself. How high depends on the column's width in pixels (the plates'
  * floor is in pixels), so this runs on every resize, and on every frame
- * while two mercs are in a taunt together. */
+ * while two mercs are in a taunt together. `half` is half the stage's width,
+ * in columns: a pair stays inside it. */
 export function arrangeMercs(
 	live: readonly Built[],
 	layout: StageLayout,
-	unit: number
+	unit: number,
+	half?: number
 ) {
-	settlePairs(live);
+	settlePairs(live, half);
 	for (const { holder, pair, place } of live) {
 		const { row, scale, shadow, size, x, yaw, z } = place;
 		const back = z * scale - row * ROW_BACK;

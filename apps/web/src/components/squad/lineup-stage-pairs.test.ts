@@ -10,7 +10,7 @@ import {
 	startPair,
 } from "./lineup-stage-pairs";
 import { arrangeMercs } from "./lineup-stage-place";
-import { OPENING_APART } from "./lineup-stage-reach";
+import { FARTHEST_APART, OPENING_APART } from "./lineup-stage-reach";
 import { endTaunt, stepTaunt, tauntClips } from "./lineup-stage-taunts";
 
 // Two mercs in one partner taunt: each plays his own half, in time, face to
@@ -247,6 +247,20 @@ describe("when a partner goes", () => {
 		expect(one.holder.position.x).toBeCloseTo(0.1);
 		expect(two.holder.position.x).toBeCloseTo(0.9);
 	});
+
+	test("meet inside a stage too narrow for halfway", async () => {
+		const [one, two] = [merc(0), merc(2)];
+		await start(one, two);
+		frame([one, two], 1);
+		const apart = two.holder.position.x - one.holder.position.x;
+		expect(one.holder.position.x + apart / 2).toBeCloseTo(1);
+		arrangeMercs([one, two], LAYOUT, 100, 1.3);
+		expect(two.holder.position.x).toBeCloseTo(0.9);
+		expect(two.holder.position.x - one.holder.position.x).toBeCloseTo(apart);
+		// Too narrow for both: in the middle of it.
+		arrangeMercs([one, two], LAYOUT, 100, 0.5);
+		expect(two.holder.position.x).toBeCloseTo(apart / 2);
+	});
 });
 
 describe("two mercs who both play the opening move", () => {
@@ -293,7 +307,31 @@ describe("two mercs who both play the opening move", () => {
 
 	test("never stand in each other, nor farther apart than two arms", () => {
 		expect(apartWith(0).apart).toBeCloseTo(0.5);
-		expect(apartWith(3).apart).toBeCloseTo(OPENING_APART);
+		expect(apartWith(3).apart).toBeCloseTo(FARTHEST_APART);
+	});
+
+	test("do not step back for an arm that swings out for a moment", () => {
+		const [one, two] = [reaching(-1), reaching(1)];
+		const swing = {
+			clip: new THREE.AnimationClip("swing", 2, [
+				new THREE.VectorKeyframeTrack(
+					"bip_hand_R.position",
+					[0, 0.2, 0.4, 2],
+					[0, 0, 0.3, 0, 0, 0.9, 0, 0, 0.3, 0, 0, 0.3]
+				),
+			]),
+			keepsWeapon: true,
+		};
+		startPair(
+			THREE,
+			[one.built, two.built],
+			{ apart: null, clips: [swing, swing] },
+			false
+		);
+		frame([one.built, two.built], 1);
+		expect(
+			two.built.holder.position.x - one.built.holder.position.x
+		).toBeCloseTo(0.74);
 	});
 
 	test("stand farther apart when they are larger", () => {
