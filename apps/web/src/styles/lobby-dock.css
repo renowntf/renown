@@ -90,17 +90,25 @@
 	font-size: 26px;
 }
 
+/* The countdown stub is clipped to the photograph's corner, as on a wide
+ * screen, so the playlist's name and its "?" have the whole line. A surge
+ * ticket may stand between the name and the photograph, so the stub is a
+ * row of its own that takes no room: 56 px tall, the sheet's 10 px gap, and
+ * margins of the same sum. */
 .lb-sheet-drawer .pl-sheet.is-compact > .rn-stub {
-	top: 6px;
-	right: 44px;
+	position: relative;
+	top: auto;
+	right: auto;
+	z-index: 2;
+	box-sizing: border-box;
+	justify-self: end;
+	height: 56px;
+	margin: -14px -4px -52px 0;
 	transform: rotate(2deg);
 }
 
-/* The stub stands beside the playlist's name here. On a screen under
- * about 368 px the longest name (Expeditions) would run under it, so the
- * name shrinks with the screen: 28 px from 368 px up, 20.6 px at 320. */
 .lb-sheet-drawer .pl-sheet.is-compact .pl-sheet__head h2 {
-	font-size: clamp(20px, calc(15.2vw - 28px), 28px);
+	font-size: 28px;
 }
 
 /* In the queue the sheet is the queue, as on a wide screen: the facts
@@ -422,6 +430,13 @@
 	body:has(.lb[data-sheet="false"])
 		[data-sonner-toaster][data-y-position="bottom"] {
 		bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+	}
+
+	/* With the sheet open its green button is at the foot, so a short message
+	 * stands under the page's head instead. */
+	body:has(.lb[data-sheet="true"])
+		[data-sonner-toaster][data-y-position="bottom"] {
+		bottom: calc(100dvh - 180px - env(safe-area-inset-top, 0px));
 	}
 
 	/* The purse (phone.css) stands over the scene, not over the open sheet,
