@@ -213,7 +213,7 @@ export default function RenownPortal({
 	// the Store while a server starts keeps their place and still gets TF2
 	// opened when the slot is ready.
 	const queue = useQueue(sessionUser !== null && online);
-	useAutoConnect(queue.ticket);
+	useAutoConnect(queue.ticket, party.availability);
 	useExpeditionLaunch(party.status?.queue ?? null);
 	// No quiet reload for a new deploy while queued, and no lobby music once
 	// a game is found (queue-holds.ts).

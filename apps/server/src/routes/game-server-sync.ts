@@ -7,7 +7,6 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { recordSyncChanges } from "../account-history/sync-changes";
-import { contractShare, readServerRows } from "../contract-share";
 import { cosmeticsSyncNews } from "../cosmetics-store";
 import { serverContractDefinition } from "../domain";
 import {
@@ -41,7 +40,7 @@ import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 import { refuseWorkshopReport } from "../workshop-run-guard";
 import { settleXpGrants, xpGrantReport } from "../xp-grant-delivery";
-import { noXpShare, readXpShare } from "../xp-share";
+import { noXpShare, readServerShare, type ServerShare } from "../xp-share";
 import {
 	CLOCK_SKEW_MS,
 	type SyncContext,
@@ -216,30 +215,17 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 							masteryWorn: null as string | null,
 						}))
 					);
-				// The counts the merc's other game servers are ahead on, for this
-				// one to go on from (contract-share.ts).
-				const contractShared = yield* database
-					.run(async (db) =>
-						contractShare(
-							sync.contracts,
-							await readServerRows(db, sync.steamId, sync.serverId)
-						)
-					)
+				// What the merc's other game servers hold: the contract counts this
+				// one goes on from and the XP for the level it shows (xp-share.ts).
+				const share = yield* database
+					.run((db) => readServerShare(db, sync, seasonNumber))
 					.pipe(
 						softly(
-							"Renown could not share a merc's contract counts",
-							(): ReturnType<typeof contractShare> => []
-						)
-					);
-				// What the merc's other game servers hold, for the level this one
-				// shows (xp-share.ts).
-				const xpShare = yield* database
-					.run((db) =>
-						readXpShare(db, sync.steamId, sync.serverId, seasonNumber)
-					)
-					.pipe(
-						softly("Renown could not share a merc's XP", () =>
-							noXpShare(seasonNumber)
+							"Renown could not share a merc's contract counts and XP",
+							(): ServerShare => ({
+								contracts: [],
+								xp: noXpShare(seasonNumber),
+							})
 						)
 					);
 				// After the run's row is written above: the robot heads of a run
@@ -283,7 +269,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						classStats: true,
 						collector: payouts.collector,
 						// Counts from the merc's other servers to go on from.
-						contractShare: contractShared,
+						contractShare: share.contracts,
 						contracts: sync.contracts.length,
 						contractXp: payouts.contractXp,
 						dailyDuty,
@@ -321,7 +307,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 							new Date(now)
 						),
 						// The merc's XP on their other game servers, to show one level.
-						xpShare,
+						xpShare: share.xp,
 					},
 					202
 				);

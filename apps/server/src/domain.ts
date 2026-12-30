@@ -168,6 +168,9 @@ export type StoredServerHeartbeat = {
 	/** Its plugin plays Mission workshop missions (#360). Missing: it does
 	 * not. */
 	playsWorkshop?: boolean | null;
+	/** Taken for a private game (server-access-store.ts): the queue seats
+	 * nobody on it. Missing: public. */
+	private?: boolean;
 	/**
 	 * An admin's sm_renown_mode holds its mode (#151), so the walk-in rule
 	 * never moves it; a queue order still does. Missing: not held.

@@ -2,6 +2,7 @@ import { env } from "@renown/env/server";
 import type { FriendsProblem, SteamFriendStatus } from "@renown/game-data";
 import { z } from "zod";
 
+import { within } from "./lib/within";
 import {
 	keepSteamNames,
 	readKeptSteamNames,
@@ -371,11 +372,13 @@ async function lookUpTogether(
  * memory or in the database. One read a while ago is shown as it is and read
  * again behind the answer; only a merc never read is waited for. An account
  * Steam says nothing about, or a call that failed, is not tried again at
- * once.
+ * once. A page with a name of its own to show gives `waitMs`: a merc Steam
+ * did not name by then is left out, and the next read has them.
  */
 export async function readBoardSummaries(
 	steamIds: readonly string[],
-	now: number
+	now: number,
+	waitMs?: number
 ): Promise<ReadonlyMap<string, FriendSummary>> {
 	const found = new Map<string, FriendSummary>();
 	const missing: string[] = [];
@@ -400,9 +403,13 @@ export async function readBoardSummaries(
 	}
 	refreshBehind(old.slice(0, SUMMARY_BATCH), now);
 	if (missing.length > 0) {
-		const read = await lookUpTogether(missing, now);
+		const asked = lookUpTogether(missing, now);
+		const read = await (waitMs ? within(asked, waitMs) : asked);
 		for (const id of missing) {
-			const summary = read.get(id);
+			// Too late: the ones the database knew are in memory by now.
+			const kept = summaryOf.get(id);
+			const isKept = kept && isFresh(now - kept.at, BOARD_SUMMARY_TTL_MS);
+			const summary = read?.get(id) ?? (isKept ? kept.value : null);
 			if (summary) {
 				found.set(id, summary);
 			}

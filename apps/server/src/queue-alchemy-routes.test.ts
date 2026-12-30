@@ -96,6 +96,25 @@ describe("Queue and lobby", () => {
 		expect(alchemy.wakes()).toHaveLength(1);
 	});
 
+	test("a server taken for a private game does not hold back the next one", async () => {
+		const alchemy = alchemyFleet({ pools: "missions=teufort-01,teufort-02" });
+		alchemy.statuses.set("teufort-01", "active");
+		seedServers({ ...heartbeat({ players: 0 }), private: true });
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", { playlistId: "missions" });
+		// Nobody is seated on the private server, and the other one starts.
+		expect(joined.data.ticket).toMatchObject({
+			match: null,
+			stage: "starting",
+		});
+		expect(alchemy.wakes()).toHaveLength(1);
+		expect(alchemy.wakes()[0]).toContain("teufort-02");
+		expect(playlist(joined.data, "missions")).toMatchObject({
+			openSlots: 0,
+			servers: 0,
+		});
+	});
+
 	test("an empty server stays awake while it loads a party's mission", async () => {
 		const start = Date.now();
 		expect(await sleepsWhileEmpty(start)).toBe(1);

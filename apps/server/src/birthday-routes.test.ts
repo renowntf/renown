@@ -1,8 +1,10 @@
+import { sleep } from "bun";
 import { describe, expect, test } from "bun:test";
 import {
 	BIRTHDAY_BARS,
 	BIRTHDAY_FIFTH_TITLE,
 	BIRTHDAY_KEEPSAKES,
+	type BirthdayFriend,
 	CAKE_WHOLE_NAMEPLATE,
 	cosmeticItem,
 } from "@renown/game-data";
@@ -146,6 +148,33 @@ describe("Birthday on file", () => {
 			new Promise(() => undefined)) as unknown as typeof fetch;
 		setClock(ON_THE_DAY + 600_000);
 		expect((await status()).friends).toEqual(before);
+	});
+
+	test("after a long break the page waits for the friends list, not for the names", async () => {
+		const friend = mercs[1] as (typeof mercs)[number];
+		signIn(friend);
+		await send("PUT", "", { ...BIRTHDAY, show: true });
+		signIn(host);
+		setClock(ON_THE_DAY);
+		const [named] = (await status()).friends as [BirthdayFriend];
+		expect(named.name).not.toBe(friend.name);
+		// Seven hours later Steam gives the list, and holds the names back.
+		const steam = globalThis.fetch;
+		const names = Promise.withResolvers<void>();
+		globalThis.fetch = (async (input: string | URL | Request) => {
+			if (!String(input).includes("GetFriendList")) {
+				await names.promise;
+			}
+			return await steam(input);
+		}) as unknown as typeof fetch;
+		setClock(ON_THE_DAY + 7 * 3_600_000);
+		expect((await status()).friends).toEqual([
+			{ ...named, avatar: null, name: friend.name },
+		]);
+		// The names come behind the answer; the next visit shows them.
+		names.resolve();
+		await sleep(20);
+		expect((await status()).friends).toEqual([named]);
 	});
 
 	test("friends made private are gone after one more visit, and get no cake", async () => {

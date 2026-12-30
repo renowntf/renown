@@ -21,7 +21,7 @@ import {
 	STAT_TOTALS,
 } from "./stat-totals-store";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
-import { readXpShare } from "./xp-share";
+import { readServerShare } from "./xp-share";
 
 // A renamed game server (#222) counts once. Example data only: the mercs and
 // the numbers below are made up.
@@ -108,7 +108,12 @@ describe("what a renamed server left under its old id", () => {
 		expect(
 			(await readServerRows(db, ada, NEW)).map(({ serverId }) => serverId)
 		).toEqual(["expeditions-sg"]);
-		expect(await readXpShare(db, ada, NEW, 1)).toMatchObject({
+		const share = await readServerShare(
+			db,
+			{ contracts: [], serverId: NEW, steamId: ada },
+			1
+		);
+		expect(share.xp).toMatchObject({
 			careerXp: 100,
 			classXp: { scout: 3 },
 		});

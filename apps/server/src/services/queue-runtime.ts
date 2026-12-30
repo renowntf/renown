@@ -3,7 +3,6 @@ import { getPlaylistStates } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import type { StoredServerHeartbeat } from "../domain";
-import type { DatabaseError } from "../errors";
 import {
 	PARTY_WAIT_MS,
 	type QueueSnapshot,
@@ -109,20 +108,31 @@ export function makeQueueRuntime(
 	const spendReady = (partyId: string, steamIds: readonly string[]) =>
 		database.run((db) => markReady(db, partyId, steamIds, null));
 
+	/**
+	 * What one pass of the queue works with. `reports` are all game servers
+	 * that report; `heartbeats` leaves out the private ones, which never take
+	 * queued strangers. The fleet needs them all: a private server it does not
+	 * hear from looks like one that still starts, and nothing else is woken.
+	 */
 	const readSnapshot = (now: number) =>
+		Effect.map(
+			readStored(now),
+			({
+				reports,
+				...stored
+			}): QueueSnapshot & {
+				orders: StoredServerOrder[];
+				reports: readonly StoredServerHeartbeat[];
+			} => ({
+				...stored,
+				heartbeats: reports.filter((report) => report.private !== true),
+				reports,
+			})
+		);
+
+	const readStored = (now: number) =>
 		Effect.all(
 			{
-				heartbeats: database.run((db) =>
-					db
-						.collection<StoredServerHeartbeat>("renown_server_heartbeats")
-						// A private server never takes queued strangers.
-						.find({
-							private: { $ne: true },
-							syncedAt: { $gte: new Date(now - ONLINE_WINDOW_MS) },
-						})
-						.limit(100)
-						.toArray()
-				),
 				held: tickets((collection) =>
 					collection
 						.find({ "match.expiresAt": { $gt: new Date(now) } })
@@ -131,6 +141,13 @@ export function makeQueueRuntime(
 				),
 				orders: orders((collection) =>
 					collection.find({}).limit(200).toArray()
+				),
+				reports: database.run((db) =>
+					db
+						.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+						.find({ syncedAt: { $gte: new Date(now - ONLINE_WINDOW_MS) } })
+						.limit(200)
+						.toArray()
 				),
 				tickets: Effect.map(
 					tickets((collection) =>
@@ -144,10 +161,7 @@ export function makeQueueRuntime(
 				),
 			},
 			{ concurrency: "unbounded" }
-		) satisfies Effect.Effect<
-			QueueSnapshot & { orders: StoredServerOrder[] },
-			DatabaseError
-		>;
+		);
 
 	/**
 	 * What the fleet does for a playlist. A provider that fails is

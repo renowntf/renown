@@ -1,6 +1,6 @@
 import type { Db } from "mongodb";
 
-import { readServerRows } from "./contract-share";
+import { contractShare, readServerRows } from "./contract-share";
 import { LEVELS_COLLECTION, levelFiguresOf } from "./levels-store";
 import { mergeServerProgress, XP_FIELDS } from "./progress-reads";
 import { idsOfServer } from "./renamed-servers";
@@ -25,15 +25,29 @@ export const noXpShare = (seasonNumber: number): XpShare => ({
 	seasonXp: 0,
 });
 
-/** What a merc's other game servers hold, for one server to show. */
-export async function readXpShare(
+/** What a sync answer tells one server about the merc's other servers. */
+export interface ServerShare {
+	/** The contract counts to go on from (contract-share.ts). */
+	contracts: ReturnType<typeof contractShare>;
+	xp: XpShare;
+}
+
+/** What a merc's other game servers hold, from one read of their rows. */
+export async function readServerShare(
 	db: Db,
-	steamId: string,
-	serverId: string,
+	{
+		contracts,
+		serverId,
+		steamId,
+	}: {
+		contracts: Parameters<typeof contractShare>[0];
+		serverId: string;
+		steamId: string;
+	},
 	seasonNumber: number
-): Promise<XpShare> {
+): Promise<ServerShare> {
 	const [rows, levels] = await Promise.all([
-		readServerRows(db, steamId, serverId, XP_FIELDS),
+		readServerRows(db, steamId, serverId, { ...XP_FIELDS, contracts: 1 }),
 		db
 			.collection<{ _id: string; servers?: Record<string, unknown> }>(
 				LEVELS_COLLECTION
@@ -50,9 +64,12 @@ export async function readXpShare(
 	const season =
 		others?.seasonNumber === seasonNumber ? others.xp?.season : undefined;
 	return {
-		careerXp: typeof career === "number" ? career : 0,
-		classXp,
-		seasonNumber,
-		seasonXp: typeof season === "number" ? season : 0,
+		contracts: contractShare(contracts, rows),
+		xp: {
+			careerXp: typeof career === "number" ? career : 0,
+			classXp,
+			seasonNumber,
+			seasonXp: typeof season === "number" ? season : 0,
+		},
 	};
 }

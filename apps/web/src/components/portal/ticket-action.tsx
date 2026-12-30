@@ -9,9 +9,11 @@ import type { QueueMatch, QueueTicket } from "@renown/game-data";
 import { useEffect, useRef } from "react";
 
 import { launchGame } from "../launch";
+import type { PartyAvailability } from "../party-state";
 import type { QueueView } from "../queue-view";
 import SteamSignInButton from "../steam-sign-in-button";
 import { openedBefore } from "./queue-opened";
+import { soloTicket } from "./solo-ticket";
 
 /** Opens TF2 on the held slot, with the loading screen over the site. */
 export function connectToMatch(match: QueueMatch): void {
@@ -23,9 +25,13 @@ export function connectToMatch(match: QueueMatch): void {
  * the portal the player is looking at. A reload of the page does not open it
  * again, and neither does the hold getting shorter once the player arrived.
  * A merc who queued from a server is still playing: TF2 never leaves it by
- * itself, they press Join.
+ * itself, they press Join, and so does a party's match (solo-ticket.ts).
  */
-export function useAutoConnect(ticket: QueueTicket | null): void {
+export function useAutoConnect(
+	queued: QueueTicket | null,
+	party: PartyAvailability
+): void {
+	const ticket = soloTicket(party, queued);
 	const openedRef = useRef<string | null>(null);
 	const match = ticket?.stage === "ready" ? ticket.match : null;
 	const key = match && ticket ? `${match.serverId}:${ticket.joinedAt}` : null;

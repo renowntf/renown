@@ -69,7 +69,7 @@ export const viewQueue = (
 		const blockedNow = runtime.blocked.current(now);
 
 		// What the fleet does for every playlist. Its servers form one pool,
-		// so the fleet hears about every server that reports.
+		// so the fleet hears about every server that reports, private ones too.
 		const seenOf = new Map<PlaylistId, FleetStatus>();
 		// A server that went to sleep still shows its last report for a
 		// while. Nobody is seated on it, on any playlist.
@@ -77,7 +77,7 @@ export const viewQueue = (
 		for (const state of states) {
 			const seen = yield* runtime.fleetFor(
 				state.playlist.id,
-				snapshot.heartbeats,
+				snapshot.reports,
 				false
 			);
 			seenOf.set(state.playlist.id, seen);
@@ -87,6 +87,9 @@ export const viewQueue = (
 		}
 		const heartbeats = snapshot.heartbeats.filter(
 			(heartbeat) => !asleep.has(heartbeat.serverId)
+		);
+		const awake = snapshot.reports.filter(
+			(report) => !asleep.has(report.serverId)
 		);
 
 		// First the slots on every playlist, so that a ticket that waits on
@@ -125,7 +128,7 @@ export const viewQueue = (
 				}
 			}
 			rounds.push({
-				awake: heartbeats,
+				awake,
 				dropIn: state.playlist.dropIn === true,
 				plan,
 				playlistId,

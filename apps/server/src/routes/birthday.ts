@@ -70,11 +70,17 @@ const cakeBodySchema = z
 	.strict();
 const unwrapBodySchema = z.object({ steamId: STEAM_ID }).strict();
 
-/** Steam names for the friends list. Known ones do not wait for Steam. */
+/** The page waits this long for new Steam names, after the friends list. */
+const NAMES_WAIT_MS = 250;
+
+/**
+ * Steam names for the friends list. Known ones do not wait for Steam; a friend
+ * Steam does not name in time is shown with the name on their birthday.
+ */
 const nameFriends =
 	(now: number): FriendNamer =>
 	async (steamIds) => {
-		const summaries = await readBoardSummaries(steamIds, now);
+		const summaries = await readBoardSummaries(steamIds, now, NAMES_WAIT_MS);
 		return new Map(
 			[...summaries.values()].map((summary) => [
 				summary.steamId,
