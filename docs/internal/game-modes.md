@@ -325,6 +325,7 @@ the Civilian mode do not use the guard.
 | Rule | Value |
 | --- | --- |
 | When | Expeditions: the wave after every 4th cleared wave. Missions, Blitz and Elite Ops: only with `renown_bosses_missions 1`, or in a window with the **Haunted** modifier, which brings one every 2nd wave in any mode. Never after the last wave of a Mission |
+| Portals | MONOCULUS! leaves one when it moves or dies. On a map without `spawn_loot` or `spawn_purgatory` the plugin removes it, because it would lead nowhere |
 
 Note: the Haunted modifier exists in the plugin (`bosses.inc`) but not in the game-data `MODIFIERS` list, so no playlist window rolls it; the public page leaves it out.
 

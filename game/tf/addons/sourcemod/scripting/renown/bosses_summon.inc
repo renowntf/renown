@@ -6,6 +6,9 @@
 // Halloween bosses: bringing a boss in and tracking its damage.
 // Included from bosses.inc.
 
+// The portal MONOCULUS! leaves where it was when it moves, and when it dies.
+#define RENOWN_BOSS_PORTAL "teleport_vortex"
+
 // ---- Bringing a boss in -----------------------------------------------------
 
 bool SummonRenownBoss(int type)
@@ -124,14 +127,47 @@ bool StartRenownSkeletonKing(const float origin[3], int seconds, int mercs)
     return true;
 }
 
-// From OnEntityCreated: a skeleton that rises at the king's spawner is the king.
+// From OnEntityCreated: a skeleton that rises at the king's spawner is the
+// king, and a portal MONOCULUS! leaves goes if the map has no place behind it.
 void OnRenownBossEntityCreated(int entity, const char[] classname)
 {
+    if (StrEqual(classname, RENOWN_BOSS_PORTAL))
+    {
+        RequestFrame(Frame_RenownBossPortalOpened, EntIndexToEntRef(entity));
+        return;
+    }
     if (g_BossSpawner != INVALID_ENT_REFERENCE && StrEqual(classname, "tf_zombie"))
     {
         // Its place is set once it is spawned: look on the next frame.
         RequestFrame(Frame_RenownSkeletonKingRose, EntIndexToEntRef(entity));
     }
+}
+
+public void Frame_RenownBossPortalOpened(any reference)
+{
+    int portal = EntRefToEntIndex(reference);
+    if (portal != INVALID_ENT_REFERENCE && !HasRenownBossPortalExit())
+    {
+        AcceptEntityInput(portal, "Kill");
+    }
+}
+
+// The places TF2 sends a merc who walks into the portal: only the Halloween
+// maps have them. Without one the portal does nothing, and TF2 writes an
+// error for each touch (#398).
+bool HasRenownBossPortalExit()
+{
+    char name[64];
+    int target = -1;
+    while ((target = FindEntityByClassname(target, "info_target")) != -1)
+    {
+        GetEntPropString(target, Prop_Data, "m_iName", name, sizeof(name));
+        if (StrContains(name, "spawn_loot", false) == 0 || StrContains(name, "spawn_purgatory", false) == 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 public void Frame_RenownSkeletonKingRose(any reference)

@@ -9,9 +9,10 @@
 // sm_renown_test_bosses brings in MONOCULUS! the way a boss wave does and
 // checks it is on TF2's Halloween team, still there and still on that team
 // half a second later: on RED or BLU, TF2 makes it the small spell version a
-// Spellbook summons. The test then removes it. It prints "bosses live:
-// PASS|FAIL <check>" lines and "bosses live: DONE failed=<n>"
-// (tools/plugin-test.ts --live bosses).
+// Spellbook summons. The test then removes it. It also opens a portal like
+// the one MONOCULUS! leaves: on an MvM map, which has no place behind it, it
+// is gone by then. It prints "bosses live: PASS|FAIL <check>" lines and
+// "bosses live: DONE failed=<n>" (tools/plugin-test.ts --live bosses).
 
 #if defined RENOWN_TESTS
 
@@ -19,6 +20,7 @@
 
 int g_RenownBossLiveFailed;
 int g_RenownBossLiveEntity = INVALID_ENT_REFERENCE;
+int g_RenownBossLivePortal = INVALID_ENT_REFERENCE;
 
 void InitRenownBossLiveTests()
 {
@@ -63,6 +65,14 @@ public Action Command_RenownTestBosses(int args)
     }
     NoteRenownBossLive("MONOCULUS! comes on the Halloween team", IsRenownBossLiveOnHalloweenTeam(boss));
     g_RenownBossLiveEntity = EntIndexToEntRef(boss);
+    int portal = CreateEntityByName(RENOWN_BOSS_PORTAL);
+    NoteRenownBossLive("TF2 has the portal MONOCULUS! leaves", portal != -1);
+    if (portal != -1)
+    {
+        TeleportEntity(portal, origin, NULL_VECTOR, NULL_VECTOR);
+        DispatchSpawn(portal);
+        g_RenownBossLivePortal = EntIndexToEntRef(portal);
+    }
     CreateTimer(RENOWN_BOSS_LIVE_WAIT, Timer_RenownBossLive, _, TIMER_FLAG_NO_MAPCHANGE);
     return Plugin_Handled;
 }
@@ -77,6 +87,12 @@ public Action Timer_RenownBossLive(Handle timer)
     {
         NoteRenownBossLive("MONOCULUS! stays on the Halloween team", IsRenownBossLiveOnHalloweenTeam(boss));
         RemoveEntity(boss);
+    }
+    if (g_RenownBossLivePortal != INVALID_ENT_REFERENCE)
+    {
+        bool gone = EntRefToEntIndex(g_RenownBossLivePortal) == INVALID_ENT_REFERENCE;
+        NoteRenownBossLive("a portal that leads nowhere is gone, one with a place behind it stays", gone != HasRenownBossPortalExit());
+        g_RenownBossLivePortal = INVALID_ENT_REFERENCE;
     }
     PrintToServer("%s bosses live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownBossLiveFailed);
     return Plugin_Stop;
