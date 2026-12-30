@@ -139,6 +139,22 @@ describe("Daily honours", () => {
 		});
 	});
 
+	test("a server without a location names a Warlord by its honour region", async () => {
+		seedFullDay();
+		database.seed("renown_server_heartbeats", [
+			{
+				honorRegion: "ap-southeast",
+				location: null,
+				serverId: "teufort-01",
+				syncedAt: new Date(NOON),
+			},
+		]);
+		expect(held(await honors())).toEqual({
+			"scrap-king": merc(5),
+			"warlord-ap-southeast": merc(5),
+		});
+	});
+
 	test("counts birthday gifts and the waves of one Expedition", async () => {
 		seedFullDay([
 			run(1, { mode: "expedition", robots: 0, wavesCompleted: [1, 2, 3] }),

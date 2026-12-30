@@ -125,6 +125,8 @@ export type StoredServerHeartbeat = {
 	crewHeld?: readonly string[] | null;
 	/** When the server lets go of `crewHeld`. */
 	crewHeldUntil?: Date | null;
+	/** The region its runs count for with the Warlords, without a location. */
+	honorRegion?: string | null;
 	label: string;
 	/** The Alchemy location id the server runs in, when it says. */
 	location?: string | null;

@@ -10,6 +10,7 @@ import {
 	honorDaysToSettle,
 	honorsHeldBy,
 	honorXpPercent,
+	isServerRegionId,
 	lastHonorDay,
 	locationRegion,
 	type ServerRegionId,
@@ -46,15 +47,21 @@ export interface StoredHonorDay {
 	settledAt: Date;
 }
 
-/** The region of every server that says where it runs, by current id. */
+/**
+ * The region of every server that says where it runs, by current id. A server
+ * on no known location can name its region for the honours alone: a location
+ * would also hold it to the ping limits of the queue.
+ */
 async function serverRegions(db: Db): Promise<Map<string, ServerRegionId>> {
 	const servers = await db
 		.collection("renown_server_heartbeats")
-		.find({}, { projection: { location: 1, serverId: 1 } })
+		.find({}, { projection: { honorRegion: 1, location: 1, serverId: 1 } })
 		.toArray();
 	const regions = new Map<string, ServerRegionId>();
-	for (const { location, serverId } of servers) {
-		const region = locationRegion(location);
+	for (const { honorRegion, location, serverId } of servers) {
+		const region =
+			locationRegion(location) ??
+			(isServerRegionId(honorRegion) ? honorRegion : null);
 		if (region && typeof serverId === "string") {
 			regions.set(currentServerId(serverId), region);
 		}

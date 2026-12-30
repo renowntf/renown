@@ -168,6 +168,8 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									),
 									connectAddress: heartbeat.connectAddress || null,
 									...crewHold(heartbeat, now),
+									// Its region for the Warlords only (honors-store.ts).
+									honorRegion: heartbeat.honorRegion ?? null,
 									label: heartbeat.label,
 									// Where it runs and how a browser times its ping.
 									location: heartbeat.location ?? null,

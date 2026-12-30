@@ -196,6 +196,21 @@ describe("Pings", () => {
 		expect(queued.data.queue?.match?.serverId).toBe("teufort-01");
 	});
 
+	test("an honour region is kept apart from the location", async () => {
+		expect((await serverReports({ honorRegion: "ap-southeast" })).status).toBe(
+			202
+		);
+		expect(database.documents("renown_server_heartbeats")[0]).toMatchObject({
+			honorRegion: "ap-southeast",
+			location: null,
+		});
+		// A region this build does not know never takes the server off the list.
+		expect((await serverReports({ honorRegion: "atlantis" })).status).toBe(202);
+		expect(database.documents("renown_server_heartbeats")[0]).toMatchObject({
+			honorRegion: null,
+		});
+	});
+
 	test("a heartbeat may say where it runs and how to time its ping", async () => {
 		expect(
 			(await serverReports({ location: "fsn1", pingUrl: PING_URL })).status

@@ -15,6 +15,7 @@ import {
 	shortIdSchema,
 	steamId64Schema,
 } from "./schema-fields";
+import { serverPlaceFields } from "./server-place-schema";
 import { workshopHeartbeatFields } from "./workshop-report-schema";
 
 // What game servers send: the MOTD ticket ask, the player config ask, the
@@ -128,12 +129,6 @@ export const serverHeartbeatSchema = z
 		crewHeld: z.array(steamId64Schema).max(10).optional(),
 		crewHeldUntil: z.iso.datetime().optional(),
 		label: z.string().min(1).max(96),
-		// Where the server runs, an Alchemy location id such as "fsn1"
-		// (game-data regions.ts). Optional: an older plugin sends none.
-		location: z
-			.string()
-			.regex(/^[a-z0-9-]{1,16}$/)
-			.optional(),
 		map: mapIdSchema,
 		// Up to 100: a free-for-all Expedition takes 30 mercs by default, and
 		// TF2 allows 100 with -unrestricted_maxplayers.
@@ -143,14 +138,6 @@ export const serverHeartbeatSchema = z
 		// Short-handed runs (short-handed.ts). Optional: an older plugin sends
 		// none, and its server counts as not in a run.
 		openRedSlots: z.number().int().min(0).max(10).optional(),
-		// An HTTPS URL on the game host that answers 204, to time a ping.
-		pingUrl: z
-			.string()
-			.max(256)
-			.regex(
-				/^https:\/\/[A-Za-z0-9.-]{1,200}(?::[0-9]{1,5})?\/[A-Za-z0-9._~/-]*$/
-			)
-			.optional(),
 		players: z.number().int().min(0).max(100),
 		playlistId: reportedPlaylistSchema,
 		// The playlists its plugin build runs, with commas between, so the
@@ -177,6 +164,7 @@ export const serverHeartbeatSchema = z
 		threat: retiredNumber,
 		wave: z.number().int().min(0).max(10_000).optional(),
 		waves: z.number().int().min(0).max(10_000).optional(),
+		...serverPlaceFields,
 		...workshopHeartbeatFields,
 	})
 	.strict()
