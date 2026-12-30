@@ -14,6 +14,7 @@ import {
 	serviceRecord,
 	sumOfBest,
 	TIMER_ALL_TIME,
+	TIMER_CATEGORY_LABELS,
 } from "@renown/game-data";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -245,7 +246,8 @@ function BestRow({
 				<small>
 					<TrackChip track={best.track} />
 					<span>
-						{ordinal(best.place)} of {formatNumber(best.finishers)} ·{" "}
+						{TIMER_CATEGORY_LABELS[best.category]} · {ordinal(best.place)} of{" "}
+						{formatNumber(best.finishers)} ·{" "}
 						{formatNumber(best.points)} pts
 					</span>
 				</small>

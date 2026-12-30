@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { pageMeta } from "@/lib/site";
+import { pageMeta, sectionTitle } from "@/lib/site";
 
-export const metadata: Metadata = pageMeta({
+const TITLE = "Sign in";
+
+const meta = pageMeta({
 	description: "Sign in to Renown with Steam.",
 	noIndex: true,
 	path: "/login",
-	title: "Sign in",
+	title: TITLE,
 });
+
+export const metadata: Metadata = { ...meta, title: sectionTitle(TITLE) };
 
 export default function LoginLayout({
 	children,

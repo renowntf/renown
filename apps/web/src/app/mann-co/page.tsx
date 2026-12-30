@@ -10,7 +10,7 @@ const TITLE = "Store";
 
 export const metadata: Metadata = pageMeta({
 	description:
-		"The Renown Store: cosmetics, taunts and weapon spells for your Mann vs. Machine loadout, never power. Everything is paid with Australium bars you earn in play, never with money.",
+		"The Renown Store: cosmetics, taunts and weapon spells for your loadout, never power. Paid with Australium bars you earn in play, never with money.",
 	path: "/mann-co",
 	siteCard: false,
 	title: TITLE,

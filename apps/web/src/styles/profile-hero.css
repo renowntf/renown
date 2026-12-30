@@ -46,10 +46,14 @@
 	max-width: 640px;
 }
 
+/* A long label takes a second line; the tiles of a row share their two rows,
+ * so the numbers stay on one line. */
 .ph-tiles li {
 	display: grid;
+	grid-row: span 2;
+	grid-template-rows: subgrid;
 	gap: 3px;
-	align-content: center;
+	align-items: center;
 	min-width: 0;
 	min-height: 56px;
 	padding: 7px 4px 6px;
@@ -71,14 +75,12 @@
 }
 
 .ph-tiles small {
-	overflow: hidden;
-	text-overflow: ellipsis;
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1.1;
 	color: var(--rn-ink-soft);
 	text-transform: uppercase;
-	white-space: nowrap;
+	text-wrap: balance;
 }
 
 /* ---------- The picker: the chosen stats in order ---------- */
@@ -209,7 +211,10 @@
 	}
 
 	.ph-face .ph-tiles li {
+		grid-template-rows: none;
+		grid-row: auto;
 		gap: 6px;
+		align-content: center;
 	}
 
 	.ph-face .ph-tiles li:last-child:nth-child(odd) {

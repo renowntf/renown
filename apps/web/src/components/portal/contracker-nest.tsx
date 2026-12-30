@@ -159,7 +159,7 @@ function FolderKey({
 					<span>
 						<span className="ct-folder__long">Contracts: </span>
 						{count.total}
-						<span className="ct-folder__brief"> contracts</span>
+						<span className="ct-folder__unit"> contracts</span>
 					</span>
 				)}
 			</span>

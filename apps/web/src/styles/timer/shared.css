@@ -113,6 +113,23 @@ span.rc-tier {
 	color: var(--rn-red-dark);
 }
 
+/* A paint too light for paper stands on the small dark plate of the names on
+ * the boards (cosmetics/name-paint.css); a dark card needs none. */
+.rc-squad [data-light] {
+	display: inline-block;
+	padding: 0.16em 0.42em 0.1em;
+	line-height: 1.1;
+	background-color: #2a2420;
+	border-radius: var(--rn-r-label);
+}
+
+.rn-row.is-on .rc-squad [data-light],
+.rc-top[data-kind="you"] .rc-squad [data-light] {
+	display: inline;
+	padding: 0;
+	background: none;
+}
+
 .rc-squad em {
 	font-style: normal;
 	color: var(--rn-ink-soft);

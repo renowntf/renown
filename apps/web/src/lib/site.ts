@@ -187,6 +187,15 @@ export interface PageMetaInput {
  * preview shows. The picture comes from the page's own opengraph-image file,
  * or the site's, so it is not set here.
  */
+/** The title of a layout with pages under it. A plain title on a layout ends
+ * the root's "| Renown" for those pages, so this one hands it on. */
+export function sectionTitle(title: string) {
+	return {
+		default: `${title} | ${SITE_NAME}`,
+		template: `%s | ${SITE_NAME}`,
+	};
+}
+
 export function pageMeta(input: PageMetaInput) {
 	const shareTitle = input.shareTitle ?? `${input.title} | ${SITE_NAME}`;
 	const card =

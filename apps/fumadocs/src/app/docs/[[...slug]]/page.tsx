@@ -185,7 +185,10 @@ export async function generateMetadata(
 	return {
 		alternates: {
 			canonical: page.url,
-			types: { "text/markdown": getPageMarkdownUrl(page).url },
+			// Only a written page has a Markdown copy; an API reference page has none.
+			types: isWrittenPage(page)
+				? { "text/markdown": getPageMarkdownUrl(page).url }
+				: undefined,
 		},
 		description,
 		metadataBase: new URL(siteUrl),

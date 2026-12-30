@@ -12,7 +12,6 @@ export const metadata: Metadata = pageMeta({
 	description:
 		"Every MvM map on Renown: Valve's own, the Steam Workshop's and the stock maps of Attack on Teufort, each with its missions, robots and fastest clears.",
 	path: "/records/map",
-	siteCard: false,
 	title: "Maps",
 });
 

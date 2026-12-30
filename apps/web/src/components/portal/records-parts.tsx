@@ -27,7 +27,7 @@ import {
 
 import { useWayIn } from "../board-gate";
 import { CosmeticAvatar } from "../cosmetics/profile-card";
-import { type CardLook, paintColorOf } from "../cosmetics/types";
+import { type CardLook, isLightPaint, paintColorOf } from "../cosmetics/types";
 import { eliteXpWords, recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
 import { Glyph, type GlyphName } from "./shared";
@@ -189,7 +189,9 @@ export function SquadNames({
 	const paint = (steamId: string) => {
 		const look = looks?.get(steamId);
 		const color = look ? paintColorOf(look) : undefined;
-		return color ? { color } : undefined;
+		return color
+			? { "data-light": isLightPaint(color) || undefined, style: { color } }
+			: undefined;
 	};
 	return (
 		<span className="rc-squad">
@@ -213,10 +215,10 @@ export function SquadNames({
 						<RecordsLink
 							href={recordsHref({ kind: "player", steamId: member.steamId })}
 						>
-							<span style={paint(member.steamId)}>{member.displayName}</span>
+							<span {...paint(member.steamId)}>{member.displayName}</span>
 						</RecordsLink>
 					) : (
-						<span style={paint(member.steamId)}>{member.displayName}</span>
+						<span {...paint(member.steamId)}>{member.displayName}</span>
 					)}
 				</span>
 			))}

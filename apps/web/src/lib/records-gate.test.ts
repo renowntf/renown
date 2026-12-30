@@ -14,7 +14,7 @@ import { RECORDS_CLOSED_PATH, recordsProxy } from "./records-proxy";
 
 // The server's reader of the per-board gate: each kind from the API, each
 // page open while one of its kinds has rows and, for a page of one thing,
-// while that thing has rows. Closed on any failure, kept 30 seconds. The hub
+// while that thing has rows. Kept 30 seconds; no answer is not closed. The hub
 // and the maps are game data: open with zero rows, every map with a mission.
 
 const API = "http://api.test";
@@ -183,6 +183,59 @@ describe("boardPlaceOpen: each page, zero rows and one row", () => {
 		expect(await openAt("/records/run/srv%3Ar1", state)).toBe(true);
 		expect(await openAt("/records/run/srv:r2", state)).toBe(false);
 		expect(await openAt("/records/run/not-a-run", state)).toBe(false);
+	});
+});
+
+describe("an API that gives no answer", () => {
+	const failures: [string, () => Promise<Response>][] = [
+		["offline", () => Promise.reject(new Error("offline"))],
+		["too slow", () => Promise.reject(new DOMException("", "TimeoutError"))],
+		["an error of its own", () => json({ error: "down" }, 503)],
+		["too busy", () => json({ error: "busy" }, 429)],
+	];
+
+	test.each(
+		failures
+	)("%s: a real run, merc or mission page still opens", async (_case, fetchApi) => {
+		const open = await Promise.all(
+			[
+				"/records/run/srv:r1",
+				`/records/player/${MERC}`,
+				"/records/mvm_mannworks_advanced",
+			].map((path) => boardPlaceOpen(place(path), 0, fetchApi))
+		);
+		expect(open).toEqual([true, true, true]);
+	});
+
+	test("a made-up address stays closed", async () => {
+		const offline = () => Promise.reject(new Error("offline"));
+		const open = await Promise.all(
+			[
+				"/records/run/not-a-run",
+				"/records/player/nobody",
+				"/records/zz_no_such_mission",
+				"/records/map/zz_no_such_map",
+			].map((path) => boardPlaceOpen(place(path), 0, offline))
+		);
+		expect(open).toEqual([false, false, false, false]);
+	});
+
+	test("the last answer stands, and the API is asked again in 5 seconds", async () => {
+		const { fetchApi } = boardApi({ ...EMPTY_BOARDS, kinds: ["timer"] });
+		const down = () => json({ error: "down" }, 503);
+		expect((await boardKinds(0, fetchApi)).timer).toBe(true);
+		expect((await boardKinds(30_000, down)).timer).toBe(true);
+		const later = boardApi({ ...EMPTY_BOARDS, kinds: ["runs"] });
+		expect((await boardKinds(34_999, later.fetchApi)).timer).toBe(true);
+		expect(later.asked).toEqual([]);
+		expect((await boardKinds(35_000, later.fetchApi)).timer).toBe(false);
+		expect(later.asked).toHaveLength(1);
+	});
+
+	test("a run the API does not know stays a 404", async () => {
+		const { fetchApi } = boardApi({ ...EMPTY_BOARDS, kinds: ["timer"] });
+		const run = place("/records/run/srv:r9");
+		expect(await boardPlaceOpen(run, 0, fetchApi)).toBe(false);
 	});
 });
 

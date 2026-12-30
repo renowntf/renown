@@ -13,7 +13,6 @@ export const metadata: Metadata = pageMeta({
 	description:
 		"Watch any public Mann vs. Machine match on Renown from above in real time, and follow your own: the wave, the robots left, your squad and your contracts.",
 	path: "/live",
-	siteCard: false,
 	title: TITLE,
 });
 

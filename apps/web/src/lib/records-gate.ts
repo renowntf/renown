@@ -1,8 +1,11 @@
 // Server code only: the per-board gate for the proxy, the sitemap, llms.txt,
 // the app manifest and records-open.json (game-data board-kinds.ts). Each
 // answer is kept 30 seconds, and a read under way is shared, so a burst of
-// requests asks the API once; any failure counts as closed, and the first
-// row of a board opens its page within the keep, with no deploy.
+// requests asks the API once, and the first row of a board opens its page
+// within the keep, with no deploy. No answer (a slow or failing API) is not
+// "closed": the last answer stands, it is asked again in 5 seconds, and with
+// no answer ever a list names nothing, while the page of one run, merc or
+// mission opens and says itself what it finds, never a wrong 404.
 
 import {
 	BOARD_GATE_KEEP_MS,
@@ -28,75 +31,109 @@ import { parseMapTotalsBoard } from "@/components/run-stats-parse";
 import { parseTimerIndex } from "@/components/timer-parse";
 
 import { apiBase } from "./server-api";
+import { missionByTimerId } from "./share-data";
 
 const TIMEOUT_MS = 2500;
+/** How soon a path that gave no answer is asked again. */
+const RETRY_MS = 5000;
+const TOO_MANY_REQUESTS = 429;
+const SERVER_ERROR = 500;
 /** Most answers kept at once: a crawler walking every merc stays bounded. */
 const MAX_KEPT = 500;
 
 type Fetch = (input: URL, init: RequestInit) => Promise<Response>;
 
-/** Each path's answer, or the read of it under way, and when it was asked. */
-const kept = new Map<string, { at: number; value: Promise<unknown> }>();
+interface Kept {
+	at: number;
+	keepMs: number;
+	/** The answer, the last one before a failed read, or undefined: none yet. */
+	value: Promise<unknown>;
+}
 
-/** One read of the API; any failure answers `fallback`. */
+/** Each path's answer, or the read of it under way, and when it was asked. */
+const kept = new Map<string, Kept>();
+
+/** One read of the API, or null when it gave no answer: no address, no
+ *  connection, too slow, too busy, an error of its own or a garbled body. */
 async function readApi<T>(
 	path: string,
 	read: (status: number, body: unknown) => T,
-	fallback: T,
 	fetchApi: Fetch
-): Promise<T> {
+): Promise<{ answer: T } | null> {
 	const base = apiBase();
 	if (!base) {
-		return fallback;
+		return null;
 	}
 	try {
 		const response = await fetchApi(new URL(path, base), {
 			cache: "no-store",
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		});
-		return read(response.status, await response.json().catch(() => null));
+		const { status } = response;
+		if (status === TOO_MANY_REQUESTS || status >= SERVER_ERROR) {
+			return null;
+		}
+		const body: unknown = await response.json().catch(() => null);
+		return response.ok && body === null ? null : { answer: read(status, body) };
 	} catch {
-		return fallback;
+		return null;
 	}
 }
 
 /** Reads the API, or shares the last read of the same path while it is
  *  fresh, also one still under way. `read` turns the status and body into
- *  the answer; no answer at all is `fallback`. */
+ *  the answer. A read with no answer gives the last one there was, or
+ *  undefined, and is asked again soon. */
 function keptRead<T>(
 	path: string,
 	read: (status: number, body: unknown) => T,
-	fallback: T,
 	now: number,
 	fetchApi: Fetch
-): Promise<T> {
+): Promise<T | undefined> {
 	const known = kept.get(path);
-	if (known && now - known.at < BOARD_GATE_KEEP_MS) {
-		return known.value as Promise<T>;
+	if (known && now - known.at < known.keepMs) {
+		return known.value as Promise<T | undefined>;
 	}
-	const value = readApi(path, read, fallback, fetchApi);
+	const entry: Kept = {
+		at: now,
+		keepMs: BOARD_GATE_KEEP_MS,
+		value: readApi(path, read, fetchApi).then((got) => {
+			if (got) {
+				return got.answer;
+			}
+			entry.keepMs = RETRY_MS;
+			return known?.value;
+		}),
+	};
 	kept.delete(path);
 	if (kept.size >= MAX_KEPT) {
 		kept.delete(kept.keys().next().value as string);
 	}
-	kept.set(path, { at: now, value });
-	return value;
+	kept.set(path, entry);
+	return entry.value as Promise<T | undefined>;
 }
 
 const defaultFetch: Fetch = (input, init) => fetch(input, init);
 
-/** One word per kind of board data, from the API. */
-export function boardKinds(
-	now: number = Date.now(),
-	fetchApi: Fetch = defaultFetch
-): Promise<BoardKinds> {
+/** The kinds as the API last said them; undefined: it never answered. */
+function kindsRead(
+	now: number,
+	fetchApi: Fetch
+): Promise<BoardKinds | undefined> {
 	return keptRead(
 		RECORDS_GATE_PATH,
 		(status, body) => boardKindsFrom(status === 200 ? body : null),
-		boardKindsFrom(null),
 		now,
 		fetchApi
 	);
+}
+
+/** One word per kind of board data, from the API. */
+export async function boardKinds(
+	now: number = Date.now(),
+	fetchApi: Fetch = defaultFetch
+): Promise<BoardKinds> {
+	return (await kindsRead(now, fetchApi)) ?? boardKindsFrom(null);
 }
 
 /** Whether a board page (its kinds alone) is open now. */
@@ -109,49 +146,60 @@ export async function boardPageOpen(
 }
 
 /** Every map's run totals (GET /api/renown/stats/maps), or null. */
-export function mapsBoard(
+export async function mapsBoard(
 	now: number = Date.now(),
 	fetchApi: Fetch = defaultFetch
 ): Promise<MapTotalsBoard | null> {
-	return keptRead(
+	const board = await keptRead(
 		"/api/renown/stats/maps",
 		(status, body) => (status === 200 ? parseMapTotalsBoard(body) : null),
-		null,
+		now,
+		fetchApi
+	);
+	return board ?? null;
+}
+
+function timerRead(
+	now: number,
+	fetchApi: Fetch
+): Promise<TimerIndex | null | undefined> {
+	return keptRead(
+		"/api/renown/timer",
+		(status, body) => (status === 200 ? parseTimerIndex(body) : null),
 		now,
 		fetchApi
 	);
 }
 
 /** Every timed board with its record (GET /api/renown/timer), or null. */
-export function timerIndex(
+export async function timerIndex(
 	now: number = Date.now(),
 	fetchApi: Fetch = defaultFetch
 ): Promise<TimerIndex | null> {
-	return keptRead(
-		"/api/renown/timer",
-		(status, body) => (status === 200 ? parseTimerIndex(body) : null),
-		null,
-		now,
-		fetchApi
-	);
+	return (await timerRead(now, fetchApi)) ?? null;
 }
 
 /** Whether the thing a page stands for is there: the map a mission to play
- *  (game data, no read), the mission a time, the merc a timed run or stats, the run itself. */
+ *  (game data, no read), the mission a time, the merc a timed run or stats,
+ *  the run itself. With no answer it may be there, so the page opens. */
 function entityOpen(
 	place: BoardPlace,
 	now: number,
 	fetchApi: Fetch
 ): Promise<boolean> {
 	const id = place.entity ?? "";
-	const ok = (path: string, test: (status: number, body: unknown) => boolean) =>
-		keptRead(path, test, false, now, fetchApi);
+	const ok = async (
+		path: string,
+		test: (status: number, body: unknown) => boolean
+	) => (await keptRead(path, test, now, fetchApi)) ?? true;
 	switch (place.page) {
 		case "recordsMap":
 			return Promise.resolve(mapHasProfile(id));
 		case "recordsMission":
-			return timerIndex(now, fetchApi).then((index) =>
-				missionHasTime(index, id)
+			return timerRead(now, fetchApi).then((index) =>
+				index === undefined
+					? missionByTimerId(id) !== null
+					: missionHasTime(index, id)
 			);
 		case "recordsPlayer":
 			return STEAM_ID_PATTERN.test(id)
@@ -172,16 +220,19 @@ function entityOpen(
 }
 
 /** Whether a board page answers now: one of its kinds has rows and, for a
- *  page of one thing, that thing has rows too. */
+ *  page of one thing, that thing has rows too. The page of one thing is not
+ *  shut by an API that gave no answer. */
 export async function boardPlaceOpen(
 	place: BoardPlace,
 	now: number = Date.now(),
 	fetchApi: Fetch = defaultFetch
 ): Promise<boolean> {
-	if (!(await boardPageOpen(place.page, now, fetchApi))) {
+	const one = isEntityPage(place.page);
+	const kinds = await kindsRead(now, fetchApi);
+	if (!pageOpen(place.page, kinds ?? boardKindsFrom(null)) && (kinds || !one)) {
 		return false;
 	}
-	return isEntityPage(place.page) ? entityOpen(place, now, fetchApi) : true;
+	return one ? entityOpen(place, now, fetchApi) : true;
 }
 
 /** Forgets every kept answer (tests). */
