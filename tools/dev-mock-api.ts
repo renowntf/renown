@@ -47,6 +47,7 @@
 //                                                 see tools/dev-mock-applications.ts
 //   MOCK_CREATOR=maker|pending|declined|none      see tools/dev-mock-creators.ts
 //   MOCK_STAFF=admin|mod                          see tools/dev-mock-staff.ts
+//   MOCK_CHAT=none                                see tools/dev-mock-support.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
 //   The queue is scripted                         see tools/dev-mock-queue.ts
@@ -89,11 +90,13 @@ import { handleMockShowcase } from "./dev-mock-showcase";
 import { handleMockStaff } from "./dev-mock-staff";
 import { handleMockStats } from "./dev-mock-stats";
 import { handleMockStreakRewards } from "./dev-mock-streak-rewards";
+import { handleMockSupport } from "./dev-mock-support";
 import { handleMockSurges } from "./dev-mock-surges";
 import { handleMockTimer } from "./dev-mock-timer";
 import { handleMockTokenClaim } from "./dev-mock-token-claim";
 import { handleMockTrades, mockTradeUser } from "./dev-mock-trades";
 import { handleMockWeapons } from "./dev-mock-weapons";
+import { handleMockWorkshop } from "./dev-mock-workshop";
 import { handleMockXpromo } from "./dev-mock-xpromo";
 
 const port = Number(process.env.MOCK_PORT ?? 8787);
@@ -138,6 +141,8 @@ const HANDLERS: readonly Handler[] = [
 	(request, signedIn) => handleMockHeads(urlOf(request).pathname, signedIn),
 	handleMockHistory,
 	handleMockTokenClaim,
+	handleMockSupport,
+	handleMockWorkshop,
 	// Before the run stats: it also answers one merc's stat sheet.
 	handleMockGauntlet,
 	handleMockStats,
