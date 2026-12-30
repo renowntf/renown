@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { SecondStepAsk, SecondStepMethods } from "@renown/game-data";
 
+import {
+	goConnectSteam,
+	steamLinkUrl,
+} from "@/components/steam-sign-in-button";
+
 import { confirmConnectSteam } from "./connect-steam";
 
 /** A person who passes the step, or closes the sheet. */
@@ -46,5 +51,25 @@ describe("before the browser goes to Steam to connect it", () => {
 		const read = () => Promise.reject(new Error("offline"));
 		expect(await confirmConnectSteam({ prompt, read })).toBe(true);
 		expect(asks).toEqual([]);
+	});
+});
+
+describe("the way to Steam from the confirm drawer of a phone", () => {
+	const steps = async (passes: boolean) => {
+		const done: string[] = [];
+		await goConnectSteam({
+			confirm: async () => passes,
+			go: (url) => done.push(url),
+			leave: () => done.push("leaves the page"),
+		});
+		return done;
+	};
+
+	test("the drawer hears that the page is left before the browser goes", async () => {
+		expect(await steps(true)).toEqual(["leaves the page", steamLinkUrl()]);
+	});
+
+	test("a closed sheet goes nowhere", async () => {
+		expect(await steps(false)).toEqual([]);
 	});
 });

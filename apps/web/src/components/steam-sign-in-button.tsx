@@ -2,6 +2,7 @@
 
 import { env } from "@renown/env/web";
 import { Button } from "@renown/ui/components/button";
+import { leavingPage } from "@renown/ui/lib/drawer-stack";
 import { Gamepad2 } from "lucide-react";
 
 import { confirmConnectSteam } from "@/lib/connect-steam";
@@ -23,9 +24,20 @@ export function steamLinkUrl(): string {
 
 /** Goes to Steam to connect it, once an account with two-step sign-in has
  *  confirmed. Closing the confirm sheet stays on the page. */
-export async function goConnectSteam(): Promise<void> {
-	if (await confirmConnectSteam()) {
-		window.location.assign(steamLinkUrl());
+export async function goConnectSteam({
+	confirm = confirmConnectSteam,
+	go = (url: string) => window.location.assign(url),
+	leave = leavingPage,
+}: {
+	confirm?: () => Promise<boolean>;
+	go?: (url: string) => void;
+	leave?: () => void;
+} = {}): Promise<void> {
+	if (await confirm()) {
+		// On a phone the confirm drawer is closing: its step back in the
+		// history would stop the browser on its way to Steam.
+		leave();
+		go(steamLinkUrl());
 	}
 }
 

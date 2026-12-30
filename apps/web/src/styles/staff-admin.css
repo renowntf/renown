@@ -105,11 +105,16 @@
 	opacity: 0.6;
 }
 
-/* A short row of radio keys: role, ban length. */
+/* A short row of radio keys: role, ban length. Each key is at least as wide
+   as its word, so "Permanent" stays inside its own. */
 .admin-staff__chips {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	display: flex;
+	flex-wrap: wrap;
 	gap: 6px;
+}
+
+.admin-staff__chips .admin-choice {
+	flex: 1 1 auto;
 }
 
 .admin-staff .admin-staff__sheet-title {
