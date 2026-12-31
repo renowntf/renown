@@ -195,6 +195,21 @@ a.rc-head__map {
 	}
 }
 
+/* Small phones (360 px): two in a row, with the room "Heavyweight" needs. */
+@container (max-width: 320px) {
+	.mp-robots {
+		column-gap: 10px;
+	}
+
+	.mp-robots li {
+		gap: 7px;
+	}
+
+	.mp-robots b {
+		font-size: 13px;
+	}
+}
+
 /* The smallest phones (320 px): one robot in a row, or long names break in the
    middle of a word. */
 @container (max-width: 300px) {
