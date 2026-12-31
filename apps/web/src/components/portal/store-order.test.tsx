@@ -52,7 +52,7 @@ describe("the order sheet", () => {
 	test("bought", () => {
 		const html = sheet({ bought: [GOOD] });
 		expect(html).toContain("Order complete");
-		expect(html).toContain("It is yours now.");
+		expect(html).toContain("It is yours now. Find it in your Loadout.");
 	});
 
 	test("refused: still in the cart, nothing spent", () => {

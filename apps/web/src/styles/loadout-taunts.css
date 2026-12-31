@@ -82,13 +82,11 @@
 }
 
 .lt-bar li span {
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1.2;
 	text-transform: uppercase;
-	white-space: nowrap;
 }
 
 .lt-bar__victory {
@@ -215,6 +213,13 @@
 	color: var(--rn-red-dark, #8f2b22);
 }
 
+/* Fewer slots in a row, so that a long name is whole. */
+@media (max-width: 1200px) {
+	.lt-bar ol {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
 @media (max-width: 900px) {
 	.ld-shelf {
 		padding: 16px 14px 22px;
@@ -231,8 +236,18 @@
 		top: 0;
 		order: -1;
 	}
+}
 
+/* On a phone two in a row, each number beside its name. */
+@media (max-width: 600px) {
 	.lt-bar ol {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.lt-bar li {
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 8px;
+		align-items: center;
+		align-content: center;
 	}
 }

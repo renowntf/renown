@@ -33,11 +33,12 @@ import { GoodArt } from "./store-tile";
 /** What an order's good can come to, in the order the sheet lists them. */
 type OrderPart = "bought" | "had" | "refused" | "unsure";
 
-/** The line over each part of an order: for one good, and for more. */
+/** The line over each part of an order: for one good, and for more. A good
+ * can be a hat, a taunt or a lobby, so the words fit them all. */
 const ORDER_LINES: Readonly<Record<OrderPart, readonly [string, string]>> = {
 	bought: [
-		"It is yours now. Wear it from your Loadout.",
-		"They are yours now. Wear them from your Loadout.",
+		"It is yours now. Find it in your Loadout.",
+		"They are yours now. Find them in your Loadout.",
 	],
 	had: [
 		"You had this already. No bars were spent on it.",
