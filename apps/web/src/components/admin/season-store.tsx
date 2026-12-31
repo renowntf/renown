@@ -12,6 +12,7 @@
 // next visit reads again.
 
 import type { RenownAdminConfig, StaffMe } from "@renown/game-data";
+import { leavingPage } from "@renown/ui/lib/drawer-stack";
 import { usePathname, useRouter } from "next/navigation";
 import {
 	createContext,
@@ -282,7 +283,11 @@ export function SeasonProvider({
 		return () => window.removeEventListener("beforeunload", onUnload);
 	}, [dirty]);
 
-	const go = (href: string) => router.push(href as "/");
+	const go = (href: string) => {
+		// On a phone the question is a drawer: its step back waits for the page.
+		leavingPage();
+		router.push(href as "/");
+	};
 	const store: SeasonStore = {
 		changes,
 		config: edited,

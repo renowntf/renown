@@ -100,7 +100,8 @@
 	padding: 10px 8px;
 }
 
-.ch-panel__older {
+/* Its own line, in the middle: .ch-btn comes later and is inline. */
+.ch-panel .ch-panel__older {
 	display: flex;
 	margin: 2px auto 10px;
 }

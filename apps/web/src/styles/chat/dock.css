@@ -99,6 +99,12 @@
 		display: none;
 	}
 
+	/* One number fits beside the account button: the new party lines go
+	 * before how many are in the chat (#968). */
+	.ch-dock__button b:has(+ .ch-dock__unread) {
+		display: none;
+	}
+
 	/* Room for the Chat and Menu buttons. */
 	.rn-frame:has(.ch-dock) .rn-mast {
 		padding-right: 142px;

@@ -13,7 +13,7 @@ import { staffOfSession } from "../admin-access";
 import { type BusEvent, eventBus } from "../events";
 import { resolveTopics } from "../events/access";
 import { admitStream, streamTuning } from "../events/streams";
-import { type AppEnv, orUnavailable, refuse, route } from "../http";
+import { type AppEnv, orUnavailable, refuse, route, runtime } from "../http";
 import { clientIp } from "../lib/client-ip";
 import { readStaffStep } from "../second-step-guard";
 import { Auth } from "../services/auth";
@@ -25,8 +25,9 @@ import { findSteamIdForUser } from "../store";
 // Last-Event-ID (or `lastEventId=` when the tab opens a new stream for new
 // topics); a comment every 25 s keeps proxies from closing it. A stream
 // ends when the tab goes, when a write to it fails, when the same tab opens a
-// new one, or when its merc is no longer a member of a party it follows; its
-// bus listener and its place in the limits go with it.
+// new one, when its merc is no longer a member of a party it follows, or when
+// the sign-in it was opened with has ended; its bus listener and its place in
+// the limits go with it.
 
 const TAB = /^[A-Za-z0-9_-]{1,64}$/;
 const KEEPALIVE = ": keepalive\n\n";
@@ -49,6 +50,22 @@ function ownMessage(type: string, data: unknown): string {
 	} satisfies RenownStreamEvent);
 }
 
+/** Who a stream is for: its session, and whether that is an admin's. The role
+ * and the second step are read only for a staff topic, as on the admin
+ * routes. */
+const readFollower = Effect.fnUntraced(function* (
+	headers: Headers,
+	topics: readonly string[]
+) {
+	const session = yield* (yield* Auth).session(headers);
+	const isStaff =
+		session !== null &&
+		topics.some((topic) => eventTopicAccess(topic) === "staff") &&
+		staffOfSession(session)?.role === "admin" &&
+		(yield* readStaffStep(session, session.user.id)) === null;
+	return { isStaff, session };
+});
+
 export function registerEventRoutes(app: Hono<AppEnv>): void {
 	app.get(
 		"/api/renown/events",
@@ -58,17 +75,13 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 				if (!topics) {
 					return yield* refuse(400, "Unknown or too many topics");
 				}
-				const session = yield* (yield* Auth).session(c.req.raw.headers);
+				const { isStaff, session } = yield* readFollower(
+					c.req.raw.headers,
+					topics
+				);
 				const steamId = session
 					? yield* findSteamIdForUser(session.user.id)
 					: undefined;
-				// Read only for a staff topic: the role and the second step, as on
-				// the admin routes.
-				const isStaff =
-					session !== null &&
-					topics.some((topic) => eventTopicAccess(topic) === "staff") &&
-					staffOfSession(session)?.role === "admin" &&
-					(yield* readStaffStep(session, session.user.id)) === null;
 				const database = yield* Database;
 				const resolve = database
 					.run((db) =>
@@ -119,6 +132,20 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 					c.req.header("last-event-id"),
 					c.req.query("lastEventId")
 				);
+				// A stream outlives the request's one look at the session, so it
+				// looks again, each time with new headers: the answer is kept per
+				// headers. When that read fails, nothing is known: it goes on.
+				const cookies = [...c.req.raw.headers];
+				const signInStands = Effect.suspend(() =>
+					readFollower(new Headers(cookies), topics)
+				).pipe(
+					Effect.map(
+						(now) =>
+							now.session?.user.id === session?.user.id &&
+							now.isStaff === isStaff
+					),
+					Effect.catchCause(() => Effect.succeed(true))
+				);
 				c.header("X-Accel-Buffering", "no");
 				c.header("Cache-Control", "no-store");
 				return streamSSE(c, async (stream) => {
@@ -145,6 +172,11 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 						() => write(() => stream.write(KEEPALIVE)),
 						streamTuning.heartbeatMs
 					);
+					const signInCheck = setInterval(async () => {
+						if (session && !(await runtime.runPromise(signInStands))) {
+							close();
+						}
+					}, streamTuning.signInMs);
 					try {
 						const startId = eventBus().lastId;
 						await stream.writeSSE({
@@ -172,6 +204,7 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 						await finished.promise;
 					} finally {
 						clearInterval(heartbeat);
+						clearInterval(signInCheck);
 						subscription?.unsubscribe();
 						release();
 					}

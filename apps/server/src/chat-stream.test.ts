@@ -25,6 +25,7 @@ import {
 	useChatRoutes,
 } from "./chat-routes-harness";
 import { CLIENT_IP_HEADER } from "./lib/client-ip";
+import { signInStaff } from "./test-helpers/staff-session";
 
 // The chat over the live event stream. Example data only.
 
@@ -351,6 +352,38 @@ describe("Chat stream: limits and clean-up", () => {
 		for (let index = 0; index < streamLimits.perUser; index += 1) {
 			expect((await openStream("chat")).response.status).toBe(200);
 		}
+	});
+
+	test("a stream ends with the sign-in it was opened with", async () => {
+		streamTuning.signInMs = 15;
+		signIn(null);
+		await openStream("chat");
+		signInStaff("admin", new Date());
+		const staff = await openStream("tickets");
+		expect(staff.response.status).toBe(200);
+		signIn(ada);
+		await openStream("chat,chat:me");
+		// Every stream reads the session the test signs in: ada's stays, the
+		// admin's ends, and a guest's never had one to lose.
+		await wait(80);
+		expect(openStreamCount(admin.id)).toBe(0);
+		expect(openStreamCount(ada.id)).toBe(1);
+		signIn(null);
+		await wait(80);
+		expect(openStreamCount(ada.id)).toBe(0);
+		expect(eventBus().listeners(`chat:${ada.steamId}`)).toBe(0);
+		expect(openStreamCount()).toBe(1);
+	});
+
+	test("an admin's stream ends when they are no admin any more", async () => {
+		streamTuning.signInMs = 15;
+		signInStaff("admin", new Date());
+		expect((await openStream("tickets")).response.status).toBe(200);
+		await wait(80);
+		expect(openStreamCount(admin.id)).toBe(1);
+		signIn(admin, "user");
+		await wait(80);
+		expect(openStreamCount(admin.id)).toBe(0);
 	});
 
 	test("a refused stream leaves no listener", async () => {

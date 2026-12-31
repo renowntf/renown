@@ -22,8 +22,12 @@ export interface OpenStream {
 export const streamLimits: Record<keyof typeof EVENT_STREAM_LIMITS, number> = {
 	...EVENT_STREAM_LIMITS,
 };
-/** How often a quiet stream gets its comment line (tests shorten it). */
-export const streamTuning = { heartbeatMs: EVENT_HEARTBEAT_MS };
+/** How often a quiet stream gets its comment line, and how often a signed-in
+ * one looks whether its sign-in still stands (tests shorten them). */
+export const streamTuning = {
+	heartbeatMs: EVENT_HEARTBEAT_MS,
+	signInMs: 60_000,
+};
 
 const open = new Set<OpenStream>();
 
