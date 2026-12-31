@@ -5,7 +5,8 @@
  * each side scrolls inside itself when it has to. On a narrow screen the
  * sheet is a bar under the squad and "Today" opens over the lobby. Its parts
  * have their own files: lobby-sheet.css, lobby-today.css and
- * lobby-taunts.css; a small, low window is lobby-low.css. The squad
+ * lobby-taunts.css; a small, low window is lobby-low.css; the room for the
+ * match bar and the party's question is lobby-notices.css. The squad
  * itself is squad.css; tokens and shared parts live in index.css.
  * ========================================================================== */
 

@@ -83,7 +83,7 @@
 
 /* Over the lobby: one question at a time (the next comes with the answer), as
  * low as its buttons, so the lobby's top row has its room right under it
- * (--ask-room, shell/queue-bar.css). */
+ * (--ask-room, lobby-notices.css). */
 .rn-stage__notices .pt-notice:not(:first-child) {
 	display: none;
 }
@@ -132,6 +132,15 @@
 			calc(112px + env(safe-area-inset-bottom, 0px)),
 			calc(var(--nt-lift, 0px) + 8px)
 		);
+	}
+
+	/* "6 more" over the card would lie on Decline: it stands in the card's
+	 * bottom line, beside the time that is left. */
+	.rn-frame:has(.lb):has(.pt-notices) .nt-stack__more {
+		position: absolute;
+		right: 64px;
+		bottom: 14px;
+		z-index: 1;
 	}
 }
 

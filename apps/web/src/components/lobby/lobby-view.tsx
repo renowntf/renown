@@ -57,6 +57,7 @@ import "../../styles/lobby-surge-fit.css";
 import "../../styles/lobby-today.css";
 import "../../styles/lobby-taunts.css";
 import "../../styles/lobby-low.css";
+import "../../styles/lobby-notices.css";
 
 export function LobbyView({
 	activityStatus,

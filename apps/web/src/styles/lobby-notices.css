@@ -1,0 +1,49 @@
+/* Room in the lobby for what floats over it (components/lobby/lobby-view.tsx
+   loads this sheet). It can not stand in the bar's own sheet: that one loads
+   only when a bar shows, and the party's question comes without a bar. */
+
+/* In the lobby the match bar and the party's question ("asks to join",
+   party/notices.css) float over the top of the view (.rn-stage__notices).
+   `--lb-notice` is the room they take: what stands there moves down by it,
+   so neither ever covers a button. */
+.rn-app:has(.rn-stage__notices > .rn-qbar) {
+	--qbar-room: 58px;
+}
+
+.rn-app:has(.rn-stage__notices > .pt-notices) {
+	--ask-room: 70px;
+}
+
+.rn-app:has(.rn-stage__notices > :is(.rn-qbar, .pt-notices)) {
+	--lb-notice: calc(var(--qbar-room, 0px) + var(--ask-room, 0px));
+}
+
+/* Today, Taunt and the party line. On Smissmas they stood lower already, clear
+   of the lights (smissmas/less-motion.css): the bar hangs over those, so its
+   room is counted from the same edge. */
+@media (min-width: 761px) {
+	.rn-app:has(.rn-stage__notices > :is(.rn-qbar, .pt-notices))
+		:is(.lb__today, .lb__taunt, .lb-squad__head) {
+		margin-top: var(--lb-notice);
+	}
+}
+
+/* On a phone the cards (the update, the community goal) and the purse move,
+   and with them the buttons laid out under them (--lb-update-off). */
+@media (max-width: 760px) {
+	.rn-app:has(.rn-stage__notices > .pt-notices) {
+		--ask-room: 76px;
+	}
+
+	.lb__strips {
+		padding-top: var(--lb-notice, 0px);
+	}
+
+	/* The purse (phone.css) stands outside the lobby, beside Today. */
+	.rn-app[data-screen="lobby"]:has(
+		.rn-stage__notices > :is(.rn-qbar, .pt-notices)
+	)
+	.rn-purse {
+		margin-top: var(--lb-notice);
+	}
+}
