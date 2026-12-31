@@ -110,3 +110,20 @@
 	background: var(--rn-foil-gold);
 	border-radius: var(--rn-r-label);
 }
+
+/* The smallest phones (320 px): the XP tag stands under the name. Beside it,
+   a note could not get narrower than the board and pushed the page wide. */
+@container (max-width: 300px) {
+	.mp-bounties li {
+		flex-wrap: wrap;
+		row-gap: 6px;
+	}
+
+	.mp-bounties span {
+		flex: 1 0 calc(100% - 56px);
+	}
+
+	.mp-bounties em {
+		margin-left: 56px;
+	}
+}
