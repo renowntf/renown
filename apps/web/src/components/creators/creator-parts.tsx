@@ -46,7 +46,14 @@ export function CreatorFace({
 }: Readonly<{ image: string | null; size: number }>) {
 	return image ? (
 		// biome-ignore lint/performance/noImgElement: Steam pictures come from Steam's own host
-		<img alt="" className="cr-face" height={size} src={image} width={size} />
+		<img
+			alt=""
+			className="cr-face"
+			height={size}
+			loading="lazy"
+			src={image}
+			width={size}
+		/>
 	) : (
 		<span
 			aria-hidden="true"
