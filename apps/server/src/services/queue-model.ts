@@ -16,7 +16,7 @@ export const TICKET_TTL_MS = 600_000;
 
 /** The times and limits of the queue, as an object so that tests can change them. */
 export const queueTuning = {
-	/** The public lobby is worked out at most this often. */
+	/** The lobby is worked out at most this often for those not in the queue. */
 	lobbyMs: 2000,
 	/** A player can join, move and leave this often in ten seconds. */
 	changesPerWindow: 6,

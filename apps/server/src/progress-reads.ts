@@ -261,9 +261,11 @@ export async function latestProgressOf(
 		.sort({ syncedAt: -1 })
 		.limit(SERVER_ROWS_MAX * steamIds.length)
 		.toArray();
-	const siteXp = await readSiteXp(db, steamIds, rows, seasonNumber);
-	// XP_FIELDS has no inventory to add them to.
-	const siteTokens = fields ? null : await readSiteTokens(db, steamIds);
+	const [siteXp, siteTokens] = await Promise.all([
+		readSiteXp(db, steamIds, rows, seasonNumber),
+		// XP_FIELDS has no inventory to add them to.
+		fields ? null : readSiteTokens(db, steamIds),
+	]);
 	for (const steamId of steamIds) {
 		const site = siteXp.get(steamId);
 		const progress = mergeServerProgress(

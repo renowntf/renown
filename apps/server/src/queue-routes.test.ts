@@ -240,6 +240,23 @@ describe("Queue and lobby", () => {
 		expect(await openSlots()).toBe(0);
 	});
 
+	test("mercs who wait for nothing share one look, until the queue changes", async () => {
+		seedServers(heartbeat({ players: 3 }));
+		const openSlots = async (merc: (typeof mercs)[number]) => {
+			signIn(merc);
+			return playlist((await queue()).data, "missions")?.openSlots;
+		};
+		expect(await openSlots(mercs[0])).toBe(3);
+		queueTuning.lobbyMs = 60_000;
+		seedServers(heartbeat({ players: 5 }));
+		expect(await openSlots(mercs[1])).toBe(3);
+		// A merc joins and leaves again: nobody gets the look from before.
+		signIn(mercs[2]);
+		await queue("/api/renown/queue", { playlistId: "missions" });
+		await queue("/api/renown/queue/leave");
+		expect(await openSlots(mercs[1])).toBe(1);
+	});
+
 	test("a server is started only for a player who waited a moment", async () => {
 		const alchemy = alchemyFleet();
 		queueTuning.wakeAfterMs = 8000;

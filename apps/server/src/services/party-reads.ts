@@ -223,26 +223,55 @@ export function makePartyReads(
 					.load(player, now, ask.idle === true)
 					.pipe(Effect.ensuring(tellOthers(player)))
 			);
-			const invited = yield* store.parties((collection) =>
-				collection.find({ inviteIds: player.steamId }).limit(10).toArray()
-			);
-			// Read once for the whole answer (#780).
-			const config = yield* readConfig;
-			const states = statesOf(config, now);
 			const shownIds = party ? party.memberIds : [player.steamId];
-			const clears = yield* clearsFor(shownIds, entriesOf(states), states, now);
+			// The config is read once for the whole answer (#780). What needs
+			// nothing of the rest is read side by side (#986).
+			const [invited, config, classes, settings] = yield* Effect.all(
+				[
+					store.parties((collection) =>
+						collection.find({ inviteIds: player.steamId }).limit(10).toArray()
+					),
+					readConfig,
+					// A read that fails names no classes: it must not take the
+					// party screen down.
+					database
+						.run((db) => readPlayerClasses(db, shownIds))
+						.pipe(Effect.orElseSucceed(() => new Map<string, TfClassId>())),
+					settingsFor(shownIds),
+				],
+				{ concurrency: "unbounded" }
+			);
+			const states = statesOf(config, now);
+			const [clears, detail] = yield* Effect.all(
+				[
+					clearsFor(shownIds, entriesOf(states), states, now),
+					queue.detail(player.steamId),
+				],
+				{ concurrency: "unbounded" }
+			);
 			const cleared = clearedOnly(clears);
-			// A read that fails names no classes: it must not take the
-			// party screen down.
-			const classes = yield* database
-				.run((db) => readPlayerClasses(db, shownIds))
-				.pipe(Effect.orElseSucceed(() => new Map<string, TfClassId>()));
-			const detail = yield* queue.detail(player.steamId);
-			const settings = yield* settingsFor(shownIds);
-			// A read that fails shows nobody in the queue.
-			const queued = yield* queue
-				.queued(shownIds)
-				.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()));
+			// After the look at the queue, which may change what these find.
+			const [queued, arrivedAt, inWave] = yield* Effect.all(
+				[
+					// A read that fails shows nobody in the queue.
+					queue
+						.queued(shownIds)
+						.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set())),
+					party
+						? arrivedAtOf(party, detail)
+						: Effect.succeed<ReadonlyMap<string, string>>(new Map()),
+					// Who is in a wave, so the leader's button is off and says why.
+					// A read that fails leaves it on: the queue checks again.
+					detail.queue
+						? Effect.succeed<ReadonlySet<string>>(new Set())
+						: database
+								.run((db) => readInWave(db, shownIds, now))
+								.pipe(
+									Effect.orElseSucceed((): ReadonlySet<string> => new Set())
+								),
+				],
+				{ concurrency: "unbounded" }
+			);
 			const shown = party
 				? publicParty(
 						party,
@@ -251,7 +280,7 @@ export function makePartyReads(
 						now,
 						classes,
 						settings,
-						yield* arrivedAtOf(party, detail),
+						arrivedAt,
 						queued
 					)
 				: null;
@@ -260,13 +289,6 @@ export function makePartyReads(
 				detail.queue?.stage === "searching" && shown
 					? pingLimitBlock(shown.members)
 					: null;
-			// Who is in a wave, so the leader's button is off and says why. A
-			// read that fails leaves it on: the queue checks again.
-			const inWave = detail.queue
-				? new Set<string>()
-				: yield* database
-						.run((db) => readInWave(db, shownIds, now))
-						.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()));
 			return {
 				capacity: partyCapacity(
 					states,

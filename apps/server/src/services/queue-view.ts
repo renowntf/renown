@@ -8,6 +8,7 @@ import { teamSize } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import type { StoredServerHeartbeat } from "../domain";
+import { isFresh } from "../lib/fresh";
 import { noteLobby } from "../live-counts";
 import {
 	crewRejoin,
@@ -236,14 +237,48 @@ export const viewQueue = (
 		};
 	});
 
+/** What a pass answers someone who waits for nothing. */
+type IdleView = {
+	lobby: LobbyState;
+	rejoinOf: (steamId: string | undefined) => PartyRejoin | null;
+};
+
+/**
+ * The last pass for someone without a ticket, for everyone else without one:
+ * each open tab asks every few seconds, and all of them see the same queue.
+ */
+export function makeIdleView() {
+	let last: { at: number; view: IdleView } | undefined;
+	return {
+		/** The queue changed: the next look works it out again. */
+		forget(): void {
+			last = undefined;
+		},
+		recent(now: number): IdleView | undefined {
+			return last && isFresh(last.at, now, queueTuning.lobbyMs)
+				? last.view
+				: undefined;
+		},
+		remember(now: number, view: IdleView): void {
+			last = { at: now, view };
+		},
+	};
+}
+
 /** The answer of a look at the queue by someone without a ticket. */
 const lookWithoutTicket = (
 	runtime: QueueRuntime,
 	now: number,
-	steamId?: string
+	steamId?: string,
+	idle?: ReturnType<typeof makeIdleView>
 ) =>
 	Effect.gen(function* () {
-		const { lobby, rejoinOf } = yield* viewQueue(runtime, now, []);
+		let view = idle?.recent(now);
+		if (!view) {
+			view = yield* viewQueue(runtime, now, []);
+			idle?.remember(now, view);
+		}
+		const { lobby, rejoinOf } = view;
 		const rejoin = rejoinOf(steamId);
 		const conduct = yield* conductOf(runtime, steamId, now);
 		return {
@@ -254,11 +289,13 @@ const lookWithoutTicket = (
 
 /**
  * One look at the queue for a player: keeps the ticket alive, runs a
- * matchmaking pass for its playlists, and answers in both shapes.
+ * matchmaking pass for its playlists, and answers in both shapes. Someone
+ * without a ticket may get the pass of `idle`.
  */
 export const lookAtQueue = (
 	runtime: QueueRuntime,
-	steamId: string | undefined
+	steamId: string | undefined,
+	idle?: ReturnType<typeof makeIdleView>
 ) =>
 	Effect.gen(function* () {
 		const { tickets } = runtime;
@@ -267,8 +304,10 @@ export const lookAtQueue = (
 			? yield* tickets((collection) => collection.findOne({ _id: steamId }))
 			: null;
 		if (!ticket) {
-			return yield* lookWithoutTicket(runtime, now, steamId);
+			return yield* lookWithoutTicket(runtime, now, steamId, idle);
 		}
+		// This look may seat mercs: the others' last look is out of date.
+		idle?.forget();
 		// A hold that ended means the player joined or missed the slot. Either
 		// way the ticket is done; a miss is counted (queue-conduct.ts).
 		if (ticket.match && !hasHeldSlot(ticket, now)) {

@@ -32,7 +32,7 @@ import {
 	type ServerRoster,
 	serverRoster,
 } from "./queue-tickets";
-import { lookAtQueue, viewQueue } from "./queue-view";
+import { lookAtQueue, makeIdleView, viewQueue } from "./queue-view";
 
 export type { QueueDetail, QueuePlayer, QueueRequest } from "./queue-model";
 export { queueTuning } from "./queue-model";
@@ -175,6 +175,16 @@ export class Queue extends Context.Service<
 			const { answers } = runtime;
 			const oneAtATime = yield* Semaphore.make(1);
 			const serial = oneAtATime.withPermits(1);
+			const idle = makeIdleView();
+			/** A change to the queue, in its turn. No look from before it is
+			 * answered while it runs or after it. */
+			const changing = <A, E, R>(work: Effect.Effect<A, E, R>) =>
+				serial(
+					Effect.suspend(() => {
+						idle.forget();
+						return work;
+					}).pipe(Effect.ensuring(Effect.sync(idle.forget)))
+				);
 			let lastLobby: { at: number; lobby: LobbyState } | undefined;
 
 			/** Refuses a player who joins, moves and leaves in a flood. */
@@ -200,7 +210,7 @@ export class Queue extends Context.Service<
 			const throttledLook = (steamId: string | undefined) =>
 				Effect.gen(function* () {
 					if (!steamId) {
-						return yield* serial(lookAtQueue(runtime, undefined));
+						return yield* serial(lookAtQueue(runtime, undefined, idle));
 					}
 					const before = answers.recent(
 						steamId,
@@ -216,7 +226,7 @@ export class Queue extends Context.Service<
 								answers.recent(steamId, now) ??
 								answers.remember(steamId, now, {
 									at: now,
-									...(yield* lookAtQueue(runtime, steamId)),
+									...(yield* lookAtQueue(runtime, steamId, idle)),
 								})
 							);
 						})
@@ -224,7 +234,7 @@ export class Queue extends Context.Service<
 				});
 
 			return Queue.of({
-				alone: (work) => serial(work),
+				alone: (work) => changing(work),
 				// Not one at a time with the rest: a game server must not wait
 				// for a matchmaking pass, and this only shortens one hold.
 				arrived: (steamId, serverId) => noteArrival(runtime, steamId, serverId),
@@ -235,19 +245,19 @@ export class Queue extends Context.Service<
 						)
 					),
 				dequeue: (steamIds, partyId, by) =>
-					serial(dequeuePlayers(runtime, steamIds, partyId, by ?? null)),
+					changing(dequeuePlayers(runtime, steamIds, partyId, by ?? null)),
 				detail: (steamId) =>
 					Effect.map(throttledLook(steamId), (answer) => answer.detail),
 				enqueue: (by, players, request) =>
 					Effect.andThen(
 						counted(by),
-						serial(enqueuePlayers(runtime, players, request))
+						changing(enqueuePlayers(runtime, players, request))
 					),
 
 				join: (player, playlistId, joinInProgress) =>
 					Effect.andThen(
 						counted(player.steamId),
-						serial(
+						changing(
 							Effect.suspend(() => {
 								answers.forget(player.steamId);
 								return joinQueue(runtime, player, playlistId, joinInProgress);
@@ -257,7 +267,7 @@ export class Queue extends Context.Service<
 				leave: (steamId) =>
 					Effect.andThen(
 						counted(steamId),
-						serial(
+						changing(
 							Effect.gen(function* () {
 								answers.forget(steamId);
 								const answer = yield* leaveQueue(runtime, steamId);
@@ -290,7 +300,7 @@ export class Queue extends Context.Service<
 						ticketsOnServer(runtime, serverId, steamIds),
 						(found) =>
 							found.length > 0
-								? serial(
+								? changing(
 										leaveForServer(
 											runtime,
 											serverId,

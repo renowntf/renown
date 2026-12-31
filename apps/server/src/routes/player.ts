@@ -51,32 +51,39 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 				const session = yield* requireSession(c);
 				const displayName = session.user.name || DEFAULT_PROFILE.displayName;
 				return yield* Effect.gen(function* () {
-					const stored = yield* database.run((db) =>
-						db
-							.collection<{
-								_id: string;
-								badges?: string[];
-								ownedSpellItems?: string[];
-								statDisplays?: string[];
-							}>("renown_profiles")
-							.findOne({ _id: session.user.id })
-					);
-					const steamId = yield* findSteamIdForUser(session.user.id);
-					const latest = steamId
-						? yield* findLatestServerProgress(steamId)
-						: undefined;
-					const loadout = steamId
-						? yield* database.run((db) =>
+					const [stored, steamId] = yield* Effect.all(
+						[
+							database.run((db) =>
 								db
-									.collection<StoredSpellLoadout>("renown_spell_loadouts")
-									.findOne({ _id: steamId })
+									.collection<{
+										_id: string;
+										badges?: string[];
+										ownedSpellItems?: string[];
+										statDisplays?: string[];
+									}>("renown_profiles")
+									.findOne({ _id: session.user.id })
+							),
+							findSteamIdForUser(session.user.id),
+						],
+						{ concurrency: "unbounded" }
+					);
+					const [latest, loadout, wallet] = steamId
+						? yield* Effect.all(
+								[
+									findLatestServerProgress(steamId),
+									database.run((db) =>
+										db
+											.collection<StoredSpellLoadout>("renown_spell_loadouts")
+											.findOne({ _id: steamId })
+									),
+									database.run(
+										(db) =>
+											readWallet(db, steamId) as Promise<ConvertedWallet | null>
+									),
+								],
+								{ concurrency: "unbounded" }
 							)
-						: undefined;
-					const wallet = steamId
-						? ((yield* database.run((db) =>
-								readWallet(db, steamId)
-							)) as ConvertedWallet | null)
-						: null;
+						: ([undefined, undefined, null] as const);
 					return c.json({
 						...DEFAULT_PROFILE,
 						...inventoryFromProgress(latest),
