@@ -1519,6 +1519,26 @@ float[] GetAbsAngles(int entity)
 	return vec;
 }
 
+//Renown (#1006): a bot that is put down inside a hill or a prop never moves again. This is
+//the lowest spot over the middle of the area with room for a whole player
+bool FindStandingSpot(int client, CNavArea area, float spot[3])
+{
+	float center[3]; area.GetCenter(center);
+	
+	for (int step = 1; step <= 4; step++)
+	{
+		spot = center;
+		spot[2] += TFBOT_STEP_HEIGHT * step;
+		
+		TR_TraceHullFilter(spot, spot, {-24.0, -24.0, 0.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, NextBotTraceFilterIgnoreActors, client);
+		
+		if (!TR_DidHit())
+			return true;
+	}
+	
+	return false;
+}
+
 CNavArea PickBuildArea(int client, float SentryRange = 1300.0)
 {
 	int iAreaCount = TheNavAreas.Count;

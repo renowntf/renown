@@ -74,6 +74,7 @@ author made it, and a map with a whole mesh plays as before.
 - **No mesh where bots spawn (Area 52).** A moment after each spawn, a bot off the mesh is put on one of the six nearest areas that lead to the hatch. The log says so once for each map.
 - **No bomb drop marks (Spacepost).** TF2 marks where a bomb can drop, and Engineers build only there. With no mark on the whole map they build where there is a way to the hatch and to themselves. The log says so once for each map.
 - **A station with no mesh in front of it.** A bot that stands still for 4 seconds on its way to a station, or walks for 40, shops from where it is.
+- **No room at a build spot (Coaltown, #1006).** Before a wave an Engineer is put straight on its build spot. On a slope or next to a prop the middle of that spot can be inside the ground, and a bot put there never moves again. So every bot that is put somewhere needs room to stand (`FindStandingSpot`); an Engineer with no room there walks.
 
 The wave line in the log shows if it works: every bot out of spawn at the start,
 and sentries built when there is an Engineer.

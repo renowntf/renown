@@ -17,10 +17,11 @@ public Action CTFBotMvMEngineerBuildSentrygun_OnStart(BehaviorAction action, int
 	{
 		if (m_aNestArea[actor])
 		{
-			//Teleport ourselves to the nest area for a faster setup
-			float vNestPosition[3]; m_aNestArea[actor].GetCenter(vNestPosition);
-			vNestPosition[2] += TFBOT_STEP_HEIGHT;
-			CBaseEntity(actor).SetAbsOrigin(vNestPosition);
+			//Teleport ourselves to the nest area for a faster setup. With no room to stand there we walk
+			float vNestPosition[3];
+			
+			if (FindStandingSpot(actor, m_aNestArea[actor], vNestPosition))
+				CBaseEntity(actor).SetAbsOrigin(vNestPosition);
 		}
 	}
 	

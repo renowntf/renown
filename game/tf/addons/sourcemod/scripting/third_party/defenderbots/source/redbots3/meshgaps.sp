@@ -102,12 +102,9 @@ void MeshGaps_PutOnMesh(int client)
 	{
 		int pick = (first + i) % count;
 		
-		float spot[3]; spots[pick].GetCenter(spot);
-		spot[2] += TFBOT_STEP_HEIGHT;
+		float spot[3];
 		
-		TR_TraceHullFilter(spot, spot, {-24.0, -24.0, 0.0}, {24.0, 24.0, 82.0}, MASK_PLAYERSOLID, NextBotTraceFilterIgnoreActors, client);
-		
-		if (TR_DidHit())
+		if (!FindStandingSpot(client, spots[pick], spot))
 			continue;
 		
 		TeleportEntity(client, spot, NULL_VECTOR, {0.0, 0.0, 0.0});
