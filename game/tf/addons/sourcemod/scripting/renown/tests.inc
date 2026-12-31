@@ -332,6 +332,7 @@ void RunRenownTests(bool quit = false)
     RunRenownTestSuite("robot scale rules", RenownTest_RobotScaleRules);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
+    RunRenownTestSuite("a revive is no field respawn", RenownTest_ReviveMarkerFull);
     RequestFrame(Frame_RenownTestsSecond, quit);
 }
 

@@ -392,6 +392,8 @@ void RenownPlaylistConfigsExecuted()
 #include "renown/playlist_modifiers.inc"
 // Expedition steady money, paid ten times with x10 Cash.
 #include "renown/exp_cash.inc"
+// What of both TF2 forgets at a round start and a Refund (#990).
+#include "renown/extra_cash.inc"
 
 #include "renown/playlist_effects.inc"
 

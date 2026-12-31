@@ -391,4 +391,26 @@ public void RenownTest_ReviveHud()
     g_ReviveMarkers.Erase(record);
     AssertFalse("gone with the beam", IsReviveHealSoundOn(helper));
 }
+
+// A revived merc is no field respawn: the full marker tells them apart.
+public void RenownTest_ReviveMarkerFull()
+{
+    AssertFalse("no marker is no revive", IsRenownReviveMarkerFull(-1));
+    int marker = CreateEntityByName("entity_revive_marker");
+    AssertTrue("TF2 makes a revive marker", marker != -1);
+    if (marker == -1)
+    {
+        return;
+    }
+    SetReviveMarkerMaxHealth(marker, 62);
+    SetReviveMarkerHealth(marker, 1);
+    AssertFalse("a fresh marker is a respawn", IsRenownReviveMarkerFull(marker));
+    SetReviveMarkerHealth(marker, 61);
+    AssertFalse("one point short is a respawn", IsRenownReviveMarkerFull(marker));
+    SetReviveMarkerHealth(marker, 62);
+    AssertTrue("a full marker is a revive", IsRenownReviveMarkerFull(marker));
+    SetReviveMarkerHealth(marker, 70);
+    AssertTrue("past full too", IsRenownReviveMarkerFull(marker));
+    RemoveEntity(marker);
+}
 #endif

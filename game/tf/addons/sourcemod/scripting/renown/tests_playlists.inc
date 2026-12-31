@@ -120,6 +120,22 @@ public void RenownTest_PlaylistFormats()
     ExpectDuration(3725, "1h 02m");
     ExpectDuration(86400, "1d 0h");
     ExpectDuration(90000, "1d 1h");
+
+    ExpectPlaylistLabel("a plain Expedition", true, RenownObjective_None, 1, "endless Expedition on Decoy");
+    ExpectPlaylistLabel("a Raid is no Expedition", true, RenownObjective_Raid, 1, "Decoy");
+    ExpectPlaylistLabel("an Escort is no Expedition", true, RenownObjective_Escort, 1, "Decoy");
+    ExpectPlaylistLabel("a Gauntlet is no Expedition", true, RenownObjective_Gauntlet, 1, "Decoy");
+    ExpectPlaylistLabel("a Civilian ends", true, RenownObjective_Civilian, 1, "Decoy");
+    ExpectPlaylistLabel("a Fort ends", true, RenownObjective_Fort, 1, "Decoy");
+    ExpectPlaylistLabel("a Mission", false, RenownObjective_None, 1, "Decoy");
+    ExpectPlaylistLabel("a Blitz from a later wave", false, RenownObjective_None, 4, "Decoy from wave 4");
+}
+
+void ExpectPlaylistLabel(const char[] name, bool expedition, RenownObjective objective, int startWave, const char[] expected)
+{
+    char text[64];
+    FormatRenownPlaylistLabel(text, sizeof(text), "Decoy", expedition, objective, startWave);
+    AssertStrEq(name, text, expected);
 }
 
 public void RenownTest_Modifiers()

@@ -118,6 +118,7 @@ void ForgetRenownPlayModifiers()
 void ForgetRenownPlayClient(int client)
 {
     ForgetRenownRandomizerClient(client);
+    ForgetRenownExtraCash(client);
     ForgetRenownGrappleClient(client);
     ForgetRenownPowerupClient(client);
     ForgetRenownOddJobClient(client);
@@ -171,6 +172,7 @@ bool ApplyRenownPlayModifiersToMerc(int client)
 void OnRenownPlayWaveCleared()
 {
     OnRenownRandomizerWaveCleared();
+    OnRenownExtraCashWaveCleared();
     OnRenownOddJobsWaveCleared();
 }
 

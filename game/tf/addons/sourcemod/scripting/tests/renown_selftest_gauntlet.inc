@@ -61,7 +61,7 @@ void ParseEntryObjective()
     rest[0] = '\0';
     for (int index = 0; index < count; index++)
     {
-        if (StrEqual(parts[index], "gauntlet") || StrEqual(parts[index], "raid") || StrEqual(parts[index], "escort"))
+        if (StrEqual(parts[index], "gauntlet") || StrEqual(parts[index], "raid") || StrEqual(parts[index], "escort") || StrEqual(parts[index], "fort"))
         {
             strcopy(g_EntryObjective, sizeof(g_EntryObjective), parts[index]);
             continue;

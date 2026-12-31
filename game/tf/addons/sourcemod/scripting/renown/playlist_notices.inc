@@ -37,13 +37,21 @@ void GetRenownPlaylistCurrentLabel(char[] buffer, int maxlen)
 {
     char title[RENOWN_PLAYLIST_TITLE_LENGTH];
     strcopy(title, sizeof(title), g_Playlist.title[0] != '\0' ? g_Playlist.title : g_CurrentMap);
-    if (g_Mode == Mode_Expedition)
+    FormatRenownPlaylistLabel(buffer, maxlen, title, g_Mode == Mode_Expedition, GetRenownRunObjective(), g_RunStartWave);
+}
+
+// The pure rule: only a plain Expedition is called one. Raid, Escort,
+// Gauntlet, Civilian and Fort run on Expedition rules, but the line already
+// starts with their own name.
+void FormatRenownPlaylistLabel(char[] buffer, int maxlen, const char[] title, bool expedition, RenownObjective objective, int startWave)
+{
+    if (expedition && objective == RenownObjective_None)
     {
         FormatEx(buffer, maxlen, "endless Expedition on %s", title);
     }
-    else if (g_RunStartWave > 1)
+    else if (!expedition && startWave > 1)
     {
-        FormatEx(buffer, maxlen, "%s from wave %d", title, g_RunStartWave);
+        FormatEx(buffer, maxlen, "%s from wave %d", title, startWave);
     }
     else
     {

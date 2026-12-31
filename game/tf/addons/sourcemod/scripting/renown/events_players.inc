@@ -26,6 +26,12 @@ void EventPlayerSpawn(Event event)
         OnRenownLeaverSpawn(client);
         // Expedition and queue runs ready the merc (auto_ready.inc).
         QueueRenownAutoReady(client);
+        if (g_RespawnAtGrave[client] && IsRenownReviveMarkerFull(FindReviveMarkerForOwner(client)))
+        {
+            // A teammate got them back up, by hand or with a Medi Gun: they
+            // stay where TF2 puts them.
+            g_RespawnAtGrave[client] = false;
+        }
         if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])
         {
             CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);

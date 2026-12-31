@@ -144,6 +144,8 @@ public void RenownTest_ExpCash()
     AssertEq("cash: the default seconds", RoundToNearest(GetConVarFloat(g_CvarExpCashRegenEvery)), 10);
     // The other thing every Expedition merc gets (expedition_boosts_tests.inc).
     RunRenownBoostTests();
+    // What TF2 forgets of the extra cash (extra_cash_tests.inc).
+    RunRenownExtraCashTests();
 }
 
 // How many lines of the file start with this text; "Tank" is a whole line.
@@ -402,6 +404,7 @@ public Action Command_RenownTestRoster(int args)
     char name[RENOWN_MAX_RUN_MISSION];
     FormatRenownRosterName(g_CurrentMap, name, sizeof(name));
     NoteRenownRosterLive("the roster is written", WriteRenownRoster(name));
+    CheckRenownFortRosterLive(mission, g_RenownRosterLiveStock);
     NoteRenownRosterLive("its #base files are there", AOT_ArePopfileBasesPresent(name));
     int merc = CreateFakeClient(RENOWN_ROSTER_LIVE_MERC);
     if (merc > 0)
@@ -485,4 +488,5 @@ public Action Timer_RenownRosterLive(Handle timer)
 }
 
 #include "renown/expedition_boosts_tests.inc"
+#include "renown/extra_cash_tests.inc"
 #endif

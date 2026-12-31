@@ -103,6 +103,8 @@ void HandleRenownGameEvent(Event event, const char[] name)
         {
             return;
         }
+        // Before the round starts and TF2 sets the cash (extra_cash.inc).
+        OnRenownExtraCashReset(g_LiveWaveRunning);
         // The mercs were told why already (run_outcome.inc).
         bool told = g_RenownWaveLossTold;
         g_RenownWaveLossTold = false;

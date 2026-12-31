@@ -105,6 +105,19 @@ void SetReviveMarkerMaxHealth(int marker, int maxHealth)
     }
 }
 
+// A finished revive. TF2 spawns the merc inside AddMarkerHealth, once the
+// marker is full, and removes the marker only after the spawn event: a full
+// marker during that event tells a revive from any other respawn.
+bool IsRenownReviveMarkerFull(int marker)
+{
+    if (marker == -1 || !IsValidEntity(marker))
+    {
+        return false;
+    }
+    int maxHealth = GetReviveMarkerMaxHealth(marker);
+    return maxHealth > 0 && GetReviveMarkerHealth(marker) >= maxHealth;
+}
+
 void CleanupReviveMarker(int owner, int marker, bool emitStopped)
 {
     if (emitStopped && IsRenownPlayer(owner))

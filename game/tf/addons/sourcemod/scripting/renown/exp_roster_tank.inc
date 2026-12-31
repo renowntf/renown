@@ -44,6 +44,13 @@ void InitRenownRosterTank()
     g_CvarRosterTankSeconds = CreateConVar("renown_expedition_roster_tank_seconds", "240", "The Full Roster's Tank leaves after this many seconds, destroyed or not", FCVAR_NOTIFY, true, 30.0, true, 1800.0);
 }
 
+// The pure rule: the runs that play the roster. Every endless one, and a Fort,
+// which ends by its clock but has its robots and its Tank from here.
+bool RenownPlaysRoster(bool expedition, RenownObjective objective)
+{
+    return RenownIsEndlessRun(expedition, objective) || (expedition && objective == RenownObjective_Fort);
+}
+
 // The pure rule: a Fort, or a plain Expedition with the setting on, on a map
 // whose missions have a Tank.
 bool RenownRosterTankFits(bool enabled, RenownObjective objective, bool track)

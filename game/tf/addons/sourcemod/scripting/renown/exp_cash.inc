@@ -78,11 +78,9 @@ void PayRenownExpeditionCash(int pay)
 {
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || GetClientTeam(client) != RenownMercTeam() || !HasEntProp(client, Prop_Send, "m_nCurrency"))
+        if (HasRenownMvmCash(client))
         {
-            continue;
+            AddRenownExtraCash(client, pay);
         }
-        int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
-        SetEntProp(client, Prop_Send, "m_nCurrency", RenownCashRegenNext(cash, pay));
     }
 }

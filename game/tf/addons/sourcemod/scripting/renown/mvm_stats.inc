@@ -375,6 +375,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
     SteerRenownBotShop(client, kv);
     char command[32];
     kv.GetSectionName(command, sizeof(command));
+    HoldRenownRefundCash(client, command);
     g_MvmCashBeforeUpgrade[client] = StrEqual(command, "MVM_Upgrade", false) && IsRenownPlayer(client) ? GetEntProp(client, Prop_Send, "m_nCurrency") : -1;
     return Plugin_Continue;
 }
@@ -382,6 +383,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
 {
     NoteRenownBotShopResult(client);
+    SettleRenownRefundCash(client);
     NoteRenownRandomizerRespec(client, kv);
     int before = g_MvmCashBeforeUpgrade[client];
     g_MvmCashBeforeUpgrade[client] = -1;

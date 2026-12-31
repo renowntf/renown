@@ -53,6 +53,10 @@ public void RenownTest_FortRun()
     AssertStrEq("the last playlist", g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT - 1], "fort");
     AssertStrEq("after the Civilian", g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT - 2], "civilian");
     AssertTrue("a playlist index fits the request's 4 bits", RENOWN_PLAYLIST_COUNT <= 16);
+    AssertTrue("a Fort plays the Full Roster", RenownPlaysRoster(true, RenownObjective_Fort));
+    AssertTrue("a plain Expedition still does", RenownPlaysRoster(true, RenownObjective_None));
+    AssertFalse("a Gauntlet has its own mission", RenownPlaysRoster(true, RenownObjective_Gauntlet));
+    AssertFalse("and so do Missions", RenownPlaysRoster(false, RenownObjective_None));
     AssertTrue("the Full Roster's Tank drives by the fort", RenownRosterTankFits(false, RenownObjective_Fort, true));
     AssertFalse("and stays out of a Civilian run", RenownRosterTankFits(true, RenownObjective_Civilian, true));
 
@@ -99,4 +103,20 @@ int CheckSqLiveFort(bool lose, int merc, int robot, float elapsed)
         return 0;
     }
     return (g_SqFortOutcome < 0) == lose && !g_SqFortActive ? 1 : -1;
+}
+
+// For the in-game roster check (exp_roster_tests.inc): what a Fort's map start
+// asks for. The file it leaves is the one TF2 reads next.
+void CheckRenownFortRosterLive(const char[] mission, const char[] loadName)
+{
+    RenownMode mode = g_Mode;
+    char objective[16], roster[RENOWN_MAX_RUN_MISSION];
+    g_CvarObjective.GetString(objective, sizeof(objective));
+    g_Mode = Mode_Expedition;
+    g_CvarObjective.SetString("fort");
+    bool written = PrepareRenownRoster(mission, loadName, roster, sizeof(roster));
+    NoteRenownRosterLive("Defend the Fort plays the roster (#993)", written);
+    NoteRenownRosterLive("Defend the Fort has its Tank (#993)", g_RenownRosterTank);
+    g_CvarObjective.SetString(objective);
+    g_Mode = mode;
 }

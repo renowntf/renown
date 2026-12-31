@@ -123,12 +123,10 @@ void ApplyRenownX10Cash(int currency)
     int extra = currency * (RENOWN_X10_SCALE - 1);
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || GetClientTeam(client) != RenownMercTeam() || !HasEntProp(client, Prop_Send, "m_nCurrency"))
+        if (HasRenownMvmCash(client))
         {
-            continue;
+            AddRenownExtraCash(client, extra);
         }
-        int cash = GetEntProp(client, Prop_Send, "m_nCurrency") + extra;
-        SetEntProp(client, Prop_Send, "m_nCurrency", cash > 30000 ? 30000 : cash);
     }
 }
 
