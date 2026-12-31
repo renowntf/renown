@@ -195,6 +195,14 @@ a.rc-head__map {
 	}
 }
 
+/* The smallest phones (320 px): one robot in a row, or long names break in the
+   middle of a word. */
+@container (max-width: 300px) {
+	.mp-robots {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* Last, so the hover wins over the row number's own colours at every size. */
 @media (hover: hover) {
 	.mp-row:hover {
