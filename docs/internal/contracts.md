@@ -67,12 +67,12 @@ TF2/MvM event -> normalized stat/event adapter -> matching active definitions
              -> server HintText / KeyHintText -> SQLite progress -> signed backend sync
 ```
 
-The normal `PrintHintText` HUD shows a player's progress. Looping team contracts also emit the `KeyHintText` user message to every merc so the shared goal stays visible in the same place for the whole team.
+The normal `PrintHintText` HUD shows a player's progress. Looping team contracts also emit the `KeyHintText` user message to every merc so the shared goal shows in the same place for the whole team. The `protect-engineer` objective counts every second, so it shows once in 30 seconds and when a merc finishes it.
 
 | Event feed | Attribution |
 | --- | --- |
 | `mvm_pickup_currency` | Picker gets the credit value as XP and `creditsCollected`; living teammates get 10% of it as XP too. |
-| `player_death` | Attacker, assister, victim, tier, and objective-bot paths are separated. A merc killed by their own weapon is named as the attacker too; that death moves no contract that credits the attacker. |
+| `player_death` | Attacker, assister, victim, tier, and objective-bot paths are separated. A merc killed by their own weapon is named as the attacker too; that death moves no contract that credits the attacker. Their own blast damage (`player_hurt`) is left out the same way. |
 | `player_hurt` / `player_healed` | Damage and healing amount go to the named actor. |
 | `mvm_begin_wave` / `mvm_wave_complete` | Run wave, wave clear, Mission completion, time, and wave leaderboards. |
 | `mvm_bomb_reset_by_player` / tank / Sentry Buster events | Objective counters for Mission/AOT contracts. |

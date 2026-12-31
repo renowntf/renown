@@ -8,7 +8,10 @@
 
 void EventMvmBeginWave(Event event)
 {
-    BeginRenownWave(event.GetInt("wave_index", -1));
+    int waveIndex = event.GetInt("wave_index", -1);
+    // Before anything reads the wave (one_wave.inc).
+    SyncRenownHiddenWave(waveIndex);
+    BeginRenownWave(waveIndex);
 }
 
 // TF2's endless MvM, which an Expedition runs, has no break after a cleared

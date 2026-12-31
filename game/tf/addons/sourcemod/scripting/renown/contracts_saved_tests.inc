@@ -17,6 +17,7 @@ void RunRenownContractStoreTests()
 {
     // Defined in contracts_share_tests.inc.
     RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);
+    RunRenownTestSuite("the team contract message", RenownTest_TeamContractMessage);
     RunRenownTestSuite("every contract counts from the start", RenownTest_ContractsAllCount);
     RunRenownTestSuite("contract saves write only what changed", RenownTest_ContractSaves);
     RunRenownTestSuite("contract save and list costs", RenownTest_ContractSaveCost);

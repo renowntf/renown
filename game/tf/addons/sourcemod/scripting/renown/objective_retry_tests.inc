@@ -5,7 +5,7 @@
 
 // Unit tests of a run that starts over: the Civilian's and the Fort's clock,
 // the Raid and the side quest after a restart vote, and a playlist that
-// changed while nobody was on.
+// changed while nobody was on. Also who a captured point counts for.
 // Included from run_carry_tests.inc.
 
 void RunRenownObjectiveRetryTests()
@@ -14,6 +14,8 @@ void RunRenownObjectiveRetryTests()
     RunRenownTestSuite("a restart vote stops the Raid", RenownTest_RaidRetry);
     RunRenownTestSuite("a restart vote stops the side quest", RenownTest_SideQuestRetry);
     RunRenownTestSuite("a playlist that changed on an empty server", RenownTest_PlaylistMoved);
+    RunRenownTestSuite("no objective without a wave", RenownTest_ObjectiveNeedsWave);
+    RunRenownTestSuite("a captured point counts for its cappers", RenownTest_PointCappers);
 }
 
 public void RenownTest_ObjectiveRetry()
@@ -83,6 +85,77 @@ public void RenownTest_SideQuestRetry()
     AssertTrue("the game says the wave starts again", sent);
     AssertFalse("the side quest is gone", running);
     AssertEq("stopped, not won or failed", outcome, 0);
+}
+
+// A vote took the wave away before its objective started: the delayed start
+// finds the setup.
+public void RenownTest_ObjectiveNeedsWave()
+{
+    RenownMode savedMode = g_Mode;
+    bool savedRun = g_RunActive, savedCivilian = g_SqCivilianActive;
+    char savedObjective[16];
+    g_CvarObjective.GetString(savedObjective, sizeof(savedObjective));
+    RenownObjective savedOff = g_RenownObjectiveOff;
+    g_RenownObjectiveOff = RenownObjective_None;
+    g_Mode = Mode_Expedition;
+    g_CvarObjective.SetString("civilian");
+    g_SqCivilianActive = false;
+    g_RunActive = true;
+    bool started = false;
+    if (IsRenownMvmRuntime())
+    {
+        RoundState savedRound = GameRules_GetRoundState();
+        GameRules_SetProp("m_iRoundState", RoundState_BetweenRounds);
+        Timer_RenownObjectiveWaveBegin(null);
+        started = IsSideQuestCivilianActive();
+        StopSideQuestCivilian();
+        GameRules_SetProp("m_iRoundState", savedRound);
+    }
+    g_SqCivilianActive = savedCivilian;
+    g_RunActive = savedRun;
+    g_Mode = savedMode;
+    g_RenownObjectiveOff = savedOff;
+    g_CvarObjective.SetString(savedObjective);
+
+    AssertFalse("the Civilian's clock does not start in the setup", started);
+}
+
+public void RenownTest_PointCappers()
+{
+    // Stand-in mercs ("Renown Test Merc", tests.inc).
+    int first = CreateFakeClient("Renown Test Merc Capper");
+    int second = CreateFakeClient("Renown Test Merc Capper Two");
+    int away = CreateFakeClient("Renown Test Merc Away");
+    int gotFirst = -1, gotSecond = -1, gotAway = -1;
+    Event event = CreateEvent("teamplay_point_captured", true);
+    if (first > 0 && second > 0 && away > 0 && event != null)
+    {
+        g_Stats[first][Stat_Captures] = 0;
+        g_Stats[second][Stat_Captures] = 0;
+        g_Stats[away][Stat_Captures] = 0;
+        // As TF2 sends it: one character for each capper.
+        char cappers[3];
+        cappers[0] = first;
+        cappers[1] = second;
+        event.SetString("cappers", cappers);
+        HandleRenownGameEvent(event, "teamplay_point_captured");
+        gotFirst = g_Stats[first][Stat_Captures];
+        gotSecond = g_Stats[second][Stat_Captures];
+        gotAway = g_Stats[away][Stat_Captures];
+        g_Stats[first][Stat_Captures] = 0;
+        g_Stats[second][Stat_Captures] = 0;
+    }
+    if (event != null)
+    {
+        event.Cancel();
+    }
+    if (first > 0) KickClient(first, "Renown test");
+    if (second > 0) KickClient(second, "Renown test");
+    if (away > 0) KickClient(away, "Renown test");
+
+    AssertEq("a merc on the point gets the capture", gotFirst, 1);
+    AssertEq("so does the second one", gotSecond, 1);
+    AssertEq("a merc who was away does not", gotAway, 0);
 }
 
 public void RenownTest_PlaylistMoved()

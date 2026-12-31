@@ -131,7 +131,8 @@ void ShowRenownEscortHud(int courier, bool alive)
     }
     else if (!g_EscortWaveRunning)
     {
-        strcopy(state, sizeof(state), "waiting for the next wave");
+        // One long wave: the words players read never count waves.
+        strcopy(state, sizeof(state), IsRenownOneWaveRun() ? "waiting for the next robots" : "waiting for the next wave");
     }
     else if (g_EscortMoving)
     {

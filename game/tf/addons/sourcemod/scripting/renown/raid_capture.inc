@@ -90,10 +90,29 @@ void StepRenownRaidCapture()
     g_RaidProgress += step * GetRenownRaidCaptureRate(mercs);
     if (g_RaidProgress >= 1.0)
     {
+        AddRenownRaidCaptureStats();
         CaptureRenownRaidPoint();
         return;
     }
     PrintRenownRaidZoneText("Capturing point %s: %d%%", name, RoundToFloor(g_RaidProgress * 100.0));
+}
+
+// The plugin's own capture sends no teamplay_point_captured, which counts the
+// captures on TF2's points (events.inc): the mercs in the zone get it here.
+void AddRenownRaidCaptureStats()
+{
+    float radius = GetConVarFloat(g_CvarRaidRadius);
+    float point[3];
+    point[0] = g_RaidPoints[g_RaidCurrent][0];
+    point[1] = g_RaidPoints[g_RaidCurrent][1];
+    point[2] = g_RaidPoints[g_RaidCurrent][2];
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client) && IsPlayerAlive(client) && GetClientTeam(client) == RenownMercTeam() && IsRenownRaidInZone(client, point, radius))
+        {
+            AddStat(client, Stat_Captures, 1);
+        }
+    }
 }
 
 // Center text for every merc in the capture zone.

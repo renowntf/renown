@@ -426,11 +426,11 @@ public void RenownTest_ContractSapper()
     AssertEq("for a contract too", wreckedContract, 1);
 }
 
-// One player_death for the contracts only: the stats and XP of a death are
-// not part of this test.
-static bool SendRenownContractDeath(int victim, int attacker)
+// One player_death or player_hurt for the contracts only: the stats and XP of
+// it are not part of this test.
+static bool SendRenownContractHit(int victim, int attacker, const char[] name = "player_death")
 {
-    Event death = CreateEvent("player_death", true);
+    Event death = CreateEvent(name, true);
     if (death == null)
     {
         return false;
@@ -438,7 +438,7 @@ static bool SendRenownContractDeath(int victim, int attacker)
     death.SetInt("userid", GetClientUserId(victim));
     death.SetInt("attacker", GetClientUserId(attacker));
     death.SetString("weapon", "tf_projectile_rocket");
-    AdvanceContractsFromEvent(death, "player_death");
+    AdvanceContractsFromEvent(death, name);
     death.Cancel();
     return true;
 }
@@ -452,19 +452,27 @@ public void RenownTest_ContractOwnDeath()
     int merc = CreateRenownExpTestMerc("Own Death 1");
     int robot = CreateRenownExpTestMerc("Own Death 2");
     bool ready = merc > 0 && robot > 0;
-    int own = -1, killed = -1, died = -1;
+    int own = -1, killed = -1, died = -1, ownHurt = -1, hurt = -1;
     if (ready)
     {
         SetRenownDoneTestEvent(contract, "player_death", "attacker");
-        ready = SendRenownContractDeath(merc, merc);
+        ready = SendRenownContractHit(merc, merc);
         own = g_ContractProgress[merc][contract];
-        ready = SendRenownContractDeath(robot, merc) && ready;
+        ready = SendRenownContractHit(robot, merc) && ready;
         killed = g_ContractProgress[merc][contract];
 
         g_ContractProgress[merc][contract] = 0;
         SetRenownDoneTestEvent(contract, "player_death", "userid");
-        ready = SendRenownContractDeath(merc, merc) && ready;
+        ready = SendRenownContractHit(merc, merc) && ready;
         died = g_ContractProgress[merc][contract];
+
+        // The same for damage (#975).
+        g_ContractProgress[merc][contract] = 0;
+        SetRenownDoneTestEvent(contract, "player_hurt", "attacker");
+        ready = SendRenownContractHit(merc, merc, "player_hurt") && ready;
+        ownHurt = g_ContractProgress[merc][contract];
+        ready = SendRenownContractHit(robot, merc, "player_hurt") && ready;
+        hurt = g_ContractProgress[merc][contract];
     }
     DropRenownExpTestMerc(merc);
     DropRenownExpTestMerc(robot);
@@ -474,4 +482,6 @@ public void RenownTest_ContractOwnDeath()
     AssertEq("his own rocket destroys no robot", own, 0);
     AssertEq("a robot he destroys counts", killed, 1);
     AssertEq("a contract about dying counts his own death", died, 1);
+    AssertEq("a rocket jump is no damage dealt", ownHurt, 0);
+    AssertEq("damage to a robot counts", hurt, 1);
 }

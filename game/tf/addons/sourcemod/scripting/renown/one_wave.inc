@@ -79,6 +79,20 @@ int GetRenownHiddenWave()
     return g_RenownHiddenWave;
 }
 
+// The wave to keep hidden when TF2 starts a wave. waveIndex is TF2's own
+// count from 0, -1 when it is not known. On its first wave nothing is hidden:
+// a restart vote or a mission reset went back there, and the held HUD, which
+// shows 1 all the time, cannot tell that.
+int RenownHiddenWaveAtStart(int waveIndex, int hidden)
+{
+    return waveIndex == 0 ? 0 : hidden;
+}
+
+void SyncRenownHiddenWave(int waveIndex)
+{
+    g_RenownHiddenWave = RenownHiddenWaveAtStart(waveIndex, g_RenownHiddenWave);
+}
+
 // TF2's wave start, wave end and last wave lines and music.
 char g_RenownWaveBreakMarks[][] = { "wave_start", "wave_end", "start_wave", "end_wave", "mid_wave", "last_wave", "final_wave", "wave_complete" };
 
@@ -371,6 +385,9 @@ public void RenownTest_OneWave()
     AssertEq("one wave: wave 1 reads 1", RenownOneWaveRead(1, 0), 1);
     AssertEq("one wave: a wave TF2 just set reads as it is", RenownOneWaveRead(8, 7), 8);
     AssertEq("one wave: no resource reads 0", RenownOneWaveRead(0, 7), 0);
+    AssertEq("one wave: a restarted mission forgets the old wave", RenownOneWaveRead(1, RenownHiddenWaveAtStart(0, 12)), 1);
+    AssertEq("one wave: a lost wave that starts again stays", RenownOneWaveRead(1, RenownHiddenWaveAtStart(11, 12)), 12);
+    AssertEq("one wave: an unknown wave start changes nothing", RenownHiddenWaveAtStart(-1, 12), 12);
     AssertTrue("one wave: wave end line blocked", IsRenownWaveBreakSound("Announcer.MVM_Wave_End"));
     AssertTrue("one wave: wave start music blocked", IsRenownWaveBreakSound("music.mvm_start_wave"));
     AssertTrue("one wave: last wave music blocked", IsRenownWaveBreakSound("music.mvm_end_last_wave"));

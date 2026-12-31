@@ -139,10 +139,10 @@ void EventPlayerDeath(Event event)
     // Put down again after leaving while down: that death was counted.
     if (IsRenownPlayer(victim) && !IsRenownLeaverGoingDown())
     {
-        AddStat(victim, Stat_Deaths, 1);
         OnRenownHaulDeath(victim, deathFlags);
         if ((deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
         {
+            AddStat(victim, Stat_Deaths, 1);
             // No flawless victory for this run (mvm_stats.inc).
             OnRenownMvmMercDeath();
             OnRenownMercSpawnDeath(victim);
@@ -160,7 +160,9 @@ void EventPlayerDeath(Event event)
         }
         else
         {
-            if (g_Mode == Mode_Expedition)
+            // A feign leaves no spot: the Spy still stands, and a later class
+            // or loadout change at the base must stay at the base.
+            if (g_Mode == Mode_Expedition && (deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
             {
                 GetClientAbsOrigin(victim, g_GraveOrigins[victim]);
                 g_GraveOrigins[victim][2] += 8.0;

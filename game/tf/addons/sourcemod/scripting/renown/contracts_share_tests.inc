@@ -116,4 +116,28 @@ public void RenownTest_ContractShare()
     g_ContractCount = contract;
 }
 
+// The team message: plain words, and the objective that counts every second
+// shows once in 30 (contracts_events.inc).
+public void RenownTest_TeamContractMessage()
+{
+    char words[64];
+    GetRenownObjectiveWords("raid-point", words, sizeof(words));
+    AssertStrEq("a raid point in words", words, "Points captured");
+    GetRenownObjectiveWords("protect-engineer", words, sizeof(words));
+    AssertStrEq("the seconds in words", words, "Seconds kept alive");
+    GetRenownObjectiveWords("some-new-id", words, sizeof(words));
+    AssertStrEq("an id without words is not shown", words, "");
+
+    int saved = g_RenownProtectSeconds;
+    g_RenownProtectSeconds = 0;
+    int shown = 0;
+    for (int second = 0; second < 60; second++)
+    {
+        shown += ShowRenownObjectiveStep("protect-engineer") ? 1 : 0;
+    }
+    AssertEq("a minute alive shows twice", shown, 2);
+    AssertTrue("every raid point shows", ShowRenownObjectiveStep("raid-point") && ShowRenownObjectiveStep("raid-point"));
+    g_RenownProtectSeconds = saved;
+}
+
 #include "renown/contracts_saved_tests.inc"

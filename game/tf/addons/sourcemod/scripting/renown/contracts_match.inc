@@ -21,12 +21,8 @@ int ResolveContractActors(int contract, Event event, int actors[MAXPLAYERS + 1],
         event.GetString("cappers", cappers, sizeof(cappers));
         for (int index = 0; cappers[index] != '\0' && count < maxActors; index++)
         {
-            int client = cappers[index];
-            if (client >= '0' && client <= '9')
-            {
-                client -= '0';
-            }
-            AddUniqueActor(client, actors, count, maxActors);
+            // Each character's code is a player's index, not a digit (#983).
+            AddUniqueActor(cappers[index], actors, count, maxActors);
         }
         return count;
     }

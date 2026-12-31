@@ -59,8 +59,29 @@ void HookContractEvent(const char[] eventName)
     g_HookedEventCount++;
 }
 
+// The "protect-engineer" objective counts every second. Its messages show once
+// in this many seconds and when a merc finishes, or they would cover the
+// screen for as long as the Courier lives (#973).
+#define RENOWN_PROTECT_SHOW_SECONDS 30
+
+int g_RenownProtectSeconds;
+// True while a step counts without a message (contracts_progress.inc).
+bool g_RenownContractQuiet;
+
+// Whether this step of an objective is shown. Counts the seconds, so call it
+// once a step.
+bool ShowRenownObjectiveStep(const char[] objective)
+{
+    if (!StrEqual(objective, "protect-engineer", false))
+    {
+        return true;
+    }
+    return g_RenownProtectSeconds++ % RENOWN_PROTECT_SHOW_SECONDS == 0;
+}
+
 void AdvanceTeamObjectiveContracts(const char[] objective, int amount)
 {
+    bool quiet = !ShowRenownObjectiveStep(objective);
     int first, last;
     if (amount <= 0 || !GetContractEventRange("renown_team_objective", first, last))
     {
@@ -88,11 +109,17 @@ void AdvanceTeamObjectiveContracts(const char[] objective, int amount)
         }
         int actors[MAXPLAYERS + 1];
         int actorCount = FillAllRenownPlayers(actors, sizeof(actors));
+        g_RenownContractQuiet = quiet;
         for (int actor = 0; actor < actorCount; actor++)
         {
             ApplyContractProgress(actors[actor], contract, amount);
         }
-        SendSharedContractHint(contract, objective);
+        // A merc who finished the contract ends the quiet (AddContractPoints).
+        if (!g_RenownContractQuiet)
+        {
+            SendSharedContractHint(contract, objective);
+        }
+        g_RenownContractQuiet = false;
     }
 }
 
@@ -152,11 +179,12 @@ bool IsRenownCarryDeployed(int entity)
     return entity > MaxClients && IsValidEntity(entity) && HasEntProp(entity, Prop_Send, "m_bCarryDeploy") && GetEntProp(entity, Prop_Send, "m_bCarryDeploy") != 0;
 }
 
-// A merc killed by his own rocket, sticky bomb or fire: TF2 names him as the
-// attacker too, and he destroyed no robot (#889).
-bool IsRenownOwnWeaponDeath(Event event, const char[] eventName)
+// A merc killed or hurt by their own rocket, sticky bomb or fire: TF2 names
+// them as the attacker too, and they destroyed (#889) or damaged (#975) no
+// robot.
+bool IsRenownOwnWeaponHit(Event event, const char[] eventName)
 {
-    return StrEqual(eventName, "player_death", false) && event.GetInt("attacker") == event.GetInt("userid");
+    return (StrEqual(eventName, "player_death", false) || StrEqual(eventName, "player_hurt", false)) && event.GetInt("attacker") == event.GetInt("userid");
 }
 
 // Runs for every hooked event, so it checks only the contracts this event can
@@ -165,11 +193,11 @@ void AdvanceContractsFromEvent(Event event, const char[] eventName)
 {
     int cursor[3];
     GetContractEventRange(eventName, cursor[0], cursor[1]);
-    bool ownDeath = IsRenownOwnWeaponDeath(event, eventName);
+    bool ownHit = IsRenownOwnWeaponHit(event, eventName);
     int contract;
     while ((contract = NextContractOnEvent(cursor)) != -1)
     {
-        if (ownDeath && StrEqual(g_ContractActorField[contract], "attacker", false))
+        if (ownHit && StrEqual(g_ContractActorField[contract], "attacker", false))
         {
             continue;
         }

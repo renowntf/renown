@@ -71,7 +71,10 @@ void ApplyContractProgress(int client, int contract, int amount)
     if (g_ContractCompleted[client][parent] && !RestartRenownLoopContract(client, parent))
     {
         // The contract is done; the bonus still counts toward its own star.
-        PrintHintText(client, "Bonus: %s\n%d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+        if (!g_RenownContractQuiet)
+        {
+            PrintHintText(client, "Bonus: %s\n%d / %d", g_ContractDisplayNames[contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+        }
     }
     else
     {
@@ -166,6 +169,7 @@ void AddContractPoints(int client, int contract, int amount, const char[] object
     TraceRenownContractStep(client, contract, amount);
     if (counted == RENOWN_POINTS_DONE)
     {
+        g_RenownContractQuiet = false;
         if (StrEqual(g_ContractCadence[contract], "daily", false))
         {
             OnDailyContractCompleted(client);
@@ -178,6 +182,10 @@ void AddContractPoints(int client, int contract, int amount, const char[] object
             AskRenownDoneSync(client);
         }
         RenownChat(client, "Contract done: {value}%s{reset}", g_ContractDisplayNames[contract]);
+    }
+    else if (g_RenownContractQuiet)
+    {
+        return;
     }
     else if (objective[0] != '\0')
     {
@@ -202,11 +210,36 @@ void SendSharedContractHint(int contract, const char[] objective)
             counts[mercs++] = g_ContractProgress[client][contract];
         }
     }
-    char text[256], count[32];
+    char text[256], count[32], words[64];
     FormatRenownSharedCount(counts, mercs, g_ContractTarget[contract], count, sizeof(count));
-    FormatEx(text, sizeof(text), "TEAM CONTRACT\n%s\n%s\n%s", g_ContractDisplayNames[contract], objective, count);
+    GetRenownObjectiveWords(objective, words, sizeof(words));
+    FormatEx(text, sizeof(text), "TEAM CONTRACT\n%s\n%s%s%s", g_ContractDisplayNames[contract], words, words[0] == '\0' ? "" : "\n", count);
     ShowRenownSharedMessage(text);
     ShowRenownSideNotice(text);
+}
+
+// What a team objective counts, in words for the players. Empty for an
+// objective without words: its id is never shown (#974).
+void GetRenownObjectiveWords(const char[] objective, char[] buffer, int maxlen)
+{
+    static const char words[][][] = {
+        { "protect-engineer", "Seconds kept alive" },
+        { "protect-engineer-melee", "Robots the Engineers destroyed" },
+        { "escort-courier", "Couriers delivered" },
+        { "escort-leg", "Escort legs delivered" },
+        { "escort-clear", "Escorts finished" },
+        { "raid-point", "Points captured" },
+        { "raid-clear", "Raids cleared" }
+    };
+    buffer[0] = '\0';
+    for (int row = 0; row < sizeof(words); row++)
+    {
+        if (StrEqual(objective, words[row][0], false))
+        {
+            strcopy(buffer, maxlen, words[row][1]);
+            return;
+        }
+    }
 }
 
 // "3 / 50" when every merc has the same count, else "Goal: 50".

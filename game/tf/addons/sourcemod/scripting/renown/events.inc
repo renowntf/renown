@@ -59,7 +59,12 @@ void HandleRenownGameEvent(Event event, const char[] name)
         AddStat(client, Stat_BuildingsBuilt, 1);
         return;
     }
-    if (StrEqual(name, "teamplay_point_captured", false) || StrEqual(name, "ctf_flag_captured", false))
+    if (StrEqual(name, "teamplay_point_captured", false))
+    {
+        AddRenownCapperStats(event);
+        return;
+    }
+    if (StrEqual(name, "ctf_flag_captured", false))
     {
         int client = ResolveEventClient(event, "capper");
         if (client == -1) client = ResolveEventClient(event, "player");
@@ -226,6 +231,19 @@ void HandleRenownGameEvent(Event event, const char[] name)
 bool IsEventFieldEntityIndex(const char[] field)
 {
     return StrEqual(field, "player", false) || StrEqual(field, "capper", false) || StrEqual(field, "blocker", false) || StrEqual(field, "entindex", false);
+}
+
+// A point's capture for everyone who stood on it. TF2 names no single player
+// in teamplay_point_captured: "cappers" holds one character for each, whose
+// code is the player's index, as contracts_match.inc reads it.
+void AddRenownCapperStats(Event event)
+{
+    char cappers[MAXPLAYERS + 1];
+    event.GetString("cappers", cappers, sizeof(cappers));
+    for (int index = 0; cappers[index] != '\0'; index++)
+    {
+        AddStat(cappers[index], Stat_Captures, 1);
+    }
 }
 
 int ResolveEventClient(Event event, const char[] field)

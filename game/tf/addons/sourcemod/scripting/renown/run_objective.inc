@@ -193,7 +193,12 @@ void QueueRenownRunObjective()
 
 public Action Timer_RenownObjectiveWaveBegin(Handle timer)
 {
-    StartRenownRunObjective();
+    // A restart vote in those seconds took the wave away: the next wave
+    // starts its own objective.
+    if (IsRenownLiveWaveRunning())
+    {
+        StartRenownRunObjective();
+    }
     return Plugin_Stop;
 }
 

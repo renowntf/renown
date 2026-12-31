@@ -10,8 +10,8 @@
 // class mastery does not count.
 //
 // Known limits of the game's events, so a stat and its contract can differ:
-// - player_hurt names the merc who dealt the damage; a merc's own blast
-//   damage (a rocket jump) is dealt by that merc, so it counts for damage.
+// - player_hurt names the merc who dealt the damage; the plugin leaves out a
+//   merc's own blast damage (a rocket jump), as the career stat does.
 // - npc_hurt is damage to an NPC boss: the Tank and the Halloween bosses
 //   (Horseless Headless Horsemann, MONOCULUS, Merasmus).
 // - mvm_tank_destroyed_by_players names no player, so Tanks are counted from
