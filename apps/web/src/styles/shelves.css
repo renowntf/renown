@@ -4,7 +4,7 @@
  * shares the panel's timber, the rest sit darker behind; a group starts with
  * a little air, never a line; the row scrolls and its cut edge fades. From
  * 1100px: a column beside the screen, each group under its caption, the open
- * shelf in the Store's tan.
+ * shelf in the Store's tan; on a low screen the column scrolls by itself.
  */
 
 .sh-layout {
@@ -137,8 +137,11 @@
 		flex-direction: column;
 		gap: 3px;
 		align-items: stretch;
+		/* A laptop is lower than all the Loadout's shelves: the column scrolls
+		 * by itself between the top bar and the strip at the bottom. */
+		max-height: calc(100dvh - 180px);
 		padding: 12px 10px 14px;
-		overflow: visible;
+		overflow: hidden auto;
 		background: rgba(12, 10, 9, 0.32);
 		border-radius: var(--rn-r-control);
 	}

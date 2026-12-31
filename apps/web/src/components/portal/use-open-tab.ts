@@ -1,6 +1,6 @@
 "use client";
 
-// Keeps the open tab of a sideways scrolling tab row in view, whichever way
+// Keeps the open tab of a scrolling tab row or column in view, whichever way
 // it was opened: also when the row gets a tab, its font or its width only
 // after the first paint. Only the row moves, never the page. The cut edge
 // fades by itself (lib/scroll-fade.ts).
@@ -18,14 +18,21 @@ export function useOpenTab(value: string) {
 		}
 		const show = () => {
 			const here = el.querySelector<HTMLElement>('[aria-selected="true"]');
-			if (!here || el.scrollWidth <= el.clientWidth) {
+			if (!here) {
 				return;
 			}
-			const offset =
-				here.getBoundingClientRect().left - el.getBoundingClientRect().left;
-			const left =
-				el.scrollLeft + offset - (el.clientWidth - here.offsetWidth) / 2;
-			el.scrollTo({ left: Math.max(0, left) });
+			const tab = here.getBoundingClientRect();
+			const box = el.getBoundingClientRect();
+			if (el.scrollWidth > el.clientWidth) {
+				const middle = (el.clientWidth - tab.width) / 2;
+				el.scrollTo({ left: el.scrollLeft + tab.left - box.left - middle });
+			}
+			// A column moves only for a tab that is cut off: a tab you just
+			// clicked stays under the mouse.
+			if (tab.top < box.top || tab.bottom > box.bottom) {
+				const middle = (el.clientHeight - tab.height) / 2;
+				el.scrollTo({ top: el.scrollTop + tab.top - box.top - middle });
+			}
 		};
 		const sizes = new ResizeObserver(show);
 		const watch = () => {
