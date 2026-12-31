@@ -189,17 +189,7 @@ Each session is its own run on the boards (`<map>-s<start time>`).
 
 On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it spawns to a place from the map's own nav mesh (read by `include/navfile.inc`, shared with aot.smx; a Workshop map's under its full name, then its plain one): a walkable area wide enough for it, never in a spawn room or a `trigger_hurt`, at least `renown_expedition_spawn_min` (900; it was `renown_expedition_spawn_distance`, 1500) units from every merc, out of every merc's sight, away from the last places robots came. Places in ambush range come first (up to 2.5 times that distance from the nearest merc); only when none passes does it take places farther out. Without that, on an MvM map with the mercs at the hatch, nearly every robot came from the robots' end of the map. Groups of 2 to 5 come together around one place. Giants need room for their size. When no place passes, a second look takes places at half that distance, still out of sight. Only when that finds nothing too does the robot stay at the map's own spawn. Tanks keep the map's track.
 
-This covers every Expedition run named in `renown_random_spawns`: `expeditions` (no objective), `raid`, `escort` and `gauntlet`, all four by default, apart by spaces or commas. A run not listed keeps the mission's spawns. Missions and Attack on Teufort maps never move their robots, whatever the list says.
-
-### A normal map's stages are open
-
-A payload or attack and defend map keeps its later stages shut until a point falls. No point falls in an Expedition, but robots spawn all over the map and TF2's bots plan their way through shut doors, so they walked into the same doors again and again (#1007). On a normal (AOT) map with two or more control points, `exp_doors.inc` opens the way at each round start and wave start:
-
-- A shut door that a way of the nav mesh goes through opens and stays open. So does one where the mesh stops close by on both sides (it was made with the door shut), and the upper half of a two-part gate. It gets another name after that, so no map trigger shuts it again. A door that opens by itself for everybody, from both sides, keeps working as it does.
-- A wall that the map itself takes away when a point falls (`prop_dynamic` or `func_brush`) is hidden and no longer solid, and the frame around it gets the map's "open" animation. Signs, coffins and other props stay: only a slab up to 32 units thick, 64 wide and 80 high counts.
-- Doors and walls within 48 units of a spawn room stay as they are. They are that team's gate.
-
-The server log has one line when something was opened, `Renown stage doors on <map>: opened <n> doors and took <n> walls out of the way for this Expedition`. Missions, Attack on Teufort and MvM maps are left alone. The rules are in `exp_door_rules.inc`.
+This covers every Expedition run named in `renown_random_spawns`: `expeditions` (no objective), `raid`, `escort` and `gauntlet`, all four by default, apart by spaces or commas. A run not listed keeps the mission's spawns. Missions and Attack on Teufort maps never move their robots, whatever the list says. On a normal map the stage doors and walls are open too, so robots do not walk into them: [stage-doors.md](stage-doors.md).
 
 ### Mercs start at random spots
 
