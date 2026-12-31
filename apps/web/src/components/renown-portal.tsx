@@ -39,7 +39,7 @@ import { RecordsNav } from "./portal/records-parts";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { useQueueHolds } from "./queue-holds";
-import { portalRecord } from "./record-state";
+import { isOwnRecord, portalRecord } from "./record-state";
 import { publishSeasonTheme } from "./season-theme";
 import * as Lazy from "./shell/lazy-overlays";
 import { LoadingScreen } from "./shell/loading-screen";
@@ -127,10 +127,11 @@ export default function RenownPortal({
 	useMercMark(isAuthenticated, authPending);
 	// The record on screen is this visitor's own: not the built-in defaults,
 	// and not a visitor's answer that came back before the session did.
-	const recordReady =
-		!authPending &&
-		recordFor !== undefined &&
-		recordFor === (signedInPlayer?.id ?? null);
+	const recordReady = isOwnRecord({
+		authPending,
+		recordFor,
+		userId: signedInPlayer?.id ?? null,
+	});
 	const hydrated = useHydrated();
 	const now = useClock() ?? serverNow ?? null;
 	const nav = usePortalNav({

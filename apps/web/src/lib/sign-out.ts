@@ -7,6 +7,7 @@ import { forgetMyCosmetics } from "@/components/cosmetics/my-cosmetics";
 import { forgetPlayer } from "@/components/offline";
 
 import { authClient } from "./auth-client";
+import { forgetPageMerc } from "./page-merc";
 import { dropPush } from "./push/push-client";
 
 const FAILED = "Signing out did not work. Try again.";
@@ -48,6 +49,7 @@ export async function endSession(
 		throw new Error(FAILED);
 	}
 	parts.forgetWallet();
+	forgetPageMerc();
 	if (userId) {
 		parts.forget(userId);
 	}

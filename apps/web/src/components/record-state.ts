@@ -23,6 +23,24 @@ export function recordState(
 	return load.failed ? "error" : "loading";
 }
 
+/**
+ * True when the snapshot on screen is this visitor's own record: not the
+ * built-in defaults, and not the answer for whoever was here before the
+ * session changed. `userId` is null for a guest.
+ */
+export function isOwnRecord({
+	authPending,
+	recordFor,
+	userId,
+}: {
+	authPending: boolean;
+	/** Whose record the snapshot holds; undefined while it holds none. */
+	recordFor: string | null | undefined;
+	userId: string | null;
+}): boolean {
+	return !authPending && recordFor !== undefined && recordFor === userId;
+}
+
 /** What the screens get: the state of the record, and another try. */
 export function portalRecord(
 	ready: boolean,

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
+import { forgetPageMerc, isOtherMerc, meetMerc } from "./page-merc";
 import type { endSession as endSessionType } from "./sign-out";
 
 let endSession: typeof endSessionType;
@@ -42,6 +43,18 @@ describe("signing out", () => {
 			"forgot user-1",
 			"notifications off",
 		]);
+	});
+
+	test("the page is nobody's after it, and still the merc's when it failed", async () => {
+		meetMerc("user-1");
+		const { parts } = browser({
+			signOut: () => Promise.resolve({ error: { status: 500 } }),
+		});
+		await expect(endSession("user-1", parts)).rejects.toThrow();
+		expect(isOtherMerc("user-2")).toBe(true);
+		await endSession("user-1", browser().parts);
+		expect(isOtherMerc("user-2")).toBe(false);
+		forgetPageMerc();
 	});
 
 	test("the wallet goes also when the page does not know who was signed in", async () => {

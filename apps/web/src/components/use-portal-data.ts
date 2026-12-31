@@ -31,6 +31,7 @@ import {
 	useRecordRefresh,
 	withFreshRecord,
 } from "./record-refresh";
+import { isOwnRecord } from "./record-state";
 import { useServerActivity } from "./use-server-activity";
 
 interface PortalDataOptions {
@@ -132,9 +133,11 @@ export function usePortalData({
 		}
 	}, [authPending, sessionUserId, online]);
 
-	// Keeps what the API sent for the next visit, per player.
+	// Keeps what the API sent for the next visit, per player. After a change of
+	// session the last answer stays on screen for a moment: it is not theirs.
+	const own = isOwnRecord({ authPending, recordFor, userId: sessionUserId });
 	useEffect(() => {
-		if (fresh.current && !authPending && online) {
+		if (fresh.current && own && online) {
 			savePortal(
 				sessionUserId
 					? { id: sessionUserId, image: sessionImage, name: sessionName }
@@ -142,7 +145,7 @@ export function usePortalData({
 				snapshot
 			);
 		}
-	}, [snapshot, authPending, online, sessionUserId, sessionName, sessionImage]);
+	}, [snapshot, own, online, sessionUserId, sessionName, sessionImage]);
 
 	// Back online: check the session again, so a signed-in player is not
 	// shown as signed out for the rest of the visit.
