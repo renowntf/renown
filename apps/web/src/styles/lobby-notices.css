@@ -70,7 +70,8 @@
 	.rn-frame:has(.lb):has(:is(.rn-qbar, .pt-notices)) .nt-stack__more {
 		position: absolute;
 		bottom: 0;
-		left: calc(100% + 8px);
+		left: calc(100% + 4px);
+		padding-inline: 8px;
 		white-space: nowrap;
 	}
 }

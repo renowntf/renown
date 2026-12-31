@@ -119,6 +119,19 @@
 	}
 }
 
+/* On a phone held sideways it has only the squad's side (lobby-notices.css):
+ * small words keep it at two lines, clear of Today and Leave. */
+@media (min-width: 761px) and (max-width: 1180px) and (max-height: 500px) {
+	.rn-stage__notices .pt-notice {
+		gap: 10px;
+		padding: 8px 10px 8px 12px;
+	}
+
+	.rn-stage__notices .pt-notice__text b {
+		font-size: 14px;
+	}
+}
+
 @media (max-width: 400px) {
 	.rn-stage__notices .pt-notice__actions .rn-btn {
 		padding-inline: 11px;
