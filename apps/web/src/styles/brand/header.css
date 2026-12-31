@@ -160,3 +160,14 @@
 	background: var(--rn-red);
 	border-radius: 50%;
 }
+
+/* The smallest phones (320 px): the button's longest word and the heading fit. */
+@media (max-width: 340px) {
+	.bk-hero h1 {
+		font-size: 52px;
+	}
+
+	.bk-hero__actions .rn-btn--xl {
+		font-size: 40px;
+	}
+}

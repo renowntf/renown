@@ -13,7 +13,7 @@
 	min-height: 44px;
 	padding: 6px 10px 4px;
 	font-family: var(--rn-display);
-	font-size: 22px;
+	font-size: clamp(15px, 4.7vw, 22px);
 	line-height: 1;
 	color: var(--rn-ink);
 	text-decoration: none;
