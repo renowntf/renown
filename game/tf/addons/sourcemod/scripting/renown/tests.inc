@@ -153,11 +153,7 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         }
         return Plugin_Stop;
     }
-    RunRenownTests();
-    if (FindCommandLineParam("-renown_test_quit"))
-    {
-        ServerCommand("quit");
-    }
+    RunRenownTests(FindCommandLineParam("-renown_test_quit"));
     return Plugin_Stop;
 }
 
@@ -189,7 +185,11 @@ void LoadRenownTestFixtures()
     }
 }
 
-void RunRenownTests()
+// Every suite, in three parts, each in a frame of its own (#991): SourceMod
+// stops a script that is busy for more than 8 seconds in one go
+// (SlowScriptTimeout in core.cfg), and stand-ins kicked in one part leave
+// before the next. With quit the server quits after the last part.
+void RunRenownTests(bool quit = false)
 {
     g_RenownTestSuites = 0;
     g_RenownTestFailed = 0;
@@ -332,6 +332,11 @@ void RunRenownTests()
     RunRenownTestSuite("robot scale rules", RenownTest_RobotScaleRules);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
+    RequestFrame(Frame_RenownTestsSecond, quit);
+}
+
+public void Frame_RenownTestsSecond(any quit)
+{
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
     RunRenownTestSuite("expedition TF2 settings", RenownTest_ExpeditionSettings);
@@ -377,6 +382,13 @@ void RunRenownTests()
     // Defined in queue_ready_tests.inc: the queue run's ready. Late: it
     // readies a stand-in.
     RunRenownQueueReadyTests();
+    RequestFrame(Frame_RenownTestsLast, quit);
+}
+
+public void Frame_RenownTestsLast(any quit)
+{
+    // Defined in teammate_glow.inc. Late: it frees every kicked stand-in's
+    // slot first.
     RunRenownTestSuite("teammate glow", RenownTest_TeammateGlow);
     // Its stand-in mercs leave after this frame, so no suite that counts
     // mercs may follow.
@@ -400,6 +412,10 @@ void RunRenownTests()
     else
     {
         PrintToServer("%s DONE suites=%d failed=0", RENOWN_TEST_TAG, g_RenownTestSuites);
+    }
+    if (quit)
+    {
+        ServerCommand("quit");
     }
 }
 

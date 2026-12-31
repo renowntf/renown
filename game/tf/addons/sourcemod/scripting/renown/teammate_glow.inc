@@ -81,6 +81,7 @@ public void RenownTest_TeammateGlow()
     ConVar duration = FindConVar("tf_spawn_glows_duration");
     AssertTrue("TF2 has tf_spawn_glows_duration", duration != null);
     AssertTrue("TF2 has tf_spec_xray", g_RenownSpecXray != null);
+    FreeRenownWeaponJobSlots();
     // On RED for certain: a full team would leave it out of the game.
     int merc = CreateRenownWeaponJobClient("Renown Test Merc Glow", TFTeam_Red, TFClass_Soldier);
     AssertTrue("a stand-in merc joined", merc > 0);
