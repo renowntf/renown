@@ -6,6 +6,8 @@
 
 import type { ReactNode } from "react";
 
+import { readableOn } from "./og-words";
+
 export const INK = "#2b2420";
 export const PAPER = "#f2e9d2";
 export const PAPER_LOW = "#e6dbbe";
@@ -85,7 +87,7 @@ export function OgTag({
 					background,
 					borderRadius: 4,
 					boxShadow: "0 3px 0 rgba(0,0,0,0.25)",
-					color: CREAM,
+					color: readableOn(background, CREAM, INK),
 					display: "flex",
 					fontFamily: fonts.display,
 					fontSize: 24,

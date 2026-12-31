@@ -1,6 +1,7 @@
 import { formatRunTime } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
+import { countStat } from "@/lib/og-words";
 import { sentenceCase } from "@/lib/sentence-case";
 import { loadBoardTop, mapLabel, missionByTimerId } from "@/lib/share-data";
 import { mapPhoto } from "@/lib/site";
@@ -33,9 +34,9 @@ export default async function Image({
 			...(top
 				? [{ label: "World record", value: formatRunTime(top.timeMs) }]
 				: []),
-			...(mission ? [{ label: "Waves", value: String(mission.waves) }] : []),
+			...(mission ? [countStat(mission.waves, "Wave", "Waves")] : []),
 			...(board
-				? [{ label: "Mercs timed", value: String(board.finishers) }]
+				? [countStat(board.finishers, "Merc timed", "Mercs timed")]
 				: []),
 		],
 		title: mission?.name ?? missionId,

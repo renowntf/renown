@@ -1,6 +1,7 @@
 import { formatRunTime } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard, ogOrdinal } from "@/lib/og";
+import { countStat } from "@/lib/og-words";
 import { loadRun, mapLabel } from "@/lib/share-data";
 import { mapPhoto } from "@/lib/site";
 
@@ -41,7 +42,7 @@ export default async function Image({
 			...(run.place && !isRecord
 				? [{ label: "All time", value: ogOrdinal(run.place) }]
 				: []),
-			{ label: "Waves", value: String(run.splitsMs.length) },
+			countStat(run.splitsMs.length, "Wave", "Waves"),
 			{ label: "Squad", value: String(run.squad.length) },
 		],
 		title: run.title,

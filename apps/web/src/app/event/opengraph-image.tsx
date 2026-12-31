@@ -6,6 +6,7 @@ import {
 } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
+import { mapPhoto } from "@/lib/site";
 
 export const alt =
 	"Renown's Smissmas event: holiday contracts and rewards for Mann vs. Machine";
@@ -15,7 +16,7 @@ export const contentType = OG_CONTENT_TYPE;
 export default function Image() {
 	return ogCard({
 		// The event runs at the Foundry.
-		art: "/assets/maps/cp_foundry.png",
+		art: mapPhoto("cp_foundry"),
 		kicker: "Holiday event",
 		lines: [
 			"Smissmas contracts, the Santa hat and every reward the event pays.",

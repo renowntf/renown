@@ -5,6 +5,7 @@ import {
 } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
+import { countStat } from "@/lib/og-words";
 import { loadSharedMission, NO_SUCH_MISSION } from "@/lib/shared-mission";
 import { mapPhoto } from "@/lib/site";
 
@@ -36,7 +37,7 @@ export default async function Image({
 		kicker: `Mission workshop${map ? ` · ${map.label}` : ""}`,
 		lines: [`Made by ${maker.name}`],
 		stats: [
-			{ label: "Waves", value: String(mission.waves.length) },
+			countStat(mission.waves.length, "Wave", "Waves"),
 			{ label: "Robots", value: totals.robots.toLocaleString("en-US") },
 			{ label: "Credits", value: totals.currency.toLocaleString("en-US") },
 		],
