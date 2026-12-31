@@ -107,6 +107,11 @@ jobs:
         env:
           TEST_MONGO_URL: mongodb://127.0.0.1:27017
         run: bun test src/recover-second-step-mongo.test.ts
+      - name: Bar wallets at the start of the API
+        working-directory: apps/server
+        env:
+          TEST_MONGO_URL: mongodb://127.0.0.1:27017
+        run: bun test src/bars-migration.test.ts
       # Every step a staff member meets, on the real API and site. The people
       # in it are made up, and the pictures show only them.
       - name: Two-step sign-in, from start to end

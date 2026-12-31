@@ -53,7 +53,8 @@ export interface BarsMigrationResult {
 	tunables: StepCount;
 	tunablesHistory: StepCount;
 	/** Bars in every wallet before and after; they are equal. In a dry run,
-	 *  `after` is what the wallets will hold. */
+	 *  `after` is what the wallets will hold, and in a run with no wallet to
+	 *  move it is `before`. */
 	walletTotals: { after: number; before: number };
 	wallets: StepCount;
 }
@@ -180,7 +181,11 @@ export async function migrateToBars(
 		"bars",
 		dryRun
 	);
-	const after = dryRun ? before : await walletSum(db, "bars");
+	// With no wallet to move, this run changed none, so a second sum could only
+	// show what others wrote meanwhile (the other API process of a release
+	// paying a merc) and keep the wallets held for nothing (#998).
+	const wroteWallets = !dryRun && wallets.found > 0;
+	const after = wroteWallets ? await walletSum(db, "bars") : before;
 	const ledger = await moveLedger(db, dryRun);
 	const rewardGrants = await migrateRewardGrants(db, dryRun);
 	const seasonPassClaims = await migrateSeasonPassClaims(db, dryRun);

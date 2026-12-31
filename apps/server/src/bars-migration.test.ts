@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { type Db, MongoClient } from "mongodb";
+import { type Db, type Document, MongoClient } from "mongodb";
 
 import { migrateToBars } from "./bars-migration";
 import type { StoredDoc } from "./bars-migration-fields";
@@ -18,6 +18,38 @@ const at = new Date("2026-12-10T12:00:00.000Z");
 
 function docs(db: Db, name: string) {
 	return db.collection<StoredDoc>(name);
+}
+
+/** The same database, where C is paid a bar right after each wallet sum, as
+ * by another API process that serves while this one starts. */
+function paidMeanwhile(db: Db): Db {
+	const wallets = docs(db, "renown_cosmetics");
+	const aggregate = (pipeline: Document[]) => ({
+		toArray: async () => {
+			const rows = await wallets.aggregate(pipeline).toArray();
+			await wallets.updateOne({ _id: C }, { $inc: { bars: 1 } });
+			return rows;
+		},
+	});
+	const paid = new Proxy(wallets, {
+		get: (target, key) => {
+			if (key === "aggregate") {
+				return aggregate;
+			}
+			const value: unknown = Reflect.get(target, key, target);
+			return typeof value === "function" ? value.bind(target) : value;
+		},
+	});
+	return new Proxy(db, {
+		get: (target, key) => {
+			if (key === "collection") {
+				return (name: string) =>
+					name === "renown_cosmetics" ? paid : target.collection(name);
+			}
+			const value: unknown = Reflect.get(target, key, target);
+			return typeof value === "function" ? value.bind(target) : value;
+		},
+	});
 }
 
 async function seed(db: Db): Promise<void> {
@@ -198,5 +230,25 @@ describe.skipIf(!url)("the Australium bars migration on Mongo", () => {
 		const wallet = await docs(db, "renown_cosmetics").findOne({ _id: C });
 		expect(wallet).toMatchObject({ bars: 13 });
 		expect(wallet && "metalScrap" in wallet).toBe(false);
+	});
+
+	test("bars paid by another process while it runs do not hold the wallets", async () => {
+		const { walletTotals } = await migrateToBars(paidMeanwhile(db), {
+			dryRun: false,
+		});
+		expect(walletTotals.after).toBe(walletTotals.before);
+		const wallet = await docs(db, "renown_cosmetics").findOne({ _id: C });
+		expect(wallet?.bars).toBeGreaterThan(13);
+	});
+
+	test("a run that moves a wallet still compares the totals", async () => {
+		await docs(db, "renown_cosmetics").updateOne(
+			{ _id: C },
+			{ $inc: { metalScrap: 3 } }
+		);
+		const { walletTotals } = await migrateToBars(paidMeanwhile(db), {
+			dryRun: false,
+		});
+		expect(walletTotals.after).not.toBe(walletTotals.before);
 	});
 });
