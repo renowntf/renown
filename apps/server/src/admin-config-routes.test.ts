@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { DEFAULT_ADMIN_CONFIG, parseAdminOverview } from "@renown/game-data";
+import {
+	adminWorkshopMapOn,
+	DEFAULT_ADMIN_CONFIG,
+	parseAdminOverview,
+	type RenownAdminConfig,
+	WORKSHOP_MAPS,
+	withAdminWorkshopMap,
+} from "@renown/game-data";
 
 import {
 	database,
@@ -23,16 +30,23 @@ const withPlayers = (maxPlayers: number) => ({
 interface Answer {
 	error?: string;
 	operation?: { maxPlayers: number };
+	saved?: boolean;
 	version?: string | null;
 }
 
-async function read(): Promise<Answer & { status: number }> {
-	const response = await request(CONFIG);
+const asked = (saveId?: string) =>
+	saveId ? `${CONFIG}?save=${saveId}` : CONFIG;
+
+async function read(saveId?: string): Promise<Answer & { status: number }> {
+	const response = await request(asked(saveId));
 	return { ...((await response.json()) as Answer), status: response.status };
 }
 
-async function save(body: object): Promise<Answer & { status: number }> {
-	const response = await postJson(CONFIG, body);
+async function save(
+	body: object,
+	saveId?: string
+): Promise<Answer & { status: number }> {
+	const response = await postJson(asked(saveId), body);
 	return { ...((await response.json()) as Answer), status: response.status };
 }
 
@@ -232,5 +246,80 @@ describe("Admin config: the save", () => {
 		const answer = await save({ ...withPlayers(8), version: null });
 		expect(answer.status).toBe(202);
 		expect(stored()).toMatchObject(withPlayers(8));
+	});
+});
+
+describe("Admin config: a page asks if its save is the stored one", () => {
+	const MINE = "3f0c1f5e-8a51-4c0b-9d53-0a4d6a1f2b01";
+	const THEIRS = "3f0c1f5e-8a51-4c0b-9d53-0a4d6a1f2b02";
+	const savedNow = async (saveId: string) => (await read(saveId)).saved;
+
+	test("the first save ever, sent from the defaults", async () => {
+		const { status: _status, ...defaults } = await read(MINE);
+		expect(defaults.saved).toBe(false);
+		const sent = { ...defaults, ...withPlayers(8) };
+		expect((await save(sent, MINE)).status).toBe(202);
+		expect(await read(MINE)).toMatchObject({ ...withPlayers(8), saved: true });
+	});
+
+	test("a Workshop map switched off", async () => {
+		await save({ ...withPlayers(8), version: null }, THEIRS);
+		const { status: _status, ...answer } = await read();
+		const config = answer as unknown as RenownAdminConfig;
+		const map = WORKSHOP_MAPS.find(({ id }) => adminWorkshopMapOn(config, id));
+		if (!map) {
+			throw new Error("No Workshop map is on");
+		}
+		const sent = withAdminWorkshopMap(config, map.id, false);
+		expect((await save(sent, MINE)).status).toBe(202);
+		const now = await read(MINE);
+		expect(now.saved).toBe(true);
+		expect(
+			adminWorkshopMapOn(now as unknown as RenownAdminConfig, map.id)
+		).toBe(false);
+	});
+
+	test("not once somebody else saved after it, not even the same values", async () => {
+		const { version } = await save({ ...withPlayers(8), version: null }, MINE);
+		expect(await savedNow(MINE)).toBe(true);
+		await save({ ...withPlayers(8), version }, THEIRS);
+		expect(await savedNow(MINE)).toBe(false);
+		expect(await savedNow(THEIRS)).toBe(true);
+	});
+
+	test("not when somebody else's save came first", async () => {
+		await save({ ...withPlayers(8), version: null }, THEIRS);
+		const late = await save({ ...withPlayers(8), version: null }, MINE);
+		expect(late.status).toBe(409);
+		expect(await savedNow(MINE)).toBe(false);
+	});
+
+	test("two saves at the same moment: only the one that was written", async () => {
+		const { version } = await save({ ...withPlayers(8), version: null });
+		const answers = await Promise.all([
+			save({ ...withPlayers(7), version }, MINE),
+			save({ ...withPlayers(7), version }, THEIRS),
+		]);
+		expect([await savedNow(MINE), await savedNow(THEIRS)]).toEqual(
+			answers.map(({ status }) => status === 202)
+		);
+		expect(answers.map(({ status }) => status).sort()).toEqual([202, 409]);
+	});
+
+	test("never a guess: no id, one that is not an id, or no log", async () => {
+		await save({ ...withPlayers(8), version: null }, "example");
+		expect(await read()).not.toHaveProperty("saved");
+		expect(await read("example")).not.toHaveProperty("saved");
+		const { version } = await read();
+		downCollections.add("renown_config_log");
+		expect((await save({ ...withPlayers(7), version }, MINE)).status).toBe(202);
+		// The settings still read while the log does not.
+		expect(await read(MINE)).toMatchObject({
+			...withPlayers(7),
+			saved: false,
+			status: 200,
+		});
+		downCollections.delete("renown_config_log");
+		expect(await savedNow(MINE)).toBe(false);
 	});
 });

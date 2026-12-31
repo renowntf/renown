@@ -14,6 +14,8 @@ import { z } from "zod";
 //   field before checking the config.
 // - The answer also carries `version`, the time of the last write. A save
 //   sends it back and only writes over that version (config-store.ts).
+// - `saved` says that the save the page asks about is the stored one
+//   (config-log.ts).
 
 export const SEASON_MONTHLY_FROM = "seasonMonthlyFrom";
 

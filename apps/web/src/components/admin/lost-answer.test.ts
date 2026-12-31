@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { RenownAdminConfig } from "@renown/game-data";
 
 import { NOT_KNOWN, saveForSure } from "./lost-answer";
-import { saveLanded, type VersionedConfig } from "./season-changes";
 
 // A save whose answer never reached the page. Example data only.
 
@@ -70,34 +68,5 @@ describe("A save", () => {
 			problem: NOT_KNOWN,
 			status: 0,
 		});
-	});
-});
-
-describe("The season after a lost answer", () => {
-	const config = (values: object) =>
-		values as unknown as RenownAdminConfig as VersionedConfig;
-	const sent = config({
-		enabledMapIds: ["example-a", "example-b"],
-		season: { ends: null, title: "Example" },
-		seasonMonthlyFrom: "2026-11",
-		version: "2026-12-01T12:00:00.000Z",
-	});
-	const later = "2026-12-01T12:05:00.000Z";
-
-	test("is saved when a newer version holds everything that was sent", () => {
-		const now = {
-			enabledMapIds: ["example-a", "example-b"],
-			// Fields in another order, and one with its own page.
-			season: { title: "Example" },
-			tunables: { example: 1 },
-			version: later,
-		};
-		expect(saveLanded(sent, config(now))).toBe(true);
-	});
-
-	test("is not saved while the version is the old one, or holds something else", () => {
-		expect(saveLanded(sent, sent)).toBe(false);
-		const theirs = { ...sent, enabledMapIds: ["example-a"], version: later };
-		expect(saveLanded(sent, theirs)).toBe(false);
 	});
 });

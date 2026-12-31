@@ -8,7 +8,7 @@
 // shows its form only after the read answered. A save goes over the version
 // that was read; when somebody else saved since, the API refuses it and the
 // edits stay here. A save without an answer is read again before the bar says
-// how it went (lost-answer.ts). Leaving Season with nothing to save drops the copy, so the
+// how it went (season-request.ts). Leaving Season with nothing to save drops the copy, so the
 // next visit reads again.
 
 import type { RenownAdminConfig, StaffMe } from "@renown/game-data";
@@ -25,10 +25,6 @@ import {
 	useState,
 } from "react";
 
-import { steppedFetch } from "@/lib/second-step";
-
-import { adminUrl } from "./admin-api";
-import { type SaveAnswer, saveForSure } from "./lost-answer";
 import {
 	changeCount,
 	type EditorDrafts,
@@ -37,15 +33,14 @@ import {
 	NO_CHANGES,
 	type SeasonChanges,
 	savedPayload,
-	saveLanded,
 	seasonChanges,
 	type VersionedConfig,
 	withDrafts,
 	withLaterEdits,
 } from "./season-changes";
 import { SeasonLeaveSheet } from "./season-leave-sheet";
+import { readConfig, writeConfig } from "./season-request";
 
-const CONFIG_PATH = "/api/renown/admin/config";
 const SEASON = "/admin/season";
 /** How long the bar says "Saved" before it goes. */
 const SAVED_MS = 4000;
@@ -95,51 +90,6 @@ export function useSeason(): SeasonStore {
 
 function inSeason(path: string): boolean {
 	return path === SEASON || path.startsWith(`${SEASON}/`);
-}
-
-function isConfig(value: unknown): value is VersionedConfig {
-	const config = value as Partial<RenownAdminConfig> | null;
-	return (
-		typeof config === "object" &&
-		config !== null &&
-		Array.isArray(config.enabledMapIds) &&
-		Array.isArray(config.enabledMissionIds) &&
-		typeof config.operation === "object"
-	);
-}
-
-async function readConfig(
-	signal?: AbortSignal
-): Promise<VersionedConfig | null> {
-	try {
-		const response = await fetch(adminUrl(CONFIG_PATH), {
-			cache: "no-store",
-			credentials: "include",
-			signal,
-		});
-		const body: unknown = response.ok ? await response.json() : null;
-		return isConfig(body) ? body : null;
-	} catch {
-		return null;
-	}
-}
-
-function writeConfig(
-	config: VersionedConfig
-): Promise<SaveAnswer<VersionedConfig>> {
-	return saveForSure({
-		landed: (now) => saveLanded(config, now),
-		parse: (body) => (isConfig(body) ? body : null),
-		read: () => readConfig(),
-		refused: "The server refused the save.",
-		send: () =>
-			steppedFetch(adminUrl(CONFIG_PATH), {
-				body: JSON.stringify(config),
-				credentials: "include",
-				headers: { "Content-Type": "application/json" },
-				method: "POST",
-			}),
-	});
 }
 
 /** The link a plain left click would follow out of Season, or null. */

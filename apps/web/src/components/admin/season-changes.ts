@@ -137,7 +137,11 @@ export function seasonChanges(
 
 /** The configuration with the version it was read at (routes/admin.ts); a
  *  save only writes over that version. */
-export type VersionedConfig = RenownAdminConfig & { version?: string | null };
+export type VersionedConfig = RenownAdminConfig & {
+	/** Only when a page asked about one save of its own: whether this is it. */
+	saved?: boolean;
+	version?: string | null;
+};
 
 /** What a save sends. Tunables and the boss layer have their own page, so
  *  they only go along when they changed here. */
@@ -152,51 +156,6 @@ export function savedPayload(
 		}
 	}
 	return payload;
-}
-
-/** Fields the API adds to its answer: they say nothing about what was saved. */
-const ANSWER_FIELDS: ReadonlySet<string> = new Set([
-	"playlistOverrides",
-	"saved",
-	"seasonMonthlyFrom",
-	"version",
-]);
-
-/** The same values, in any order of the fields; null is a field left out. */
-function sameValues(a: unknown, b: unknown): boolean {
-	const left = a ?? null;
-	const right = b ?? null;
-	if (
-		left === null ||
-		right === null ||
-		typeof left !== "object" ||
-		typeof right !== "object"
-	) {
-		return left === right;
-	}
-	const one = left as Record<string, unknown>;
-	const other = right as Record<string, unknown>;
-	return (
-		Array.isArray(left) === Array.isArray(right) &&
-		[...new Set([...Object.keys(one), ...Object.keys(other)])].every((key) =>
-			sameValues(one[key], other[key])
-		)
-	);
-}
-
-/** Whether a save that got no answer is what is saved now: a newer version
- *  that holds everything it sent. */
-export function saveLanded(
-	sent: VersionedConfig,
-	now: VersionedConfig
-): boolean {
-	const saved = now as unknown as Record<string, unknown>;
-	return (
-		now.version !== sent.version &&
-		Object.entries(sent).every(
-			([key, value]) => ANSWER_FIELDS.has(key) || sameValues(value, saved[key])
-		)
-	);
 }
 
 /** The configuration after a save: what the API answered, with every part

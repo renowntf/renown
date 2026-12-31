@@ -3,7 +3,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { requireAdmin } from "../admin-access";
-import { logConfigSave } from "../config-log";
+import { isConfigSave, logConfigSave, saveIdOf } from "../config-log";
 import { readConfigToEdit, saveConfigOver } from "../config-store";
 import {
 	type AppEnv,
@@ -45,9 +45,19 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 				if (!read) {
 					return yield* refuse(503, NOT_READ);
 				}
+				// A page whose save got no answer asks if this is that save.
+				const saveId = saveIdOf(c.req.query("save"));
+				const { version } = read;
+				const saved =
+					saveId !== null &&
+					version !== null &&
+					(yield* (yield* Database)
+						.run((db) => isConfigSave(db, saveId, version))
+						.pipe(softly("A settings save could not be looked up", () => false)));
 				return c.json({
 					...withSeasonMonthlyFrom(read.config),
-					version: read.version,
+					...(saveId ? { saved } : {}),
+					version,
 				});
 			})
 		)
@@ -63,6 +73,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 				yield* requireJson(c, "Config payload must be JSON");
 				const sent = yield* jsonBody(c);
 				const version = savedVersion(sent);
+				const saveId = saveIdOf(c.req.query("save"));
 				// The answer's own fields come back with the config; they are not saved.
 				const body = withoutSeasonAnswer(sent);
 				const parsed = adminConfigSchema.safeParse(body);
@@ -109,7 +120,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 					).pipe(orUnavailable(NOT_SAVED));
 				}
 				yield* database
-					.run((db) => logConfigSave(db, staff, at))
+					.run((db) => logConfigSave(db, staff, at, saveId))
 					.pipe(softly("A settings save is not in the staff log", () => null));
 				yield* cache.invalidate;
 				return c.json(
