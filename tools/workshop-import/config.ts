@@ -14,6 +14,13 @@ export const CATALOG_FILE = join(
 	"src",
 	"workshop-catalog.ts"
 );
+export const CATALOG_SOURCES_FILE = join(
+	ROOT,
+	"packages",
+	"game-data",
+	"src",
+	"workshop-catalog-sources.ts"
+);
 export const CATALOG_DIR = join(
 	ROOT,
 	"packages",

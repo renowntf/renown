@@ -239,6 +239,7 @@ export * from "./weapon-ranks";
 export * from "./weapon-sheens";
 export * from "./weapon-steps";
 export * from "./weapon-strikes";
+export * from "./weapon-texts";
 export * from "./workshop";
 export * from "./workshop-creators";
 export * from "./workshop-files";

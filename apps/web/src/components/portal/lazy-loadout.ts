@@ -27,6 +27,8 @@ export const FinishDialog = dynamic(
 );
 
 warmLater(
+	// Shown by the class screen itself, over a weapon (weapon-mastery.tsx).
+	() => import("./weapon-item-lines"),
 	() => import("./locker-view"),
 	() => import("../lobby/lobby-looks"),
 	() => import("./loadout-taunts"),

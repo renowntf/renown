@@ -176,17 +176,9 @@ const SIGNATURES: Readonly<Record<string, Signature>> = {
 	"spy-cicle": ["backstabs", 2500, "Backstab 2,500 robots"],
 };
 
-// The share of its damage a weapon keeps after a flat damage penalty, from
-// its tooltip ("-75% damage penalty"). Afterburn and sapper penalties do not
-// count: they are not what hits a Tank.
-function damageShare(weapon: Tf2Weapon): number {
-	for (const line of weapon.lines) {
-		const penalty = /^-(\d+)% damage penalty$/i.exec(line.text);
-		if (penalty) {
-			return 1 - Number(penalty[1]) / 100;
-		}
-	}
-	return 1;
+// The share of its damage a weapon keeps after a flat damage penalty.
+function damageShare({ damagePenalty = 0 }: Tf2Weapon): number {
+	return 1 - damagePenalty / 100;
 }
 
 /**

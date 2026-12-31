@@ -10,11 +10,9 @@
 import { existsSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { WorkshopMissionDefinition } from "../../packages/game-data/src/workshop";
 import {
 	WORKSHOP_CATALOG_FILES,
 	WORKSHOP_CATALOG_MAPS,
-	WORKSHOP_CATALOG_MISSIONS,
 } from "../../packages/game-data/src/workshop-catalog";
 import { workshopMissionFile } from "../../packages/game-data/src/workshop-files";
 import {
@@ -22,6 +20,10 @@ import {
 	withTf2ClassIcons,
 } from "../../packages/game-data/src/workshop-icons";
 import { summarizePopfile } from "../../packages/game-data/src/workshop-popfile";
+import {
+	type ImportedWorkshopMission,
+	importedWorkshopMissions,
+} from "../../packages/game-data/src/workshop-sources";
 import { writeCatalog } from "./catalog";
 import { fail, type Options, ROOT } from "./config";
 import { sha256 } from "./steam";
@@ -114,9 +116,9 @@ export function manifestWith(
 
 /** The catalog's missions with the size and hash of every updated file. */
 export function missionsWith(
-	missions: readonly WorkshopMissionDefinition[],
+	missions: readonly ImportedWorkshopMission[],
 	updates: readonly IconUpdate[]
-): WorkshopMissionDefinition[] {
+): ImportedWorkshopMission[] {
 	const byName = new Map(updates.map((update) => [update.name, update]));
 	return missions.map((mission) => {
 		const update = byName.get(workshopMissionFile(mission));
@@ -183,7 +185,7 @@ export async function runIcons(options: Options): Promise<void> {
 	}
 	await writeCatalog(
 		WORKSHOP_CATALOG_MAPS,
-		missionsWith(WORKSHOP_CATALOG_MISSIONS, updates),
+		missionsWith(importedWorkshopMissions(), updates),
 		WORKSHOP_CATALOG_FILES
 	);
 	await writeFile(MANIFEST_FILE, manifestWith(manifest, updates));

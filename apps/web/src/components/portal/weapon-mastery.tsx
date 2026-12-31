@@ -16,6 +16,7 @@ import {
 	weaponMasterTitle,
 	weaponMasteryDefinition,
 } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
@@ -45,6 +46,12 @@ import { tipStyle, useSlotTip } from "./slot-tip";
 
 import "../../styles/mastery.css";
 import "../../styles/weapon-mastery.css";
+
+/** Its texts are a chunk of their own; lazy-loadout.ts fetches it early. */
+const ItemLines = dynamic(
+	() => import("./weapon-item-lines").then((module) => module.ItemLines),
+	{ ssr: false }
+);
 
 function classLabel(classId: MasteryClassId): string {
 	return CLASS_MASTERY.find((entry) => entry.id === classId)?.label ?? classId;
@@ -110,28 +117,6 @@ function WeaponName({
 		<b className="wm-name" data-strange={standing.seen}>
 			{strangeName(weapon, standing)}
 		</b>
-	);
-}
-
-/** TF2's attribute lines and description: blue up, red down, white neutral. */
-function ItemLines({ weapon }: { weapon: Tf2Weapon }) {
-	if (weapon.lines.length === 0 && !weapon.description) {
-		return null;
-	}
-	return (
-		<div className="wm-lines">
-			{weapon.lines.map((line, index) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: fixed item lines
-				<p data-tone={line.tone} key={index}>
-					{line.text}
-				</p>
-			))}
-			{weapon.description ? (
-				<p className="wm-lines__desc" data-tone="neutral">
-					{weapon.description}
-				</p>
-			) : null}
-		</div>
 	);
 }
 

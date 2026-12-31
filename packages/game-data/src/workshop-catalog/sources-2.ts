@@ -1,0 +1,176 @@
+// Written by tools/workshop-import.ts from tools/workshop-sources.json.
+// Do not edit by hand: change the sources file and run the tool.
+
+// The files of missions 21 to 40 of 105 in population file order:
+// mvm_coastrock_rc3 to mvm_isolation_rc3.
+
+import type { WorkshopMissionSource } from "../workshop-sources";
+
+export const WORKSHOP_CATALOG_SOURCES_2: readonly WorkshopMissionSource[] = [
+	{
+		bytes: 10089,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3",
+		sha256: "3a43f8799d3b261157af8f26826e98a91c1af47987dd3e170fc119d295b29a88",
+	},
+	{
+		bytes: 27676,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3_advanced1",
+		sha256: "56945a2c71cae358d8dc95c3905bea85a9c4725d7f8bedc3f60e93aba4452468",
+	},
+	{
+		bytes: 16596,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3_advanced2",
+		sha256: "dde0978122cecdfd4a134c16bab00099113003bfd53a97044fb785a8fbfad4a4",
+	},
+	{
+		bytes: 66845,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3_advanced3",
+		sha256: "ebe7d095b0b11d7360fe0a86998c2e3612950f5df37f7039aeef0de18534681b",
+	},
+	{
+		bytes: 61026,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3_expert",
+		sha256: "37512fca36f54e862b80dbaf5866be5fd4a6630aa8f27e504b0c6eea897fe7ce",
+	},
+	{
+		bytes: 16678,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3_intermediate1",
+		sha256: "d5b5231f6bf6be63aed034c1793aae39edc1da2894a142e0338976da363ca199",
+	},
+	{
+		bytes: 21020,
+		downloadUrl:
+			"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
+		licence: 'Workshop page: "DOWNLOAD THE MAP AND MISSIONS HERE"',
+		popfile: "mvm_coastrock_rc3_intermediate2",
+		sha256: "338f51ea02b456fdd6df224067864524aceada729380b424b88702c10d10c5e1",
+	},
+	{
+		bytes: 13757,
+		downloadUrl:
+			"https://www.dropbox.com/sh/ybuv7d1shosp764/AADqmdnGLj7KaDZP6wOisIXSa?dl=0",
+		licence: 'Workshop page: "Map assets are here"',
+		popfile: "mvm_downtown_final4b",
+		sha256: "ca6c344402ea8d7574ecfad2128eada658d73e7b2aaa7c1d261be50fc0a957bd",
+	},
+	{
+		bytes: 26641,
+		downloadUrl:
+			"https://www.dropbox.com/sh/ybuv7d1shosp764/AADqmdnGLj7KaDZP6wOisIXSa?dl=0",
+		licence: 'Workshop page: "Map assets are here"',
+		popfile: "mvm_downtown_final4b_advanced",
+		sha256: "ffd150751c4e564a833c0d8460f9d76a369354a637f639e6d189836219c93ab7",
+	},
+	{
+		bytes: 29150,
+		downloadUrl:
+			"https://www.dropbox.com/sh/ybuv7d1shosp764/AADqmdnGLj7KaDZP6wOisIXSa?dl=0",
+		licence: 'Workshop page: "Map assets are here"',
+		popfile: "mvm_downtown_final4b_advanced2",
+		sha256: "bbf0d212834678df56c9944d2d8b9503591aac09344bd7cc602400d8e882bced",
+	},
+	{
+		bytes: 27486,
+		downloadUrl:
+			"https://www.dropbox.com/sh/ybuv7d1shosp764/AADqmdnGLj7KaDZP6wOisIXSa?dl=0",
+		licence: 'Workshop page: "Map assets are here"',
+		popfile: "mvm_downtown_final4b_expert",
+		sha256: "ae619fcad7803a9a4537181742f8d6bec561b4df0b7b21405058981da76ddbcf",
+	},
+	{
+		bytes: 23141,
+		downloadUrl:
+			"https://www.dropbox.com/sh/ybuv7d1shosp764/AADqmdnGLj7KaDZP6wOisIXSa?dl=0",
+		licence: 'Workshop page: "Map assets are here"',
+		popfile: "mvm_downtown_final4b_intermediate",
+		sha256: "3a6820c89c61b8ddd48d224d5d8d1020ee58e8b68bbb24d542d8cf98230c06bb",
+	},
+	{
+		bytes: 21563,
+		downloadUrl:
+			"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
+		licence:
+			'Workshop page: "For hosting this map you will need these files (players do not need them)"',
+		popfile: "mvm_giza_b7",
+		sha256: "1cebdcedacaff742bf020499fe1f87cfb0d7af33815197ac23940856513333bd",
+	},
+	{
+		bytes: 40947,
+		downloadUrl:
+			"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
+		licence:
+			'Workshop page: "For hosting this map you will need these files (players do not need them)"',
+		popfile: "mvm_giza_b7_advanced1",
+		sha256: "ed6923ce7e7667b4805ac2df876b7774fc3e80688b158a7629a64e2fbab87bb4",
+	},
+	{
+		bytes: 9891,
+		downloadUrl:
+			"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
+		licence:
+			'Workshop page: "For hosting this map you will need these files (players do not need them)"',
+		popfile: "mvm_giza_b7_advanced2",
+		sha256: "05efd916c987d4eca589aaf86909a00830c39435428b2f3ec9de4cb88d29ee28",
+	},
+	{
+		bytes: 19019,
+		downloadUrl:
+			"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
+		licence:
+			'Workshop page: "For hosting this map you will need these files (players do not need them)"',
+		popfile: "mvm_giza_b7_expert1",
+		sha256: "ed85bd63662fcc491aa2d64726e4ec5301e056e553abb6f8ba9b50679e58c7f3",
+	},
+	{
+		bytes: 29654,
+		downloadUrl:
+			"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
+		licence:
+			'Workshop page: "For hosting this map you will need these files (players do not need them)"',
+		popfile: "mvm_giza_b7_intermediate1",
+		sha256: "c788040194502bd5db8a04b77f166ff2a6446ad2da1ed175ce2819977cbb4afa",
+	},
+	{
+		bytes: 22429,
+		downloadUrl:
+			"https://www.dropbox.com/sh/4mx3qh47qvhz1oe/AACY5SkSpn9WmckgFPUM2Rj2a?dl=0",
+		licence: 'Workshop page: "Pop files download"',
+		popfile: "mvm_intersection",
+		sha256: "399faca5508a3559e5a59008f588d85a9c7526b0b39097ec5842b8716f762c73",
+	},
+	{
+		bytes: 25588,
+		downloadUrl:
+			"https://www.dropbox.com/sh/4mx3qh47qvhz1oe/AACY5SkSpn9WmckgFPUM2Rj2a?dl=0",
+		licence: 'Workshop page: "Pop files download"',
+		popfile: "mvm_intersection_advanced",
+		sha256: "35a8f7863c4e2e7a3ac2d8bcc72bba141617479e966d9772bf4abc71b3ae0aff",
+	},
+	{
+		bytes: 9374,
+		downloadUrl:
+			"https://www.dropbox.com/s/gl68rmuakblrlm9/mvm_isolation_rc3_missions_and_nav_only.zip?dl=0",
+		licence:
+			'Workshop page: "In addition to the map you can get by hitting SUBSCRIBE above, you will ALSO need the missions found here"',
+		popfile: "mvm_isolation_rc3",
+		sha256: "3f279bc5c22ec1593e94c3f5ddcfe72a735c6833e6f94e2399dce03fa189de2e",
+	},
+];

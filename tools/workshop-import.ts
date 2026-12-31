@@ -1,5 +1,5 @@
 // Builds the Workshop catalog (packages/game-data/src/workshop-catalog.ts
-// and its data files in workshop-catalog/)
+// and its data files in workshop-catalog/, with workshop-catalog-sources.ts)
 // from tools/workshop-sources.json.
 //
 // A Steam Workshop map carries only the map. Its missions (population files)

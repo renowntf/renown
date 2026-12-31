@@ -3,7 +3,7 @@
 // players get it from Steam when they join. The mission (population file) is
 // not part of the Workshop item: it is published elsewhere by its author, so
 // the catalog records where each file came from, who wrote it and under which
-// terms.
+// terms (workshop-sources.ts, for the import tool only).
 //
 // The catalog itself is workshop-catalog.ts, written by
 // tools/workshop-import.ts from tools/workshop-sources.json. A new season adds
@@ -45,13 +45,6 @@ export interface WorkshopMissionDefinition extends MvmMissionDefinition {
 	addedIn: string;
 	/** Who wrote the mission, or "" when its source does not say. */
 	author: string;
-	bytes: number;
-	/** Where the import tool downloads the population file from. */
-	downloadUrl: string;
-	/** The terms the source states for the file, in its own words. */
-	licence: string;
-	/** SHA-256 of the population file the catalog was built from. */
-	sha256: string;
 }
 
 /**

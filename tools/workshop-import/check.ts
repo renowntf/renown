@@ -7,9 +7,9 @@ import { join } from "node:path";
 import {
 	WORKSHOP_CATALOG_FILES,
 	WORKSHOP_CATALOG_MAPS,
-	WORKSHOP_CATALOG_MISSIONS,
 } from "../../packages/game-data/src/workshop-catalog";
 import { workshopMissionFile } from "../../packages/game-data/src/workshop-files";
+import { importedWorkshopMissions } from "../../packages/game-data/src/workshop-sources";
 import { POPULATION_DIR, type SteamItem } from "./config";
 import { sha256, steamItems } from "./steam";
 
@@ -48,7 +48,8 @@ export async function runCheck(): Promise<void> {
 			);
 		}
 	}
-	for (const mission of WORKSHOP_CATALOG_MISSIONS) {
+	const missions = importedWorkshopMissions();
+	for (const mission of missions) {
 		const file = `${workshopMissionFile(mission)}.pop`;
 		if (!installed.has(file)) {
 			continue;
@@ -63,7 +64,7 @@ export async function runCheck(): Promise<void> {
 	}
 	console.log(
 		problems === 0
-			? `All ${WORKSHOP_CATALOG_MAPS.length} maps and ${WORKSHOP_CATALOG_MISSIONS.length} missions match.`
+			? `All ${WORKSHOP_CATALOG_MAPS.length} maps and ${missions.length} missions match.`
 			: `${problems} problems.`
 	);
 	if (problems > 0) {

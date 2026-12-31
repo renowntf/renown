@@ -4,8 +4,9 @@
 // gold copies such as the Lugermorph or the Golden Wrench) fold into the
 // weapon they copy, as its `variants`, so a Festive Rocket Launcher counts
 // for the Rocket Launcher. The output is
-// packages/game-data/src/tf2-weapons.generated.ts, plus a list of backpack
-// icons for tools/weapon-icons.py to export (tools/weapon-icons.json).
+// packages/game-data/src/tf2-weapons.generated.ts with the item texts beside it
+// (tf2-weapon-texts.generated.ts), plus a list of backpack icons for
+// tools/weapon-icons.py to export (tools/weapon-icons.json).
 //
 //   bun tools/weapon-roster.ts [<tf folder>] [--dump]
 //

@@ -16,7 +16,8 @@
 // site. Keep this file the same in both worktrees.
 //
 // Split by concept: this file holds the roster (its types, the weapons and
-// their lookups); weapon-ids.ts only its ids; weapon-ranks.ts the ranks,
+// their lookups); weapon-ids.ts only its ids; weapon-texts.ts what TF2's
+// tooltip says of each; weapon-ranks.ts the ranks,
 // titles and milestones; weapon-counters.ts what the game server counts; weapon-steps.ts each weapon's five steps;
 // weapon-progress.ts where a merc stands; weapon-strikes.ts the ranks held
 // and the news of a new one.
@@ -34,27 +35,19 @@ export type Tf2WeaponSlot =
 	| "pda2"
 	| "building";
 
-/** One line of the item's tooltip, as TF2 colours it. */
-export interface Tf2WeaponLine {
-	text: string;
-	tone: "negative" | "neutral" | "positive";
-}
-
 export interface Tf2Weapon {
 	/** The slot each class carries it in (the Shotgun is in several). */
 	classSlots: Readonly<Partial<Record<MasteryClassId, Tf2WeaponSlot>>>;
 	classes: readonly MasteryClassId[];
+	/** The percent of its damage a flat penalty takes: 75 for "-75% damage penalty". */
+	damagePenalty?: number;
 	/** The item's own definition index in TF2's schema. */
 	defindex: number;
-	/** TF2's description, without em dashes. */
-	description: string;
 	/** Backpack icon on the site. */
 	icon: string;
 	/** Renown's id, from the name: "direct-hit". */
 	id: string;
 	itemClass: string;
-	/** Attribute lines, as the item tooltip shows them. */
-	lines: readonly Tf2WeaponLine[];
 	/** World model in TF2's files. */
 	model: string;
 	name: string;

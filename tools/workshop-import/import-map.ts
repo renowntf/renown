@@ -4,10 +4,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import type {
-	WorkshopMapDefinition,
-	WorkshopMissionDefinition,
-} from "../../packages/game-data/src/workshop";
+import type { WorkshopMapDefinition } from "../../packages/game-data/src/workshop";
 import { workshopMissionFile } from "../../packages/game-data/src/workshop-files";
 import { withTf2ClassIcons } from "../../packages/game-data/src/workshop-icons";
 import {
@@ -17,6 +14,7 @@ import {
 	STOCK_BASE_POPFILES,
 	summarizePopfile,
 } from "../../packages/game-data/src/workshop-popfile";
+import type { ImportedWorkshopMission } from "../../packages/game-data/src/workshop-sources";
 import {
 	type ArchiveEntry,
 	bspPakfile,
@@ -137,7 +135,7 @@ export interface ImportedMap {
 	files: Map<string, Buffer>;
 	image: Buffer | null;
 	map: WorkshopMapDefinition;
-	missions: WorkshopMissionDefinition[];
+	missions: ImportedWorkshopMission[];
 	notes: string[];
 }
 
@@ -230,7 +228,7 @@ export async function importMap(
 	const label = source.label ?? cleanLabel(steamTitle);
 	const authors = source.authors ?? (await workshopAuthors(source.workshopId));
 	const files = new Map<string, Buffer>();
-	const missions: WorkshopMissionDefinition[] = [];
+	const missions: ImportedWorkshopMission[] = [];
 	const wanted = source.missions.only
 		? new Set(source.missions.only.map((name) => name.toLowerCase()))
 		: null;
@@ -298,10 +296,10 @@ export async function importMap(
 	}
 	// One mission under two file names counts once: the name the sources
 	// know, else the map's own name, else the first.
-	const unique = new Map<string, WorkshopMissionDefinition>();
+	const unique = new Map<string, ImportedWorkshopMission>();
 	for (const mission of missions) {
 		const kept = unique.get(mission.sha256);
-		const rank = (entry: WorkshopMissionDefinition) =>
+		const rank = (entry: ImportedWorkshopMission) =>
 			(source.missions.notes?.[entry.popfile] ? 2 : 0) +
 			(entry.popfile === mapId ? 1 : 0);
 		if (!kept || rank(mission) > rank(kept)) {

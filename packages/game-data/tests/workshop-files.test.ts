@@ -11,6 +11,8 @@ import {
 	WORKSHOP_POPULATION_FILES,
 	workshopMissionFile,
 } from "../src/index";
+import { WORKSHOP_CATALOG_SOURCES } from "../src/workshop-catalog-sources";
+import { importedWorkshopMissions } from "../src/workshop-sources";
 
 // Every check here reads files of this repo only, so the public CI runs it.
 // workshop.test.ts opens the population files themselves.
@@ -94,6 +96,21 @@ describe("mission file names", () => {
 		).toBe(missionFilesConfig(WORKSHOP_MISSIONS));
 	});
 
+	test("every mission has its source, and the site does not carry it (#322)", () => {
+		expect(WORKSHOP_CATALOG_SOURCES.map((source) => source.popfile)).toEqual(
+			WORKSHOP_MISSIONS.map((mission) => mission.popfile)
+		);
+		for (const source of WORKSHOP_CATALOG_SOURCES) {
+			expect(source.licence.length).toBeGreaterThan(0);
+			expect(source.downloadUrl.startsWith("https://")).toBe(true);
+			expect(source.bytes).toBeGreaterThan(0);
+		}
+		for (const mission of WORKSHOP_MISSIONS) {
+			expect(mission).not.toHaveProperty("licence");
+			expect(mission).not.toHaveProperty("sha256");
+		}
+	});
+
 	test("the TF2 file list has every population file, with the catalog's hash", () => {
 		const hashes = new Map<string, string>();
 		for (const line of repoText("tools/tf-assets/manifest.txt").split("\n")) {
@@ -105,7 +122,7 @@ describe("mission file names", () => {
 		expect([...hashes.keys()].sort()).toEqual(
 			[...WORKSHOP_POPULATION_FILES].sort()
 		);
-		for (const mission of WORKSHOP_MISSIONS) {
+		for (const mission of importedWorkshopMissions()) {
 			expect(hashes.get(workshopMissionFile(mission))).toBe(mission.sha256);
 		}
 	});

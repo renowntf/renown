@@ -15,6 +15,8 @@ import { kebab, shortName } from "./names";
 export interface RosterWeapon {
 	classSlots: Record<string, WeaponSlot | undefined>;
 	classes: ClassId[];
+	/** Of a flat damage penalty, in percent; left out when it has none. */
+	damagePenalty?: number;
 	defindex: number;
 	description: string;
 	icon: string;
@@ -28,6 +30,18 @@ export interface RosterWeapon {
 	shortName: string;
 	slot: WeaponSlot;
 	variants: number[];
+}
+
+// The flat penalty in a weapon's lines ("-75% damage penalty"). Afterburn and
+// sapper penalties do not count: they are not what hits a Tank.
+function damagePenalty(lines: readonly Line[]): number | undefined {
+	for (const line of lines) {
+		const penalty = /^-(\d+)% damage penalty$/i.exec(line.text);
+		if (penalty) {
+			return Number(penalty[1]);
+		}
+	}
+	return undefined;
 }
 
 export function buildWeapons(
@@ -45,11 +59,13 @@ export function buildWeapons(
 		const base = group.base;
 		const iconSource =
 			base.icon || group.members.find((m) => m.icon)?.icon || "";
+		const lines = attributeLines(base);
 		return {
 			classSlots: Object.fromEntries(
 				classes.map((cls) => [cls, group.classSlots[cls]])
 			),
 			classes,
+			damagePenalty: damagePenalty(lines),
 			defindex: base.defindex,
 			description: base.description
 				.split("\n")
@@ -60,7 +76,7 @@ export function buildWeapons(
 			iconSource,
 			id,
 			itemClass: base.itemClass,
-			lines: attributeLines(base),
+			lines,
 			model: base.model || group.members.find((m) => m.model)?.model || "",
 			name: group.name,
 			shortName: shortName(group.name),

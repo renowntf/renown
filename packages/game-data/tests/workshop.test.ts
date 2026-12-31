@@ -31,6 +31,7 @@ import {
 	missionDownloadLink,
 	summarizePopfile,
 } from "../src/workshop-popfile";
+import { importedWorkshopMissions } from "../src/workshop-sources";
 
 const NOW = new Date("2026-11-27T10:30:00.000Z");
 const POPULATION_DIR = join(
@@ -249,13 +250,11 @@ describe("workshop catalog", () => {
 			seen.add(mission.popfile);
 			expect(mission.waves).toBeGreaterThan(0);
 			expect(mission.name.length).toBeGreaterThan(0);
-			expect(mission.licence.length).toBeGreaterThan(0);
-			expect(mission.downloadUrl.startsWith("https://")).toBe(true);
 		}
 	});
 
 	test("the population files on disk are the ones the catalog was built from", () => {
-		for (const mission of WORKSHOP_MISSIONS) {
+		for (const mission of importedWorkshopMissions()) {
 			const path = popfilePath(workshopMissionFile(mission));
 			expect(existsSync(path)).toBe(true);
 			const bytes = readFileSync(path);

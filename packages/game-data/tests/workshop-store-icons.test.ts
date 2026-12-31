@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 
+import { catalogSources } from "../../../tools/workshop-import/catalog";
 import {
 	baseTexts,
 	iconUpdate,
@@ -8,7 +9,8 @@ import {
 	manifestWith,
 	missionsWith,
 } from "../../../tools/workshop-import/icons";
-import { WORKSHOP_MISSIONS, workshopMissionFile } from "../src/index";
+import { workshopMissionFile } from "../src/index";
+import { importedWorkshopMissions } from "../src/workshop-sources";
 
 const wave = (giantIcon: string) =>
 	Buffer.from(
@@ -26,7 +28,7 @@ const wave = (giantIcon: string) =>
 const hashOf = (bytes: Buffer) =>
 	createHash("sha256").update(bytes).digest("hex");
 
-const [first, second] = WORKSHOP_MISSIONS;
+const [first, second] = importedWorkshopMissions();
 if (!(first && second)) {
 	throw new Error("The catalog is empty");
 }
@@ -108,5 +110,17 @@ WaveSchedule
 			sha256: hashOf(after),
 		});
 		expect(same).toBe(second);
+	});
+	test("the size and hash go to the sources, not to what the site carries", () => {
+		const written = [...catalogSources([], [first, second], []).entries()].map(
+			([path, text]) => [path.split(/[\\/]/).at(-1), text] as const
+		);
+		const holding = (part: string) =>
+			written.filter(([, text]) => text.includes(part)).map(([file]) => file);
+		expect(holding(first.sha256)).toEqual(["sources-1.ts"]);
+		expect(holding(first.name)).toEqual(["missions-1.ts"]);
+		expect(holding("...WORKSHOP_CATALOG_SOURCES_1")).toEqual([
+			"workshop-catalog-sources.ts",
+		]);
 	});
 });
