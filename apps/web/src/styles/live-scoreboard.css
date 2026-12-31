@@ -212,7 +212,6 @@
 }
 
 .lsb-merc__name {
-	display: grid;
 	min-width: 0;
 	overflow: hidden;
 	font-size: 15px;
@@ -222,6 +221,7 @@
 }
 
 .lsb-merc__name small {
+	display: block;
 	font-family: var(--rn-label);
 	font-size: 13px;
 	color: var(--rn-muted);
@@ -351,6 +351,12 @@
 		grid-column: 1 / -1;
 		min-width: 0;
 		margin-bottom: 2px;
+	}
+
+	/* A long name takes a second line. */
+	.lsb-merc__name {
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 
 	.lsb-row td {
