@@ -12,11 +12,12 @@ import {
 	CredenzaClose,
 	CredenzaContent,
 	CredenzaTitle,
+	useCredenzaPhone,
 } from "@renown/ui/components/credenza";
 import { leavingPage } from "@renown/ui/lib/drawer-stack";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { playSound } from "../sound";
 import { notificationActions, useNotifications } from "../use-notifications";
@@ -45,7 +46,24 @@ export function NotificationBell() {
 	const view = useNotifications();
 	const [filter, setFilter] = useState<NotificationFilter>("all");
 	const root = useRef<HTMLDivElement>(null);
+	const bell = useRef<HTMLButtonElement>(null);
+	const phone = useCredenzaPhone();
 	const open = view.listOpen;
+
+	// The wide panel takes the focus while it is open. When it closes with the
+	// focus still inside, the bell gets it back; a press elsewhere keeps its
+	// own. The phone's drawer does both by itself.
+	useEffect(() => {
+		if (phone || !open) {
+			return;
+		}
+		root.current?.querySelector<HTMLElement>(".nt-sheet")?.focus();
+		return () => {
+			if (document.activeElement === document.body) {
+				bell.current?.focus();
+			}
+		};
+	}, [phone, open]);
 
 	// The button, Escape, a press elsewhere, the Close button and a swipe
 	// down on a phone all come through here (the Credenza tells us).
@@ -92,6 +110,7 @@ export function NotificationBell() {
 				data-sound="none"
 				data-testid="notification-bell"
 				onClick={() => setOpen(!open)}
+				ref={bell}
 				title="Notifications"
 				type="button"
 			>
@@ -158,7 +177,11 @@ export function NotificationBell() {
 							</div>
 						</>
 					}
-					panelProps={{ "aria-label": "Notifications", role: "dialog" }}
+					panelProps={{
+						"aria-label": "Notifications",
+						role: "dialog",
+						tabIndex: -1,
+					}}
 				>
 					<NotificationList
 						items={shown}

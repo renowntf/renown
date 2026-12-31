@@ -35,6 +35,11 @@
 	}
 }
 
+/* The open panel takes the focus itself; the next Tab is its first button. */
+.nt-sheet[data-mode="panel"]:focus-visible {
+	outline: none;
+}
+
 /* In the drawer the plate keeps its look; the list is the part that
  * scrolls, under the head and the chips. */
 .nt-sheet[data-mode="drawer"] {
