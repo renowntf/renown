@@ -344,21 +344,6 @@ float RenownWeaponOwnAttribute(int attribute, const int[] ids, const float[] val
     return 0.0;
 }
 
-// True for a weapon with a war paint, on the merc's own item (its attributes
-// in ids) or set on the weapon. The attribute counts, not its value: war
-// paint 0 is one too.
-bool RenownWeaponHasWarPaint(int weapon, const int[] ids, int count)
-{
-    for (int index = 0; index < count; index++)
-    {
-        if (ids[index] == RENOWN_TF_ATTR_WAR_PAINT)
-        {
-            return true;
-        }
-    }
-    return weapon > MaxClients && TF2Attrib_GetByDefIndex(weapon, RENOWN_TF_ATTR_WAR_PAINT) != Address_Null;
-}
-
 // Sets or clears one attribute this file owns. True when the weapon changed.
 // An attribute another plugin set (not marked as this file's) is never
 // cleared.
