@@ -6,6 +6,7 @@
 
 import { createRequire } from "node:module";
 
+import { readBackpackAnswer } from "../../apps/server/src/steam-backpack";
 import { devSteamRefusal } from "../dev-steam-guard";
 
 const fromAuth = createRequire(
@@ -20,6 +21,9 @@ const DAY_MS = 86_400_000;
 export interface Records {
 	/** Makes this merc an admin, as the owner's Team page does. */
 	admin: (userId: string) => Promise<void>;
+	/** Keeps a TF2 backpack for this merc, as a read of Steam does
+	 * (steam-loadout-cache.ts): it has these TF2 items, none equipped. */
+	backpack: (steamId: string, defindexes: number[]) => Promise<void>;
 	/** How many browsers of this merc the API sends to. */
 	browsers: (userId: string) => Promise<number>;
 	close: () => Promise<void>;
@@ -67,6 +71,30 @@ export async function openRecords(): Promise<Records> {
 	const wallets = db.collection<Wallet>("renown_cosmetics");
 	return {
 		admin: (userId) => change(userId, { role: "admin" }),
+		async backpack(steamId, defindexes) {
+			const items = defindexes.map((defindex) => ({ defindex }));
+			const read = readBackpackAnswer(
+				{ result: { items, status: 1 } },
+				Date.now()
+			);
+			if (read.kind !== "public") {
+				throw new Error(`The backpack reads as ${read.kind}`);
+			}
+			await db.collection<{ _id: string }>("renown_tf_loadouts").updateOne(
+				{ _id: steamId },
+				{
+					$set: {
+						steam: {
+							classes: read.loadout.classes,
+							private: false,
+							readAt: new Date(),
+							taunts: read.taunts,
+						},
+					},
+				},
+				{ upsert: true }
+			);
+		},
 		browsers: (userId) =>
 			db.collection("renown_push_subscriptions").countDocuments({ userId }),
 		close: () => mongo.close(),
