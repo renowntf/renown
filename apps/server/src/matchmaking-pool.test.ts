@@ -157,6 +157,15 @@ describe("one pool of servers", () => {
 		expect(taken.seats.size).toBe(0);
 	});
 
+	test("a server of the playlist taken over in this pass seats nobody here", () => {
+		const result = plan([missions()], [ticket(1)], { taken: ["missions-01"] });
+		expect(result.seats.size).toBe(0);
+		expect(result.servers).toBe(0);
+		expect(result.openSlots).toBe(0);
+		// It is still one to wait for: it comes back when its run is over.
+		expect(result.pool).toBe(1);
+	});
+
 	test("an empty server whose plugin says a run is set up is still taken over", () => {
 		// The plugin sets a run up as soon as a map loads, so every empty
 		// server reports runInProgress with wave 1 (seen live, 14 Dec 2026).

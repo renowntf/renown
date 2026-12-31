@@ -32,8 +32,9 @@ let authSession: TestSession | null = null;
 export const syncToken = TEST_SYNC_TOKEN;
 const testEnv = createTestEnv();
 
-/** When set, every write to the mercs' totals fails, as in an outage. */
-let totalsDown = false;
+/** When set, every write to the mercs' totals fails, as in an outage; with a
+ * Steam ID only the writes to that merc's. */
+let totalsDown: boolean | string = false;
 
 // The weapon reports keep MongoDB's unique _id; the mercs' totals fail
 // while totalsDown is set.
@@ -44,7 +45,7 @@ function reports() {
 function totals() {
 	return failingUpdatesWhile(
 		database.collection("renown_weapon_mastery"),
-		() => totalsDown
+		(filter) => totalsDown === true || filter._id === totalsDown
 	);
 }
 
@@ -108,8 +109,9 @@ export function setSession(value: TestSession | null): void {
 	authSession = value;
 }
 
-/** Makes every write to the mercs' totals fail, or work again. */
-export function setTotalsDown(down: boolean): void {
+/** Makes every write to the mercs' totals fail, or only those to one merc's,
+ * or lets them work again. */
+export function setTotalsDown(down: boolean | string): void {
 	totalsDown = down;
 }
 

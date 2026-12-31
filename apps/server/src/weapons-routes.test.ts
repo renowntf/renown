@@ -213,7 +213,7 @@ describe("Reporting weapons", () => {
 		]);
 		setTotalsDown(true);
 		expect((await postReport(body)).status).toBe(503);
-		expect(database.documents("renown_weapon_reports")).toHaveLength(0);
+		expect(totalsOf(ada.steamId)).toBeUndefined();
 		setTotalsDown(false);
 		const retry = await postReport(body);
 		expect(retry.status).toBe(200);

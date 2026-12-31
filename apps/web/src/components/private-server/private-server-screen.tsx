@@ -21,6 +21,7 @@ import SteamSignInButton from "../steam-sign-in-button";
 import { AddMercsSheet } from "./add-mercs-sheet";
 import type { PrivateServerChange } from "./private-server-api";
 import { PrivateServerBody } from "./private-server-view";
+import { takesMercs } from "./private-server-words";
 import { usePrivateServer } from "./use-private-server";
 
 import "../../styles/party.css";
@@ -83,6 +84,10 @@ function Desk() {
 		}
 	};
 	const server = answer?.server ?? null;
+	// A window for a server that is gone stays closed when the next one opens.
+	if (adding && answer && !takesMercs(server)) {
+		setAdding(false);
+	}
 	return (
 		<>
 			<Sheet>
@@ -122,7 +127,7 @@ function Desk() {
 				</SteamGate>
 			</Sheet>
 			<LaunchScreen />
-			{adding && server && !server.closing ? (
+			{adding && takesMercs(server) ? (
 				<AddMercsSheet
 					busy={busy}
 					listed={new Set(server.allow.map((person) => person.steamId))}

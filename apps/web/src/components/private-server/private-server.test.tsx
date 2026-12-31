@@ -9,6 +9,7 @@ import {
 	changeMade,
 	goneWords,
 	serverWords,
+	takesMercs,
 } from "./private-server-words";
 
 // What /private shows. Example data only: the mercs and the server are made
@@ -130,9 +131,17 @@ describe("its words", () => {
 		const after = { ...NOTHING, pass: PASS };
 		expect(goneWords(null, after)).toBeNull();
 		expect(goneWords(SERVER, { ...after, server: SERVER })).toBeNull();
-		expect(goneWords(WAITING, after)).toContain("Someone else got onto");
+		// Why it went is not known: a merc joined it, or it stopped answering.
+		expect(goneWords(WAITING, after)).toContain("could not be made private");
 		expect(goneWords(WAITING, after, true)).toContain("is closed");
 		expect(goneWords(SERVER, after)).toContain("went back");
+	});
+
+	test("mercs are added to a server that is there and not closing", () => {
+		expect(takesMercs(SERVER)).toBe(true);
+		expect(takesMercs(WAITING)).toBe(true);
+		expect(takesMercs({ ...SERVER, closing: true })).toBe(false);
+		expect(takesMercs(null)).toBe(false);
 	});
 
 	test("the page asks sooner while a server gets ready", () => {

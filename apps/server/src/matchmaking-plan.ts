@@ -73,9 +73,11 @@ export function planPlaylist(
 	);
 
 	// A server ordered over from another playlist counts on the playlist it
-	// moves to while it switches, and no longer on its old one.
+	// moves to while it switches, and no longer on its old one. The same goes
+	// for one another playlist took over a moment ago, in this pass.
 	const live = snapshot.heartbeats.filter(
 		(heartbeat) =>
+			!context.taken?.has(heartbeat.serverId) &&
 			servingType(heartbeat, orderOf.get(heartbeat.serverId)) === playlistId
 	);
 	const open: OpenServer[] = [];

@@ -94,10 +94,10 @@ export const viewQueue = (
 		);
 
 		// First the slots on every playlist, so that a ticket that waits on
-		// several of them is seated once, and a spare server is taken over by
-		// one playlist only.
+		// several of them is seated once, and a server somebody is seated on is
+		// out of every later playlist, ordered over or not.
 		const seatedIds = new Set<string>();
-		const ordered = new Set<string>();
+		const taken = new Set<string>();
 		const rounds: Round[] = [];
 		for (const state of states) {
 			const playlistId = state.playlist.id;
@@ -109,7 +109,7 @@ export const viewQueue = (
 				entries: state.current.entries,
 				orders: snapshot.orders,
 				skip: seatedIds,
-				taken: ordered,
+				taken,
 				// Big Squad: 10 seats, else 6, whatever a server reports; a
 				// drop-in playlist: every seat it has.
 				teamSize: teamSize({
@@ -123,9 +123,7 @@ export const viewQueue = (
 				yield* writeSeats(runtime, now, playlistId, plan);
 				for (const [steamId, seat] of plan.seats) {
 					seatedIds.add(steamId);
-					if (seat.order) {
-						ordered.add(seat.serverId);
-					}
+					taken.add(seat.serverId);
 				}
 			}
 			rounds.push({

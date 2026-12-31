@@ -1,4 +1,8 @@
-import type { FakeMongoCollection, FakeMongoDocument } from "./fake-mongo";
+import type {
+	FakeMongoCollection,
+	FakeMongoDocument,
+	FakeMongoFilter,
+} from "./fake-mongo";
 
 // Fake collections that behave like MongoDB where the fake does not: a
 // unique _id, and a write that fails during an outage.
@@ -47,17 +51,17 @@ export function refusingDuplicateKeys(
 	};
 }
 
-/** Every `updateOne` fails while `isDown` answers true, as in an outage. */
+/** An `updateOne` fails while `isDown` answers true for it, as in an outage. */
 export function failingUpdatesWhile(
 	collection: FakeMongoCollection,
-	isDown: () => boolean
+	isDown: (filter: FakeMongoFilter) => boolean
 ): FakeMongoCollection {
 	return {
 		...collection,
 		updateOne: async (
 			...args: Parameters<FakeMongoCollection["updateOne"]>
 		) => {
-			if (isDown()) {
+			if (isDown(args[0])) {
 				throw new Error("Example outage");
 			}
 			return await collection.updateOne(...args);

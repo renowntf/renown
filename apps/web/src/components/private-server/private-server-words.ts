@@ -21,12 +21,19 @@ export function askAgainMs(answer: PrivateServerAnswer | null): number {
 	return waiting ? SOON_MS : IDLE_MS;
 }
 
+/** Whether the host may change who is on the list of this server. */
+export function takesMercs(
+	server: PrivateServerView | null | undefined
+): server is PrivateServerView {
+	return Boolean(server) && !server?.closing;
+}
+
 /** Whether an answer shows that a change was made. */
 export function changeMade(
 	change: PrivateServerChange,
 	{ server }: PrivateServerAnswer
 ): boolean {
-	const open = server !== null && !server.closing;
+	const open = takesMercs(server);
 	if (change.path !== "/list") {
 		return change.path === "/open" ? open : !open;
 	}
@@ -72,7 +79,7 @@ export function goneWords(
 	}
 	if (!before.ready) {
 		return after.pass
-			? "Someone else got onto that server first. Open another one."
+			? "That server could not be made private. Open another one."
 			: null;
 	}
 	return "Your private server went back to the public servers.";

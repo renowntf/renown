@@ -17,10 +17,6 @@ import {
 import { Effect } from "effect";
 import { initLogger } from "evlog";
 import { createAILogger, createEvlogIntegration } from "evlog/ai";
-import {
-	type BetterAuthInstance,
-	createAuthMiddleware,
-} from "evlog/better-auth";
 import { createFsDrain } from "evlog/fs";
 import { evlog } from "evlog/hono";
 import { Hono } from "hono";
@@ -148,6 +144,7 @@ import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
 import { STARTUP_INDEXES } from "./startup-indexes";
 import { setSteamNameStore, steamNameStore } from "./steam-name-store";
 import { lateRunRounds } from "./timer-late-runs";
+import { createIdentifyUser } from "./trace/request-user";
 import { LOG_REDACT } from "./trace/secret-patterns";
 import {
 	API_BUILD,
@@ -173,16 +170,7 @@ initLogger({
 });
 
 // The log reads the session through the same read as the request's route.
-const sessions = {
-	api: {
-		getSession: ({ headers }: { headers: Headers }) =>
-			readRequestSession(headers),
-	},
-} as BetterAuthInstance;
-const identifyUser = createAuthMiddleware(sessions, {
-	exclude: ["/api/auth/**"],
-	maskEmail: true,
-});
+const identifyUser = createIdentifyUser(readRequestSession);
 
 const app = new Hono<AppEnv>();
 

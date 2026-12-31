@@ -1,10 +1,7 @@
 import {
-	addWeaponCounts,
-	clampWeaponCounts,
 	WEAPON_COUNTERS,
 	WEAPON_JOB_COUNTERS,
 	WEAPON_NEWS_MAX,
-	WEAPON_REPORT_MAX_WEAPONS,
 	type WeaponCarried,
 	type WeaponCarriedEntry,
 	type WeaponCounter,
@@ -16,7 +13,6 @@ import {
 	DEFAULT_TUNABLES,
 	type TunableValues,
 	weaponCarriedWith,
-	weaponForDefindex,
 	weaponMasteryDefinition,
 	weaponMasterySnapshotWith,
 	weaponRanksBeforeWith,
@@ -27,19 +23,25 @@ import {
 import { Effect } from "effect";
 import type { Collection, Db } from "mongodb";
 
-import { claimOnce, upsertOnce } from "./lib/mongo-once";
+import { upsertOnce } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 import { Database } from "./services/database";
+import {
+	claimReport,
+	foldWeaponReport,
+	type StoredWeaponReport,
+	WEAPON_REPORTS,
+	type WeaponReportNews,
+	type WeaponReportPlayer,
+} from "./weapon-report";
 
 // Weapon mastery: five ranks on every TF2 weapon (see `@renown/game-data`
 // weapon-mastery.ts). It does not use contracts: the game server counts a
 // few things per merc and weapon defindex, reports what grew since its last
 // report, and the API keeps the lifetime totals and works the ranks out.
 //
-// - `renown_weapon_reports` holds one document per counted report, keyed
-//   serverId:reportId, so a report sent twice is counted once. The answer is
-//   kept on it, so a retry after a lost answer gets the same news. The rows
-//   expire after 14 days.
+// - `renown_weapon_reports` holds one document per counted report
+//   (weapon-report.ts). The rows expire after 14 days.
 // - `renown_weapon_mastery` holds one document per merc, keyed by Steam ID:
 //   the lifetime counts by weapon id, and `paid`, every rank key a game
 //   server was told to pay. A key is added to `paid` in the same write that
@@ -52,19 +54,10 @@ import { Database } from "./services/database";
 //   the goals went up (game-data weapon-kept.ts), kept from their first
 //   report after that: a higher goal never takes a rank back.
 
-export const WEAPON_REPORTS = "renown_weapon_reports";
 export const WEAPON_MASTERY_COLLECTION = "renown_weapon_mastery";
 
 /** How long a report row keeps a repeated report from counting again. */
 const REPORT_TTL_SECONDS = 14 * 24 * 60 * 60;
-
-export interface StoredWeaponReport {
-	_id: string;
-	createdAt: Date;
-	/** The answer, once the report is counted. */
-	news?: WeaponReportNews[];
-}
-
 export interface StoredWeaponMastery {
 	/** The Steam ID. */
 	_id: string;
@@ -77,47 +70,6 @@ export interface StoredWeaponMastery {
 	paid: string[];
 	steamId: string;
 	updatedAt: Date;
-}
-
-/** One merc's part of a report, before it is folded and cleaned. */
-export interface WeaponReportPlayer {
-	steamId: string;
-	weapons: readonly ({ defindex: number } & Record<string, unknown>)[];
-}
-
-export interface WeaponReportNews {
-	steamId: string;
-	strikes: WeaponStrike[];
-}
-
-/**
- * One merc's counts by weapon id: each defindex folded to its weapon
- * (unknown ones dropped), each entry cut to the caps, entries of the same
- * weapon added and cut again, at most `WEAPON_REPORT_MAX_WEAPONS` weapons.
- */
-export function foldWeaponReport(
-	weapons: WeaponReportPlayer["weapons"]
-): Map<string, WeaponCounts> {
-	const folded = new Map<string, WeaponCounts>();
-	for (const entry of weapons) {
-		const weapon = weaponForDefindex(entry.defindex);
-		if (!weapon) {
-			continue;
-		}
-		const counts = clampWeaponCounts(entry);
-		if (Object.keys(counts).length === 0) {
-			continue;
-		}
-		const seen = folded.get(weapon.id);
-		if (!seen && folded.size >= WEAPON_REPORT_MAX_WEAPONS) {
-			continue;
-		}
-		folded.set(
-			weapon.id,
-			seen ? clampWeaponCounts(addWeaponCounts(seen, counts)) : counts
-		);
-	}
-	return folded;
 }
 
 /** The stored counts, read defensively: unknown weapons and bad numbers go. */
@@ -257,22 +209,15 @@ async function keepEarned(
 	}
 }
 
-/**
- * Adds one merc's counts and hands out the ranks no game server was told to
- * pay yet: at most `WEAPON_NEWS_MAX`, lower ranks first. The game server
- * that gets a rank here pays its XP; no later report gets it.
- */
-async function countMerc(
-	db: Db,
+/** Adds one merc's counts to their lifetime totals. */
+async function addMercCounts(
+	collection: Collection<StoredWeaponMastery>,
 	steamId: string,
 	counts: ReadonlyMap<string, WeaponCounts>,
 	now: Date,
 	values: TunableValues,
 	countsJobs: boolean
-): Promise<WeaponStrike[]> {
-	const collection = db.collection<StoredWeaponMastery>(
-		WEAPON_MASTERY_COLLECTION
-	);
+): Promise<void> {
 	const inc: Record<string, number> = {};
 	for (const [id, weaponCounts] of counts) {
 		for (const [counter, value] of Object.entries(weaponCounts)) {
@@ -300,16 +245,29 @@ async function countMerc(
 			)
 		);
 	}
+}
+
+/**
+ * Hands out the ranks of a merc no game server was told to pay yet: at most
+ * `WEAPON_NEWS_MAX`, lower ranks first. The game server that gets a rank here
+ * pays its XP; no later report gets it. Each one is put on `strikes` at once,
+ * so an error half way does not lose the ones before it.
+ */
+async function handOutRanks(
+	collection: Collection<StoredWeaponMastery>,
+	steamId: string,
+	values: TunableValues,
+	strikes: WeaponStrike[]
+): Promise<void> {
 	const doc = await collection.findOne({ _id: steamId });
 	if (!doc) {
-		return [];
+		return;
 	}
 	const paid = new Set(paidOf(doc));
 	const waiting = weaponRanksHeld(standingOf(doc, values))
 		.filter((key) => !paid.has(key))
 		.map((key, index) => ({ index, key }))
 		.sort((a, b) => newsOrder(a.key) - newsOrder(b.key) || a.index - b.index);
-	const strikes: WeaponStrike[] = [];
 	for (const { key } of waiting) {
 		if (strikes.length >= WEAPON_NEWS_MAX) {
 			break;
@@ -327,13 +285,12 @@ async function countMerc(
 			strikes.push(news);
 		}
 	}
-	return strikes;
 }
 
 /**
  * Counts a game server's report. A report whose id was already counted
- * changes nothing and answers the news it answered the first time (none
- * while the first is still being counted).
+ * changes nothing and answers the news it answered the first time. One that
+ * failed half way goes on with the mercs it had not counted yet.
  */
 export async function recordWeaponReport(
 	db: Db,
@@ -349,49 +306,71 @@ export async function recordWeaponReport(
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<WeaponReportNews[]> {
 	const reports = db.collection<StoredWeaponReport>(WEAPON_REPORTS);
+	const totals = db.collection<StoredWeaponMastery>(WEAPON_MASTERY_COLLECTION);
 	const reportKey = `${report.serverId}:${report.reportId}`;
-	if (!(await claimOnce(reports, { _id: reportKey, createdAt: now }))) {
-		const first = await reports.findOne({ _id: reportKey });
-		return Array.isArray(first?.news) ? first.news : [];
+	const claim = await claimReport(reports, reportKey, now);
+	if ("news" in claim) {
+		return claim.news;
 	}
 	const countsJobs = (report.counters ?? 0) >= WEAPON_JOB_COUNTERS;
+	// A merc listed twice is one merc.
+	const mercs = new Map<string, WeaponReportPlayer["weapons"][number][]>();
+	for (const player of report.players) {
+		mercs.set(player.steamId, [
+			...(mercs.get(player.steamId) ?? []),
+			...player.weapons,
+		]);
+	}
+	const parts = new Map(Object.entries(claim.parts));
+	/** What the row has to keep of one merc once their counts are added. */
+	const partOf = (steamId: string) => ({
+		[`parts.${steamId}`]: parts.get(steamId) ?? [],
+	});
+	let current: string | null = null;
 	try {
-		// A merc listed twice is one merc.
-		const mercs = new Map<string, WeaponReportPlayer["weapons"][number][]>();
-		for (const player of report.players) {
-			mercs.set(player.steamId, [
-				...(mercs.get(player.steamId) ?? []),
-				...player.weapons,
-			]);
-		}
-		const news: WeaponReportNews[] = [];
 		// A merc with nothing new is still told of ranks left over from an
 		// earlier answer that was full.
 		for (const [steamId, weapons] of mercs) {
-			const counts = foldWeaponReport(weapons);
-			const strikes = await countMerc(
-				db,
+			if (parts.has(steamId)) {
+				continue;
+			}
+			await addMercCounts(
+				totals,
 				steamId,
-				counts,
+				foldWeaponReport(weapons),
 				now,
 				values,
 				countsJobs
 			);
-			if (strikes.length > 0) {
-				news.push({ steamId, strikes });
-			}
+			const strikes: WeaponStrike[] = [];
+			parts.set(steamId, strikes);
+			current = steamId;
+			await handOutRanks(totals, steamId, values, strikes);
+			await reports.updateOne({ _id: reportKey }, { $set: partOf(steamId) });
 		}
-		await reports
-			.updateOne({ _id: reportKey }, { $set: { news } })
-			.catch(() => undefined);
-		return news;
 	} catch (error) {
-		// Forget the report so the game server's retry is counted. Mercs
-		// counted before the failure count again then: a rare double count
-		// beats a lost report.
-		await reports.deleteOne({ _id: reportKey }).catch(() => undefined);
+		// The retry goes on after the mercs counted so far. When this write
+		// fails too, it does so a minute later, and may count the merc of the
+		// error twice: a rare double count beats a lost report.
+		await reports
+			.updateOne(
+				{ _id: reportKey },
+				{ $set: { claimedAt: null, ...(current ? partOf(current) : {}) } }
+			)
+			.catch(() => undefined);
 		throw error;
 	}
+	const news: WeaponReportNews[] = [];
+	for (const steamId of mercs.keys()) {
+		const strikes = parts.get(steamId) ?? [];
+		if (strikes.length > 0) {
+			news.push({ steamId, strikes });
+		}
+	}
+	await reports
+		.updateOne({ _id: reportKey }, { $set: { news } })
+		.catch(() => undefined);
+	return news;
 }
 
 // Reads.

@@ -256,8 +256,8 @@ export type PlanContext = {
 	/** Tickets that got a slot on another playlist in this pass. */
 	skip?: ReadonlySet<string>;
 	/**
-	 * Servers another playlist ordered a mission from in this pass. None of
-	 * them is taken over here.
+	 * Servers another playlist seated mercs on in this pass, its own ones and
+	 * those it takes over. Nobody is seated on them here.
 	 */
 	taken?: ReadonlySet<string>;
 	/**
