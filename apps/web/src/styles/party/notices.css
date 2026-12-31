@@ -50,6 +50,16 @@
 	overflow-wrap: anywhere;
 }
 
+/* The name keeps to one line, however long it is. */
+.pt-notice__name {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: bottom;
+	white-space: nowrap;
+}
+
 .pt-notice__text small {
 	font-size: 13px;
 	color: var(--rn-ink-soft);
@@ -69,4 +79,44 @@
 
 .pt-notices .pt-quiet {
 	color: var(--rn-muted);
+}
+
+/* Over the lobby: one question at a time (the next comes with the answer), as
+ * low as its buttons, so the lobby's top row has its room right under it
+ * (--ask-room, shell/queue-bar.css). */
+.rn-stage__notices .pt-notice:not(:first-child) {
+	display: none;
+}
+
+.rn-stage__notices .pt-notice:has(> .pt-notice__text) {
+	flex-wrap: nowrap;
+}
+
+.rn-stage__notices .pt-notice__text {
+	flex-basis: 0;
+}
+
+.rn-stage__notices .pt-notice__actions {
+	flex-wrap: nowrap;
+}
+
+/* On a phone held sideways the order sheet stands at the right with the whole
+ * height (lobby-low.css): the question keeps to the squad's side. */
+@media (min-width: 761px) and (max-width: 1180px) and (max-height: 500px) {
+	.rn-stage__notices:has(> .pt-notices) {
+		right: 316px;
+		width: auto;
+		margin-inline: 12px;
+	}
+}
+
+@media (max-width: 760px) {
+	.rn-stage__notices .pt-notice {
+		gap: 10px;
+		padding: 8px 10px 8px 12px;
+	}
+
+	.rn-stage__notices .pt-notice__text b {
+		font-size: clamp(14px, 4.1vw, 16px);
+	}
 }

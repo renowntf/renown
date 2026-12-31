@@ -127,14 +127,8 @@
 @media (min-width: 560px) and (max-width: 760px) and (max-height: 500px) {
 	.lb,
 	.lb:has(.gc--strip) {
-		--lb-update-off: 0px;
+		--lb-update-off: var(--lb-notice, 0px);
 		grid-template-columns: minmax(0, 1fr) 46%;
-	}
-
-	/* The match bar still floats over the top (shell/queue-bar.css). */
-	:root .rn-stage:has(> .rn-stage__notices > .rn-qbar) .lb,
-	:root .rn-stage:has(> .rn-stage__notices > .rn-qbar) .lb:has(.gc--strip) {
-		--lb-update-off: 58px;
 	}
 
 	.lb__strips {

@@ -138,6 +138,12 @@
 		padding-bottom: 16px;
 	}
 
+	/* The Book and Gifts start where the backpack does, so the row of buttons
+	 * stays in place when you go from one to the other. */
+	.rn-page__body:has(> .rn-view > .it-switch) {
+		padding-top: 14px;
+	}
+
 	.rn-page__body > .rn-view:has(> .bp--pack:not([hidden]) .bp-body) {
 		display: flex;
 		flex: 1;
@@ -183,19 +189,15 @@
 		flex: 1 1 0;
 		grid-template-rows: repeat(5, minmax(0, 1fr));
 		grid-template-columns: repeat(
-			var(--bp-cols, auto-fill),
-			minmax(
-				var(
-					--bp-slot,
-					clamp(
-						(100cqw - 134px) / 20,
-						var(--bp-tall),
-						(100cqw - 64px) / 10
-					)
-				),
-				1fr
-			)
-		);
+				var(--bp-cols, auto-fill),
+				minmax(
+					var(
+						--bp-slot,
+						clamp((100cqw - 134px) / 20, var(--bp-tall), (100cqw - 64px) / 10)
+					),
+					1fr
+				)
+			);
 		min-height: 0;
 	}
 

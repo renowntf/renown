@@ -100,7 +100,10 @@ function JoinRequests({ party }: { party: PartyState }) {
 		return (
 			<li className="pt-notice" key={request.steamId}>
 				<div className="pt-notice__text">
-					<b>{request.displayName} asks to join your party</b>
+					<b>
+						<span className="pt-notice__name">{request.displayName}</span> asks
+						to join your party
+					</b>
 				</div>
 				<div className="pt-notice__actions">
 					<button

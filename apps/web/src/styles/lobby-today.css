@@ -227,7 +227,13 @@
 
 	.lb:has(.gc--strip) {
 		--gc-strip-h: 44px;
-		--lb-update-off: calc(var(--lb-update-h) + 8px + var(--gc-strip-h) + 6px);
+		--gc-room: calc(var(--gc-strip-h) + 6px);
+		--lb-update-off: calc(
+			var(--lb-update-h) +
+			8px +
+			var(--gc-room) +
+			var(--lb-notice, 0px)
+		);
 	}
 }
 

@@ -61,6 +61,16 @@
 :root[data-merc] .it-switch[data-guest] i,
 :root[data-merc]
 	.cb[data-guest]
-	:is(.cl-card, .cb-tabs i, .cb-count, .cb-contents b, .cb-owner) {
+	:is(
+		.cl-card,
+		.cb-tabs i,
+		.cb-count,
+		.cb-count + .rn-meter,
+		.cb-contents b,
+		.cb-next,
+		.cb-owner,
+		.cb-set__head span
+	),
+:root[data-merc] .bp--pack:has(.bp-bar[data-checking]) .bp-inspect > * {
 	visibility: hidden;
 }
