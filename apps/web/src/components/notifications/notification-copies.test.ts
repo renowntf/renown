@@ -4,6 +4,7 @@ import type { NotificationKind, RenownNotification } from "@renown/game-data";
 
 import {
 	carryKeys,
+	endPartyInvites,
 	inviteCopies,
 	joinCopies,
 	lateCopies,
@@ -224,6 +225,34 @@ describe("one event rings once", () => {
 		expect(pops(own, [next, fromApi])).toEqual(["n2"]);
 		const other = { ...fromApi, data: { partyId: "p2" }, id: "n3" };
 		expect(pops(own, [other])).toEqual(["n3"]);
+	});
+
+	test("a party invite sent again pops without the API's notice", () => {
+		const other = note("n9", "party_invite", { partyId: "p2" });
+		const popped = [...popKeys(fromSite), "n1"];
+		const store = {
+			answer: { items: [fromApi, other], unread: 2 },
+			popped,
+			states: [fromSite],
+		};
+		// It still stands: nothing changes, and it does not ring again.
+		expect(endPartyInvites(store, [fromSite])).toEqual({
+			answer: store.answer,
+			popped,
+		});
+		const { answer, popped: told } = endPartyInvites(store, []);
+		expect(answer).toEqual({ items: [other], unread: 1 });
+		const again = made(fromSite, 9000);
+		const items = mergeNotifications(answer?.items ?? [], [again]);
+		expect(items).toContain(again);
+		const now = at + 10_000;
+		const fresh = itemsToPop([again], new Set(told), EMPTY_LEDGER, now);
+		expect(fresh).toEqual([again]);
+		// Then the API's notice of it comes, and rings no second time.
+		const copy = made({ ...fromApi, id: "n2" }, 8000);
+		expect(pops(again, [copy])).toEqual([]);
+		// Before the first bell answer there is nothing to take out.
+		expect(endPartyInvites({ ...store, answer: null }, []).answer).toBeNull();
 	});
 
 	test("the card on screen stays the same card under the API's id", () => {

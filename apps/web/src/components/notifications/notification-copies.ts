@@ -259,6 +259,51 @@ export function missedMarks(
 }
 
 /**
+ * What the store holds once a party invite is over (`next` is every state it
+ * has now, `states` those before): the site's id of it no longer counts as
+ * told, and the API's notice of it goes at once. The next invite to the same
+ * party then shows right away, not when the bell is read again (#970).
+ */
+export function endPartyInvites<
+	Answer extends Pick<NotificationsAnswer, "items" | "unread">,
+>(
+	{
+		answer,
+		popped,
+		states,
+	}: {
+		answer: Answer | null;
+		popped: readonly string[];
+		states: readonly RenownNotification[];
+	},
+	next: readonly RenownNotification[]
+): { answer: Answer | null; popped: readonly string[] } {
+	const now = new Set(next.map((item) => item.id));
+	const told = popped.filter(
+		(id) => now.has(id) || !id.startsWith(PARTY_STATES[0])
+	);
+	const parties = states
+		.filter((item) => item.kind === "party_invite" && !now.has(item.id))
+		.map((item) => item.data.partyId);
+	const over = (answer?.items ?? []).filter(
+		(item) =>
+			item.kind === "party_invite" && parties.includes(item.data.partyId)
+	);
+	if (!answer || over.length === 0) {
+		return { answer, popped: told };
+	}
+	const unread = over.filter((item) => item.readAt === null).length;
+	return {
+		answer: {
+			...answer,
+			items: answer.items.filter((item) => !over.includes(item)),
+			unread: Math.max(0, answer.unread - unread),
+		},
+		popped: told,
+	};
+}
+
+/**
  * The marks without those of the party poll's notices that are over (`next`
  * is every state it has now), so the next invite to the same party or the
  * next match on the same server shows again.

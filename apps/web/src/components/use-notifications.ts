@@ -21,6 +21,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { answerPushes, clearDonePushes } from "@/lib/push/push-shown";
 import {
 	carryKeys,
+	endPartyInvites,
 	inviteCopies,
 	joinCopies,
 	lateMarks,
@@ -329,6 +330,7 @@ export const notificationActions = {
 	setLocal(next: readonly RenownNotification[], queueSeen = false) {
 		update((current) => ({
 			...current,
+			...(queueSeen ? endPartyInvites(current, next) : {}),
 			ledger: queueSeen
 				? withoutOldMarks(current.ledger, next)
 				: current.ledger,
