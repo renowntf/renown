@@ -217,6 +217,84 @@ describe("a drawer that opens the next one (#175)", () => {
 	});
 });
 
+describe("Back to a page that a drawer's link left", () => {
+	/** Opens a menu and follows a link in it to another page. */
+	function follow(page: ReturnType<typeof tab>, href: string) {
+		const menu = drawer(page);
+		page.stack.leave();
+		menu.close();
+		page.after(300, () =>
+			page.history.pushState({ __NA: true, rnKey: href }, "", href)
+		);
+		page.run();
+	}
+
+	test("one press is enough, and the router hears of that one only", () => {
+		const page = tab();
+		follow(page, "/items");
+		page.back();
+		page.run();
+		expect([page.at(), page.href(), page.drawers()]).toEqual([0, "/", 0]);
+		expect(page.own).toEqual([false, true]);
+	});
+
+	test("the second time too", () => {
+		const page = tab();
+		follow(page, "/items");
+		page.back();
+		page.run();
+		follow(page, "/live");
+		page.back();
+		page.run();
+		expect([page.at(), page.drawers()]).toEqual([0, 0]);
+	});
+
+	test("and when a drawer over a drawer was left", () => {
+		const page = tab();
+		const under = drawer(page);
+		const over = drawer(page);
+		page.stack.leave();
+		over.close();
+		under.close();
+		page.after(300, () =>
+			page.history.pushState({ __NA: true, rnKey: "items" }, "", "/items")
+		);
+		page.run();
+		page.back();
+		page.run();
+		expect([page.at(), page.drawers()]).toEqual([0, 0]);
+	});
+
+	test("at once after the page came", () => {
+		const page = tab();
+		const menu = drawer(page);
+		page.stack.leave();
+		menu.close();
+		page.after(20, () =>
+			page.history.pushState({ __NA: true, rnKey: "items" }, "", "/items")
+		);
+		page.after(40, () => page.back());
+		page.run();
+		expect([page.at(), page.drawers()]).toEqual([0, 0]);
+	});
+
+	test("Forward still gets to the page after it", () => {
+		const page = tab();
+		follow(page, "/items");
+		page.back();
+		page.run();
+		page.land(1);
+		page.run();
+		expect(page.at()).toBe(1);
+		page.land(2);
+		page.run();
+		expect(page.href()).toBe("/items");
+		page.back();
+		page.run();
+		expect(page.at()).toBe(0);
+	});
+});
+
 describe("a drawer and the page's address", () => {
 	test("a link out of a drawer is not undone", () => {
 		const page = tab();

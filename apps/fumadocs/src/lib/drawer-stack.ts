@@ -13,7 +13,9 @@
 // A step back also stops a page that is still loading: the router drops it
 // to "restore" the one on show. So a drawer left by a link, or by a button
 // that goes to another page, leaves its entry behind until the new page is
-// on show, and the step back waits for that.
+// on show, and the step back waits for that. When Back comes to such an entry
+// later, it goes on by itself to the page's own one: both show the same page,
+// and a press that seems to do nothing is a fault (#966).
 //
 // The docs site has the same file (apps/fumadocs/src/lib/drawer-stack.ts);
 // a test keeps the two alike (apps/web/src/lib/drawer-stack.test.ts).
@@ -81,6 +83,13 @@ export function drawerStack({ history, href, later, now }: StackPage) {
 	/** Another page asked for: the address it was asked from, and until when
 	 * it may take to come. */
 	let leaving: { from: string; until: number } | null = null;
+	/** The page whose own entry the browser came to last, until a drawer opens
+	 * on it. An entry that a drawer left behind on that same page can then only
+	 * be ahead of it: the visitor pressed Forward. */
+	let landed: string | null =
+		drawersIn(history.state).length === 0
+			? pageOf(history.state, href())
+			: null;
 
 	/** True while a page asked for is on its way: the step back waits. */
 	function onTheWay(): boolean {
@@ -147,6 +156,7 @@ export function drawerStack({ history, href, later, now }: StackPage) {
 			mark(ids, how);
 			drawer.placed = true;
 			how = "pushState";
+			landed = null;
 		}
 	}
 
@@ -181,7 +191,14 @@ export function drawerStack({ history, href, later, now }: StackPage) {
 				// was picked in it): the page under it keeps the new one.
 				mark(shown, "replaceState", own.href);
 			}
-			if (own || shut.length > 0) {
+			const page = pageOf(state, href());
+			// Back came to an entry that a drawer left behind (not Forward).
+			const stale = drawers.length === 0 && shown.length > 0 && landed !== page;
+			landed = shown.length === 0 ? page : null;
+			if (stale) {
+				leaving = null;
+			}
+			if (own || shut.length > 0 || stale) {
 				settle();
 			}
 			return own !== null && shut.length === 0;
