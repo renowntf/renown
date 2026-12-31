@@ -35,7 +35,12 @@ export function CreatorsPaper({
 			<ul className="cr-list" data-testid="creators-list">
 				{creators.map((creator) => (
 					<li key={creator.steamId}>
-						<Link href={creatorHref(creator.steamId) as Route}>
+						<Link
+							href={creatorHref(creator.steamId) as Route}
+							// No prefetch: the page shows 50 creators, and each one
+							// in view asked the site and the API for a whole page.
+							prefetch={false}
+						>
 							<CreatorFace image={creator.avatar} size={44} />
 							<strong>{creator.name}</strong>
 							<span>{creatorCounts(creator)}</span>
