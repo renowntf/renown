@@ -1,4 +1,14 @@
+//Renown (#1004): some stations have no bot mesh in front of them. A bot that stands still
+//this long on its way, or walks for longer than the limit, shops from where it is
+#define GOTO_UPGRADE_STILL_TIME	4.0
+#define GOTO_UPGRADE_STILL_RANGE	40.0
+#define GOTO_UPGRADE_MAX_TIME	40.0
+
 int m_iStation[MAXPLAYERS + 1];
+
+static float m_vecUpgradeWalk[MAXPLAYERS + 1][3];
+static float m_flUpgradeWalkStill[MAXPLAYERS + 1];
+static float m_flUpgradeWalkEnd[MAXPLAYERS + 1];
 
 BehaviorAction CTFBotGotoUpgrade()
 {
@@ -17,13 +27,18 @@ public Action CTFBotGotoUpgrade_OnStart(BehaviorAction action, int actor, Behavi
 	m_pPath[actor].SetMinLookAheadDistance(GetDesiredPathLookAheadRange(actor));
 	
 	m_iStation[actor] = FindClosestUpgradeStation(actor);
-
+	
+	GetClientAbsOrigin(actor, m_vecUpgradeWalk[actor]);
+	m_flUpgradeWalkStill[actor] = GetGameTime() + GOTO_UPGRADE_STILL_TIME;
+	m_flUpgradeWalkEnd[actor] = GetGameTime() + GOTO_UPGRADE_MAX_TIME;
+	
 	if (m_iStation[actor] <= MaxClients)
 	{
 		//We couldn't find an upgrade station to path to, so let's just pretend we're at one
 		TF2_SetInUpgradeZone(actor, true);
 		
 		// return action.Done("No upgrade station");
+		return action.Continue();
 	}
 	
 	if (GameRules_GetRoundState() == RoundState_RoundRunning)
@@ -46,6 +61,12 @@ public Action CTFBotGotoUpgrade_Update(BehaviorAction action, int actor, float i
 {
 	if (TF2_IsInUpgradeZone(actor)) 
 		return action.ChangeTo(CTFBotUpgrade(), "Reached upgrade station; buying upgrades");
+	
+	if (IsUpgradeWalkOver(actor))
+	{
+		TF2_SetInUpgradeZone(actor, true);
+		return action.Continue();
+	}
 	
 	int station = m_iStation[actor];
 	
@@ -133,7 +154,24 @@ int FindClosestUpgradeStation(int actor)
 		stationcount++;
 	}
 	
+	if (stationcount == 0)
+		return -1;
+	
 	return stations[GetRandomInt(0, stationcount - 1)];
+}
+
+static bool IsUpgradeWalkOver(int actor)
+{
+	float time = GetGameTime();
+	float origin[3]; GetClientAbsOrigin(actor, origin);
+	
+	if (GetVectorDistance(origin, m_vecUpgradeWalk[actor]) > GOTO_UPGRADE_STILL_RANGE)
+	{
+		m_vecUpgradeWalk[actor] = origin;
+		m_flUpgradeWalkStill[actor] = time + GOTO_UPGRADE_STILL_TIME;
+	}
+	
+	return m_iStation[actor] <= MaxClients || time >= m_flUpgradeWalkStill[actor] || time >= m_flUpgradeWalkEnd[actor];
 }
 
 bool GetMapUpgradeStationGoal(float buffer[3])

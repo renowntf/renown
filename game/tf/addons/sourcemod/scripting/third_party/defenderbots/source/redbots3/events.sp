@@ -190,6 +190,8 @@ static Action Timer_PlayerSpawn(Handle timer, int data)
 		if (redbots_manager_debug.BoolValue)
 			PrintToChatAll("[Timer_PlayerSpawn] %N's currency: %d", data, TF2_GetCurrency(data));
 		
+		MeshGaps_PutOnMesh(data);
+		
 		//We already made this guy into our bot, so do nothing
 		return Plugin_Stop;
 	}
@@ -248,6 +250,8 @@ static Action Timer_PlayerSpawn(Handle timer, int data)
 #endif
 		
 		SetRandomNameOnBot(data);
+		
+		MeshGaps_PutOnMesh(data);
 	}
 	
 	return Plugin_Stop;

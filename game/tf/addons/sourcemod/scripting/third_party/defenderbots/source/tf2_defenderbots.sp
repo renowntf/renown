@@ -194,6 +194,7 @@ Address g_pMannVsMachineUpgrades;
 #endif
 
 #include "redbots3/util.sp"
+#include "redbots3/meshgaps.sp"
 #include "redbots3/offsets.sp"
 #include "redbots3/sdkcalls.sp"
 #include "redbots3/loadouts.sp"
@@ -366,6 +367,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 public void OnMapStart()
 {
 	WaveReport_MapStart();
+	MeshGaps_MapStart();
 	
 	g_bBotsEnabled = false;
 	g_flAddingBotTime = 0.0;

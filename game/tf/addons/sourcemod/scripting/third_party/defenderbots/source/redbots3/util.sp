@@ -1558,6 +1558,8 @@ CNavArea PickBuildArea(int client, float SentryRange = 1300.0)
 	//Areas visible to the bomb but not nescessarily forward of it.
 	ArrayList VisibleAreasAround  = new ArrayList();
 	
+	bool bMarks = MapHasBombDropAreas();
+	
 	//Loop all nav areas
 	for (int i = 0; i < iAreaCount; i++)
 	{	
@@ -1573,7 +1575,7 @@ CNavArea PickBuildArea(int client, float SentryRange = 1300.0)
 		//TODO
 		//Better solution because this will break on all non mvm maps.
 		//Most likely areachable area
-		if (!area.HasAttributeTF(BOMB_DROP))
+		if (!IsNestGround(area, bMarks))
 			continue;
 		
 		float m_flBombTargetDistanceAtArea = GetTravelDistanceToBombTarget(area);
@@ -1612,9 +1614,9 @@ CNavArea PickBuildArea(int client, float SentryRange = 1300.0)
 	
 	CNavArea randomArea = NULL_AREA;
 	
-	if (ForwardVisibleAreas.Length     > 0) randomArea = ForwardVisibleAreas.Get(GetRandomInt(0, ForwardVisibleAreas.Length - 1));
-	else if (ForwardAreas.Length       > 0) randomArea =        ForwardAreas.Get(GetRandomInt(0, ForwardAreas.Length        - 1));
-	else if (VisibleAreasAround.Length > 0) randomArea =  VisibleAreasAround.Get(GetRandomInt(0, VisibleAreasAround.Length  - 1));
+	randomArea = PickNest(ForwardVisibleAreas, client, bMarks);
+	if (randomArea == NULL_AREA) randomArea = PickNest(ForwardAreas, client, bMarks);
+	if (randomArea == NULL_AREA) randomArea = PickNest(VisibleAreasAround, client, bMarks);
 	
 	ForwardVisibleAreas.Close();
 	ForwardAreas.Close();
@@ -1701,17 +1703,14 @@ CNavArea PickBuildAreaPreRound(int client, float SentryRange = 1300.0)
 		}
 	}
 	
-	//We've failed men.
-	if (EnemySpawnExits.Length <= 0)
-	{
-		EnemySpawnExits.Close();
-		return NULL_AREA;
-	}
-	
-	//Random valid exit point.
-	CNavArea RandomEnemySpawnExit = EnemySpawnExits.Get(GetRandomInt(0, EnemySpawnExits.Length - 1));
+	//Random valid exit point. With none, the start of the robots' route.
+	CNavArea RandomEnemySpawnExit = EnemySpawnExits.Length > 0 ? EnemySpawnExits.Get(GetRandomInt(0, EnemySpawnExits.Length - 1)) : GetFrontArea();
 	
 	EnemySpawnExits.Close();
+	
+	//We've failed men.
+	if (RandomEnemySpawnExit == NULL_AREA)
+		return NULL_AREA;
 	
 	//Search outward of the random exit untill we are some distance away.
 	float vecExitCenter[3];
@@ -1723,6 +1722,8 @@ CNavArea PickBuildAreaPreRound(int client, float SentryRange = 1300.0)
 	ArrayList AreasCloser                  = new ArrayList();	//Not necessarily visible but still <= 3000.0
 	ArrayList VisibleAreas                 = new ArrayList();
 	ArrayList VisibleAreasAfterSentryRange = new ArrayList();	//>= SentryRange
+	
+	bool bMarks = MapHasBombDropAreas();
 	
 	for (int i = 0; i < iAreaCount; i++)
 	{
@@ -1736,7 +1737,7 @@ CNavArea PickBuildAreaPreRound(int client, float SentryRange = 1300.0)
 		
 		//TODO
 		//Better solution because this will break on all non mvm maps.
-		if (!area.HasAttributeTF(BOMB_DROP))
+		if (!IsNestGround(area, bMarks))
 			continue;
 			
 		float center[3]; area.GetCenter(center);
@@ -1765,9 +1766,9 @@ CNavArea PickBuildAreaPreRound(int client, float SentryRange = 1300.0)
 	
 	CNavArea bestArea = NULL_AREA;
 	
-	if (VisibleAreasAfterSentryRange.Length > 0) bestArea = VisibleAreasAfterSentryRange.Get(GetRandomInt(0, VisibleAreasAfterSentryRange.Length - 1));
-	else if (VisibleAreas.Length > 0)            bestArea =                 VisibleAreas.Get(GetRandomInt(0, VisibleAreas.Length                 - 1));
-	else if (AreasCloser.Length > 0)             bestArea =                  AreasCloser.Get(GetRandomInt(0, AreasCloser.Length                  - 1));
+	bestArea = PickNest(VisibleAreasAfterSentryRange, client, bMarks);
+	if (bestArea == NULL_AREA) bestArea = PickNest(VisibleAreas, client, bMarks);
+	if (bestArea == NULL_AREA) bestArea = PickNest(AreasCloser, client, bMarks);
 	
 	AreasCloser.Close();
 	VisibleAreas.Close();

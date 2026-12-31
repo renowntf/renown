@@ -62,8 +62,21 @@ Spies at their own work, do not hold the line.
 
 Each wave with bots in it writes one line to the SourceMod log
 (`redbots3/wavereport.sp`), such as
-`Defender Bots: wave 3 lost after 212 s, 4 bots, 9 bot deaths (6 alone), 3 merc deaths, 14 holds, 5 fall backs`.
+`Defender Bots: wave 3 lost after 212 s, 4 bots, 9 bot deaths (6 alone), 3 merc deaths, 14 holds, 5 fall backs, 4 out of spawn at the start, 1 sentries built, 0 put on the mesh`.
 Compare the deaths with `sm_redbots_manager_hold` 0 and 1.
+
+## Maps with a gap in the bot mesh
+
+Some Workshop maps have a mesh the bots cannot use everywhere (#1004). The bots
+get over it by themselves (`redbots3/meshgaps.sp`); the map's file stays as its
+author made it, and a map with a whole mesh plays as before.
+
+- **No mesh where bots spawn (Area 52).** A moment after each spawn, a bot off the mesh is put on one of the six nearest areas that lead to the hatch. The log says so once for each map.
+- **No bomb drop marks (Spacepost).** TF2 marks where a bomb can drop, and Engineers build only there. With no mark on the whole map they build where there is a way to the hatch and to themselves. The log says so once for each map.
+- **A station with no mesh in front of it.** A bot that stands still for 4 seconds on its way to a station, or walks for 40, shops from where it is.
+
+The wave line in the log shows if it works: every bot out of spawn at the start,
+and sentries built when there is an Engineer.
 
 ## Shop
 
