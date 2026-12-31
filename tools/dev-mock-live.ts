@@ -13,6 +13,8 @@
 //                         no last wave, and the Teleporter open.
 //   MOCK_LIVE=payload     the same squad on a payload map: the cart, its
 //                         track and the checkpoints.
+//   MOCK_LIVE=pool        the same squad on an Expedition on one of TF2's
+//                         own maps.
 //   MOCK_LIVE=workshop    the same squad on a Workshop map, mercs and robots
 //                         still in their spawn rooms.
 //   Otherwise the route is left to the rest of the mock.
@@ -332,10 +334,49 @@ const WORKSHOP: Scene = {
 	],
 };
 
+/** An Expedition on Fjord, one of TF2's own maps, with robots coming from the
+ * blue side. */
+const POOL: Scene = {
+	bot: { x: -21, y: 448, yaw: 0 },
+	match: {
+		difficulty: null,
+		extraction: null,
+		haul: 420,
+		mapId: "koth_fjord",
+		missionTitle: "",
+		mode: "expedition",
+		playlistId: "expeditions",
+		robotsLeft: null,
+		robotsTotal: null,
+		serverLabel: "Example Expeditions | Singapore",
+		wave: 7,
+		waveStars: [],
+		waves: null,
+	},
+	mercs: [
+		{ x: -196, y: -189, yaw: 20 },
+		{ x: 189, y: -231, yaw: 10 },
+		{ x: -266, y: 868, yaw: 300 },
+		{ x: 364, y: 763, yaw: 330 },
+		{ x: -476, y: 238, yaw: 0 },
+	],
+	objective: {},
+	robots: [
+		["heavy", true, "heavy_deflector", 994, 189, 4400, 5000],
+		["scout", false, "scout_bonk", 574, 378, 125, 125],
+		["soldier", false, "soldier_buff", 1344, 98, 200, 200],
+		["pyro", false, "pyro_flare", 924, -427, 175, 175],
+		["demoman", false, "demoknight", 1834, -427, 200, 200],
+		["medic", false, "medic_uber", 1169, 273, 150, 150],
+		["sniper", false, "sniper_bow", 2744, -1862, 125, 125],
+	],
+};
+
 const SCENES: Readonly<Record<string, Scene | undefined>> = {
 	1: MISSION,
 	expedition: EXPEDITION,
 	payload: PAYLOAD,
+	pool: POOL,
 	workshop: WORKSHOP,
 };
 const scene = SCENES[process.env.MOCK_LIVE ?? ""];

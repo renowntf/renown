@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LiveMatch, LiveMatchPlayer, LiveRadar } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import { AOT_POOL_MAPS, findMapById } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as RadarModule from "./live-board-radar";
@@ -194,6 +194,15 @@ describe("radar pictures", () => {
 				map.height,
 			]);
 		}
+	});
+
+	test("every map an Expedition can go to has its pictures (#913)", () => {
+		// Drawn by .github/workflows/map-pictures.yml. Without them the live
+		// page of a match there shows no map at all.
+		const bare = AOT_POOL_MAPS.map(({ mapId }) => mapId).filter(
+			(mapId) => !(RADAR_MAPS[mapId] && OVERVIEW_MAPS[mapId])
+		);
+		expect(bare).toEqual([]);
 	});
 
 	test("every overview covers its radar's patch, so markers land alike", () => {
