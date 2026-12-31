@@ -25,6 +25,11 @@
 	text-transform: uppercase;
 }
 
+/* Orange is too faint on cream paper (2.2 to 1): the dark red of the forms. */
+:is(.cm-panel, .cb-page--title, .bd-tf, .rb-file) .rn-eyebrow {
+	color: var(--rn-red-dark);
+}
+
 .rn-h2 {
 	margin: 0;
 	font-family: var(--rn-display);

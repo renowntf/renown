@@ -137,6 +137,11 @@
 	box-shadow: var(--rn-drop);
 }
 
+/* Ink on purple can't be read: cream instead. */
+.s0-stop[data-accent="purple"] .s0-stop__pin {
+	color: var(--rn-cream);
+}
+
 .s0-stop__tag {
 	margin: 0;
 	font-family: var(--rn-label);

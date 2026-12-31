@@ -9,7 +9,7 @@
 
 .mplan {
 	--mplan-accent: #b8383b;
-	--mplan-on: #ebe2ca;
+	--mplan-on: #fff6e0;
 	--mplan-cream: #ebe2ca;
 	box-sizing: border-box;
 	display: grid;
@@ -35,6 +35,7 @@
 
 .mplan[data-mode="expeditions"] {
 	--mplan-accent: #5885a2;
+	--mplan-on: #08121a;
 }
 .mplan[data-mode="blitz"] {
 	--mplan-accent: #e7b53b;
@@ -46,7 +47,7 @@
 }
 .mplan[data-mode="raid"] {
 	--mplan-accent: #cf6a32;
-	--mplan-on: #2a2725;
+	--mplan-on: #1f120a;
 }
 .mplan[data-mode="escort"] {
 	--mplan-accent: #8650ac;

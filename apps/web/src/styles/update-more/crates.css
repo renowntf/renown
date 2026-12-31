@@ -47,11 +47,12 @@
 	font-size: 13px;
 	color: var(--rn-cream);
 	text-transform: uppercase;
-	background: var(--quality);
+	background: color-mix(in srgb, var(--quality) 72%, #000);
 	border-radius: var(--rn-r-label);
 }
 
 /* Cream on Unique yellow can't be read: dark ink instead. */
 .s0-haul li[data-light] small {
 	color: var(--rn-ink);
+	background: var(--quality);
 }
