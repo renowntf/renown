@@ -268,6 +268,16 @@ void EndRenownSession(int client, const char[] why)
     ClearRenownSession(client);
 }
 
+// The run ended as won and it was theirs from its start: a Raid, an Escort, a
+// Civilian or a Defend the Fort run. The session itself is never a completed
+// run, as it clears no mission; the API gets the win apart (#948).
+bool HasRenownSessionWonRun(int client)
+{
+    // One wave with something to win; an endless Expedition has nothing.
+    bool winnable = IsRenownOneWaveRun() && GetRenownRunObjective() != RenownObjective_None;
+    return HasRenownSession(client) && g_RunCompleted && winnable && RenownMercCompletedRun(client);
+}
+
 #if defined _ripext_included_
 // The "run" of the sync for a merc in a session: their own run id, waves,
 // time and stars. No wavesCompleted: every wave of a session is one they
@@ -281,6 +291,16 @@ void AddRenownSessionRunSync(int client, JSONObject run)
     run.SetBool("completed", false);
     run.SetInt("stars", RenownSessionStarsFor(waves));
     run.SetInt("ducksEarned", g_ExpSessionDucksPaid[client]);
+    int wonSeconds = GetRunDurationSeconds();
+    if (wonSeconds > 0 && HasRenownSessionWonRun(client))
+    {
+        // The squad's run and its time, one for all its mercs.
+        JSONObject win = new JSONObject();
+        win.SetString("runId", g_RunId);
+        win.SetInt("seconds", wonSeconds);
+        run.Set("objectiveWin", win);
+        delete win;
+    }
     if (IsRenownGauntletRun())
     {
         // The Gauntlet board's depth: the waves the squad had cleared.

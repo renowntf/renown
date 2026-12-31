@@ -47,9 +47,105 @@ void RenownTest_SessionClock()
     AssertEq("back in the fight it goes on", got[3], 100);
 }
 
+// A won Raid is a win for a merc there from its start (#948).
+void RenownTest_SessionWonRun()
+{
+    RenownMode savedMode = g_Mode;
+    bool savedPlaylist = g_PlaylistActive, savedActive = g_RunActive, savedCompleted = g_RunCompleted;
+    bool savedTesting = g_WaveCreditTesting, savedTimed = g_RunWaveTimed;
+    int savedObjective = g_Playlist.objective, savedWave = g_Wave, savedBest = g_RunBestWave, savedStart = g_RunStartWave;
+    RenownObjective savedOff = g_RenownObjectiveOff;
+    float savedStarted = g_RunStartedAt, savedPlayed = g_RunPlayedSeconds;
+    char savedRunId[64], savedCvar[32];
+    strcopy(savedRunId, sizeof(savedRunId), g_RunId);
+    GetConVarString(g_CvarObjective, savedCvar, sizeof(savedCvar));
+
+    SetConVarString(g_CvarObjective, "auto");
+    g_Mode = Mode_Expedition;
+    g_PlaylistActive = true;
+    g_Playlist.objective = view_as<int>(RenownObjective_Raid);
+    g_RenownObjectiveOff = RenownObjective_None;
+    strcopy(g_RunId, sizeof(g_RunId), "renown-test-won-raid");
+    g_RunActive = true;
+    g_RunCompleted = false;
+    g_RunStartWave = 1;
+    g_RunBestWave = 1;
+    g_Wave = 1;
+    g_RunStartedAt = 1.0;
+    g_RunPlayedSeconds = 310.0;
+    g_RunWaveTimed = false;
+    int merc = CreateRenownExpTestMerc("S2"), late = CreateRenownExpTestMerc("S3");
+    BeginRenownSession(merc);
+    BeginRenownSession(late);
+    g_WaveCreditTesting = true;
+    g_WaveCreditTestOnRed[merc] = true;
+    OpenRenownWaveCredit(1);
+    g_WaveCreditTestOnRed[late] = true;
+    SettleRenownWaveCredit(1);
+    bool playing = HasRenownSessionWonRun(merc);
+    g_RunActive = false;
+    g_RunCompleted = true;
+    bool won = HasRenownSessionWonRun(merc), lateWon = HasRenownSessionWonRun(late);
+#if defined _ripext_included_
+    JSONObject run = new JSONObject();
+    AddRenownSessionRunSync(merc, run);
+    bool missionCleared = run.GetBool("completed");
+    char winRun[64];
+    int winSeconds;
+    if (run.HasKey("objectiveWin"))
+    {
+        JSONObject win = view_as<JSONObject>(run.Get("objectiveWin"));
+        win.GetString("runId", winRun, sizeof(winRun));
+        winSeconds = win.GetInt("seconds");
+        delete win;
+    }
+    delete run;
+    run = new JSONObject();
+    AddRenownSessionRunSync(late, run);
+    bool lateSent = run.HasKey("objectiveWin");
+    delete run;
+#endif
+    g_Playlist.objective = view_as<int>(RenownObjective_None);
+    bool endless = HasRenownSessionWonRun(merc);
+
+    g_WaveCreditTestOnRed[merc] = false;
+    g_WaveCreditTestOnRed[late] = false;
+    DropRenownExpTestMerc(merc);
+    DropRenownExpTestMerc(late);
+    SetConVarString(g_CvarObjective, savedCvar);
+    strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+    g_Mode = savedMode;
+    g_PlaylistActive = savedPlaylist;
+    g_Playlist.objective = savedObjective;
+    g_RenownObjectiveOff = savedOff;
+    g_RunActive = savedActive;
+    g_RunCompleted = savedCompleted;
+    g_WaveCreditTesting = savedTesting;
+    g_RunWaveTimed = savedTimed;
+    g_Wave = savedWave;
+    g_RunBestWave = savedBest;
+    g_RunStartWave = savedStart;
+    g_RunStartedAt = savedStarted;
+    g_RunPlayedSeconds = savedPlayed;
+    EnsureRenownWaveCreditRun();
+
+    AssertTrue("two stand-in mercs in a Raid", merc > 0 && late > 0);
+    AssertFalse("a Raid still played is not won", playing);
+    AssertTrue("a won Raid is the merc's win", won);
+    AssertFalse("not of one who came mid-wave", lateWon);
+    AssertFalse("an endless Expedition has no win", endless);
+#if defined _ripext_included_
+    AssertFalse("sync: a won Raid clears no mission", missionCleared);
+    AssertStrEq("sync: the win has the squad's run", winRun, "renown-test-won-raid");
+    AssertEq("sync: and its own time", winSeconds, 310);
+    AssertFalse("sync: no win for the late one", lateSent);
+#endif
+}
+
 public void RenownTest_ExpeditionSessions()
 {
     RenownTest_SessionClock();
+    RenownTest_SessionWonRun();
     RenownMode savedMode = g_Mode;
     bool savedRunActive = g_RunActive;
     int savedWave = g_Wave;
