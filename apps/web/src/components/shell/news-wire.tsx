@@ -47,6 +47,12 @@ export function tfBirthdayWireLine(
 	return `Team Fortress's birthday. ${party.ages.line} Party hats on every server until ${party.lastDay}`;
 }
 
+/** When a playlist changes, in words that suit one name and many ("Raid",
+ * "Missions", "Defend the Fort"). */
+export function rotationLine(label: string, time: string): string {
+	return `Next ${label} rotation: ${time}`;
+}
+
 /** One line of news, built only from what the API reports. */
 function wireItems(
 	snapshot: PortalSnapshot,
@@ -76,7 +82,10 @@ function wireItems(
 	}
 	for (const state of playlists) {
 		lines.push(
-			`${state.playlist.label} rotates ${formatLocalStart(state.current.endsAt, zone)}`
+			rotationLine(
+				state.playlist.label,
+				formatLocalStart(state.current.endsAt, zone)
+			)
 		);
 	}
 	for (const run of snapshot.recentRuns
