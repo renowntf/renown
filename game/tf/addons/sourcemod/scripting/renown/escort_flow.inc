@@ -38,7 +38,12 @@ public void Event_RenownEscortWaveBegin(Event event, const char[] name, bool don
 
 public Action Timer_RenownEscortWaveBegin(Handle timer)
 {
-    OnRenownEscortWaveStarted();
+    // A restart vote in those seconds took the wave away: it is not counted,
+    // and a Courier that is due comes with the next wave.
+    if (IsRenownLiveWaveRunning())
+    {
+        OnRenownEscortWaveStarted();
+    }
     return Plugin_Stop;
 }
 

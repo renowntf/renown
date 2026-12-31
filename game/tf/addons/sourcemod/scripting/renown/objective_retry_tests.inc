@@ -4,8 +4,9 @@
 #define _RENOWN_OBJECTIVE_RETRY_TESTS_INCLUDED
 
 // Unit tests of a run that starts over: the Civilian's and the Fort's clock,
-// the Raid and the side quest after a restart vote, and a playlist that
-// changed while nobody was on. Also who a captured point counts for.
+// the Raid, the side quest and the Courier after a restart vote, and a
+// playlist that changed while nobody was on. Also who a captured point counts
+// for.
 // Included from run_carry_tests.inc.
 
 void RunRenownObjectiveRetryTests()
@@ -15,6 +16,7 @@ void RunRenownObjectiveRetryTests()
     RunRenownTestSuite("a restart vote stops the side quest", RenownTest_SideQuestRetry);
     RunRenownTestSuite("a playlist that changed on an empty server", RenownTest_PlaylistMoved);
     RunRenownTestSuite("no objective without a wave", RenownTest_ObjectiveNeedsWave);
+    RunRenownTestSuite("no Courier without a wave", RenownTest_CourierNeedsWave);
     RunRenownTestSuite("a captured point counts for its cappers", RenownTest_PointCappers);
 }
 
@@ -118,6 +120,53 @@ public void RenownTest_ObjectiveNeedsWave()
     g_CvarObjective.SetString(savedObjective);
 
     AssertFalse("the Civilian's clock does not start in the setup", started);
+}
+
+// The same for the Expedition's Courier: the setup counts no wave, so none
+// sets off there.
+public void RenownTest_CourierNeedsWave()
+{
+    if (!IsRenownMvmRuntime())
+    {
+        return;
+    }
+    RenownMode savedMode = g_Mode;
+    bool savedRun = g_RunActive, savedEscort = g_CvarEscort.BoolValue, savedWaveRunning = g_EscortWaveRunning;
+    char savedObjective[16], savedRunId[sizeof(g_EscortRunId)];
+    g_CvarObjective.GetString(savedObjective, sizeof(savedObjective));
+    strcopy(savedRunId, sizeof(savedRunId), g_EscortRunId);
+    int savedSince = g_EscortWavesSince, savedCounted = g_EscortCountedWave;
+    float savedCountedAt = g_EscortCountedAt;
+    RoundState savedRound = GameRules_GetRoundState();
+
+    g_Mode = Mode_Expedition;
+    g_CvarObjective.SetString("none");
+    g_CvarEscort.BoolValue = true;
+    g_RunActive = true;
+    strcopy(g_EscortRunId, sizeof(g_EscortRunId), g_RunId);
+    g_EscortCountedWave = -1;
+    // Far from due: this test brings no Courier in.
+    g_EscortWavesSince = -100;
+    GameRules_SetProp("m_iRoundState", RoundState_BetweenRounds);
+    Timer_RenownEscortWaveBegin(null);
+    int inSetup = g_EscortWavesSince;
+    GameRules_SetProp("m_iRoundState", RoundState_RoundRunning);
+    Timer_RenownEscortWaveBegin(null);
+    int inWave = g_EscortWavesSince;
+
+    GameRules_SetProp("m_iRoundState", savedRound);
+    g_EscortWavesSince = savedSince;
+    g_EscortCountedWave = savedCounted;
+    g_EscortCountedAt = savedCountedAt;
+    g_EscortWaveRunning = savedWaveRunning;
+    strcopy(g_EscortRunId, sizeof(g_EscortRunId), savedRunId);
+    g_RunActive = savedRun;
+    g_CvarEscort.BoolValue = savedEscort;
+    g_CvarObjective.SetString(savedObjective);
+    g_Mode = savedMode;
+
+    AssertEq("the setup counts no wave for the Courier", inSetup, -100);
+    AssertEq("a running wave counts", inWave, -99);
 }
 
 public void RenownTest_PointCappers()
