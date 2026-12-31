@@ -20,15 +20,16 @@ import { useBackState } from "@renown/ui/hooks/use-back";
 
 import { type CosmeticKind, wornId } from "../cosmetics/types";
 import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
-import { LobbyLooks } from "../lobby/lobby-looks";
 import { useMarks } from "../shell/new-marks";
 import { ClassMasteryPanel, masteryOf } from "./class-mastery";
 import type { TokenInventory } from "./items-view";
 import {
-	FinishButton,
 	FinishDialog,
-	useWeaponFinishes,
-} from "./loadout-finishes";
+	LoadoutTaunts,
+	LobbyLooks,
+	LockerView,
+} from "./lazy-loadout";
+import { FinishButton, useWeaponFinishes } from "./loadout-finishes";
 import { useHeldWeapon } from "./loadout-hold";
 import {
 	boxBuys,
@@ -37,7 +38,6 @@ import {
 	WeaponCard,
 	weaponBoxesFor,
 } from "./loadout-parts";
-import { LoadoutTaunts } from "./loadout-taunts";
 import {
 	bestTier,
 	cosmeticsNote,
@@ -54,7 +54,7 @@ import {
 	SpellAndClassStack,
 	SpellBook,
 } from "./loadout-view-panels";
-import { LockerView, type LockerYou } from "./locker-view";
+import type { LockerYou } from "./locker-view";
 import { MercStage } from "./merc-stage";
 import { cosmeticThing } from "./new-things";
 import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
