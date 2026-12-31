@@ -43,6 +43,7 @@ void StartRenownRun()
     {
         StartTeamObjectives();
         DisableExpeditionBombObjective();
+        ScheduleRenownStageDoors();
         if (g_CvarMvmEndless != null && IsRenownMvmRuntime())
         {
             SetConVarInt(g_CvarMvmEndless, 1);

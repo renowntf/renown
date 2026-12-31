@@ -35,6 +35,7 @@ void CreateRenownExpeditionPublicConVars()
     CreateRenownExpeditionSpawnConVars();
     CreateRenownMercSpawnConVars();
     InitRenownExpeditionTanks();
+    CreateRenownStageDoorHooks();
 }
 
 // The server browser listing: hostname, tags, no password.

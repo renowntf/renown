@@ -9,6 +9,8 @@
 // The Expedition spawn suites: robots, then mercs. Called from tests.inc.
 void RunRenownExpeditionSpawnTests()
 {
+    // Defined in exp_doors_tests.inc: the stages of a normal map.
+    RunRenownTestSuite("expedition stage doors", RenownTest_ExpeditionStageDoors);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
     RunRenownTestSuite("merc spawn rules", RenownTest_MercSpawnRules);
     RunRenownTestSuite("merc spawns on the map", RenownTest_MercSpawnsLive);

@@ -12,6 +12,7 @@
 //   exp_session.inc   each merc's own run
 //   session_totals.inc  the scoreboard, damage and robots of that run
 //   exp_spawns.inc    robots spawn anywhere (nav mesh, include/navfile.inc)
+//   exp_doors.inc     a normal map's stage doors and walls are open
 //   merc_spawns.inc   mercs start at random spots, no shelter in the spawn room
 //   exp_public.inc    browser name, tags, no password, join RED and spawn
 //   exp_hud.inc       the Gauntlet line and the words players read
@@ -27,6 +28,7 @@
 #include "renown/exp_session.inc"
 #include "renown/session_totals.inc"
 #include "renown/exp_spawns.inc"
+#include "renown/exp_doors.inc"
 #include "renown/merc_spawns.inc"
 #include "renown/exp_public.inc"
 #include "renown/exp_hud.inc"
@@ -40,6 +42,7 @@ void RenownExpeditionMapStart()
 {
     ResetRenownExpeditionSpawns();
     ResetRenownMercSpawns();
+    ResetRenownStageDoors();
     g_ExpHudNextAt = 0.0;
     g_ExpSlotsWarned = false;
     for (int client = 0; client <= MAXPLAYERS; client++)
