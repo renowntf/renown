@@ -61,6 +61,9 @@ enum
 #define RENOWN_TF_ATTR_SHEEN 2014
 #define RENOWN_TF_ATTR_KILLSTREAK 2025
 #define RENOWN_TF_ATTR_AUSTRALIUM 2027
+// The war paint of a weapon, "paintkit_proto_def_index". Its value is a whole
+// number, not a float, and the first war paint is number 0.
+#define RENOWN_TF_ATTR_WAR_PAINT 834
 
 // The API's positions, in its order (TF_POSITIONS in game-data).
 char g_RenownTfPositions[][] =

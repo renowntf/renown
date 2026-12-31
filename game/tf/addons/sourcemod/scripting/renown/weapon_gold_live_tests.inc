@@ -11,8 +11,9 @@
 // model file: an item can turn gold when its second style is the gold one
 // and its model holds a "_gold" material in that style's skin. The plugin
 // must dress exactly those, leave the item number and a Mann vs. Machine
-// upgrade alone, and take the gold off again. One TABLE line per weapon, for
-// the issue. Needs tf2attributes and tf_econ_data; without them it says so.
+// upgrade alone, and take the gold off again. Every copy that turns gold is
+// then checked with a war paint on it, which must stay as it is (#1005). One
+// TABLE line per weapon, for the issue. Needs tf2attributes and tf_econ_data; without them it says so.
 // Included from weapon_looks_tests.inc.
 
 #define RENOWN_WG_ROWS 19
@@ -20,6 +21,8 @@
 // "damage bonus", as an upgrade station sets it on the weapon.
 #define RENOWN_WG_UPGRADE 2
 #define RENOWN_WG_UPGRADE_VALUE 1.5
+// A war paint: any number of TF2's list.
+#define RENOWN_WG_WAR_PAINT 390
 
 // TF2 class, weapon slot, then the plain item, the Upgradeable copy, the
 // Festive one and a Botkiller. 0 is a copy TF2 does not have; an unlock
@@ -137,7 +140,39 @@ bool CheckRenownWeaponGoldLiveItem(int merc, int row, int copy, int defindex, ch
     bool off = RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_AUSTRALIUM) == 0 && RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_STYLE_OVERRIDE) == 0;
     FormatEx(text, sizeof(text), "%s %s (%d): same item, its upgrade kept, and the gold comes off", s_GoldLiveNames[row], s_GoldLiveCopyNames[copy], defindex);
     NoteRenownWeaponLooksLive(text, kept && off && IsRenownWeaponGoldLiveUntouched(weapon, defindex));
+    if (can)
+    {
+        CheckRenownWeaponGoldLivePainted(merc, row, copy, defindex, weapon);
+    }
     return gold;
+}
+
+// The same item with a war paint: the merc still owns the gold, and the paint
+// stays. Without the paint it is gold.
+void CheckRenownWeaponGoldLivePainted(int merc, int row, int copy, int defindex, int weapon)
+{
+    char text[192];
+    SetRenownWeaponLooks(merc, 0, 0, g_RenownGoldItems, sizeof(g_RenownGoldItems));
+    DressRenownWeaponLooks(merc);
+    bool plain = RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_AUSTRALIUM) == 1;
+
+    TF2Attrib_SetByDefIndex(weapon, RENOWN_TF_ATTR_WAR_PAINT, view_as<float>(RENOWN_WG_WAR_PAINT));
+    DressRenownWeaponLooks(merc);
+    int gold = RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_AUSTRALIUM);
+    int style = RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_STYLE_OVERRIDE);
+    Address paint = TF2Attrib_GetByDefIndex(weapon, RENOWN_TF_ATTR_WAR_PAINT);
+    int number = paint == Address_Null ? -1 : view_as<int>(TF2Attrib_GetValue(paint));
+    FormatEx(text, sizeof(text), "%s %s (%d): war-painted, it keeps its paint and is not gold (paint %d, gold %d, style %d)", s_GoldLiveNames[row], s_GoldLiveCopyNames[copy], defindex, number, gold, style);
+    NoteRenownWeaponLooksLive(text, plain && gold == 0 && style == 0 && number == RENOWN_WG_WAR_PAINT);
+
+    TF2Attrib_RemoveByDefIndex(weapon, RENOWN_TF_ATTR_WAR_PAINT);
+    DressRenownWeaponLooks(merc);
+    FormatEx(text, sizeof(text), "%s %s (%d): without the paint it is gold again", s_GoldLiveNames[row], s_GoldLiveCopyNames[copy], defindex);
+    NoteRenownWeaponLooksLive(text, RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_AUSTRALIUM) == 1 && RenownWeaponLooksLiveValue(weapon, RENOWN_TF_ATTR_STYLE_OVERRIDE) == 1);
+
+    int none[1];
+    SetRenownWeaponLooks(merc, 0, 0, none, 0);
+    DressRenownWeaponLooks(merc);
 }
 
 // The weapon is still that item and still has its upgrade.

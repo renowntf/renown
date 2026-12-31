@@ -146,6 +146,12 @@ public void RenownTest_WeaponLookRules()
     AssertTrue("a clock that went back never blocks", ShouldAskRenownLookAtSpawn(100.0, 5.0));
 
     AssertEq("only the four look attributes are this file's", RenownWeaponLookBit(RENOWN_TF_ATTR_PAINT), 0);
+#if defined _tf2attributes_included
+    // The first war paint is number 0, so the attribute counts, not its value.
+    int painted[] = { RENOWN_TF_ATTR_KILLSTREAK, RENOWN_TF_ATTR_WAR_PAINT };
+    AssertTrue("a merc's own war paint is seen", RenownWeaponHasWarPaint(0, painted, sizeof(painted)));
+    AssertFalse("a killstreak alone is no war paint", RenownWeaponHasWarPaint(0, painted, 1));
+#endif
     AssertFalse("a client index is never a weapon", IsRenownWeaponLookAttribute(merc, RENOWN_TF_ATTR_SHEEN));
 }
 

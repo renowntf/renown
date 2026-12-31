@@ -70,7 +70,7 @@ export interface AustraliumWeapon {
 	/**
 	 * The copies that stay as they are, in words for the Store. TF2 gives
 	 * them no gold style, or a model without the gold skin (the Festive Black
-	 * Box and Eyelander), and a war paint covers the gold.
+	 * Box and Eyelander), and the plugin leaves a war paint on (#1005).
 	 */
 	never: string;
 	/** True for a stock weapon: the plain stock item is another definition. */

@@ -140,7 +140,7 @@ export function FinishDialog({
 				<p aria-live="polite" className="mc-cart__line" role="status">
 					{note ??
 						(finishes.length > 0
-							? "Each one is gold when you carry that weapon in a match. It is a look only."
+							? "Each one is gold when you carry a copy that can turn gold. A war-painted one keeps its paint. It is a look only."
 							: "The sheen shows on this weapon in a match. It is a look only.")}
 				</p>
 				{finishes.length > 0 ? (

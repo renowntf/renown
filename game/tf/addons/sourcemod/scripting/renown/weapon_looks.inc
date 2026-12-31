@@ -28,7 +28,8 @@
 // the Festive ones and the Botkillers have no gold style, or a model without
 // the gold skin; the Store says so before a merc pays (#350). A killstreak
 // kit or Australium the merc already has on their own TF2 item is left as it
-// is.
+// is. A war-painted weapon keeps its paint: it has the item number of the
+// Upgradeable copy, so only the paint itself tells them apart (#1005).
 //
 // Design: apps/fumadocs/content/docs/cosmetics.mdx, "In the server".
 
@@ -37,7 +38,9 @@
 // TF2's tiers: 1 Killstreak, 2 Specialized (the sheen), 3 Professional.
 #define RENOWN_WEAPON_SHEEN_TIER 2
 #define RENOWN_WEAPON_TIER_MAX 3
-#define RENOWN_WEAPON_SOC_ATTRIBUTES 20
+// The same room as the loadout read: a Strange weapon with parts, a kit and
+// a war paint holds about 20.
+#define RENOWN_WEAPON_SOC_ATTRIBUTES RENOWN_TF_LOADOUT_SOC_ATTRIBUTES
 // A spawn or resupply asks the API for the merc's look again, but not within
 // this many seconds of the last ask: a merc can stand at a cabinet.
 #define RENOWN_WEAPON_LOOK_ASK_SECONDS 15.0
@@ -341,6 +344,21 @@ float RenownWeaponOwnAttribute(int attribute, const int[] ids, const float[] val
     return 0.0;
 }
 
+// True for a weapon with a war paint, on the merc's own item (its attributes
+// in ids) or set on the weapon. The attribute counts, not its value: war
+// paint 0 is one too.
+bool RenownWeaponHasWarPaint(int weapon, const int[] ids, int count)
+{
+    for (int index = 0; index < count; index++)
+    {
+        if (ids[index] == RENOWN_TF_ATTR_WAR_PAINT)
+        {
+            return true;
+        }
+    }
+    return weapon > MaxClients && TF2Attrib_GetByDefIndex(weapon, RENOWN_TF_ATTR_WAR_PAINT) != Address_Null;
+}
+
 // Sets or clears one attribute this file owns. True when the weapon changed.
 // An attribute another plugin set (not marked as this file's) is never
 // cleared.
@@ -376,7 +394,8 @@ bool DressRenownWeaponLook(int client, int weapon)
         return false;
     }
     // What the merc's own TF2 item already has: a killstreak kit of their
-    // own keeps its sheen, and an Australium of their own is gold already.
+    // own keeps its sheen, an Australium of their own is gold already, and a
+    // war paint stays: gold on top of it would hide the paint.
     int ids[RENOWN_WEAPON_SOC_ATTRIBUTES];
     float values[RENOWN_WEAPON_SOC_ATTRIBUTES];
     int count = TF2Attrib_GetSOCAttribs(weapon, ids, values, sizeof(ids));
@@ -400,7 +419,7 @@ bool DressRenownWeaponLook(int client, int weapon)
     }
     if (RenownWeaponOwnAttribute(RENOWN_TF_ATTR_AUSTRALIUM, ids, values, count) < 0.5)
     {
-        float gold = RenownMercHasGold(client, defindex) ? 1.0 : 0.0;
+        float gold = RenownMercHasGold(client, defindex) && !RenownWeaponHasWarPaint(weapon, ids, count) ? 1.0 : 0.0;
         if (SetRenownWeaponAttribute(weapon, RENOWN_TF_ATTR_AUSTRALIUM, gold))
         {
             changed = true;
