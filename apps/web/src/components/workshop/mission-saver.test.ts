@@ -57,6 +57,7 @@ function workshop(
 		stored,
 	};
 	const states: SaveState[] = [];
+	const told: OwnPlayerMission[] = [];
 	const answer = (mission: PlayerMission, revision: number): SaveAnswer => {
 		api.sent.push(mission.title);
 		const fate = api.fates.shift() ?? "ok";
@@ -82,7 +83,7 @@ function workshop(
 	const saver = missionSaver({
 		mission: stored?.mission ?? MISSION,
 		onKeep: (draft) => kept.push(draft),
-		onSaved: () => undefined,
+		onSaved: (now) => told.push(now),
 		onState: (state) => states.push(state),
 		onTaken: (made) => moved.push(made.title),
 		read: () => Promise.resolve(api.readable ? api.stored : null),
@@ -101,6 +102,7 @@ function workshop(
 		moved,
 		saver,
 		state: () => states.at(-1),
+		told: () => told.at(-1),
 	};
 }
 
@@ -388,6 +390,16 @@ describe("back in a tab that was left open", () => {
 		api.fates = ["away"];
 		saver.edit(called("Offline"));
 		expect(await saver.catchUp()).toBe("unsaved");
+	});
+
+	test("a page staff took down shows here, though the mission is the same", async () => {
+		const { api, saver, told } = workshop(own(called("Mine"), 1));
+		const at = "2026-12-02T12:00:00.000Z";
+		const takenDown = { at, reason: "Example reason" };
+		api.stored = { ...own(called("Mine"), 1), takenDown };
+		expect(await saver.catchUp()).toBe("newest");
+		expect(told()?.takenDown).toEqual(takenDown);
+		expect(saver.revision()).toBe(1);
 	});
 });
 

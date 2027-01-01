@@ -37,6 +37,11 @@ export function searchText(typed: string): string {
 	return linked ?? text.slice(0, PLAYER_QUERY_MAX);
 }
 
+/** Whether two searches ask the API for the same. The second one has to ask
+ *  again by itself (`reload`): nothing on the page changes with it. */
+export const sameSearch = (one: string, other: string) =>
+	searchText(one) === searchText(other);
+
 /** The players a query finds; idle below two characters. `reload` asks again
  *  and keeps the rows on the page meanwhile. */
 export function usePlayerSearch(query: string) {

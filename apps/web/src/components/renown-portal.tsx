@@ -245,6 +245,7 @@ export default function RenownPortal({
 	}
 	const spellShop = useSpellShop({
 		offlineRefusal,
+		onUnsure: data.retry,
 		ownedSpellItems: data.ownedSpellItems,
 		setOwnedSpellItems: data.setOwnedSpellItems,
 		setSnapshot: data.setSnapshot,

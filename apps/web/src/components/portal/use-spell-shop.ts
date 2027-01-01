@@ -15,6 +15,7 @@ import {
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
 
+import { notBoughtWords } from "../cosmetics/me-words";
 import {
 	reloadMyCosmetics,
 	setMyBars,
@@ -28,6 +29,9 @@ import { spellArt } from "./shared";
 interface SpellShopOptions {
 	/** Plays the refusal and returns true when there is no connection. */
 	offlineRefusal: () => boolean;
+	/** Reads the merc's record again: a purchase did not end as sold, and the
+	 * API may have the spell all the same. */
+	onUnsure: () => void;
 	ownedSpellItems: ReadonlySet<string>;
 	setOwnedSpellItems: Dispatch<SetStateAction<Set<string>>>;
 	setSnapshot: Dispatch<SetStateAction<PortalSnapshot>>;
@@ -44,8 +48,20 @@ type PurchaseAnswer = {
 	ownedSpellItems?: string[];
 } | null;
 
+/** What a purchase that did not go through says: the API's own words, or that
+ * its answer got lost. `status` is null when none came. */
+export function spellProblem(status: number | null, said?: string): string {
+	if (said) {
+		return said;
+	}
+	return status !== null && status >= 400 && status < 500
+		? "Sign in with Steam to keep this spell"
+		: notBoughtWords("unsure");
+}
+
 export function useSpellShop({
 	offlineRefusal,
+	onUnsure,
 	ownedSpellItems,
 	setOwnedSpellItems,
 	setSnapshot,
@@ -68,6 +84,12 @@ export function useSpellShop({
 		const from = pressedElement(null);
 		const receipt = loadReceipt().catch(() => null);
 		const session = walletSession();
+		const refuse = (problem: string) => {
+			reloadMyCosmetics();
+			onUnsure();
+			void receipt.then((fx) => fx?.failPurchaseFx(from));
+			toast.error(problem);
+		};
 		try {
 			const response = await fetch(
 				new URL("/api/renown/spell-shop/purchase", env.NEXT_PUBLIC_SERVER_URL),
@@ -87,12 +109,8 @@ export function useSpellShop({
 				return;
 			}
 			if (!response.ok || typeof result?.bars !== "number") {
-				if (response.status === 409) {
-					reloadMyCosmetics();
-				}
-				throw new Error(
-					result?.error ?? "Sign in with Steam to keep this spell"
-				);
+				refuse(spellProblem(response.status, result?.error));
+				return;
 			}
 			const owned = result.ownedSpellItems ?? [item.id];
 			setMyBars(result.bars);
@@ -115,14 +133,10 @@ export function useSpellShop({
 				})
 			);
 			toast.success(`${item.label} is yours. Put it on a weapon in game.`);
-		} catch (error) {
-			if (session !== walletSession()) {
-				return;
+		} catch {
+			if (session === walletSession()) {
+				refuse(spellProblem(null));
 			}
-			void receipt.then((fx) => fx?.failPurchaseFx(from));
-			toast.error(
-				error instanceof Error ? error.message : "Could not save this spell"
-			);
 		}
 	}
 

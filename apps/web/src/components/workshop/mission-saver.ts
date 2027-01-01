@@ -39,7 +39,8 @@ export interface MissionSaver {
 	/** Whether closing the tab now loses work: a last save cannot be sent. */
 	atRisk: () => boolean;
 	/** Saves now, then goes on from a newer save of another tab and gives it.
-	 * "unsaved" when work here is not saved, "newest" when nothing is newer. */
+	 * "unsaved" when work here is not saved, "newest" when nothing is newer:
+	 * then only what became of its page is told (`onSaved`). */
 	catchUp: () => Promise<OwnPlayerMission | "newest" | "unsaved">;
 	/** The mission as it is on the screen now. */
 	edit: (mission: PlayerMission) => void;
@@ -240,7 +241,17 @@ export function missionSaver({
 				return "unsaved";
 			}
 			const own = await read();
-			return own && !stopped && adopt(own) ? own : "newest";
+			if (!own || stopped) {
+				return "newest";
+			}
+			if (adopt(own)) {
+				return own;
+			}
+			// Sharing it, or staff taking its page down, makes no new version.
+			if (!(running || unsaved()) && own.revision === revision) {
+				onSaved(own);
+			}
+			return "newest";
 		},
 		edit(next) {
 			latest = next;

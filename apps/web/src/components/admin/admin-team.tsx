@@ -13,7 +13,11 @@ import { useState } from "react";
 
 import { useDesk } from "./admin-desk";
 import { RoleRow } from "./admin-log";
-import { PlayerSearchForm, usePlayerSearch } from "./admin-player-search";
+import {
+	PlayerSearchForm,
+	sameSearch,
+	usePlayerSearch,
+} from "./admin-player-search";
 import { PlayerResults } from "./admin-players";
 import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { RoleTag, useStaff } from "./admin-staff-context";
@@ -37,13 +41,18 @@ export function AdminTeamPage() {
 	const [reset, setReset] = useState<{ name: string; userId: string } | null>(
 		null
 	);
-	const finish = (words: string) => {
-		setMessage(words);
+	/** Closes the sheet and reads again, after Cancel too: a change whose
+	 *  answer got lost is made all the same. */
+	const close = () => {
 		setChange(null);
 		setReset(null);
 		reload();
 		found.reload();
 		desk.refresh();
+	};
+	const finish = (words: string) => {
+		setMessage(words);
+		close();
 	};
 
 	if (!data) {
@@ -135,7 +144,15 @@ export function AdminTeamPage() {
 						<h2>Add a mod</h2>
 					</div>
 				</div>
-				<PlayerSearchForm initial={query} onSearch={setQuery} />
+				<PlayerSearchForm
+					initial={query}
+					onSearch={(next) => {
+						setQuery(next);
+						if (sameSearch(next, query)) {
+							found.reload();
+						}
+					}}
+				/>
 				<PlayerResults
 					buttons={addButton}
 					onRetry={found.reload}
@@ -160,18 +177,10 @@ export function AdminTeamPage() {
 				<ListLimit max={STAFF_ACTIONS_MAX} shown={data.log.length} />
 			</section>
 			{change ? (
-				<ModRoleSheet
-					change={change}
-					onClose={() => setChange(null)}
-					onDone={finish}
-				/>
+				<ModRoleSheet change={change} onClose={close} onDone={finish} />
 			) : null}
 			{reset ? (
-				<ResetStepSheet
-					member={reset}
-					onClose={() => setReset(null)}
-					onDone={finish}
-				/>
+				<ResetStepSheet member={reset} onClose={close} onDone={finish} />
 			) : null}
 		</>
 	);

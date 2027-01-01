@@ -59,6 +59,8 @@ export function useMissionEditor(id: string): MissionEditorState {
 	const current = useRef(mission);
 	const saver = useRef<MissionSaver | null>(null);
 	const forgotten = useRef<() => void>(() => undefined);
+	/** Goes up as a share starts and ends: what was read over it is older. */
+	const shares = useRef(0);
 	const { replace } = useRouter();
 
 	const catchUp = useCallback(async () => {
@@ -122,8 +124,11 @@ export function useMissionEditor(id: string): MissionEditorState {
 					}
 				},
 				read: async () => {
+					const before = shares.current;
 					const now = await loadOwnMission(id);
-					return now.kind === "loaded" ? now.value : null;
+					return now.kind === "loaded" && before === shares.current
+						? now.value
+						: null;
 				},
 				revision: stored?.revision ?? 0,
 				send: (next, revision) => saveMission(id, next, revision),
@@ -209,16 +214,21 @@ export function useMissionEditor(id: string): MissionEditorState {
 			if (shared && !(await flush())) {
 				return { problem: "The last change is not saved yet. Try again." };
 			}
+			shares.current += 1;
 			const answer = await shareMission(
 				id,
 				shared ? (saver.current?.revision() ?? 0) : null
 			);
+			shares.current += 1;
 			if ("own" in answer) {
 				setOwn(answer.own);
+			} else {
+				// Staff took the page down, or the answer got lost.
+				void catchUp();
 			}
 			return answer;
 		},
-		[flush, id]
+		[catchUp, flush, id]
 	);
 
 	const forget = useCallback(() => forgotten.current(), []);

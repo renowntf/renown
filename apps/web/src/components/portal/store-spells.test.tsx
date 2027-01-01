@@ -7,6 +7,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SpellShelf as SpellShelfType } from "./store-spells";
+import type { spellProblem as SpellProblem } from "./use-spell-shop";
 
 // The Store's Spells shelf in its two modes (spellShelf, store-shelves.ts).
 // "in-game" must never be a price list with a way to buy that is not there:
@@ -14,11 +15,13 @@ import type { SpellShelf as SpellShelfType } from "./store-spells";
 // line naming the game's menu.
 
 let SpellShelf: typeof SpellShelfType;
+let spellProblem: typeof SpellProblem;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ SpellShelf } = await import("./store-spells"));
+	({ spellProblem } = await import("./use-spell-shop"));
 }, 30_000);
 
 const snapshot = { spellShop: SPELL_SHOP_ITEMS } as unknown as PortalSnapshot;
@@ -71,5 +74,17 @@ describe("the Spells shelf", () => {
 		expect(html.match(/disabled=""/g)).toHaveLength(
 			SPELL_SHOP_ITEMS.length - 1
 		);
+	});
+});
+
+describe("a spell that was not sold", () => {
+	test("says the API's own words, or that its answer got lost", () => {
+		expect(spellProblem(409, "You already own this spell")).toBe(
+			"You already own this spell"
+		);
+		expect(spellProblem(401)).toBe("Sign in with Steam to keep this spell");
+		for (const status of [null, 200, 502]) {
+			expect(spellProblem(status)).toContain("never charged twice");
+		}
 	});
 });

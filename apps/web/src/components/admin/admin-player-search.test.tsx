@@ -35,6 +35,15 @@ describe("What the player search asks for", () => {
 		);
 	});
 
+	test("the same words again are the same search, however they are typed", () => {
+		const id = "76561198000000000";
+		expect(search.sameSearch(" dan ", "dan")).toBe(true);
+		expect(
+			search.sameSearch(`https://steamcommunity.com/profiles/${id}`, id)
+		).toBe(true);
+		expect(search.sameSearch("dan", "dane")).toBe(false);
+	});
+
 	test("a text longer than the API takes is cut", () => {
 		const link = `https://steamcommunity.com/id/dan?from=${"x".repeat(200)}`;
 		expect(search.searchText(link)).toBe(link.slice(0, PLAYER_QUERY_MAX));

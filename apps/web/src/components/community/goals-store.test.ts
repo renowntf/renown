@@ -11,6 +11,7 @@ import {
 	goalChanged,
 	goalsAnswered,
 	goalsAskedAgain,
+	goalVotes,
 	readGoals,
 	readNoGoals,
 	subscribeGoals,
@@ -94,6 +95,15 @@ describe("the kept community goals", () => {
 		const voted = entryOf(weekly, 6);
 		goalChanged(weekly.id, voted);
 		expect(readGoals()).toEqual({ goals: [SEASON, voted], load: "live" });
+	});
+
+	test("each answered vote counts, so an older list can be told", () => {
+		goalsAnswered([WEEKLY]);
+		const before = goalVotes();
+		goalsAnswered([WEEKLY]);
+		expect(goalVotes()).toBe(before);
+		goalChanged(weekly.id, entryOf(weekly, 6));
+		expect(goalVotes()).toBe(before + 1);
 	});
 
 	test("every screen listening hears each change, until it stops", () => {

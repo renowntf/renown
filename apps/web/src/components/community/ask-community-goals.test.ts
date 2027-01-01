@@ -220,6 +220,26 @@ describe("the page's polling", () => {
 		stop();
 	});
 
+	test("an answer asked for before a vote is dropped, the next one is told", async () => {
+		const told: (string[] | null)[] = [];
+		let votes = 0;
+		const stop = pollCommunityGoals({
+			everyMs: 5000,
+			fetcher: answers(200, { goals: ["a goal"] }),
+			onAnswer: (answer) => told.push(answer),
+			parse,
+			turn: () => votes,
+			url: URL_GOALS,
+		});
+		votes += 1;
+		await flush();
+		expect(told).toEqual([]);
+		jest.advanceTimersByTime(5000);
+		await flush();
+		expect(told).toEqual([["a goal"]]);
+		stop();
+	});
+
 	test("once the page has gone nothing is told and nothing more is asked", async () => {
 		const told: unknown[] = [];
 		let asks = 0;

@@ -97,6 +97,7 @@ export function pollCommunityGoals<T>({
 	parse,
 	skip = () => false,
 	timeoutMs = ASK_TIMEOUT_MS,
+	turn = () => 0,
 	url,
 }: {
 	everyMs: number;
@@ -105,6 +106,9 @@ export function pollCommunityGoals<T>({
 	parse: (answer: unknown) => T | null;
 	skip?: () => boolean;
 	timeoutMs?: number;
+	/** Changes when a vote is answered: an answer asked for before that is
+	 * older, and is dropped. */
+	turn?: () => number;
 	url: URL;
 }): () => void {
 	let stopped = false;
@@ -112,6 +116,7 @@ export function pollCommunityGoals<T>({
 	const ask = () => {
 		controller.abort();
 		controller = new AbortController();
+		const asked = turn();
 		askCommunityGoals({
 			fetcher,
 			parse,
@@ -119,7 +124,7 @@ export function pollCommunityGoals<T>({
 			timeoutMs,
 			url,
 		}).then((answer) => {
-			if (answer !== undefined && !stopped) {
+			if (answer !== undefined && !stopped && asked === turn()) {
 				onAnswer(answer);
 			}
 		});

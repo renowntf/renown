@@ -18,6 +18,7 @@ export interface GoalsAnswer {
 const NONE: GoalsAnswer = { goals: [], load: "loading" };
 
 let kept: GoalsAnswer = NONE;
+let votes = 0;
 const listeners = new Set<() => void>();
 
 function keep(next: GoalsAnswer) {
@@ -54,8 +55,12 @@ export function goalsAskedAgain() {
 	}
 }
 
+/** How many votes were answered: a list asked for before one is older. */
+export const goalVotes = (): number => votes;
+
 /** One goal as the API answered a vote on it. */
 export function goalChanged(goalId: string, next: CommunityGoalEntry) {
+	votes += 1;
 	keep({
 		...kept,
 		goals: kept.goals.map((entry) =>

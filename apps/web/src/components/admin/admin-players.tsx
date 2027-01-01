@@ -21,6 +21,7 @@ import {
 	type PlayerSearch,
 	PlayerSearchForm,
 	SEARCH_ROWS,
+	sameSearch,
 	usePlayerSearch,
 } from "./admin-player-search";
 import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
@@ -186,12 +187,17 @@ export function AdminPlayersPage() {
 		reload();
 		desk.refresh();
 	};
-	const done = (words: string) => {
-		setMessage(words);
+	/** Closes the sheet and reads again, after Cancel too: a change whose
+	 *  answer got lost is made all the same. */
+	const close = () => {
 		setMuting(null);
 		setChange(null);
 		setPassing(null);
 		reread();
+	};
+	const done = (words: string) => {
+		setMessage(words);
+		close();
 	};
 	const lift = (player: AdminPlayer, steamId: string) =>
 		void press(() => liftChatMute(steamId, player.chatMute?.at), {
@@ -296,6 +302,10 @@ export function AdminPlayersPage() {
 				initial={query}
 				onSearch={(next) => {
 					setMessage("");
+					if (sameSearch(next, query)) {
+						reload();
+						return;
+					}
 					router.push(`/admin/players?q=${encodeURIComponent(next)}` as Route);
 				}}
 			/>
@@ -307,24 +317,16 @@ export function AdminPlayersPage() {
 			<PlayerResults buttons={buttons} onRetry={reload} search={search} />
 			{muting ? (
 				<MuteSheet
-					onClose={() => setMuting(null)}
+					onClose={close}
 					onDone={(_, words) => done(words)}
 					target={muting}
 				/>
 			) : null}
 			{passing ? (
-				<PassSheet
-					change={passing}
-					onClose={() => setPassing(null)}
-					onDone={done}
-				/>
+				<PassSheet change={passing} onClose={close} onDone={done} />
 			) : null}
 			{change ? (
-				<ModRoleSheet
-					change={change}
-					onClose={() => setChange(null)}
-					onDone={done}
-				/>
+				<ModRoleSheet change={change} onClose={close} onDone={done} />
 			) : null}
 		</section>
 	);

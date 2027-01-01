@@ -26,6 +26,7 @@ import {
 	goalChanged,
 	goalsAnswered,
 	goalsAskedAgain,
+	goalVotes,
 	readGoals,
 	readNoGoals,
 	subscribeGoals,
@@ -92,6 +93,7 @@ export function useCommunityGoals(): {
 				onAnswer: goalsAnswered,
 				parse: parseCommunityGoals,
 				skip: () => document.hidden,
+				turn: goalVotes,
 				url: new URL(PATH, env.NEXT_PUBLIC_SERVER_URL),
 			}),
 		[turn]
