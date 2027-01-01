@@ -21,7 +21,7 @@ on:
         default: change
         type: string
       parts:
-        description: Which checks, any of types tests lint tear phone plugins
+        description: Which checks, any of types tests lint tear phone plugins host
         default: types tests
         type: string
 
@@ -135,6 +135,25 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun tools/phone-drawers.ts phone-pictures
+
+  # The game host's scripts, on stand-ins for Steam, the servers and systemd.
+  host:
+    if: contains(inputs.parts, 'host')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - name: Every test in infra/game-server/test
+        run: |
+          failed=0
+          for file in infra/game-server/test/*.test.sh; do
+            echo "== $file"
+            # The clean-up of recordings runs as a plain user on the host too.
+            case $file in */demo-store.test.sh) as=() ;; *) as=(sudo) ;; esac
+            "${as[@]}" bash "$file" || failed=1
+          done
+          exit "$failed"
 
   plugins:
     if: contains(inputs.parts, 'plugins')
