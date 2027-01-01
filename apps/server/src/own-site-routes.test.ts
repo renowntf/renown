@@ -47,7 +47,7 @@ describe("Changes from other sites", () => {
 		expect(answer.status).toBe(403);
 	});
 
-	test("every change method and the AI route are covered", async () => {
+	test("every change method is covered", async () => {
 		for (const method of ["PUT", "PATCH", "DELETE"]) {
 			const answer = await request("/api/renown/profile", {
 				headers: { origin: FOREIGN },
@@ -55,8 +55,6 @@ describe("Changes from other sites", () => {
 			});
 			expect(answer.status).toBe(403);
 		}
-		const ai = await postJson("/ai", { messages: [] }, { origin: FOREIGN });
-		expect(ai.status).toBe(403);
 	});
 
 	test("the portal, the API's own pages and servers reach the route", async () => {

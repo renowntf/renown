@@ -28,24 +28,6 @@ export {
 } from "./game-server-schemas";
 export { aotSideSchema, playlistIdSchema } from "./schema-fields";
 
-export const aiTextPartSchema = z
-	.object({
-		text: z.string().max(20_000),
-		type: z.literal("text"),
-	})
-	.strict();
-export const aiMessageSchema = z
-	.object({
-		id: z.string().max(128).optional(),
-		parts: z.array(aiTextPartSchema).max(64),
-		role: z.enum(["user", "assistant"]),
-	})
-	.passthrough();
-export const aiRequestSchema = z
-	.object({
-		messages: z.array(aiMessageSchema).min(1).max(64),
-	})
-	.strict();
 export const matchQuerySchema = z
 	.object({
 		runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),

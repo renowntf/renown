@@ -369,7 +369,4 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "post", path: "/api/github/webhook", reason: "webhook" },
 	// The words of the bot's picture cards, which the site draws for Discord.
 	{ method: "get", path: "/api/discord/card", reason: "internal" },
-
-	// The AI chat of the site's assistant.
-	{ method: "post", path: "/ai", reason: "internal" },
 ];

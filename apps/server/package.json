@@ -13,8 +13,6 @@
     "openapi": "bun ../../tools/generate-openapi.ts"
   },
   "dependencies": {
-    "@ai-sdk/devtools": "^1.0.8",
-    "@ai-sdk/google": "^4.0.27",
     "@amajorai/gamecloud": "workspace:*",
     "@hono/node-server": "^2.1.1",
     "@renown/auth": "workspace:*",
@@ -22,7 +20,6 @@
     "@renown/emails": "workspace:*",
     "@renown/env": "workspace:*",
     "@renown/game-data": "workspace:*",
-    "ai": "catalog:",
     "better-auth": "catalog:",
     "discord": "workspace:*",
     "effect": "4.1.5",

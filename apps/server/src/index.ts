@@ -1,22 +1,12 @@
 import { fileURLToPath } from "node:url";
-import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { google } from "@ai-sdk/google";
 import { serve } from "@hono/node-server";
 import { auth } from "@renown/auth";
 import { setAccountDataHandler } from "@renown/auth/lib/account-join";
 import { setSecondStepEvents } from "@renown/auth/lib/second-step-events";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
-import {
-	convertToModelMessages,
-	createUIMessageStreamResponse,
-	streamText,
-	toUIMessageStream,
-	wrapLanguageModel,
-} from "ai";
 import { Effect } from "effect";
 import { initLogger } from "evlog";
-import { createAILogger, createEvlogIntegration } from "evlog/ai";
 import { createFsDrain } from "evlog/fs";
 import { evlog } from "evlog/hono";
 import { Hono } from "hono";
@@ -29,14 +19,7 @@ import { holdBars } from "./bars-ready";
 import { BODY_LIMITS } from "./body-limits";
 import type { ErrorAnswer } from "./errors";
 import { endHeldRequests } from "./held-requests";
-import {
-	type AppEnv,
-	decode,
-	jsonBody,
-	requireSession,
-	route,
-	runtime,
-} from "./http";
+import { type AppEnv, runtime } from "./http";
 import { linkRounds } from "./link-sync";
 import { monthlyMailRounds } from "./mail/monthly-mail";
 import { memberNumberRounds } from "./member-number-store";
@@ -132,7 +115,6 @@ import { registerLiveTradeRoutes } from "./routes/trades-live";
 import { registerTunableRoutes } from "./routes/tunables";
 import { registerWeaponRoutes } from "./routes/weapons";
 import { registerXpromoRoutes } from "./routes/xpromo";
-import { aiRequestSchema } from "./schemas";
 import { secondStepNews } from "./second-step-news";
 import { keepFinishedAppsAtStart } from "./second-step-tidy";
 import { readRequestSession } from "./services/auth";
@@ -326,40 +308,6 @@ app.onError((error, c) => {
 		{ "Cache-Control": "no-store" }
 	);
 });
-
-app.post(
-	"/ai",
-	route(
-		Effect.fn("POST /ai")(function* (c) {
-			yield* requireSession(c);
-			const request = yield* decode(
-				aiRequestSchema,
-				yield* jsonBody(c),
-				400,
-				"Invalid AI request"
-			);
-			const messages = yield* Effect.promise(() =>
-				convertToModelMessages(request.messages)
-			);
-			const ai = createAILogger(c.get("log"));
-			const model = wrapLanguageModel({
-				middleware: devToolsMiddleware(),
-				model: google("gemini-2.5-flash"),
-			});
-			const result = streamText({
-				messages,
-				model: ai.wrap(model),
-				telemetry: {
-					integrations: [createEvlogIntegration(ai)],
-					isEnabled: true,
-				},
-			});
-			return createUIMessageStreamResponse({
-				stream: toUIMessageStream({ stream: result.stream }),
-			});
-		})
-	)
-);
 
 /** How long a stop signal waits for running requests. Docker kills at 10 s. */
 const SHUTDOWN_GRACE_MS = 8000;
