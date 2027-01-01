@@ -69,7 +69,7 @@ jobs:
         with:
           persist-credentials: false
       - run: command -v nginx || { sudo apt-get update -q && sudo apt-get install -y -q nginx; }
-      - run: sudo bash infra/nginx/test/nginx.test.sh
+      - run: sudo THROWAWAY=1 bash infra/nginx/test/nginx.test.sh
 
   # The site in a phone-sized browser with touch: from one bottom drawer to
   # the next. The runner image has Chrome.

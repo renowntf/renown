@@ -3,7 +3,7 @@
 # checks who gets in, the upload limits (renowntf/renown#1088) and the asset folders (#1087). It writes to /etc/nginx
 # and /srv, so it runs as root on a throwaway machine only: Renown CI (ci.yml), never the web host.
 set -u
-[ "${CI:-}" = true ] || [ "${THROWAWAY:-}" = 1 ] || { echo "This overwrites /etc/nginx. Set THROWAWAY=1 on a throwaway machine."; exit 2; }
+[ "${THROWAWAY:-}" = 1 ] || { echo "This overwrites /etc/nginx. Set THROWAWAY=1 on a throwaway machine."; exit 2; }
 W=$(cd "$(dirname "$0")/.." && pwd)
 S=$(mktemp -d)
 trap 'kill "${STUB:-0}" 2> /dev/null; rm -rf "$S"' EXIT
