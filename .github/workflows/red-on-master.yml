@@ -42,8 +42,9 @@ jobs:
         run: |
           set -euo pipefail
           title="Red on master: $CHECK"
-          open=$(gh issue list --state open --author app/github-actions --limit 200 --json number,title |
-            jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+          # Not "gh issue list --author": it finds nothing of the Actions account.
+          open=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" |
+            jq -r --arg title "$title" '[.[] | select(.title == $title)] | sort_by(.number) | .[].number')
           # Two pushes can finish in the other order, and a queued look can be late: the newest finished run decides.
           newest=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW/runs?branch=master&status=completed&per_page=30" --jq \
             '[.workflow_runs[] | select(.event != "pull_request" and (.conclusion | IN("success", "failure", "timed_out", "startup_failure")))]
@@ -52,9 +53,11 @@ jobs:
           [ "$id" = "$RUN_ID" ] || echo "a newer run than $URL (${SHA:0:9}) decides: $url"
           if [ "$conclusion" = success ]; then
             [ -n "$open" ] || { echo "green, and no issue is open"; exit 0; }
-            gh issue close "$open" --comment "Green again with ${sha:0:9}: [the run]($url)."
+            for issue in $open; do
+              gh issue close "$issue" --comment "Green again with ${sha:0:9}: [the run]($url)."
+            done
           elif [ -n "$open" ]; then
-            echo "red, and #$open says so already"
+            echo "red, and an open issue says so already:" $open
           else
             jobs=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq \
               '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")
