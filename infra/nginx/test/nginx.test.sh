@@ -34,7 +34,8 @@ rm -f /etc/nginx/sites-enabled/*
 mkdir -p /etc/nginx/snippets /etc/nginx/ssl/renown
 cp "$W"/conf.d/*.conf /etc/nginx/conf.d/
 cp "$W"/snippets/*.conf /etc/nginx/snippets/
-cp "$W/renown.conf" /etc/nginx/sites-available/renown.tf
+# On 127.0.0.1 only: GitHub's machines sometimes run a service of their own on port 443 of 127.0.0.2.
+sed -E 's/listen (80|443)\b/listen 127.0.0.1:\1/' "$W/renown.conf" > /etc/nginx/sites-available/renown.tf
 ln -s ../sites-available/renown.tf /etc/nginx/sites-enabled/renown.tf
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=renown.tf \
 	-keyout /etc/nginx/ssl/renown/privkey.pem -out /etc/nginx/ssl/renown/fullchain.pem 2> /dev/null
