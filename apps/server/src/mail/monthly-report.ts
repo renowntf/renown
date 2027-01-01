@@ -66,6 +66,11 @@ function wavesCleared(row: Row): number {
 		return row.wavesCompleted.length;
 	}
 	const wave = whole(row.wave);
+	// A Gauntlet or Expedition session is never "completed": it counts only the
+	// waves the merc survived (run-stats.ts reads it the same way).
+	if (row.mode === "expedition" || row.playlistId === "gauntlet") {
+		return wave;
+	}
 	return row.completed === true ? wave : Math.max(0, wave - 1);
 }
 

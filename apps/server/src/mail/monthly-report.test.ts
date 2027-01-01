@@ -78,6 +78,17 @@ describe("the numbers of a month", () => {
 		});
 	});
 
+	test("count every wave a Gauntlet or Expedition merc survived", () => {
+		const { activity } = monthlyReportOf(
+			[
+				run({ mode: "expedition", playlistId: "gauntlet", wave: 5 }),
+				run({ mode: "expedition", wave: 1 }),
+			],
+			"November 2026"
+		);
+		expect(activity.wavesCleared).toBe(6);
+	});
+
 	test("leave out what no run counted", () => {
 		const report = monthlyReportOf([run({ robots: 5 })], "November 2026");
 		expect(report.activity).not.toHaveProperty("giantsDestroyed");
