@@ -19,9 +19,10 @@ import {
 	parseLinkedAccounts,
 	shownProviders,
 	startLink,
+	unlinkOutcomeNote,
 } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
-import { whenShownAgain } from "@/lib/when-shown-again";
+import { whenBackOnTab, whenShownAgain } from "@/lib/when-shown-again";
 
 const OFFLINE = "Linked accounts are not available right now. Try again soon.";
 
@@ -58,7 +59,9 @@ export function LinkedAccountsBlock({
 	const [busy, setBusy] = useState<LinkProvider | null>(null);
 
 	const load = useCallback(async () => {
-		setLinks((await readLinks()) ?? "failed");
+		const now = await readLinks();
+		setLinks(now ?? "failed");
+		return now;
 	}, []);
 
 	useEffect(() => {
@@ -68,6 +71,18 @@ export function LinkedAccountsBlock({
 	// Back from GitHub without linking: the buttons work again.
 	useEffect(() => whenShownAgain(() => setBusy(null)), []);
 
+	// /link is confirmed in Discord, so the row may be old on the way back.
+	useEffect(
+		() =>
+			whenBackOnTab(async () => {
+				const now = await readLinks();
+				if (now) {
+					setLinks(now);
+				}
+			}),
+		[]
+	);
+
 	if (links === null) {
 		return null;
 	}
@@ -76,6 +91,9 @@ export function LinkedAccountsBlock({
 			<>
 				<h2>Linked accounts</h2>
 				<p>{OFFLINE}</p>
+				<button className="rn-btn" onClick={load} type="button">
+					Try again
+				</button>
 			</>
 		);
 	}
@@ -102,13 +120,8 @@ export function LinkedAccountsBlock({
 
 	async function drop(provider: LinkProvider) {
 		setBusy(provider);
-		const done = await unlink(provider);
-		onNote(
-			done
-				? { good: true, text: `${PROVIDER_NAMES[provider]} is unlinked.` }
-				: { good: false, text: OFFLINE }
-		);
-		await load();
+		const isDone = await unlink(provider);
+		onNote(unlinkOutcomeNote(provider, isDone, await load()));
 		setBusy(null);
 	}
 

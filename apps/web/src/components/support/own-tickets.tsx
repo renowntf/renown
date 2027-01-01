@@ -10,6 +10,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useCallback } from "react";
 
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import { SUPPORT_HREF } from "@/lib/site-links";
 import { zoneClock } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
@@ -31,9 +35,14 @@ import { useTicketPages } from "./use-ticket-pages";
 
 /** What a signed-in player sees, or the sign-in step. */
 function ForPlayer({ children }: Readonly<{ children: ReactNode }>) {
-	const { data: session, isPending } = useSession();
+	const sessionCheck = useSession();
+	const { data: session, isPending, refetch } = sessionCheck;
 	if (isPending) {
 		return <SupportWait />;
+	}
+	// No answer is not a guest: the player may well be signed in.
+	if (sessionCheckFailed(sessionCheck)) {
+		return <SessionCheckPage label="Tickets" onRetry={() => refetch()} />;
 	}
 	return session?.user ? (
 		<div className="sup-own" key={session.user.id}>

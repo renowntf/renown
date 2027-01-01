@@ -121,6 +121,20 @@ export async function startLink(
 	}
 }
 
+/** How an Unlink went. `now` is what the API lists after it, or null without
+ *  an answer: an account that is gone there is unlinked, also when the answer
+ *  to the Unlink itself got lost. */
+export function unlinkOutcomeNote(
+	provider: LinkProvider,
+	isDone: boolean,
+	now: LinkedAccounts | null
+): LinkNote {
+	const name = PROVIDER_NAMES[provider];
+	return isDone || now?.[provider] === null
+		? { good: true, text: `${name} is unlinked.` }
+		: { good: false, text: `${name} did not unlink. Try again.` };
+}
+
 /** The words for `?linked=<provider>` and its `error`, or null. */
 export function linkOutcomeNote(
 	linked: string | null,

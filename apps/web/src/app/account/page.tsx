@@ -237,6 +237,10 @@ export default function AccountPage() {
 							Renown account, enter its password and the two become one.
 						</p>
 						<AddEmailForm
+							isThere={async () => {
+								const now = await readSignInWays(listAccounts);
+								return now !== "failed" && now.email;
+							}}
 							onAdded={(line) => {
 								setNote({ good: true, text: line });
 								refetch();

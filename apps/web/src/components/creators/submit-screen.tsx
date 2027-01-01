@@ -15,6 +15,10 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { LinkSteamPanel } from "@/components/link-steam-panel";
 import Loader from "@/components/loader";
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { keepReturnPath } from "@/lib/return-path";
 import { zoneDay } from "@/lib/time-zone/format";
@@ -100,7 +104,8 @@ function Signed({
 }
 
 export function SubmitScreen() {
-	const { data: session, isPending } = useSession();
+	const sessionCheck = useSession();
+	const { data: session, isPending, refetch } = sessionCheck;
 	const userId = session?.user.id ?? null;
 	const [read, setRead] = useState<SubmitAnswer | null>(null);
 	const [turn, setTurn] = useState(0);
@@ -122,6 +127,11 @@ export function SubmitScreen() {
 	let body: ReactNode;
 	if (isPending || (userId && !read)) {
 		body = <Loader />;
+	} else if (sessionCheckFailed(sessionCheck)) {
+		// No answer is not a guest: the merc may well be signed in.
+		body = (
+			<SessionCheckPage label="Submit an item" onRetry={() => refetch()} />
+		);
 	} else if (!userId) {
 		body = (
 			// Either way to sign in comes back here (lib/return-path.ts).

@@ -16,6 +16,10 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { LinkSteamPanel } from "@/components/link-steam-panel";
 import Loader from "@/components/loader";
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { keepReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
@@ -78,7 +82,8 @@ function RolePart({
 }
 
 export function ApplyScreen({ role }: Readonly<{ role: ApplicationRole }>) {
-	const { data: session, isPending } = useSession();
+	const sessionCheck = useSession();
+	const { data: session, isPending, refetch } = sessionCheck;
 	const userId = session?.user.id ?? null;
 	const [read, setRead] = useState<ApplyAnswer | null>(null);
 	const [turn, setTurn] = useState(0);
@@ -100,6 +105,9 @@ export function ApplyScreen({ role }: Readonly<{ role: ApplicationRole }>) {
 	let body: ReactNode;
 	if (isPending || (userId && !read)) {
 		body = <Loader />;
+	} else if (sessionCheckFailed(sessionCheck)) {
+		// No answer is not a guest: the merc may well be signed in.
+		body = <SessionCheckPage label="Apply" onRetry={() => refetch()} />;
 	} else if (!userId) {
 		body = (
 			// Either way to sign in comes back here (lib/return-path.ts).

@@ -12,6 +12,13 @@ import { hasSecondStep, type SecondStepStatus } from "@renown/game-data";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+	changeAndRead,
+	type FirstCodeMemory,
+	isLost,
+	isSignedOut,
+	sendFirstCode,
+} from "@/lib/change-answer";
 import { keepReturnPath } from "@/lib/return-path";
 import {
 	addPasskey,
@@ -26,7 +33,7 @@ import { useSession } from "@/lib/use-session";
 import Loader from "../loader";
 import { SignInAgain } from "../second-step/step-notes";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
-import { ReadFailed } from "./read-failed";
+import { ReadFailed, SIGNED_OUT } from "./read-failed";
 import { SecuritySettings } from "./security-settings";
 import type { PasskeyRow, TotpSetup } from "./types";
 import { useAction } from "./use-action";
@@ -38,15 +45,31 @@ interface Loaded {
 
 type ListedPasskey = Omit<PasskeyRow, "name"> & { name?: string | null };
 
+const LOST_CODES =
+	"The answer got lost on the way. Your old recovery codes may not work any more, so make new ones again.";
+
 async function readAll(): Promise<Loaded> {
 	const [status, listed] = await Promise.all([
 		readSecondStep(),
 		authCall<ListedPasskey[]>("/passkey/list-user-passkeys"),
-	]);
+	]).catch((error: unknown) => {
+		throw isSignedOut(error) ? new Error(SIGNED_OUT) : error;
+	});
 	return {
 		passkeys: listed.map((row) => ({ ...row, name: row.name || "Passkey" })),
 		status,
 	};
+}
+
+/** Whether the authenticator is on, asked after an answer got lost. Turning
+ * it on ends the session it was done in, and the new one got lost with the
+ * answer: signed out means that it is on. */
+async function isAppOn(): Promise<boolean> {
+	try {
+		return (await readSecondStep()).methods.app;
+	} catch (error) {
+		return isSignedOut(error);
+	}
 }
 
 /** The body of a two-factor call: the password only where there is one. */
@@ -74,7 +97,7 @@ export function WiredSecurity({
 	const load = useCallback(async () => {
 		const next = await run(readAll);
 		if (!next) {
-			return;
+			return next;
 		}
 		setLoaded(next);
 		if (isFirstRead.current) {
@@ -83,7 +106,9 @@ export function WiredSecurity({
 				onSetUp?.();
 			}
 		}
+		return next;
 	}, [onSetUp, run]);
+	const firstCode = useRef<FirstCodeMemory>({ isLost: false });
 	useEffect(() => {
 		if (userId) {
 			load();
@@ -138,26 +163,42 @@ export function WiredSecurity({
 			<SecuritySettings
 				passkeys={{
 					onAdd: async (name) => {
-						await addPasskey(name);
-						await load();
+						const before = new Set(passkeys.map((row) => row.id));
+						await changeAndRead({
+							change: () => addPasskey(name),
+							isDone: (now) =>
+								now.passkeys.some(
+									(row) => row.name === name && !before.has(row.id)
+								),
+							read: load,
+						});
 						// With an authenticator its recovery codes come first.
 						if (!status.methods.app) {
 							onSetUp?.();
 						}
 					},
 					onDelete: async (id) => {
-						await steppedAuthCall("/passkey/delete-passkey", {
-							body: { id },
-							method: "POST",
+						await changeAndRead({
+							change: () =>
+								steppedAuthCall("/passkey/delete-passkey", {
+									body: { id },
+									method: "POST",
+								}),
+							isDone: (now) => now.passkeys.every((row) => row.id !== id),
+							read: load,
 						});
-						await load();
 					},
 					onRename: async (id, name) => {
-						await authCall("/passkey/update-passkey", {
-							body: { id, name },
-							method: "POST",
+						await changeAndRead({
+							change: () =>
+								authCall("/passkey/update-passkey", {
+									body: { id, name },
+									method: "POST",
+								}),
+							isDone: (now) =>
+								now.passkeys.some((row) => row.id === id && row.name === name),
+							read: load,
 						});
-						await load();
 					},
 					passkeys,
 					supported: canUsePasskeys(),
@@ -168,17 +209,21 @@ export function WiredSecurity({
 					needsPassword: status.hasPassword,
 					onCodesSaved: onSetUp,
 					onDisable: async (password) => {
-						await steppedAuthCall(
-							"/two-factor/disable",
-							withPassword(password)
-						);
-						await load();
+						await changeAndRead({
+							change: () =>
+								steppedAuthCall("/two-factor/disable", withPassword(password)),
+							isDone: (now) => !now.status.methods.app,
+							read: load,
+						});
 					},
 					onRegenerateBackupCodes: async (password) => {
 						const made = await steppedAuthCall<{ backupCodes: string[] }>(
 							"/two-factor/generate-backup-codes",
 							withPassword(password)
-						);
+						).catch(async (problem: unknown) => {
+							await load();
+							throw isLost(problem) ? new Error(LOST_CODES) : problem;
+						});
 						await load();
 						return made.backupCodes;
 					},
@@ -186,7 +231,14 @@ export function WiredSecurity({
 						const made = await steppedAuthCall<{
 							backupCodes: string[];
 							totpURI: string;
-						}>("/two-factor/enable", withPassword(password));
+						}>("/two-factor/enable", withPassword(password)).catch(
+							async (problem: unknown) => {
+								// Another tab may have turned it on.
+								await load();
+								throw problem;
+							}
+						);
+						firstCode.current = { isLost: false };
 						const setup: TotpSetup = {
 							backupCodes: made.backupCodes,
 							totpUri: made.totpURI,
@@ -194,9 +246,14 @@ export function WiredSecurity({
 						return setup;
 					},
 					onVerify: async (code) => {
-						await authCall("/two-factor/verify-totp", {
-							body: { code },
-							method: "POST",
+						await sendFirstCode({
+							isOn: isAppOn,
+							memory: firstCode.current,
+							send: () =>
+								authCall("/two-factor/verify-totp", {
+									body: { code },
+									method: "POST",
+								}),
 						});
 						// The first code starts a new session in place of the old one.
 						refetch();

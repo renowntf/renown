@@ -17,8 +17,11 @@ const ADD_EMAIL_PATH = "/renown/add-email";
 type AddEmailAnswer = { email: string; joined: boolean };
 
 export default function AddEmailForm({
+	isThere,
 	onAdded,
 }: {
+	/** Whether the account has an email after all: the answer may be lost. */
+	isThere: () => Promise<boolean>;
 	/** Called once the API took the address, with its line for the page. */
 	onAdded: (line: string) => void;
 }) {
@@ -35,6 +38,10 @@ export default function AddEmailForm({
 				});
 				onAdded(addEmailDoneLine(added.joined));
 			} catch (error) {
+				if (await isThere()) {
+					onAdded(addEmailDoneLine(false));
+					return;
+				}
 				setProblem(
 					error instanceof Error
 						? error.message

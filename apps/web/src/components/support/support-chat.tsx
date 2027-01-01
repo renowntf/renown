@@ -13,6 +13,10 @@ import type { SupportChatAnswer } from "@renown/game-data";
 import Link from "next/link";
 import { useState } from "react";
 
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import { useSession } from "@/lib/use-session";
 
 import { MessageComposer } from "./message-composer";
@@ -179,7 +183,10 @@ function SignedInChat({ userId }: Readonly<{ userId: string }>) {
 }
 
 export function SupportChat() {
-	const { data: session, isPending } = useSession();
+	const sessionCheck = useSession();
+	const { data: session, isPending, refetch } = sessionCheck;
+	// No answer is not a guest: the player may well be signed in.
+	const isUnknown = sessionCheckFailed(sessionCheck);
 	return (
 		<SupportSheet kicker="Renown staff" title="Chat with support">
 			<p>
@@ -188,7 +195,10 @@ export function SupportChat() {
 				are around.
 			</p>
 			{isPending ? <SupportWait /> : null}
-			{isPending || session?.user ? null : (
+			{isUnknown ? (
+				<SessionCheckPage label="Chat" onRetry={() => refetch()} />
+			) : null}
+			{isPending || isUnknown || session?.user ? null : (
 				<SupportSignIn why="Sign in first, so that only you can read the answer." />
 			)}
 			{/* Another account starts with nothing of the one before. */}

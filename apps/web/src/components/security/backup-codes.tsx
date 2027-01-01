@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { saveBlob } from "@/lib/download-file";
 
@@ -35,8 +36,12 @@ export function BackupCodes({
 		return () => window.removeEventListener("beforeunload", onUnload);
 	}, []);
 	const copy = async () => {
-		await navigator.clipboard.writeText(codes.join("\n"));
-		setCopied(true);
+		try {
+			await navigator.clipboard.writeText(codes.join("\n"));
+			setCopied(true);
+		} catch {
+			toast.error("Could not copy. Download the codes or write them down.");
+		}
 	};
 	return (
 		<div className="rn-sec__codes-box">

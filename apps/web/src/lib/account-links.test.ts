@@ -7,6 +7,7 @@ import {
 	parsePublicLinks,
 	shownProviders,
 	startLink,
+	unlinkOutcomeNote,
 } from "./account-links";
 
 // Example data only: the names below are made up.
@@ -95,6 +96,19 @@ describe("Linked accounts on the account page", () => {
 			text: "That GitHub account is linked to another Renown account.",
 		});
 		expect(linkOutcomeNote("github", "invalid_code")?.good).toBe(false);
+	});
+
+	test("an unlink whose answer got lost is judged by what is there", () => {
+		const linked = { ...NONE, discord: { name: "Ada" } };
+		const gone = { good: true, text: "Discord is unlinked." };
+		const stays = {
+			good: false,
+			text: "Discord did not unlink. Try again.",
+		};
+		expect(unlinkOutcomeNote("discord", true, null)).toEqual(gone);
+		expect(unlinkOutcomeNote("discord", false, NONE)).toEqual(gone);
+		expect(unlinkOutcomeNote("discord", false, linked)).toEqual(stays);
+		expect(unlinkOutcomeNote("discord", false, null)).toEqual(stays);
 	});
 
 	test("a link that did not start says so, also without a connection", async () => {

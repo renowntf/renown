@@ -6,6 +6,10 @@
 import Link from "next/link";
 
 import Loader from "@/components/loader";
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { keepReturnPath } from "@/lib/return-path";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
@@ -14,7 +18,7 @@ import { AccountHistoryView } from "./account-history";
 
 export function OwnHistory() {
 	const sessionCheck = useSession();
-	const { data: session, isPending } = sessionCheck;
+	const { data: session, isPending, refetch } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
 	if (session) {
 		return (
@@ -26,8 +30,8 @@ export function OwnHistory() {
 				noSteam={
 					<>
 						<p>
-							Your history is kept with your Steam account. Connect Steam to
-							see it.
+							Your history is kept with your Steam account. Connect Steam to see
+							it.
 						</p>
 						<SteamSignInButton label="Connect Steam" link />
 					</>
@@ -37,6 +41,10 @@ export function OwnHistory() {
 	}
 	if (isPending) {
 		return <Loader />;
+	}
+	// No answer is not a guest: the merc may well be signed in.
+	if (sessionCheckFailed(sessionCheck)) {
+		return <SessionCheckPage label="History" onRetry={() => refetch()} />;
 	}
 	return (
 		<>

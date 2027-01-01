@@ -1,6 +1,7 @@
 // The auth API's two-step calls, in one place: the confirm sheet, the
 // security page and the sign-in page all go through here. A call that fails
-// throws an Error with words for the person.
+// throws an Error with words for the person: a RefusedCall when the API said
+// no, another one when no answer came (change-answer.ts).
 
 import {
 	parseSecondStepAsk,
@@ -17,6 +18,7 @@ import {
 } from "@simplewebauthn/browser";
 
 import { authClient } from "./auth-client";
+import { RefusedCall } from "./change-answer";
 import { reachRenown } from "./offline";
 import { askForStep, withJson } from "./second-step";
 
@@ -30,9 +32,13 @@ interface Init {
 	query?: Record<string, string>;
 }
 
-type Answer<T> =
-	| { data: T }
-	| { body: unknown; message: string; status: number };
+interface Refusal {
+	body: unknown;
+	message: string;
+	status: number;
+}
+
+type Answer<T> = { data: T } | Refusal;
 
 async function send<T>(path: string, init: Init): Promise<Answer<T>> {
 	const { data, error } = await reachRenown(() =>
@@ -43,13 +49,22 @@ async function send<T>(path: string, init: Init): Promise<Answer<T>> {
 		: { data: data as T };
 }
 
+function refused({ body, message, status }: Refusal): RefusedCall {
+	const code = (body as { code?: unknown } | null)?.code;
+	return new RefusedCall(
+		message,
+		status,
+		typeof code === "string" ? code : null
+	);
+}
+
 /** A call to the auth API. */
 export async function authCall<T>(path: string, init: Init = {}): Promise<T> {
 	const answer = await send<T>(path, init);
 	if ("data" in answer) {
 		return answer.data;
 	}
-	throw new Error(answer.message);
+	throw refused(answer);
 }
 
 /** The same, for a call the API may want confirmed: asks, then sends again. */
@@ -68,7 +83,17 @@ export async function steppedAuthCall<T>(
 	if ("data" in answer) {
 		return answer.data;
 	}
-	throw new Error(answer.message);
+	throw refused(answer);
+}
+
+/** Whether this browser holds a session now; no answer counts as no. */
+export async function isSignedIn(): Promise<boolean> {
+	try {
+		const { data } = await authClient.getSession();
+		return Boolean(data?.user);
+	} catch {
+		return false;
+	}
 }
 
 /** What a passkey prompt that did not end well means, in plain words. */

@@ -1,4 +1,8 @@
-/** The security settings could not be read: why, and Retry. */
+import { keepReturnPath } from "@/lib/return-path";
+
+export const SIGNED_OUT = "You are signed out on this device.";
+
+/** The security settings could not be read: why, and the way on. */
 export function ReadFailed({
 	error,
 	isStale = false,
@@ -14,9 +18,16 @@ export function ReadFailed({
 			<p role="alert">
 				{isStale ? `These settings may be out of date. ${error}` : error}
 			</p>
-			<button className="rn-btn" onClick={onRetry} type="button">
-				Retry
-			</button>
+			{error === SIGNED_OUT ? (
+				// A full load, so recovery codes still on show ask first.
+				<a className="rn-btn" href="/login" onClick={keepReturnPath}>
+					Sign in again
+				</a>
+			) : (
+				<button className="rn-btn" onClick={onRetry} type="button">
+					Retry
+				</button>
+			)}
 		</>
 	);
 }

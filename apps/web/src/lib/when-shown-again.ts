@@ -14,3 +14,20 @@ export function whenShownAgain(
 	page.addEventListener("pageshow", onShow);
 	return () => page.removeEventListener("pageshow", onShow);
 }
+
+/**
+ * Runs `run` when the person comes back to this tab: they may have done in
+ * another one what this page waits for. Returns what stops it.
+ */
+export function whenBackOnTab(
+	run: () => void,
+	page: EventTarget & { visibilityState: string } = document
+): () => void {
+	const onChange = () => {
+		if (page.visibilityState === "visible") {
+			run();
+		}
+	};
+	page.addEventListener("visibilitychange", onChange);
+	return () => page.removeEventListener("visibilitychange", onChange);
+}

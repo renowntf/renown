@@ -18,6 +18,11 @@ import { useNow } from "./portal/use-now";
 const AUTO = "auto";
 const CLOCK_TICK = 15_000;
 
+async function readZone(): Promise<string | null | undefined> {
+	const { data } = await authClient.getSession();
+	return data ? (data.user.timeZone ?? null) : undefined;
+}
+
 const NOW_THERE: Intl.DateTimeFormatOptions = {
 	day: "numeric",
 	hour: "2-digit",
@@ -31,6 +36,12 @@ export function TimeZoneSetting({ saved }: { saved: string | null }) {
 	const now = useNow(CLOCK_TICK);
 	const [picked, setPicked] = useState(saved);
 	const [saving, setSaving] = useState(false);
+	// Another tab or device picked one: the session brings it here.
+	const [known, setKnown] = useState(saved);
+	if (saved !== known && !saving) {
+		setKnown(saved);
+		setPicked(saved);
+	}
 	const time = zoneWords(now, NOW_THERE, picked ?? device);
 
 	async function pick(value: string) {
@@ -38,13 +49,14 @@ export function TimeZoneSetting({ saved }: { saved: string | null }) {
 		const next = value === AUTO ? null : value;
 		setPicked(next);
 		setSaving(true);
-		const isSaved = await saveTimeZone(
+		const { held, isSaved } = await saveTimeZone(
 			(change) => authClient.updateUser(change),
+			readZone,
 			next
 		);
 		setSaving(false);
 		if (!isSaved) {
-			setPicked(before);
+			setPicked(held === undefined ? before : held);
 			toast.error("Could not save the time zone. Try again in a minute.");
 			return;
 		}

@@ -14,6 +14,7 @@ import {
 	sendConfirmLink,
 } from "@/lib/mail-client";
 import { switchSaver } from "@/lib/switch-save";
+import { whenBackOnTab } from "@/lib/when-shown-again";
 
 import { ActionError } from "./security/security-parts";
 import { useAction } from "./security/use-action";
@@ -37,6 +38,21 @@ export function MailSetting({ email }: { email: string | null }) {
 	useEffect(() => {
 		void load();
 	}, [load]);
+
+	// The confirm link opens in another tab: back here the switch is ready.
+	const waits = typeof loaded === "object" && loaded?.address === "unconfirmed";
+	useEffect(
+		() =>
+			waits
+				? whenBackOnTab(async () => {
+						const answer = await readMail();
+						if (answer) {
+							setLoaded(answer);
+						}
+					})
+				: undefined,
+		[waits]
+	);
 
 	// Every report links to /account#mail, and this comes after the page.
 	const isShown = loaded !== null && loaded !== "off";
