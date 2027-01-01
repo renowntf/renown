@@ -404,6 +404,30 @@
 	}
 }
 
+/* There the party line is short enough to end beside Today, never on it
+ * (Today is 93px wide, 12px from the edge). */
+@media (max-width: 374px) {
+	.lb-squad__head,
+	.lb-squad__head:has(.rn-btn) {
+		gap: 6px;
+		max-width: calc(100% - 125px);
+		padding: 6px 6px 4px 9px;
+	}
+
+	.lb-squad__title {
+		gap: 6px;
+		font-size: 15px;
+	}
+
+	.lb-squad__title small {
+		font-size: 12.5px;
+	}
+
+	.lb-squad__head .rn-btn {
+		padding-inline: 10px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.lb__backdrop {
 		animation: none;

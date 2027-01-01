@@ -52,6 +52,23 @@
 	}
 }
 
+/* A line under the big button (a queue warning or cooldown, who is away, busy
+ * servers: portal/queue-action.tsx) pushes it up: notices go up with it. */
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 501px) {
+	.rn-frame:has(.lb .pl-go > .rn-btn--xl ~ :is(.pt-conduct, p:not([class])))
+		.nt-stack {
+		bottom: max(
+			calc(var(--rn-strip) + 284px),
+			calc(var(--nt-lift, 0px) + 10px)
+		);
+	}
+
+	body:has(.lb .pl-go > .rn-btn--xl ~ :is(.pt-conduct, p:not([class])))
+		[data-sonner-toaster][data-y-position="bottom"] {
+		bottom: calc(var(--rn-strip) + 284px);
+	}
+}
+
 /* In the Mann Co. store the cart bar holds to the foot with its Checkout
  * button (.mc-foot in views/mann-co.css): notices stand above it. */
 @media (min-width: 761px) {

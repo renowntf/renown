@@ -137,3 +137,24 @@
 		padding-inline: 11px;
 	}
 }
+
+/* The smallest phones: three short lines beside the buttons, not five. */
+@media (max-width: 374px) {
+	.rn-stage__notices .pt-notice {
+		gap: 8px;
+		padding: 7px 8px 7px 10px;
+	}
+
+	.rn-stage__notices .pt-notice__text b {
+		font-size: 13px;
+	}
+
+	.rn-stage__notices .pt-notice__actions {
+		gap: 6px;
+	}
+
+	.rn-stage__notices .pt-notice__actions .rn-btn {
+		padding-inline: 8px;
+		font-size: 14px;
+	}
+}

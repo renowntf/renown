@@ -66,6 +66,11 @@
 
 /* The smallest phones: the stamp stands beside the number, not on it. */
 @media (max-width: 374px) {
+	.enl-card .steam-auth-button.enl-steam {
+		padding-inline: 10px;
+		font-size: 19px;
+	}
+
 	.enl-card__number {
 		font-size: 50px;
 	}

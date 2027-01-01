@@ -392,6 +392,13 @@
 	}
 }
 
+/* "Regenerating" is wider than half of the smallest phones. */
+@media (max-width: 360px) {
+	.s0-charged__traits dl {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* The inked fire burns: the drawn one steps aside. */
 .s0-charged__art[data-lit] .s0-flame {
 	display: none;

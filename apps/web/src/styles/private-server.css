@@ -33,3 +33,12 @@
 	width: auto;
 	min-height: 44px;
 }
+
+/* The smallest phones: whose server it is, in full. */
+@media (max-width: 374px) {
+	.rn-private .pt-friend-list .pt-friend__name b {
+		font-size: 15px;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+}

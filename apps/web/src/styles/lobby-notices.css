@@ -135,10 +135,11 @@
 	}
 }
 
-/* So low, a tall card would lie on the squad's places: a card that waits for
+/* So low, or on the smallest phone, a tall card would lie on the squad's places: a card that waits for
    no answer is one low row, its button at the right. The bell's list has the
    whole text. */
-@media (min-width: 560px) and (max-width: 1180px) and (max-height: 500px) {
+@media (min-width: 560px) and (max-width: 1180px) and (max-height: 500px),
+	(max-width: 374px) and (max-height: 600px) {
 	.rn-frame:has(.lb) .nt-stack:not([data-urgent]) .nt-card {
 		grid-template-columns: 36px minmax(0, 1fr);
 		gap: 8px;
@@ -222,6 +223,25 @@
 	}
 
 	.rn-frame:has(.lb) .nt-stack:not([data-urgent]) .pmq-members {
+		display: none;
+	}
+}
+
+/* On the smallest phones the question is three short lines
+   (party/notices.css). */
+@media (max-width: 374px) {
+	.rn-app:has(.rn-stage__notices > .pt-notices) {
+		--ask-room: 60px;
+	}
+}
+
+/* The match bar and a question together leave no room for a card on the
+   smallest phone: the bell counts it. */
+@media (max-width: 374px) and (max-height: 600px) {
+	.rn-app:has(.rn-stage__notices > .rn-qbar):has(
+			.rn-stage__notices > .pt-notices
+		)
+		.nt-stack:not([data-urgent]) {
 		display: none;
 	}
 }

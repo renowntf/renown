@@ -372,3 +372,17 @@ a.cr-item:hover {
 		height: 54px;
 	}
 }
+
+/* The smallest phones: a smaller picture, so "Waits for staff" stays on the
+ * card. */
+@media (max-width: 374px) {
+	.cr-own li {
+		grid-template-columns: 56px minmax(0, 1fr);
+		gap: 10px;
+	}
+
+	.cr-own .cr-item__pic {
+		width: 56px;
+		height: 42px;
+	}
+}

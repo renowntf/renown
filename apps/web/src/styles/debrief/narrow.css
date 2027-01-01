@@ -112,6 +112,20 @@
 	}
 }
 
+/* The smallest phones have no room for the stamp beside the words: it stands
+ * under them, as on a wide screen. */
+@media (max-width: 374px) {
+	.db-goal {
+		padding: 12px 12px 42px;
+	}
+
+	.db-goal__stamp {
+		top: auto;
+		bottom: 10px;
+		margin-top: 0;
+	}
+}
+
 /* ---------- short screens ----------
  * TF2's own browser, a small laptop, a phone on its side: the header plate
  * and the logo close up, so the squad stands higher on the first screen. */

@@ -109,6 +109,17 @@ body:has(.mc-back:not([hidden])) .nt-stack:not([data-urgent]) {
 	z-index: 49;
 }
 
+/* On a low screen that card would lie on the sheet's buttons: it stands at the
+ * left, over the picture. */
+@media (min-width: 761px) and (max-height: 500px) {
+	body:has(.mc-back:not([hidden])) .nt-stack[data-urgent] {
+		right: auto;
+		left: 24px;
+		justify-items: start;
+		width: min(390px, calc(50vw - 36px));
+	}
+}
+
 /* The way to the rest, in the bell's list. */
 .nt-stack__more {
 	position: relative;

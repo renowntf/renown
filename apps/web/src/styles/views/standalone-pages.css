@@ -286,3 +286,28 @@ body:has(.rn-solo) .xm-snow {
 .rn-lost h1 span {
 	white-space: nowrap;
 }
+
+/* The smallest phones: the Steam button keeps all its words inside it, and a
+ * date is never cut: with no room beside its name it takes the next line. */
+@media (max-width: 374px) {
+	.rn-paper.rn-form .steam-auth-button {
+		gap: 7px;
+		justify-content: center;
+		padding-inline: 10px;
+		font-size: 17px;
+	}
+
+	.rn-paper.rn-login .steam-auth-button {
+		font-size: 18px;
+	}
+
+	.rn-form__fact {
+		flex-wrap: wrap;
+		gap: 6px 10px;
+	}
+
+	.rn-form__fact b {
+		max-width: 100%;
+		font-size: 19px;
+	}
+}
