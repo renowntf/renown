@@ -15,6 +15,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { noteBotPull } from "../tickets/bot-silence";
 import { reportOnce } from "../tickets/site-report";
 import {
 	botReplySchema,
@@ -224,7 +225,10 @@ export function registerTicketBotRoutes(app: Hono<AppEnv>): void {
 				const now = yield* Clock.currentTimeMillis;
 				const database = yield* Database;
 				const notices = yield* database
-					.run((db) => pullNotices(db, channel, now))
+					.run(async (db) => {
+						await noteBotPull(db, channel, now);
+						return await pullNotices(db, channel, now);
+					})
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json({ notices }, 200, NO_STORE);
 			})

@@ -128,6 +128,7 @@ import { STARTUP_INDEXES } from "./startup-indexes";
 import { setSteamNameStore, steamNameStore } from "./steam-name-store";
 import { surgeReminderRounds } from "./surge-notices";
 import { lateRunRounds } from "./timer-late-runs";
+import { botSilenceRounds } from "./tickets/bot-silence";
 import { createIdentifyUser } from "./trace/request-user";
 import { LOG_REDACT } from "./trace/secret-patterns";
 import {
@@ -371,6 +372,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// Owners and admins hear when a game server stops fetching its admins
 	// and bans, or sends no report (staff-alert.ts).
 	runtime.runFork(staffAlertRounds);
+	runtime.runFork(botSilenceRounds);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),
