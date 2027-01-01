@@ -89,7 +89,15 @@ export type QueueDetail = {
 };
 
 /** One look at the queue, in the shapes of both kinds of endpoint. */
-export type QueueLook = { detail: QueueDetail; status: QueueStatus };
+export type QueueLook = {
+	detail: QueueDetail;
+	/**
+	 * When the start failed of the only server this player could get. They
+	 * wait for nothing (queue-give-up.ts).
+	 */
+	startFailedAt?: number;
+	status: QueueStatus;
+};
 
 /** A look remembered for a player, and when it was made. */
 export type QueueAnswer = QueueLook & { at: number };

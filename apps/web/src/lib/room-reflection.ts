@@ -17,6 +17,37 @@ function compileOnly(renderer: Three.WebGLRenderer): Three.WebGLRenderer {
 	});
 }
 
+/** Goes once through drawing a scene's reflection, without drawing it: the
+ * same drawing right after it then finds its shaders ready. For a drawing that
+ * is not this file's own, such as the vendored light of lib/tf-stage.
+ *
+ * Call dispose only after that drawing, and free `scene` after it too:
+ * three.js drops a shader with the last material that uses it. `undrawn` is
+ * the reflection as it is so far: empty. */
+export async function readyReflection(
+	THREE: typeof Three,
+	renderer: Three.WebGLRenderer,
+	scene: Three.Scene,
+	blur: number,
+	size = 256
+): Promise<{ dispose: () => void; undrawn: Three.Texture }> {
+	// three.js asks the device this with the first texture. Asked after the
+	// drawing, the page would wait for all of it; three.js keeps the answer.
+	renderer.capabilities.getMaxAnisotropy();
+	const ahead = new THREE.PMREMGenerator(compileOnly(renderer));
+	const target = ahead.fromScene(scene, blur, 0.1, 100, { size });
+	const lost = () => renderer.getContext().isContextLost();
+	// Shaders that could not be readied are waited for by the drawing, as ever.
+	await warmShaders(renderer, lost).catch(() => false);
+	return {
+		dispose() {
+			target.dispose();
+			ahead.dispose();
+		},
+		undrawn: target.texture,
+	};
+}
+
 /** What a scene shows from its middle, `blur` blurred, as the reflection for
  * another scene, `size` pixels to a side. The caller frees `scene` after it.
  *
@@ -31,24 +62,15 @@ export async function sceneReflection(
 	blur: number,
 	size = 256
 ): Promise<Three.Texture> {
-	// three.js asks the device this with the first texture. Asked after the
-	// drawing below, the page would wait for all of it; three.js keeps the answer.
-	renderer.capabilities.getMaxAnisotropy();
-	const ahead = new THREE.PMREMGenerator(compileOnly(renderer));
-	const undrawn = ahead.fromScene(scene, blur, 0.1, 100, { size });
-	const lost = () => renderer.getContext().isContextLost();
-	// Shaders that could not be readied are waited for below, as ever.
-	await warmShaders(renderer, lost).catch(() => false);
-	if (lost()) {
-		ahead.dispose();
-		return undrawn.texture;
+	const ready = await readyReflection(THREE, renderer, scene, blur, size);
+	if (renderer.getContext().isContextLost()) {
+		ready.dispose();
+		return ready.undrawn;
 	}
 	const pmrem = new THREE.PMREMGenerator(renderer);
 	const { texture } = pmrem.fromScene(scene, blur, 0.1, 100, { size });
 	pmrem.dispose();
-	// Only now: three.js drops a shader with the last material that uses it.
-	undrawn.dispose();
-	ahead.dispose();
+	ready.dispose();
 	return texture;
 }
 

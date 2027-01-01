@@ -77,6 +77,7 @@ export * from "./country-boards";
 export * from "./crowd-ratings";
 export * from "./daily-duty";
 export * from "./debrief";
+export * from "./debrief-xp";
 export * from "./elite-xp";
 export * from "./events";
 export * from "./expeditions";

@@ -131,7 +131,12 @@ export const serverHeartbeatSchema = z
 			.regex(/^\d{4}\.\d{2}\.\d{2}$/)
 			.optional(),
 		connectAddress: connectAddressSchema.nullable(),
-		crewHeld: z.array(steamId64Schema).max(10).optional(),
+		// People still loading in, whom `players` leaves out: a server they are
+		// about to join is not empty (#1196). Optional: an older plugin sends none.
+		connecting: z.number().int().min(0).max(255).optional(),
+		// The mercs of a full Expedition (32) and up to 10 held seats; 64 is
+		// every slot TF2 has here.
+		crewHeld: z.array(steamId64Schema).max(64).optional(),
 		crewHeldUntil: z.iso.datetime().optional(),
 		label: z.string().min(1).max(96),
 		map: mapIdSchema,

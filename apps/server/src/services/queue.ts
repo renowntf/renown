@@ -22,6 +22,7 @@ import {
 	leaveQueue,
 	ticketsOnServer,
 } from "./queue-leave";
+import { lookOrGiveUp } from "./queue-give-up";
 import { makeQueueRuntime } from "./queue-runtime";
 import {
 	enqueuePlayers,
@@ -226,7 +227,7 @@ export class Queue extends Context.Service<
 								answers.recent(steamId, now) ??
 								answers.remember(steamId, now, {
 									at: now,
-									...(yield* lookAtQueue(runtime, steamId, idle)),
+									...(yield* lookOrGiveUp(runtime, steamId, idle)),
 								})
 							);
 						})

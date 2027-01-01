@@ -16,13 +16,16 @@ import { Clock, Context, Effect, Layer, Schema } from "effect";
 import type { DatabaseError } from "../errors";
 import { readFleetCap } from "../fleet-cap-store";
 import { isFresh } from "../lib/fresh";
+import { alertFailedStart } from "../start-failed-alert";
 import {
 	AlchemyFleet,
 	type FleetAnswer,
 	type LiveServer,
 	parseFleetPools,
 } from "./alchemy-fleet";
-import { type IdleReport, IdleSleeper } from "./alchemy-fleet-idle";
+import { IdleSleeper } from "./alchemy-fleet-idle";
+import type { FleetReport } from "./azure-fleet";
+import { makeAzureProvider } from "./azure-provider";
 import { Database } from "./database";
 
 /** The provider of on-demand servers did not answer or refused. */
@@ -38,6 +41,11 @@ export type FleetStatus = {
 	asleep?: readonly string[];
 	/** Seconds until a starting server should be up; null when unknown. */
 	etaSeconds: number | null;
+	/**
+	 * When the start failed that keeps the fleet off now. Whoever waits for
+	 * nothing else leaves the queue (queue-give-up.ts).
+	 */
+	failedAt?: number;
 	state: FleetState;
 	/** True when this call asked the provider for a server, which costs money. */
 	woke?: boolean;
@@ -69,9 +77,13 @@ type FleetProvider = {
 	/**
 	 * Notes a game server's heartbeat, and puts the server to sleep when it
 	 * sat empty right before its next paid hour (alchemy-fleet-idle.ts). The
-	 * answer is the name of the server put to sleep, or null.
+	 * answer is the name of the server put to sleep, or null. `stillEmpty` is
+	 * a last look right before an Azure machine is released.
 	 */
-	idle(report: IdleReport): Effect.Effect<string | null, FleetError>;
+	idle(
+		report: FleetReport,
+		stillEmpty: Effect.Effect<boolean>
+	): Effect.Effect<string | null, FleetError>;
 };
 
 const OFF: FleetStatus = { etaSeconds: null, state: "off" };
@@ -365,7 +377,8 @@ function makeAlchemyProvider(): () => FleetProvider {
  *
  * `RENOWN_FLEET` picks the provider. `off` (the default) starts nothing.
  * `simulated` is for development. `alchemy` wakes a sleeping server of the
- * playlist's pool on Alchemy Game Cloud (see `alchemy-fleet.ts`).
+ * playlist's pool on Alchemy Game Cloud (see `alchemy-fleet.ts`). `azure`
+ * starts and releases one machine (see `azure-fleet.ts`).
  *
  * Every provider keeps under the hard cap Admin sets on the admin page
  * (fleet-cap-store.ts): no server starts while that many run or start.
@@ -376,7 +389,10 @@ export class Fleet extends Context.Service<
 		/** Tells the fleet of a cap Admin just saved, so it holds at once. */
 		capChanged(maxActive: number): Effect.Effect<void>;
 		/** Notes a game server's heartbeat; see FleetProvider.idle. */
-		idle(report: IdleReport): Effect.Effect<string | null, FleetError>;
+		idle(
+			report: FleetReport,
+			stillEmpty: Effect.Effect<boolean>
+		): Effect.Effect<string | null, FleetError>;
 		start(
 			playlistId: PlaylistId,
 			live: readonly LiveServer[],
@@ -395,7 +411,14 @@ export class Fleet extends Context.Service<
 			const database = yield* Database;
 			const simulated = makeSimulatedProvider(database);
 			const alchemy = makeAlchemyProvider();
+			const azure = makeAzureProvider(
+				(cause) => new FleetError({ cause }),
+				(failedAt) => alertFailedStart(database, failedAt)
+			);
 			const provider = () => {
+				if (env.RENOWN_FLEET === "azure") {
+					return azure;
+				}
 				if (env.RENOWN_FLEET === "alchemy") {
 					return alchemy();
 				}
@@ -431,7 +454,7 @@ export class Fleet extends Context.Service<
 					Effect.map(Clock.currentTimeMillis, (now) => {
 						cap = { at: now, maxActive };
 					}),
-				idle: (report) => provider().idle(report),
+				idle: (report, stillEmpty) => provider().idle(report, stillEmpty),
 				start: (playlistId, live, members = []) =>
 					Effect.flatMap(capNow, (limit) =>
 						provider().start(playlistId, live, members, limit)

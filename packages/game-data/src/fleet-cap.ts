@@ -12,7 +12,7 @@ export const FLEET_CAP_MAX = 1000;
 /** Changes of the cap kept in its history; older ones drop off. */
 export const FLEET_CAP_HISTORY_MAX = 50;
 
-export type FleetProviderName = "off" | "simulated" | "alchemy";
+export type FleetProviderName = "off" | "simulated" | "alchemy" | "azure";
 
 /** One change of the cap: who, when, from what to what. */
 export interface FleetCapChange {

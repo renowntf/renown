@@ -34,6 +34,11 @@ interface ServerAnswer {
 	xpMultiplier: number;
 }
 
+interface SquadRun {
+	runId: string;
+	waves: number;
+}
+
 async function serverAnswer(path: string): Promise<ServerAnswer> {
 	const response = await request(path, SERVER_AUTH);
 	expect(response.status).toBe(200);
@@ -199,6 +204,42 @@ describe("objective playlists on the API", () => {
 		};
 		const won = sessions.filter((row) => row.completed).map((row) => row.id);
 		expect(won).toEqual([`session-raid-${merc.steamId}`]);
+	});
+
+	test("the squad's run is kept with a merc's own session", async () => {
+		const report = async (runId: string, squadRun?: SquadRun) => {
+			await sync(undefined, {
+				mode: "expedition",
+				playlistId: "raid",
+				run: {
+					completed: false,
+					ducksEarned: 0,
+					durationSeconds: 600,
+					missionId: "squad-run-test",
+					runId,
+					...(squadRun ? { squadRun } : {}),
+					stars: 0,
+					wave: 1,
+					waveStars: [0],
+				},
+			});
+			return database
+				.documents("renown_run_sessions")
+				.find((row) => row.runId === runId);
+		};
+		const first = { runId: "mvm_mannworks-1764500001", waves: 1 };
+		expect(await report("session-new", first)).toMatchObject({
+			squadRun: first,
+			wave: 1,
+		});
+		// The squad goes on: the next report of the session has its new count.
+		const later = { ...first, waves: 3 };
+		expect((await report("session-new", later))?.squadRun).toEqual(later);
+
+		// A plugin from before the field (#1202).
+		const old = await report("session-old");
+		expect(old).toMatchObject({ runId: "session-old", wave: 1 });
+		expect(old).not.toHaveProperty("squadRun");
 	});
 
 	test("the queue takes the new playlist ids", async () => {

@@ -40,6 +40,12 @@ beforeAll(async () => {
 	({ ContractsView } = await import("./contracts-view"));
 	({ NestSheet } = await import("./contracker-nest"));
 	({ SeasonEventView } = await import("./season-event-view"));
+	// The tabs that are chunks of their own (lazy-contracts.ts) draw nothing
+	// until their code is there: the first draw asks for it.
+	contracts(false, signedOut());
+	const { tabCode } = await import("./lazy-contracts");
+	await Promise.all(CONTRACTS_TABS.map((tab) => tabCode(tab)?.()));
+	await new Promise((done) => setTimeout(done, 0));
 	// The Contracts tab pulls in most of the portal: a first, uncached load
 	// can take longer than the 5 s a hook gets by default.
 }, 30_000);
@@ -158,6 +164,15 @@ function expectNoSample(html: string) {
 }
 
 describe("Contract progress on Today and Contracts", () => {
+	test("each tab with its own chunk draws its board", () => {
+		const drawn = (tab: ContractsTab) =>
+			contracts(false, signedOut(), "ready", [tab]);
+		expect(drawn("community")).toContain('class="cgx"');
+		expect(drawn("duty")).toContain('aria-label="Daily duty"');
+		expect(drawn("missions")).toContain("Filter mission contracts");
+		expect(drawn("mastery")).toContain('aria-label="Class mastery"');
+	});
+
 	test("signed out, Today lists the contracts with no progress", () => {
 		const html = today(false, signedOut());
 		expect(html).toContain("rn-slip");

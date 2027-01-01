@@ -7,7 +7,7 @@ import {
 } from "@renown/game-data";
 
 import type { StoredServerProgress } from "./domain";
-import { playerProgressionFromProgress } from "./domain";
+import { playerProgressionFromProgress, publicRunSession } from "./domain";
 import {
 	mergeServerProgress,
 	seasonOverXpOf,
@@ -312,5 +312,23 @@ describe("stats across a merc's game servers", () => {
 		expect(
 			mergeServerProgress([row("c", 3, { career: 5 })])?.stats
 		).toBeUndefined();
+	});
+});
+
+describe("a run in the latest runs (#948)", () => {
+	test("a won Raid is a win, a lost one is not", () => {
+		const raid = {
+			completed: false,
+			map: "mvm_mannworks",
+			missionId: "example",
+			mode: "expedition",
+			runId: "mvm_mannworks-s1764500001",
+			steamId: "76561190000000001",
+			wave: 1,
+		};
+		const objectiveWin = { runId: "mvm_mannworks-1764500001", seconds: 420 };
+		expect(publicRunSession({ ...raid, objectiveWin }).completed).toBe(true);
+		expect(publicRunSession(raid).completed).toBe(false);
+		expect(publicRunSession({ ...raid, completed: true }).completed).toBe(true);
 	});
 });

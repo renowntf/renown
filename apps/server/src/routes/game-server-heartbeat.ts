@@ -20,6 +20,7 @@ import { serverHeartbeatSchema } from "../schemas";
 import type { ServerAccess } from "../server-access-store";
 import { heartbeatBuildFields } from "../server-builds";
 import { holdsSlot } from "../server-orders";
+import { stillEmpty } from "../server-release";
 import { endsSleep, markAsleep } from "../server-sleep";
 import { Database } from "../services/database";
 import { Fleet } from "../services/fleet";
@@ -265,11 +266,13 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				// (alchemy-fleet-idle.ts). Fixed servers are left alone, and so
 				// is one a Pass holder has open. The roster leaves out a party
 				// whose mission still loads here, so the slots are asked for
-				// (#402). A failed read keeps the server awake.
+				// (#402). A failed read keeps the server awake. An Azure machine
+				// is released when its server sat empty (azure-fleet.ts).
 				const now = yield* Clock.currentTimeMillis;
 				const nobodyOn =
 					!claimed &&
 					heartbeat.players === 0 &&
+					!heartbeat.connecting &&
 					crewHold(heartbeat, now).crewHeld.length === 0;
 				const empty =
 					nobodyOn &&
@@ -280,12 +283,16 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						)
 					));
 				const slept = yield* (yield* Fleet)
-					.idle({
-						connectAddress: heartbeat.connectAddress || null,
-						empty,
-						sequence: heartbeat.sequence,
-						serverId: heartbeat.serverId,
-					})
+					.idle(
+						{
+							connectAddress: heartbeat.connectAddress || null,
+							empty,
+							sentAt: new Date(heartbeat.syncedAt),
+							sequence: heartbeat.sequence,
+							serverId: heartbeat.serverId,
+						},
+						stillEmpty(database, heartbeat.serverId)
+					)
 					.pipe(
 						Effect.tap((name) =>
 							name

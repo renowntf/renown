@@ -313,12 +313,6 @@ export function parseRunDebrief(value: unknown): RunDebrief | null {
 	};
 }
 
-/** All the XP a merc earned in the run. */
-export function debriefXpTotal(merc: Pick<DebriefMerc, "xp">): number {
-	const { completion, contracts, credits, haul, stars } = merc.xp;
-	return completion + contracts + credits + haul + stars;
-}
-
 /** The completion bonus each merc gets, with a first clear's multiplier. */
 export function debriefCompletionXp(
 	debrief: Pick<RunDebrief, "completion">

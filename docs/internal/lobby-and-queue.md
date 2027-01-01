@@ -225,6 +225,7 @@ A party that starts a Mission workshop mission takes a server out of the queue t
 | `off` (default) | Nothing is started. Players queue for the servers that are up. |
 | `simulated` | Pretends to start a server after 20 seconds. For development only. Ignored in production. |
 | `alchemy` | Wakes a sleeping server on Alchemy Game Cloud. |
+| `azure` | Starts one Azure machine when players wait, and releases it when its server sat empty (#1196). |
 
 ### Alchemy setup
 
@@ -247,6 +248,31 @@ Then set on the API:
 | `RENOWN_FLEET_SERVERS` | `missions=id1,id2;expeditions=id3` | The Alchemy server ids of each playlist. |
 | `RENOWN_FLEET_DAILY_WAKES` | `60` | Starts per day for all players together. `0` starts none. |
 | `ALCHEMY_API_URL` | | Only for an Alchemy that is not the hosted one. Must be https. |
+
+### Azure setup
+
+One Azure machine with one Renown game server, which can run every playlist (`azure-fleet.ts`). With nobody playing the machine is deallocated, so only its disk and its address are billed. A machine that is only stopped is billed in full, so Renown never stops one: it deallocates it.
+
+1. Make an app registration with a secret, and give it a custom role on that one machine with these actions only: `Microsoft.Compute/virtualMachines/read`, `Microsoft.Compute/virtualMachines/instanceView/read`, `Microsoft.Compute/virtualMachines/start/action` and `Microsoft.Compute/virtualMachines/deallocate/action`.
+2. Let the game server start with the machine, and install waiting plugins and maps before the game starts.
+3. Turn off anything else that starts the machine. It would undo each release.
+4. Add the server's id to `RENOWN_SYNC_SERVER_IDS` on the API.
+
+Then set on the API:
+
+| Setting | Meaning |
+| --- | --- |
+| `RENOWN_FLEET` | `azure` turns it on. |
+| `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` | The app registration. |
+| `RENOWN_AZURE_VM` | The machine's resource id, `/subscriptions/.../virtualMachines/...`. |
+| `RENOWN_AZURE_SERVER` | The `renown_server_id` of the game server on it. |
+
+With one of them missing nothing is started or released, and the API log names it.
+
+- **Start.** The first player who waited 8 seconds starts it, within the start limits below. The site counts down from 5 minutes, and after one start from the time that one took. Players are seated on the first heartbeat of the new run. The log then has one line: `The game server reported 210 s after its start, 214 s after the queue asked for it`.
+- **A start that fails.** A refused start is sent again after 30 seconds, and one that did not take after 90. After three tries, or 10 minutes without a heartbeat, it has failed: everyone who waits for nothing else leaves the queue with a message (`queue-give-up.ts`), owners and admins get one notice, and nothing is started for 15 minutes. A machine that runs without a heartbeat is not started again and not released, as people may be on it. Look at it by hand.
+- **Release.** After 10 minutes of heartbeats with nobody on, no slot held and nobody in the queue for it. A gap of 3 minutes between heartbeats, or one older than a minute, starts the time again. Right before the release the API reads the database once more (`server-release.ts`): anybody in the live report (it has spectators, a heartbeat counts none), a held slot, a private game or a workshop mission keeps the machine on, and so does a read that fails.
+- The server cap works as a switch here: 0 starts nothing.
 
 ### What keeps the bill small
 

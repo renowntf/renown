@@ -44,6 +44,13 @@ record is written when a wave ends, so the website can show who reached that
 wave and how long the run had taken. A completed Mission record also stores the
 full eight-wave result and clear time.
 
+In Expedition, Raid, Escort, Civilian and Defend the Fort each merc's session is
+a run record of its own, with its own run ID and the waves that merc cleared.
+`run.squadRun` in the snapshot names the squad's run (`runId`) and how many waves
+of it at least one merc cleared (`waves`). The run totals fold the sessions of a
+squad into one run by it; a record without it counts as its own run. The API
+refuses a run field it does not know, so it is updated before the plugin.
+
 The same records power four public leaderboard scopes: Expedition wave
 records, Mission clear records, the current season, and career. Activity
 heartbeats stay short-lived; run records stay durable.
@@ -81,7 +88,9 @@ The XP, ranks and levels in the snapshot are this server's own count only. The a
 
 The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. Its `syncedAt` value is UTC so the API can apply the short freshness window consistently across server timezones. The API accepts a reset sequence after the previous heartbeat expires, so a plugin reload or server restart can recover without manual database cleanup. The comma-separated IDs in `RENOWN_SYNC_SERVER_IDS` are required when more than one game server reports to the same backend.
 
-After a run, the heartbeat can also carry `crewHeld` (up to 10 SteamID64s) and `crewHeldUntil` (UTC): the mercs of the last run whose slots the server holds, and until when. See [Lobby and queue](/docs/lobby-and-queue#staying-together). The API keeps a hold for 15 minutes at most and refuses a heartbeat with anything but Steam IDs in it.
+The optional `connecting` counts the people who are still loading in, whom `players` leaves out. A server on demand is not released while somebody is.
+
+After a run, the heartbeat can also carry `crewHeld` (up to 64 SteamID64s: a full Expedition's 32 mercs and the held seats) and `crewHeldUntil` (UTC): the mercs of the last run whose slots the server holds, and until when. See [Lobby and queue](/docs/lobby-and-queue#staying-together). The API keeps a hold for 15 minutes at most and refuses a heartbeat with anything but Steam IDs in it.
 
 The backend rejects stale sequences, invalid map/mode pairs, unknown contracts, impossible progress, unsafe identifiers, oversized payloads, and completed Missions that report fewer than eight waves. It then writes short-lived activity heartbeats and durable leaderboard entries.
 

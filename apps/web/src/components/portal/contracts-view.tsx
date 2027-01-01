@@ -15,20 +15,16 @@
 //   Mastery      class and weapon mastery
 //   Season       the season's long contracts
 // The holiday event's contracts have their own portal tab
-// (season-event-view.tsx).
+// (season-event-view.tsx). Most tabs are chunks of their own
+// (lazy-contracts.ts).
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { type MouseEvent, useCallback } from "react";
+import { type MouseEvent, useCallback, useDeferredValue } from "react";
 
-import {
-	CommunityBossHealth,
-	CommunityGoalBoard,
-} from "../community/community-goal-board";
+import { CommunityBossHealth } from "../community/community-boss-health";
 import { type PortalRecord, recordFailed } from "../record-state";
 import { NewMark } from "../shell/new-mark";
 import { scopesNew, useMarks } from "../shell/new-marks";
-import { ChargeMasteryBoard } from "./charge-mastery";
-import { ClassMasteryBoard } from "./class-mastery";
 import { ConTrackerDesk, ContractDrawerBoard } from "./contract-boards";
 import { ContractsTally } from "./contract-rotation-board";
 import {
@@ -36,14 +32,17 @@ import {
 	CONTRACTS_TABS,
 	type ContractsTab,
 } from "./contracts-place";
-import { MissionContracts } from "./contracts-view-missions";
 import { SeasonContracts } from "./contracts-view-season";
-import { DailyDutyBoard } from "./daily-duty";
+import {
+	CommunityGoalBoard,
+	DailyDutyBoard,
+	MasteryBoards,
+	MissionContracts,
+} from "./lazy-contracts";
 import { RecordWait } from "./record-wait";
 import { AuthStrip } from "./shared";
 import { useContractsPlace } from "./use-contracts-place";
 import { useOpenTab } from "./use-open-tab";
-import { WeaponMasteryBoard } from "./weapon-mastery";
 
 export function ContractsView({
 	authenticated,
@@ -58,6 +57,9 @@ export function ContractsView({
 	snapshot: PortalSnapshot;
 }) {
 	const [tab, go] = useContractsPlace(initialTab);
+	// The row of tabs answers a press at once; the wall keeps the last tab
+	// until the new one's code is there, so nothing on it jumps or goes blank.
+	const shown = useDeferredValue(tab);
 	const pick = useCallback(
 		(event: MouseEvent<HTMLButtonElement>) => {
 			const next = CONTRACTS_TABS.find(
@@ -116,9 +118,9 @@ export function ContractsView({
 					</div>
 				</header>
 				<section
-					aria-label={CONTRACTS_TAB_LABELS[tab]}
+					aria-label={CONTRACTS_TAB_LABELS[shown]}
 					className="cx-stage"
-					data-section={tab}
+					data-section={shown}
 					id="cx-panel"
 					role="tabpanel"
 				>
@@ -126,7 +128,7 @@ export function ContractsView({
 						authenticated={authenticated}
 						record={record}
 						snapshot={snapshot}
-						tab={tab}
+						tab={shown}
 					/>
 				</section>
 			</div>
@@ -170,21 +172,11 @@ function ContractsPanel({
 			);
 		case "mastery":
 			return (
-				<>
-					{wait ?? (
-						<>
-							<ClassMasteryBoard
-								authenticated={authenticated}
-								snapshot={snapshot}
-							/>
-							<ChargeMasteryBoard
-								authenticated={authenticated}
-								snapshot={snapshot}
-							/>
-						</>
-					)}
-					<WeaponMasteryBoard authenticated={authenticated} />
-				</>
+				<MasteryBoards
+					authenticated={authenticated}
+					snapshot={snapshot}
+					wait={wait}
+				/>
 			);
 		case "season":
 			return (

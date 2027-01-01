@@ -6,6 +6,7 @@
 
 import type * as Three from "three";
 
+import { sceneReflection } from "@/lib/room-reflection";
 import type { StageKit } from "@/lib/tf-stage/kit";
 
 /** How a model stands: turned a little to its right and tipped back, so the
@@ -24,21 +25,22 @@ export interface ModelStage {
 }
 
 /** Puts a loaded model on a square stage with its light, framed so that it
- * fits at every turn. */
-export function modelStage(
+ * fits at every turn. The reflection is made without holding the page up
+ * (lib/room-reflection.ts). */
+export async function modelStage(
 	kit: StageKit,
 	renderer: Three.WebGLRenderer,
 	model: Three.Object3D
-): ModelStage {
+): Promise<ModelStage> {
 	const { RoomEnvironment, THREE } = kit;
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.NeutralToneMapping;
 	renderer.toneMappingExposure = 1;
 
 	const scene = new THREE.Scene();
-	const pmrem = new THREE.PMREMGenerator(renderer);
 	const room = new RoomEnvironment();
-	const environment = pmrem.fromScene(room, 0.04).texture;
+	const environment = await sceneReflection(THREE, renderer, room, 0.04);
+	room.dispose();
 	scene.environment = environment;
 	const key = new THREE.DirectionalLight(0xff_ff_ff, 1.4);
 	key.position.set(-3, 4, 5);
@@ -68,8 +70,6 @@ export function modelStage(
 		camera,
 		end() {
 			environment.dispose();
-			pmrem.dispose();
-			room.dispose();
 		},
 		pose,
 		scene,

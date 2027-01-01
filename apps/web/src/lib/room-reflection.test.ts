@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-import { roomReflection } from "./room-reflection";
+import { readyReflection, roomReflection } from "./room-reflection";
 
 /** A device that needs a few asks to finish its shaders. It writes down what
  * it was told. */
@@ -107,6 +108,20 @@ describe("roomReflection", () => {
 		expect(texture.isTexture).toBe(true);
 		expect(asks()).toBe(0);
 		expect(log.some((entry) => entry.startsWith("draw"))).toBe(false);
+	});
+
+	test("readies a drawing that other code does", async () => {
+		const { log, renderer } = device();
+		const gl = renderer as unknown as THREE.WebGLRenderer;
+		const ready = await readyReflection(THREE, gl, new RoomEnvironment(), 0.04);
+		expect(log.at(-1)).toBe("use");
+		const compiled = log.slice(0, -1).map((entry) => entry.split(" ")[1]);
+		log.length = 0;
+		// As the vendored light of lib/tf-stage draws it.
+		new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.04);
+		expect(log.length).toBeGreaterThan(0);
+		expect(log).toEqual(compiled.map((material) => `draw ${material}`));
+		ready.dispose();
 	});
 
 	test("leaves the renderer's own settings alone", async () => {

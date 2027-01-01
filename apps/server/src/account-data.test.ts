@@ -361,7 +361,8 @@ test("read and dismissed announcements follow the merc to the Steam ID", async (
 			.sort()
 	).toEqual([
 		[`${join.steamId}:a1`, join.steamId, NOW],
-		[`${join.steamId}:a2`, join.steamId, null],
+		// Only read on the Steam account, dismissed on the other.
+		[`${join.steamId}:a2`, join.steamId, NOW],
 		["user:someone-else:a1", "user:someone-else", NOW],
 	]);
 });

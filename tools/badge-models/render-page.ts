@@ -42,7 +42,7 @@ function letGo(model: THREE.Object3D) {
 
 async function still(name: string, size: number): Promise<string> {
 	const model = await loadModel(kit, `/models/${name}.glb`);
-	const stage = modelStage(kit, renderer, model);
+	const stage = await modelStage(kit, renderer, model);
 	renderer.setSize(size * OVER, size * OVER, false);
 	renderer.render(stage.scene, stage.camera);
 	stage.end();

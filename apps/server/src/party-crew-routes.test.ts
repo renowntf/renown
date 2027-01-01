@@ -85,6 +85,22 @@ describe("Staying with the crew", () => {
 		expect((await status()).rejoin).toBeNull();
 	});
 
+	test("a full Expedition holds a slot for every merc", async () => {
+		const answer = await serverReports({
+			crewHeld: [
+				second.steamId,
+				...Array.from(
+					{ length: 41 },
+					(_, index) => `765611980000002${String(index).padStart(2, "0")}`
+				),
+			],
+			crewHeldUntil: new Date(Date.now() + 300_000).toISOString(),
+		});
+		expect(answer.status).toBe(202);
+		signIn(second);
+		expect((await status()).rejoin).toMatchObject({ serverId: "teufort-01" });
+	});
+
 	test("a server cannot hold slots for long or for made-up mercs", async () => {
 		await serverReports({
 			crewHeld: [second.steamId],
@@ -102,7 +118,7 @@ describe("Staying with the crew", () => {
 		expect(bad.status).toBe(403);
 		const tooMany = await serverReports({
 			crewHeld: Array.from(
-				{ length: 11 },
+				{ length: 65 },
 				(_, index) => `765611980000002${String(index).padStart(2, "0")}`
 			),
 			crewHeldUntil: new Date(Date.now() + 60_000).toISOString(),

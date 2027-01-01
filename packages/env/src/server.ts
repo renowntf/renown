@@ -11,6 +11,11 @@ export const env = createEnv({
 		ALCHEMY_API_KEY: z.string().min(16).optional(),
 		// Only for an Alchemy that is not the hosted one. Must be https.
 		ALCHEMY_API_URL: z.url().optional(),
+		// The identity for RENOWN_FLEET=azure. It may only read, start and
+		// deallocate the one machine of RENOWN_AZURE_VM.
+		AZURE_CLIENT_ID: z.string().min(1).optional(),
+		AZURE_CLIENT_SECRET: z.string().min(1).optional(),
+		AZURE_TENANT_ID: z.string().min(1).optional(),
 		BETTER_AUTH_SECRET: z.string().min(32),
 		BETTER_AUTH_URL: z.url(),
 		CORS_ORIGIN: z.url(),
@@ -63,6 +68,14 @@ export const env = createEnv({
 		POLAR_SEASON_PASS_PRODUCT_ID: z.string().min(1).optional(),
 		POLAR_SERVER: z.enum(["production", "sandbox"]).default("sandbox"),
 		POLAR_SUCCESS_URL: z.url(),
+		// The machine for RENOWN_FLEET=azure, by its resource id
+		// (/subscriptions/.../virtualMachines/...), and the Renown server id of
+		// the game server on it. That id is in RENOWN_SYNC_SERVER_IDS too.
+		RENOWN_AZURE_SERVER: z
+			.string()
+			.regex(/^[a-z0-9_-]{1,32}$/)
+			.optional(),
+		RENOWN_AZURE_VM: z.string().min(1).optional(),
 		// Free-for-all Expeditions: `on` keeps every server of the
 		// expeditions pool awake around the clock, so a join from the TF2
 		// server browser always finds it up (billed every hour). `off` (the
@@ -72,8 +85,11 @@ export const env = createEnv({
 		// players queue for the servers that are up. `simulated` pretends to
 		// start one, for development, and is ignored in production. `alchemy`
 		// wakes sleeping servers on Alchemy Game Cloud and needs
-		// ALCHEMY_API_KEY and RENOWN_FLEET_SERVERS.
-		RENOWN_FLEET: z.enum(["off", "simulated", "alchemy"]).default("off"),
+		// ALCHEMY_API_KEY and RENOWN_FLEET_SERVERS. `azure` starts and releases
+		// one Azure machine and needs the AZURE_ and RENOWN_AZURE_ settings.
+		RENOWN_FLEET: z
+			.enum(["off", "simulated", "alchemy", "azure"])
+			.default("off"),
 		// How many servers the queue starts in a day for all players together.
 		// Every start is billed for at least an hour. 0 starts none.
 		RENOWN_FLEET_DAILY_WAKES: z.coerce

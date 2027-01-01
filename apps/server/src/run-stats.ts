@@ -14,6 +14,7 @@ import {
 } from "@renown/game-data";
 
 import { whole } from "./lib/stored-values";
+import { RUN_OF_ROW, WAVE_OF_ROW } from "./run-of-row";
 
 // Run stats (game-data run-stats.ts) as MongoDB aggregations over
 // `renown_run_sessions`, which holds one row per merc and run. Every pipeline
@@ -88,10 +89,26 @@ export function competitiveMatch(
 	return match;
 }
 
+/** A merc row that counts as a clear: the merc played the run to its end. */
+const MERC_CLEARED: Stage = { $eq: ["$completed", true] };
+
+/**
+ * A merc row of a run the squad cleared, also when this merc joined late. A
+ * won Raid, Escort, Civilian or Fort run (`objectiveWin`) cleared no mission.
+ */
+const SQUAD_CLEARED: Stage = {
+	$or: [
+		MERC_CLEARED,
+		{
+			$and: [{ $eq: ["$squadCompleted", true] }, { $not: ["$objectiveWin"] }],
+		},
+	],
+};
+
 /** A lost run fell on the wave it reached: the ones before it were cleared. */
 const WAVES_BY_REACHED: Stage = {
 	$cond: [
-		{ $eq: ["$completed", 1] },
+		{ $eq: ["$cleared", 1] },
 		"$wave",
 		{ $max: [0, { $subtract: ["$wave", 1] }] },
 	],
@@ -123,15 +140,18 @@ const WAVES_CLEARED: Stage = {
 	},
 };
 
-/** Newest rows first, at most RUN_ROW_LIMIT, then one document per run. */
-function runStages(match: Stage): Stage[] {
+/**
+ * Newest rows first, at most RUN_ROW_LIMIT, then one document per run.
+ * `cleared` says when a merc row makes its run a clear.
+ */
+function runStages(match: Stage, cleared: Stage = SQUAD_CLEARED): Stage[] {
 	return [
 		{ $match: match },
 		{ $sort: { syncedAt: -1 } },
 		{ $limit: RUN_ROW_LIMIT },
 		{
 			$group: {
-				_id: { runId: "$runId", serverId: "$serverId" },
+				_id: { runId: RUN_OF_ROW, serverId: "$serverId" },
 				// The waves each merc was credited with, on Blitz alone.
 				blitzWaves: {
 					$push: {
@@ -142,9 +162,9 @@ function runStages(match: Stage): Stage[] {
 						],
 					},
 				},
-				completed: {
-					$max: { $cond: [{ $eq: ["$completed", true] }, 1, 0] },
-				},
+				cleared: { $max: { $cond: [cleared, 1, 0] } },
+				// A merc played it from start to clear: its time is a clear time.
+				completed: { $max: { $cond: [MERC_CLEARED, 1, 0] } },
 				durationSeconds: { $max: { $ifNull: ["$durationSeconds", 0] } },
 				lastPlayedAt: { $max: "$syncedAt" },
 				map: { $first: "$map" },
@@ -155,7 +175,7 @@ function runStages(match: Stage): Stage[] {
 				mode: { $first: "$mode" },
 				playlistId: { $first: "$playlistId" },
 				robots: { $sum: { $ifNull: ["$robots", 0] } },
-				wave: { $max: { $ifNull: ["$wave", 0] } },
+				wave: { $max: WAVE_OF_ROW },
 			},
 		},
 		{
@@ -191,7 +211,7 @@ const COMPETITIVE_GROUP = {
 	attempts: { $sum: 1 },
 	averageClearSeconds: { $avg: "$clearSeconds" },
 	bestClearSeconds: { $min: "$clearSeconds" },
-	clears: { $sum: "$completed" },
+	clears: { $sum: "$cleared" },
 } as const;
 
 /** Win ratio and clear times: overall, by mission and by map. */
@@ -206,7 +226,11 @@ export function competitivePipeline(
 		{ $limit: COMPETITIVE_LINE_LIMIT },
 	];
 	return [
-		...runStages(competitiveMatch(scope, id, playing)),
+		// A merc's own ratio counts only the clears they played from the start.
+		...runStages(
+			competitiveMatch(scope, id, playing),
+			scope === "player" ? MERC_CLEARED : SQUAD_CLEARED
+		),
 		{
 			$facet: {
 				maps: lines("$map"),
@@ -223,7 +247,7 @@ export function mapTotalsPipeline(
 	playing: readonly Stage[] = []
 ): Stage[] {
 	const totals = {
-		clears: { $sum: "$completed" },
+		clears: { $sum: "$cleared" },
 		lastPlayedAt: { $max: "$lastPlayedAt" },
 		mercSeconds: { $sum: "$mercSeconds" },
 		robotsDestroyed: { $sum: "$robots" },

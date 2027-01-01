@@ -1,8 +1,11 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { type Document, MongoClient } from "mongodb";
 
-import { mapTotalsPipeline } from "./run-stats";
+import { mapTotalsPipeline, shapeMapTotalsBoard } from "./run-stats";
 
 // The waves the map totals count as cleared: each mode reports its own way.
+// The last part runs the totals on a real Mongo, set by TEST_MONGO_URL
+// (skipped without it). Example data only.
 
 type Stage = Record<string, unknown>;
 
@@ -34,7 +37,7 @@ describe("waves cleared", () => {
 	test("a lost run cleared the waves before the one it fell on", () => {
 		expect(wavesCleared().default).toEqual({
 			$cond: [
-				{ $eq: ["$completed", 1] },
+				{ $eq: ["$cleared", 1] },
 				"$wave",
 				{ $max: [0, { $subtract: ["$wave", 1] }] },
 			],
@@ -50,6 +53,15 @@ describe("waves cleared", () => {
 				],
 			},
 			then: "$wave",
+		});
+	});
+
+	test("a run has the squad's waves, never fewer than one merc cleared", () => {
+		const [group] = stage(mapTotalsPipeline(null), "$group");
+		expect(body(group, "$group").wave).toEqual({
+			$max: {
+				$max: [{ $ifNull: ["$wave", 0] }, { $ifNull: ["$squadRun.waves", 0] }],
+			},
 		});
 	});
 
@@ -77,5 +89,124 @@ describe("waves cleared", () => {
 			case: { $gt: [{ $size: "$blitzWaves" }, 0] },
 			then: { $size: "$blitzWaves" },
 		});
+	});
+});
+
+const url = process.env.TEST_MONGO_URL;
+
+const ADA = "76561198000000001";
+const BEN = "76561198000000002";
+const CAT = "76561198000000003";
+const NOW = new Date("2026-12-31T12:00:00.000Z");
+
+/** One merc's session in an Expedition, as their last sync left it. */
+function session(
+	steamId: string,
+	runId: string,
+	wave: number,
+	squadRun?: { runId: string; waves: number }
+): Document {
+	return {
+		completed: false,
+		durationSeconds: wave * 60,
+		invalid: false,
+		map: "mvm_mannworks",
+		missionId: "expedition",
+		mode: "expedition",
+		playlistId: "expeditions",
+		robots: wave * 10,
+		runId,
+		serverId: "teufort-01",
+		...(squadRun ? { squadRun } : {}),
+		steamId,
+		syncedAt: NOW,
+		wave,
+	};
+}
+
+// Ada plays waves 1 to 10 and leaves; Ben comes in wave 6 and stays to the
+// end, wave 12. Nobody has all twelve.
+const SQUAD = "mvm_mannworks-1000";
+const FIRST = [
+	session(ADA, "mvm_mannworks-s1003", 10, { runId: SQUAD, waves: 10 }),
+	session(BEN, "mvm_mannworks-s1400", 6, { runId: SQUAD, waves: 12 }),
+];
+
+describe.skipIf(!url)("the totals of sessions on Mongo", () => {
+	const client = new MongoClient(url ?? "mongodb://127.0.0.1:27017");
+	const db = client.db(`renown_run_stats_${Date.now()}`);
+	const sessions = db.collection("renown_run_sessions");
+
+	beforeAll(async () => {
+		await client.connect();
+	});
+
+	afterAll(async () => {
+		await db.dropDatabase();
+		await client.close();
+	});
+
+	async function totals(rows: readonly Document[]) {
+		await sessions.deleteMany({});
+		await sessions.insertMany(rows.map((row) => ({ ...row })));
+		const [facet] = await sessions.aggregate(mapTotalsPipeline(null)).toArray();
+		return shapeMapTotalsBoard(facet, NOW).total;
+	}
+
+	test("two mercs a few seconds apart are one run, each wave once", async () => {
+		const squadRun = { runId: SQUAD, waves: 5 };
+		expect(
+			await totals([
+				session(ADA, "mvm_mannworks-s1003", 5, squadRun),
+				session(BEN, "mvm_mannworks-s1007", 5, squadRun),
+			])
+		).toMatchObject({ runs: 1, uniqueMercs: 2, wavesCleared: 5 });
+	});
+
+	test("a late joiner and an early leaver share the squad's waves", async () => {
+		expect(await totals(FIRST)).toMatchObject({ runs: 1, wavesCleared: 12 });
+	});
+
+	test("two squads one after the other are two runs", async () => {
+		const next = { runId: "mvm_mannworks-3000", waves: 4 };
+		expect(
+			await totals([
+				...FIRST,
+				session(ADA, "mvm_mannworks-s3002", 4, next),
+				session(CAT, "mvm_mannworks-s3005", 4, next),
+			])
+		).toMatchObject({ runs: 2, uniqueMercs: 3, wavesCleared: 16 });
+	});
+
+	test("the same run id on two servers is two runs", async () => {
+		const [ada, ben] = FIRST;
+		expect(
+			await totals([{ ...ada }, { ...ben, serverId: "teufort-02" }])
+		).toMatchObject({ runs: 2, wavesCleared: 22 });
+	});
+
+	test("rows without the squad's run count by their own, as before", async () => {
+		const mission = {
+			mode: "rift",
+			playlistId: "missions",
+			runId: "mvm_mannworks-5000",
+		};
+		expect(
+			await totals([
+				session(ADA, "mvm_mannworks-s1003", 10),
+				session(BEN, "mvm_mannworks-s1400", 6),
+				// A mission lost on wave 4: its mercs share the run's id.
+				{ ...session(ADA, "", 4), ...mission },
+				{ ...session(CAT, "", 4), ...mission },
+			])
+		).toMatchObject({ runs: 3, uniqueMercs: 3, wavesCleared: 19 });
+	});
+
+	test("mercs, hours and robots do not change with the fold", async () => {
+		const same = { mercSeconds: 960, robotsDestroyed: 160, uniqueMercs: 2 };
+		expect(await totals(FIRST)).toMatchObject({ ...same, runs: 1 });
+		expect(
+			await totals(FIRST.map(({ squadRun: _squadRun, ...row }) => row))
+		).toMatchObject({ ...same, runs: 2, wavesCleared: 16 });
 	});
 });

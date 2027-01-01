@@ -86,6 +86,9 @@ function runSessionFields(
 					lowestTeamSize: run.lowestTeamSize ?? null,
 					shortHanded: run.shortHanded,
 				}),
+		// The squad's run a merc's own session is part of, for the run totals
+		// (run-stats.ts).
+		...(run.squadRun ? { squadRun: run.squadRun } : {}),
 		// The most mercs on RED at once (Big Squad).
 		...(run.squadSize === undefined ? {} : { squadSize: run.squadSize }),
 		...(sync.playlistId === "gauntlet" ? { depth: gauntletRunDepth(run) } : {}),

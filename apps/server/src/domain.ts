@@ -431,7 +431,9 @@ export function publicRunSession(
 	row: Record<string, unknown>
 ): PublicRunSession {
 	return {
-		completed: row.completed === true,
+		// A won Raid or Escort is a win of the merc too, though it cleared no
+		// mission (#948).
+		completed: row.completed === true || Boolean(row.objectiveWin),
 		displayName:
 			typeof row.displayName === "string"
 				? row.displayName

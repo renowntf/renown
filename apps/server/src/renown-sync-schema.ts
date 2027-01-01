@@ -181,6 +181,14 @@ export const renownSyncPayloadSchema = z
 				// True when a wave of the run was played with a seat empty
 				// (short-handed.ts). Optional: an older plugin sends none.
 				shortHanded: z.boolean().optional(),
+				// The squad's run and its waves, by a plugin from #1202 on.
+				squadRun: z
+					.object({
+						runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+						waves: z.number().int().nonnegative().max(10_000),
+					})
+					.strict()
+					.optional(),
 				// The most mercs on RED at once in the run (Big Squad: 7 to
 				// 10). Optional: an older plugin sends none.
 				squadSize: z.number().int().min(1).max(10).optional(),

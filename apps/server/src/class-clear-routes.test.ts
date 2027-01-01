@@ -7,6 +7,7 @@ import {
 	expect,
 	mock,
 	setSystemTime,
+	spyOn,
 	test,
 } from "bun:test";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@renown/game-data";
 
 import type { RenownSyncPayload } from "./renown-sync-schema";
+import { failingUpdatesWhile } from "./test-helpers/collection-faults";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
 import { syncXp } from "./test-helpers/sync-payload";
 
@@ -258,6 +260,38 @@ describe("Class clears", () => {
 				xp: MISSION_XP + CLASS_ROSTER_XP,
 			}),
 		]);
+		expect(database.documents("renown_class_clears")).toHaveLength(10);
+	});
+
+	test("a roster bonus whose write failed comes with the next win, once", async () => {
+		for (const classId of TF_CLASS_IDS.slice(0, -1)) {
+			// biome-ignore lint/performance/noAwaitInLoops: each sync follows the last
+			await sync(run(classId, undefined));
+		}
+		// The database keeps the ninth class and loses the bonus.
+		const plain = database.collection;
+		const collections = spyOn(database, "collection").mockImplementation(
+			(name) =>
+				name === "renown_class_clears"
+					? failingUpdatesWhile(plain(name), (filter) =>
+							String(filter._id).endsWith(":roster")
+						)
+					: plain(name)
+		);
+		try {
+			expect(await sync(run("spy", undefined))).toEqual([]);
+		} finally {
+			collections.mockRestore();
+		}
+		expect(database.documents("renown_class_clears")).toHaveLength(9);
+
+		expect(await sync(run("scout", undefined))).toEqual([
+			expect.objectContaining({
+				title: "Spy on Doe's Drill: mission, all nine classes",
+				xp: MISSION_XP + CLASS_ROSTER_XP,
+			}),
+		]);
+		expect(await sync(run("scout", undefined))).toEqual([]);
 		expect(database.documents("renown_class_clears")).toHaveLength(10);
 	});
 

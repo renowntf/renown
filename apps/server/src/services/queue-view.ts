@@ -4,7 +4,7 @@ import type {
 	PartyRejoin,
 	PlaylistId,
 } from "@renown/game-data";
-import { teamSize } from "@renown/game-data";
+import { canQueue, teamSize } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import type { StoredServerHeartbeat } from "../domain";
@@ -19,6 +19,7 @@ import {
 	planPlaylist,
 	publicPartyQueue,
 	publicTicket,
+	type StoredQueueTicket,
 	TICKET_IDLE_MS,
 	ticketPlaylists,
 } from "../matchmaking";
@@ -292,6 +293,33 @@ const lookWithoutTicket = (
 	});
 
 /**
+ * When the start failed that this ticket waited for: the server of every
+ * playlist it is on did not come up, and no other server can take it.
+ */
+function startFailedAt(
+	ticket: StoredQueueTicket,
+	plans: ReadonlyMap<PlaylistId, PlannedPlaylist>,
+	now: number
+): number | undefined {
+	if (hasHeldSlot(ticket, now)) {
+		return;
+	}
+	let at: number | undefined;
+	for (const [playlistId, { fleet, plan }] of plans) {
+		const { failedAt } = fleet as FleetStatus;
+		if (
+			failedAt === undefined ||
+			plan.seats.has(ticket._id) ||
+			canQueue(lobbyPlaylist(playlistId, plan, fleet, true))
+		) {
+			return;
+		}
+		at = failedAt;
+	}
+	return at;
+}
+
+/**
  * One look at the queue for a player: keeps the ticket alive, runs a
  * matchmaking pass for its playlists, and answers in both shapes. Someone
  * without a ticket may get the pass of `idle`.
@@ -352,7 +380,9 @@ export const lookAtQueue = (
 			[...plans.values()].find(({ plan }) => plan.seats.has(mine._id)) ??
 			plans.get(mine.playlistId) ??
 			plans.values().next().value;
+		const failedAt = startFailedAt(mine, plans, now);
 		return {
+			...(failedAt === undefined ? {} : { startFailedAt: failedAt }),
 			detail: {
 				conduct,
 				lobby,

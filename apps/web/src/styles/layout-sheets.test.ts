@@ -68,13 +68,16 @@ const SHARED_PARTS: Readonly<Record<string, string>> = {
 	"purchase/shared-names.css": "purchase.css",
 };
 
-/** Files the lobby or the frame draws with at once, and the module of the
- * part each opens on demand: brought in with import(), never at the top, or
- * the first view waits for that part's sheet again. */
+/** Files the lobby, the frame or a screen draws with at once, and the module
+ * of a part each opens on demand: brought in with import(), never at the top,
+ * or the first view waits for that part's code and sheet again. */
 const ON_DEMAND: Readonly<Record<string, string>> = {
 	"chat/chat-dock.tsx": "./chat-panel",
+	"community/community-boss-health.tsx": "./community-view",
 	"lobby/lobby-orders.tsx": "../portal/daily-duty",
 	"lobby/lobby-view.tsx": "./taunt-shop",
+	"portal/contracts-view.tsx": "../community/community-goal-board",
+	"portal/live-screen.tsx": "./live-board",
 	"portal/mode-help.tsx": "./mode-help-body",
 	"renown-portal.tsx": "./shell/queue-status-bar",
 };
@@ -114,6 +117,20 @@ describe("the layout's stylesheets", () => {
 	test("the first view does not take in a part that opens on demand", () => {
 		for (const [file, part] of Object.entries(ON_DEMAND)) {
 			expect(read(`../components/${file}`)).not.toContain(`from "${part}"`);
+		}
+	});
+
+	test("Contracts opens without the code of the tabs behind the first", () => {
+		const view = read("../components/portal/contracts-view.tsx");
+		for (const part of [
+			"./charge-mastery",
+			"./class-mastery",
+			"./contracts-view-mastery",
+			"./contracts-view-missions",
+			"./daily-duty",
+			"./weapon-mastery",
+		]) {
+			expect(view).not.toContain(`from "${part}"`);
 		}
 	});
 

@@ -9,6 +9,7 @@ import type * as Three from "three";
 import { letContextGo } from "@/lib/gpu-queue";
 import { type Watch3D, watch3d } from "@/lib/lost-3d";
 import { modelFiles } from "@/lib/model-files";
+import { warmUp } from "@/lib/stage-warm-up";
 import { loadStageKit } from "@/lib/tf-stage/kit";
 
 import { loadModel, type ModelStage, modelStage } from "./badge-model-stage";
@@ -139,8 +140,17 @@ export function showModel(
 				canvas,
 			});
 			renderer.setClearColor(0, 0);
-			const made = { model, renderer, stage: modelStage(kit, renderer, model) };
-			if (stopped) {
+			const stage = await modelStage(kit, renderer, model);
+			const made = { model, renderer, stage };
+			await warmUp({
+				camera: stage.camera,
+				renderer,
+				roots: [model],
+				scene: stage.scene,
+				stale: () => stopped,
+			});
+			// Left, or the canvas taken back, while it was made ready.
+			if (stopped || renderer.getContext().isContextLost()) {
 				letGo(made);
 				return;
 			}

@@ -14,14 +14,11 @@ import type * as Three from "three";
 import { letContextGo } from "@/lib/gpu-queue";
 import { hasWebGL } from "@/lib/low-perf/store";
 import { modelFiles } from "@/lib/model-files";
+import { readyReflection } from "@/lib/room-reflection";
 import { createLighting } from "@/lib/tf-stage/lighting";
-import {
-	freeMeshes,
-	loadMercKit,
-	lowPowerDevice,
-	materialsOf,
-} from "./merc-stage-kit";
-import { addSheen, type SheenUniforms } from "./sheen-shader";
+import { loadMercKit, lowPowerDevice } from "./merc-stage-kit";
+import { type SheenGuns, sheenGuns } from "./sheen-guns";
+import type { SheenUniforms } from "./sheen-shader";
 import { SHEEN_PERIOD, STILL_SHEEN, sheenAt } from "./sheen-time";
 
 /** Each tile runs a little later than the one before it, so a shelf of
@@ -67,8 +64,7 @@ interface Tile {
 interface Rig {
 	camera: Three.PerspectiveCamera;
 	dispose: () => void;
-	/** Each weapon is loaded once, however many tiles show it. */
-	gun: (url: string) => Promise<Three.Group | null>;
+	gun: SheenGuns["gun"];
 	renderer: Three.WebGLRenderer;
 	scene: Three.Scene;
 	uniforms: SheenUniforms;
@@ -79,45 +75,18 @@ let rig: Promise<Rig | null> | null = null;
 let live: Rig | null = null;
 let frame = 0;
 let nextOrder = 0;
+/** Counts the times the last tile left: a rig begun before then is not wanted. */
+let left = 0;
 let watcher: IntersectionObserver | null = null;
 const byCanvas = new WeakMap<Element, Tile>();
-
-/** Turns the loaded gun so it lies along X, one unit long, centred. */
-function layGun(THREE: typeof Three, model: Three.Object3D): Three.Group {
-	model.updateMatrixWorld(true);
-	model.traverse((child) => {
-		const skinned = child as Three.SkinnedMesh;
-		if (skinned.isSkinnedMesh) {
-			skinned.computeBoundingBox();
-		}
-	});
-	const box = new THREE.Box3().setFromObject(model);
-	const size = box.getSize(new THREE.Vector3());
-	const centre = box.getCenter(new THREE.Vector3());
-	// The converted c_models stand on end: the muzzle up +Y, the trigger
-	// toward +Z. Lay the gun down, muzzle to the right and trigger below.
-	const laid = new THREE.Group();
-	model.position.sub(centre);
-	laid.add(model);
-	laid.setRotationFromMatrix(
-		new THREE.Matrix4().makeBasis(
-			new THREE.Vector3(0, 0, -1),
-			new THREE.Vector3(1, 0, 0),
-			new THREE.Vector3(0, -1, 0)
-		)
-	);
-	laid.scale.setScalar(1 / Math.max(size.x, size.y, size.z));
-	const gun = new THREE.Group();
-	gun.add(laid);
-	return gun;
-}
 
 async function buildRig(): Promise<Rig | null> {
 	if (!hasWebGL() || lowPowerDevice()) {
 		return null;
 	}
+	const begun = left;
 	const kit = await loadMercKit();
-	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
+	const { GLTFLoader, MeshoptDecoder, RoomEnvironment, THREE } = kit;
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
 	// The guns, downloaded with tries and logged.
@@ -141,7 +110,18 @@ async function buildRig(): Promise<Rig | null> {
 	// (tf-stage/lighting.ts, Studio): a warm key, a front fill, rims on both
 	// sides, and the faint room reflection that keeps TF2's painted metal
 	// from going flat and muddy, as the game's cubemaps do.
+	// It draws that reflection at once, and the page would wait for its shaders:
+	// they are readied first, and kept until it is drawn.
+	const room = new RoomEnvironment();
+	const ready = await readyReflection(THREE, renderer, room, 0.04);
+	if (begun !== left || renderer.getContext().isContextLost()) {
+		renderer.dispose();
+		letContextGo(renderer.getContext());
+		return null;
+	}
 	const lighting = createLighting(kit, renderer, scene, "studio");
+	ready.dispose();
+	room.dispose();
 	// A gun's painted texture is darker than a merc's skin and cloth: the
 	// item panel opens the camera up a little more so it reads on the shelf.
 	renderer.toneMappingExposure = 1.55;
@@ -151,48 +131,9 @@ async function buildRig(): Promise<Rig | null> {
 		uSheenPower: { value: 0 },
 		uSheenTint: { value: new THREE.Color(0xff_ff_ff) },
 	};
-	const guns = new Map<string, Promise<Three.Group | null>>();
-	const loaded: Three.Group[] = [];
-	const gun = (url: string) => {
-		let found = guns.get(url);
-		if (!found) {
-			found = files
-				.loadAsync(url)
-				.then((gltf) => {
-					const laid = layGun(THREE, gltf.scene);
-					laid.visible = false;
-					laid.traverse((child) => {
-						const mesh = child as Three.Mesh;
-						if (!mesh.isMesh) {
-							return;
-						}
-						mesh.frustumCulled = false;
-						for (const material of materialsOf(mesh)) {
-							const standard = material as Three.MeshStandardMaterial;
-							if (standard.isMeshStandardMaterial) {
-								// TF2 shades a gun with no real metal, but with a soft
-								// phong highlight along its barrel and grips: a little
-								// gloss, not the dead matt of the converted model.
-								standard.metalness = Math.min(standard.metalness, 0.15);
-								standard.roughness = Math.min(
-									Math.max(standard.roughness, 0.5),
-									0.62
-								);
-								addSheen(standard, uniforms);
-							}
-						}
-					});
-					scene.add(laid);
-					loaded.push(laid);
-					return laid;
-				})
-				.catch(() => null);
-			guns.set(url, found);
-		}
-		return found;
-	};
-
 	const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
+	const guns = sheenGuns({ camera, files, renderer, scene, THREE, uniforms });
+
 	let lost = false;
 	const onLost = () => {
 		lost = true;
@@ -206,16 +147,14 @@ async function buildRig(): Promise<Rig | null> {
 		camera,
 		dispose() {
 			canvas.removeEventListener("webglcontextlost", onLost);
-			for (const laid of loaded) {
-				freeMeshes(THREE, laid);
-			}
+			guns.dispose();
 			lighting.dispose();
 			renderer.dispose();
 			if (!lost) {
 				letContextGo(renderer.getContext());
 			}
 		},
-		gun,
+		gun: guns.gun,
 		renderer,
 		scene,
 		uniforms,
@@ -373,6 +312,7 @@ function stop() {
 	live?.dispose();
 	live = null;
 	rig = null;
+	left += 1;
 	nextOrder = 0;
 }
 

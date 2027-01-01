@@ -12,6 +12,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { payOwedSeasonClaims } from "../season-pass-owed";
 import {
 	claimSeasonPassReward,
 	readSeasonPassState,
@@ -25,7 +26,8 @@ import { requireOwnSite } from "./queue";
 // Both answers are the whole pass state the site parses
 // (apps/web/src/components/season-pass-view.ts).
 //
-//   GET  /api/renown/season-pass         the signed-in merc's pass
+//   GET  /api/renown/season-pass         the signed-in merc's pass; pays
+//                                        claims still owed from past seasons
 //   POST /api/renown/season-pass/claim   { rewardId }: claims one reward
 //
 // Claim answers: 200 claimed (or claimed before), 400 no such reward this
@@ -50,6 +52,19 @@ export function registerSeasonPassRoutes(app: Hono<AppEnv>): void {
 				const steamId = (yield* findSteamIdForUser(session.user.id)) ?? null;
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
+				// What fails here is still owed: the next visit tries again.
+				if (steamId && barsReady()) {
+					yield* database
+						.run((db) => payOwedSeasonClaims(db, steamId, config, now))
+						.pipe(
+							Effect.tapError(() =>
+								Effect.logWarning(
+									"Renown could not pay a season pass claim of a past season"
+								)
+							),
+							Effect.orElseSucceed(() => undefined)
+						);
+				}
 				const state = yield* database
 					.run((db) => readSeasonPassState(db, steamId, config, now))
 					.pipe(orUnavailable(UNAVAILABLE));

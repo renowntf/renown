@@ -121,9 +121,41 @@ describe("pipelines", () => {
 		expect(pipeline[2]).toEqual({ $limit: RUN_ROW_LIMIT });
 		const [group] = stage(pipeline, "$group");
 		expect(body(group, "$group")._id).toEqual({
-			runId: "$runId",
+			// An Expedition merc's row names the squad's run (#1202).
+			runId: { $ifNull: ["$squadRun.runId", "$runId"] },
 			serverId: "$serverId",
 		});
+	});
+
+	test("a run the squad cleared is a clear when every merc joined late", () => {
+		const own = { $eq: ["$completed", true] };
+		const squad = {
+			$or: [
+				own,
+				{
+					$and: [
+						{ $eq: ["$squadCompleted", true] },
+						{ $not: ["$objectiveWin"] },
+					],
+				},
+			],
+		};
+		for (const [pipeline, row] of [
+			[mapTotalsPipeline(null), squad],
+			[competitivePipeline("map", "mvm_decoy"), squad],
+			[competitivePipeline("mission", null), squad],
+			// A merc's own clears: the ones they played from the start.
+			[competitivePipeline("player", ADA), own],
+		] as const) {
+			const [group] = stage(pipeline, "$group");
+			expect(body(group, "$group")).toMatchObject({
+				cleared: { $max: { $cond: [row, 1, 0] } },
+				completed: { $max: { $cond: [own, 1, 0] } },
+			});
+			const facet = body(pipeline.at(-1), "$facet");
+			const [overall] = facet.overall as Stage[];
+			expect(body(overall, "$group").clears).toEqual({ $sum: "$cleared" });
+		}
 	});
 
 	test("a clear needs a reported time to count for clear times", () => {

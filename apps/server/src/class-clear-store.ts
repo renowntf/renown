@@ -72,7 +72,8 @@ function storedFields(
 /**
  * Keeps the class clears a run report earns its merc. Returns the clears
  * this report struck first (a repeat strikes nothing), the roster bonus
- * among them when this run made the ninth class.
+ * among them when this run made the ninth class. The bonus is looked at on
+ * every report of a completed mission, so one whose write failed comes later.
  */
 export async function strikeClassClears(
 	db: Db,
@@ -89,7 +90,7 @@ export async function strikeClassClears(
 		)
 	);
 	const struck = clears.filter((_, index) => written[index]);
-	const mission = struck.find((clear) => clear.kind === "mission");
+	const mission = clears.find((clear) => clear.kind === "mission");
 	if (mission) {
 		const classes = await collection.distinct("classId", {
 			kind: "mission",

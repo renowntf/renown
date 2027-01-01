@@ -1,7 +1,6 @@
 import {
 	type BattlePassDefinition,
 	type BattlePassQuality,
-	type BattlePassReward,
 	type BattlePassThemeId,
 	battlePassProgressWith,
 	effectiveTunables,
@@ -280,21 +279,27 @@ function pocketFull(
 	};
 }
 
+/** What a payout reads of a reward: the pass's own, or the claim kept of it. */
+type PayableReward = Pick<
+	StoredSeasonPassClaim,
+	"cosmeticId" | "label" | "level" | "quality" | "season"
+> & { amount?: number; id: string; kind: string };
+
 /**
  * Pays one claimed reward. Every write is keyed, so a retry pays nothing twice.
  * The claim is marked paid last, so one that fails on the way is still owed.
  * False when a Contract Reroll no longer fits: nothing is paid.
  */
-async function payClaim(
+export async function payClaim(
 	db: Db,
 	steamId: string,
-	pass: BattlePassDefinition,
-	reward: BattlePassReward,
+	passLabel: string,
+	reward: PayableReward,
 	now: Date,
 	config: Pick<RenownAdminConfig, "tunables">
 ): Promise<boolean> {
 	const key = `season-pass:${reward.id}`;
-	const reason = `${pass.label}, pass level ${reward.level}: ${reward.label}`;
+	const reason = `${passLabel}, pass level ${reward.level}: ${reward.label}`;
 	if (
 		reward.kind === "contractReroll" &&
 		!(await addDutyRerolls(
@@ -413,7 +418,7 @@ export async function claimSeasonPassReward(
 		steamId,
 		theme: pass.theme,
 	});
-	return (await payClaim(db, steamId, pass, reward, now, config))
+	return (await payClaim(db, steamId, pass.label, reward, now, config))
 		? null
 		: pocketFull(config);
 }
