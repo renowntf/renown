@@ -97,6 +97,7 @@ export const SCROLL_FADE_AREAS = [
 	".rn-wire__window",
 	"html[data-low-perf] .rn-wire__window",
 	".mc-tabs",
+	".nt-chips",
 	".s0-nav ol",
 	".mv-thumbs",
 	// Lists, sidebars and panels that scroll up and down.

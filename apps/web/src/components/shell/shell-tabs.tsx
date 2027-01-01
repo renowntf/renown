@@ -4,6 +4,7 @@
 // thumb. Both show the same counts: open contracts, trades waiting, and the
 // dot while you are in a match.
 
+import { useCredenzaPhone } from "@renown/ui/components/credenza";
 import {
 	DropDrawer,
 	DropDrawerContent,
@@ -273,11 +274,14 @@ export function Dock({
 	const tabs = menuTabs(season, boards);
 	const slots = dockSlots(season.on, boards);
 	const marks = useMarks();
+	// A phone turned sideways can be wide enough for the top bar: this bar goes,
+	// and its open menu with it.
+	const phone = useCredenzaPhone();
 	// A new screen, however it was reached, closes the menu.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change and every turn
 	useEffect(() => {
 		setDockMenu(null);
-	}, [tab]);
+	}, [tab, phone]);
 	return (
 		<nav aria-label="Main" className="rn-dock">
 			{slots.map((slot, index) => {
@@ -345,7 +349,7 @@ export function Dock({
 					<DropDrawer
 						key={slot.tabs[0]}
 						onOpenChange={(next) => setDockMenu(next ? index : null)}
-						open={dockMenu === index}
+						open={phone && dockMenu === index}
 					>
 						<DropDrawerTrigger {...look}>{face}</DropDrawerTrigger>
 						<DropDrawerContent

@@ -40,6 +40,12 @@
 	outline: none;
 }
 
+/* The bar the list hangs from is under the chat (chat/panel.css, 45) and the
+ * notices beside it (46). While the list is open it comes over both. */
+.rn-mast:has(.nt-sheet[data-mode="panel"]) {
+	z-index: 47;
+}
+
 /* In the drawer the plate keeps its look; the list is the part that
  * scrolls, under the head and the chips. */
 .nt-sheet[data-mode="drawer"] {
@@ -72,10 +78,12 @@
 }
 
 .nt-sheet__all {
+	flex: none;
 	padding: 4px 2px;
 	font-family: var(--rn-label);
 	font-size: 15px;
 	color: var(--rn-gold);
+	white-space: nowrap;
 	cursor: pointer;
 	background: none;
 	border: 0;
@@ -376,6 +384,61 @@
 }
 
 /* ---------- Phone ---------- */
+
+/* Upright or sideways the filters are one row that moves under the finger:
+ * in two to four rows they left no room for the notices. The padding keeps
+ * each one's finger room (base/notices.css) inside the row. */
+@media (max-width: 760px), (max-height: 500px) {
+	.nt-chips {
+		flex: none;
+		flex-wrap: nowrap;
+		padding-top: 4px;
+		margin-top: -4px;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+
+	.nt-chips button {
+		flex: none;
+	}
+}
+
+/* A low window: the head is lower too, so a whole notice is in view. */
+@media (max-height: 500px) {
+	.nt-sheet__head {
+		padding: 4px 12px 4px 16px;
+	}
+
+	.nt-sheet__head h2 {
+		font-size: 22px;
+	}
+
+	.nt-chips {
+		padding-bottom: 4px;
+	}
+
+	.nt-sheet .nt-list {
+		padding-top: 0;
+	}
+}
+
+/* The title, "Mark all read" and the cross on one line. */
+@media (max-width: 374px) {
+	.nt-sheet__head {
+		gap: 6px;
+		padding-right: 10px;
+		padding-left: 14px;
+	}
+
+	.nt-sheet__head h2 {
+		font-size: 20px;
+	}
+
+	.nt-sheet__all {
+		font-size: 14px;
+	}
+}
 
 @media (max-width: 760px) {
 	.nt-stack {
