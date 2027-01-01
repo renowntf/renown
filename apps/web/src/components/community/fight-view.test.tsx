@@ -70,7 +70,11 @@ function entryOf(
 	};
 }
 
-function render(entry: CommunityGoalEntry, authenticated = entry.me !== null) {
+function render(
+	entry: CommunityGoalEntry,
+	authenticated = entry.me !== null,
+	onRetry?: () => void
+) {
 	return renderToStaticMarkup(
 		<GoalView
 			authenticated={authenticated}
@@ -80,6 +84,7 @@ function render(entry: CommunityGoalEntry, authenticated = entry.me !== null) {
 			more={null}
 			now={NOW}
 			onMore={() => undefined}
+			onRetry={onRetry}
 			onVote={async () => true}
 		/>
 	);
@@ -123,8 +128,24 @@ describe("the community fight's page", () => {
 		expect(html).toContain("Counting your damage");
 	});
 
+	test("the merc's part did not come: says so and offers another try", () => {
+		const html = render(entryOf(), true, () => undefined);
+		expect(html).toContain("Could not load your damage.");
+		expect(html).toContain("Try again");
+		expect(html).not.toContain("Counting your damage");
+	});
+
+	test("a failed ask keeps the merc's own numbers on the page", () => {
+		const html = render(entryOf({}, { me: ME }), true, () => undefined);
+		expect(html).toContain("4,396");
+		expect(html).not.toContain("Could not load");
+	});
+
 	test("an account without Steam is asked to connect it, not kept waiting", () => {
-		const html = render(entryOf({ ballot: BALLOT }, { needsSteam: true }), true);
+		const html = render(
+			entryOf({ ballot: BALLOT }, { needsSteam: true }),
+			true
+		);
 		expect(html).not.toContain("Counting your damage");
 		expect(html).not.toContain("Sign in");
 		expect(html).toContain("Connect Steam to keep them.");

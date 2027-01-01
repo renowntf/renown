@@ -92,12 +92,15 @@ function BossSwitch({
 
 export function CommunityView({
 	authenticated,
+	failed,
 	goals,
 	load,
 	onRetry,
 	vote,
 }: {
 	authenticated: boolean;
+	/** The last ask failed, and the goals are from before it. */
+	failed: boolean;
 	goals: readonly CommunityGoalEntry[];
 	load: CommunityLoad;
 	/** Asks for the goals again. */
@@ -134,6 +137,7 @@ export function CommunityView({
 				more={place.more}
 				now={now}
 				onMore={place.openMore}
+				onRetry={failed ? onRetry : undefined}
 				onVote={(optionId) => vote(id, optionId)}
 			/>
 		);

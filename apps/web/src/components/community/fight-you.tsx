@@ -51,9 +51,12 @@ export function FightSignIn({
 export function FightYou({
 	authenticated,
 	entry,
+	onRetry,
 }: {
 	authenticated: boolean;
 	entry: CommunityGoalEntry;
+	/** Asks again, when the answer with the merc in it did not come. */
+	onRetry?: () => void;
 }) {
 	const { contributors, definition, me, needsSteam, state } = entry;
 	const over = fightOver(state);
@@ -63,6 +66,20 @@ export function FightYou({
 				<section aria-label="You" className="cf-you is-guest">
 					<h2>Your hits count. Connect Steam to keep them.</h2>
 					<FightSignIn connect />
+				</section>
+			);
+		}
+		if (authenticated && onRetry) {
+			return (
+				<section aria-label="You" className="cf-you is-guest">
+					<h2>Could not load your damage.</h2>
+					<button
+						className="rn-btn rn-btn--xl cf-signin"
+						onClick={onRetry}
+						type="button"
+					>
+						Try again
+					</button>
 				</section>
 			);
 		}

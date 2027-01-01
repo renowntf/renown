@@ -20,6 +20,7 @@ export function GoalView({
 	more,
 	now,
 	onMore,
+	onRetry,
 	onVote,
 }: {
 	authenticated: boolean;
@@ -31,6 +32,8 @@ export function GoalView({
 	more: MoreTab | null;
 	now: number;
 	onMore: (tab: MoreTab | null) => void;
+	/** Asks again, when the last ask failed. */
+	onRetry?: () => void;
 	onVote: (optionId: string) => Promise<boolean>;
 }) {
 	return (
@@ -43,7 +46,7 @@ export function GoalView({
 				onPhases={() => onMore("phases")}
 			/>
 			<FightOrders entry={entry} now={now} />
-			<FightYou authenticated={authenticated} entry={entry} />
+			<FightYou authenticated={authenticated} entry={entry} onRetry={onRetry} />
 			<FightRewards entry={entry} festive={festive} now={now} />
 			<FightVote
 				authenticated={authenticated}

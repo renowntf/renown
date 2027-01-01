@@ -10,6 +10,10 @@ import { loadAfter } from "./ask-community-goals";
 import type { CommunityGoalEntry, CommunityLoad } from "./use-community-goals";
 
 export interface GoalsAnswer {
+	/** The last ask failed and the goals from before stand in. A page's first
+	 * goals come from the server and carry no merc, so the merc's own part is
+	 * then missing. */
+	failed?: boolean;
 	goals: CommunityGoalEntry[];
 	load: CommunityLoad;
 }
@@ -42,16 +46,19 @@ export function subscribeGoals(listener: () => void): () => void {
 /** An ask ended: its goals, or null for nothing to show. With nothing to
  * show the goals from before stay, and stay live if they were. */
 export function goalsAnswered(parsed: CommunityGoalEntry[] | null) {
+	const stale = parsed === null && kept.goals.length > 0;
 	keep({
 		goals: parsed ?? kept.goals,
 		load: loadAfter(kept.load, parsed !== null),
+		...(stale ? { failed: true } : {}),
 	});
 }
 
-/** Another ask by hand after none came in: back to waiting for it. */
+/** Another ask by hand after one failed: back to waiting for it. */
 export function goalsAskedAgain() {
-	if (kept.load === "offline") {
-		keep({ ...kept, load: "loading" });
+	const { failed, goals, load } = kept;
+	if (failed || load === "offline") {
+		keep({ goals, load: load === "offline" ? "loading" : load });
 	}
 }
 

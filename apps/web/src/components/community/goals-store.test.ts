@@ -66,6 +66,20 @@ describe("the kept community goals", () => {
 	test("nothing to show after an answer keeps that answer, still live", () => {
 		goalsAnswered([SEASON]);
 		goalsAnswered(null);
+		expect(readGoals()).toEqual({
+			failed: true,
+			goals: [SEASON],
+			load: "live",
+		});
+	});
+
+	test("a failed ask is over with the next answer, or another try", () => {
+		goalsAnswered([SEASON]);
+		goalsAnswered(null);
+		goalsAskedAgain();
+		expect(readGoals()).toEqual({ goals: [SEASON], load: "live" });
+		goalsAnswered(null);
+		goalsAnswered([SEASON]);
 		expect(readGoals()).toEqual({ goals: [SEASON], load: "live" });
 	});
 

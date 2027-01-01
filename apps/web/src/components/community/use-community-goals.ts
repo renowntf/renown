@@ -49,6 +49,8 @@ export type {
 const REFRESH_MS = 60_000;
 
 export function useCommunityGoals(): {
+	/** The last ask failed, and the goals are from before it. */
+	failed: boolean;
 	goals: CommunityGoalEntry[];
 	load: CommunityLoad;
 	/** Asks at once, in place of at the next minute. */
@@ -61,7 +63,7 @@ export function useCommunityGoals(): {
 	// (goals-seed.tsx), so the first HTML already has the boss and nothing
 	// drops in above the Today list a second later.
 	const seed = useContext(GoalsSeed);
-	const { goals, load } = useSyncExternalStore(
+	const { failed, goals, load } = useSyncExternalStore(
 		subscribeGoals,
 		() => {
 			const kept = readGoals();
@@ -125,5 +127,5 @@ export function useCommunityGoals(): {
 		}
 	}, []);
 
-	return { goals, load, retry, vote };
+	return { failed: failed === true, goals, load, retry, vote };
 }

@@ -155,6 +155,10 @@
 	color: var(--rn-muted);
 }
 
+.rn-empty small > .rn-btn {
+	margin-top: 10px;
+}
+
 /* Loading: the skeleton (components/skeleton-bars.tsx), a dark well with a
  * hard inset shadow that breathes. A surface sets --rn-skel-fill and
  * --rn-skel-inset to suit itself (paper cards use a faint ink). */
