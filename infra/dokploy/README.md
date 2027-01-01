@@ -354,7 +354,7 @@ compose refresh token from the Deployments tab in Dokploy.
 The origin answers only requests that come through Cloudflare. A visitor who
 reaches the host address directly gets 403 on both ports, on the deploy webhook
 path too; only `/.well-known/acme-challenge/` stays open for certificate
-renewal. Six files in `infra/nginx/` make up the site, and all six must be
+renewal. Nine files in `infra/nginx/` make up the site, and all nine must be
 installed together:
 
 - `renown.conf` goes to `/etc/nginx/sites-available/renown.tf`.
@@ -366,6 +366,18 @@ installed together:
   token.
 - `snippets/renown-cf-only.conf`, `snippets/renown-cloudflare-realip.conf` and
   `snippets/renown-proxy.conf` go to `/etc/nginx/snippets/`.
+- `snippets/renown-tf-models.conf`, `snippets/renown-tf-extra.conf` and
+  `snippets/renown-tf-icons.conf` go there too. They serve models, skins and
+  icons from the host's shared asset folders, `/srv/hype-assets/tf` and
+  `/srv/renown-assets/tf`. A model or icon that is missing there comes from
+  the site's own image; a missing skin is a 404.
+
+The API takes up to 13 MB on `/api/renown/reports` and `/api/renown/tickets/`
+(a report or a reply with three files), so Nginx lets 14 MB through there and
+its default of 1 MB everywhere else. When a limit in
+`apps/server/src/body-limits.ts` goes over 1 MB on another path, add that path
+to both locations in `renown.conf`. `test/nginx.test.sh` installs the nine
+files on a real Nginx in CI and checks this.
 
 The lock checks `$realip_remote_addr`, the address of the connection, and not
 `$remote_addr`, which the real-IP snippet replaces with the visitor's address.
