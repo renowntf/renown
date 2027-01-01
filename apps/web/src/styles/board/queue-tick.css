@@ -123,6 +123,14 @@
 	border-radius: 2px;
 }
 
+/* "Queue all Raid" and "Queue all Daily" on one line. */
+.jb-band__all,
+.jb-group__all {
+	flex-direction: row;
+	gap: 5px;
+	white-space: nowrap;
+}
+
 /* The leader's tick for a whole playlist, in its head. */
 .jb-band__all {
 	padding: 5px 10px 3px;

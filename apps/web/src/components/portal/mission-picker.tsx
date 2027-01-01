@@ -35,6 +35,7 @@ import { ModifierSheet } from "./modifier-sheet";
 import { PartySheet, SheetHead } from "./party-parts";
 
 import "../../styles/mission-picker.css";
+import "../../styles/mission-picker-phone.css";
 
 function readMap(): string | null {
 	try {

@@ -88,7 +88,8 @@ export function Band({
 							onClick={() => picks.onToggleMany(queueable, !allQueued)}
 							type="button"
 						>
-							{allQueued ? "Unqueue all" : `Queue all ${playlist.label}`}
+							{allQueued ? "Unqueue all" : "Queue all"}{" "}
+							<span className="jb-all__of">{playlist.label}</span>
 						</button>
 					) : null}
 					{signedIn && clearable.length > 0 ? (
@@ -182,7 +183,7 @@ export function CadenceGroup({
 					</span>
 				</p>
 				<p className="jb-group__clock" role="timer">
-					{group.cadence === "slot" ? "Next map in" : "Resets in"}{" "}
+					<span>{group.cadence === "slot" ? "Next map in" : "Resets in"}</span>{" "}
 					<b>{formatCountdown(Date.parse(group.endsAt) - siteTime(now))}</b>
 				</p>
 				{signedIn && clearable.length > 0 ? (
@@ -207,9 +208,8 @@ export function CadenceGroup({
 						onClick={() => picks.onToggleMany(queueable, !allQueued)}
 						type="button"
 					>
-						{allQueued
-							? `Unqueue all ${group.label}`
-							: `Queue all ${group.label}`}
+						{allQueued ? "Unqueue all" : "Queue all"}{" "}
+						<span className="jb-all__of">{group.label}</span>
 					</button>
 				) : null}
 			</header>

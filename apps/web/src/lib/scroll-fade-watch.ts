@@ -58,10 +58,12 @@ function readStyle(el: HTMLElement, area: Area) {
 	area.shadow = style.boxShadow !== "none";
 }
 
-/** A header that sticks to the top stays sharp: the fade starts below it. */
+/** A header that sticks to the top stays sharp: the fade starts below it. In a
+ * phone's drawer it is a step deeper, in the one sheet the drawer scrolls. */
 function stickyTop(el: HTMLElement): number {
 	const top = el.getBoundingClientRect().top + el.clientTop;
-	for (const child of el.children) {
+	const inner = el.firstElementChild?.children ?? [];
+	for (const child of [...el.children, ...inner]) {
 		if (
 			child instanceof HTMLElement &&
 			getComputedStyle(child).position === "sticky"

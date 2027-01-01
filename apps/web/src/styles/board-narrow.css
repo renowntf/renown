@@ -55,7 +55,11 @@
 		flex: none;
 		min-width: 0;
 	}
+}
 
+/* A phone held sideways is wider than that, but too low for whole stamps: its
+ * missions are rows too. */
+@media (max-width: 760px), (max-width: 1199px) and (max-height: 500px) {
 	/* One row per mission: the photo, then the name and the facts. */
 	.jb-bands {
 		display: grid;

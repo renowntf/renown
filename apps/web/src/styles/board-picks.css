@@ -52,6 +52,13 @@
 	text-transform: uppercase;
 }
 
+/* "Clear picks" on one line. */
+.bp__bar .rn-btn {
+	flex-direction: row;
+	gap: 5px;
+	white-space: nowrap;
+}
+
 /* On a phone, upright or sideways, the bar is one short row, so the missions
  * under it are in view. It keeps its height when a stamp is ticked: the next
  * stamp stays under the finger. */

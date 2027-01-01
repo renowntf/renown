@@ -68,3 +68,62 @@
 	padding: 12px 11px 10px;
 	font-size: 16px;
 }
+
+@media (max-width: 400px) {
+	.mc-sheet__foot .mc-preview__acts {
+		gap: 8px;
+	}
+
+	.mc-sheet__foot .mc-btn {
+		padding-inline: 8px;
+		font-size: 15px;
+	}
+}
+
+/* A larger phone held sideways has the window, but it is very low: the words,
+ * the price and "Add to cart" start at its top and stay there while the
+ * pictures scroll beside them (#1035). */
+@media (min-width: 761px) and (max-height: 500px) {
+	.mc-back {
+		padding: 8px 16px;
+	}
+
+	.mc-sheet {
+		max-height: calc(100svh - 16px);
+	}
+
+	.mc-sheet__scroll {
+		padding: 16px 20px;
+	}
+
+	.mc-preview {
+		gap: 14px 24px;
+		align-items: start;
+	}
+
+	.mc-preview__text {
+		position: sticky;
+		top: 0;
+		gap: 6px;
+		align-content: start;
+	}
+
+	.mc-preview__text h2 {
+		font-size: 30px;
+	}
+
+	.mc-preview__text :is(.mc-preview__blurb, .mc-preview__limit) {
+		font-size: 16px;
+		line-height: 1.2;
+	}
+
+	.mc-preview__price,
+	.mc-preview__acts {
+		margin-top: 2px;
+	}
+
+	.mc-stage-art,
+	.mc-stage-pair > .mc-stage-art {
+		min-height: 180px;
+	}
+}

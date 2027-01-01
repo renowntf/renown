@@ -190,6 +190,38 @@
 	.pt-sheet.mpick .jb-group__clock {
 		margin-left: 0;
 	}
+
+	/* What is on a playlist stands under its name, beside its coin. */
+	.pt-sheet.mpick .jb-band__head .rn-coin {
+		grid-row: span 2;
+	}
+
+	.pt-sheet.mpick .jb-band__meta {
+		grid-column: 2;
+		min-height: 0;
+		margin-top: 0;
+	}
+}
+
+/* Only read out, in the list beside the map and on a phone, so the first
+ * mission is in view: the group's note is in its clock, and a playlist's own
+ * clock is its group's. */
+@media (min-width: 1200px), (max-width: 760px),
+	(max-width: 1199px) and (max-height: 500px) {
+	.mpick :is(.jb-group__head, .jb-band__head) {
+		position: relative;
+	}
+
+	.mpick .jb-group__note,
+	.mpick .jb-band__clock {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
 }
 
 /* A tablet: the opened map fits the window whole, over the list. */
@@ -223,25 +255,6 @@
 	justify-content: flex-end;
 }
 
-/* ---------- The phone drawer ---------- */
-
-/* In the phone's drawer the whole drawer is the wall, and the head stays
- * put on it while the board scrolls under. */
-.pt-sheet.mpick[data-mode="drawer"] {
-	color: var(--rn-cream);
-	color-scheme: dark;
-	background: var(--rn-wall);
-}
-
-.pt-sheet.mpick[data-mode="drawer"] .rn-paper.pt-sheet__body {
-	padding: 0 14px;
-}
-
-.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head {
-	background: var(--rn-wall);
-	box-shadow: 0 6px 6px -6px rgba(0, 0, 0, 0.7);
-}
-
 /* The closed map's button takes no row of its own: it stands at the start of
  * the list's first row. */
 @media (max-width: 1199px) {
@@ -270,226 +283,5 @@
 	.mpick__split:not(:has(> .mpick__side > .is-open)) .jb > .rn-rule {
 		min-height: 42px;
 		margin-left: calc(var(--mpick-toggle) + 16px);
-	}
-}
-
-/* The drawer is half the screen, so the filters take two lines and the first
- * mission is in view when it opens (#319). The Map button stands at the start
- * of the modes; with the map open, the map comes between them. The heading's
- * count is on the All button, so the heading is only read out. */
-@media (max-width: 760px) {
-	.mpick .jb > .rn-rule {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		clip-path: inset(50%);
-	}
-
-	.mpick .jb-bar {
-		margin-bottom: 14px;
-	}
-
-	.mpick .jb-group {
-		gap: 14px;
-	}
-
-	/* The tab and Queue all share a line, the clock and the tally the next. */
-	.mpick .jb-group__all {
-		order: 1;
-		margin-left: auto;
-	}
-
-	.mpick .jb-group__clock {
-		order: 2;
-	}
-
-	.mpick .jb-group__done {
-		order: 3;
-	}
-
-	.mpick__split:not(:has(> .mpick__side > .is-open)) .jb-bar > .rn-picks {
-		max-width: calc(100% - var(--mpick-toggle) - 8px + var(--rn-gutter));
-		padding-left: 0;
-		margin-left: calc(var(--mpick-toggle) + 8px);
-	}
-}
-
-/* On any phone the group's note is only read out: its clock says when the maps
- * change, and the chips count the missions. The drawer's heading is its name
- * alone. */
-@media (max-width: 760px), (max-height: 500px) {
-	.mpick .jb-group__head {
-		position: relative;
-	}
-
-	.mpick .jb-group__note {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		white-space: nowrap;
-		clip-path: inset(50%);
-	}
-
-	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__label {
-		display: none;
-	}
-}
-
-/* Modifiers and Close share the heading's row where the phone is wide enough,
- * so the board keeps most of the drawer. */
-@media (min-width: 376px) {
-	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head {
-		gap: 10px;
-		align-items: center;
-	}
-
-	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head h2 {
-		font-size: 26px;
-	}
-
-	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__actions {
-		flex-wrap: nowrap;
-		gap: 6px;
-	}
-
-	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__actions .rn-btn {
-		padding-inline: 10px;
-	}
-}
-
-/* ---------- A phone held sideways ---------- */
-
-/* Wide as a tablet but very low: the window takes the height there is, and
- * the filters take two lines as on a phone held upright, so the first missions
- * are in view when it opens. The heading's count is on the All button. */
-@media (min-width: 761px) and (max-width: 1199px) and (max-height: 500px) {
-	.pt-sheet.mpick {
-		max-height: calc(100svh - 12px);
-	}
-
-	.mpick .rn-paper.pt-sheet__body {
-		gap: 6px;
-		height: calc(100svh - 12px);
-		max-height: none;
-		padding-top: 10px;
-	}
-
-	.mpick .pt-sheet__head {
-		top: -10px;
-		align-items: center;
-		padding: 10px 0 8px;
-		margin-top: -10px;
-	}
-
-	.mpick .pt-sheet__label {
-		display: none;
-	}
-
-	.mpick .pt-sheet__head h2 {
-		font-size: 28px;
-	}
-
-	.mpick .jb > .rn-rule {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		white-space: nowrap;
-		clip-path: inset(50%);
-	}
-
-	.mpick .jb-bar {
-		gap: 6px 14px;
-		margin-bottom: 8px;
-	}
-
-	.mpick .jb-bar .rn-picks {
-		flex-wrap: nowrap;
-		max-width: 100%;
-		padding-bottom: 6px;
-		margin-bottom: -6px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	.mpick .jb-bar__end .rn-picks {
-		flex: none;
-		max-width: none;
-		padding: 0;
-		margin: 0;
-		overflow: visible;
-	}
-
-	.mpick .jb-bar .rn-picks button {
-		flex: none;
-	}
-
-	.mpick__split:not(:has(> .mpick__side > .is-open)) .jb-bar > .rn-picks {
-		max-width: calc(100% - var(--mpick-toggle) - 8px);
-		margin-left: calc(var(--mpick-toggle) + 8px);
-	}
-
-	/* Show only, the AOT side and Sort by fit one line. It does not scroll, so
-	 * their open lists are not cut off. */
-	.mpick .jb-bar__end {
-		flex: 1 1 100%;
-		flex-wrap: nowrap;
-		gap: 14px;
-	}
-
-	.mpick .jb-bar .ct-sort {
-		flex: none;
-		margin-left: 0;
-	}
-
-	.mpick .jb-bar .ct-sort .tf-drop {
-		min-width: 0;
-	}
-
-	.mpick .jb-group {
-		gap: 10px;
-	}
-
-	.mpick .jb-group__tab {
-		padding: 9px 14px 6px;
-		font-size: 22px;
-	}
-
-	/* The opened map is as large as the window under the heading lets it be. */
-	.mpick__map .fm {
-		width: min(100%, calc((100svh - 80px) * 10 / 7));
-	}
-}
-
-/* A smaller phone held sideways has the drawer, and half of its screen is less
- * than 190px: every filter stands on one line that scrolls sideways. */
-@media (max-width: 760px) and (max-height: 500px) {
-	.mpick .mpick__list .jb-bar {
-		flex-wrap: nowrap;
-		gap: 14px;
-		padding-bottom: 6px;
-		margin-bottom: 4px;
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-
-	.mpick__split:not(:has(> .mpick__side > .is-open)) .mpick__list .jb-bar {
-		margin-left: calc(var(--mpick-toggle) + 8px);
-	}
-
-	.pt-sheet.mpick .mpick__split .mpick__list .jb-bar > div {
-		flex: none;
-		max-width: none;
-		padding: 0;
-		margin: 0;
-		overflow: visible;
-	}
-
-	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head {
-		padding-block: 4px 8px;
 	}
 }
