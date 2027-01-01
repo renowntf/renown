@@ -31,6 +31,9 @@ export async function sceneReflection(
 	blur: number,
 	size = 256
 ): Promise<Three.Texture> {
+	// three.js asks the device this with the first texture. Asked after the
+	// drawing below, the page would wait for all of it; three.js keeps the answer.
+	renderer.capabilities.getMaxAnisotropy();
 	const ahead = new THREE.PMREMGenerator(compileOnly(renderer));
 	const undrawn = ahead.fromScene(scene, blur, 0.1, 100, { size });
 	const lost = () => renderer.getContext().isContextLost();

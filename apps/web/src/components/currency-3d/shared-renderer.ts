@@ -161,6 +161,11 @@ function startAgain() {
 function stageFor(gl: Engine, kind: CurrencyKind): Promise<BarStage | null> {
 	let stage = building.get(kind);
 	if (!stage) {
+		// Before the reflection is drawn: a canvas made after it waits for it.
+		fitRenderer(
+			gl,
+			[...icons].filter((icon) => icon.visible)
+		);
 		const create = kind === "shard" ? createShardStage : createBarStage;
 		stage = create(gl.THREE, gl.renderer)
 			.then(async (made) => {

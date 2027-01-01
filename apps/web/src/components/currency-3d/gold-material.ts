@@ -27,6 +27,11 @@ export const GOLD_LOOK = {
 	stampDepth: 3.2,
 } as const;
 
+/** Pixels to a side of the reflected room. At three.js's own 256 a device
+ * without a fast graphics card draws on it for seconds, and every other 3D
+ * picture on the page waits. At 64 the far corner of the gold goes dark. */
+const ROOM_SIZE = 128;
+
 /** A colour in linear light: red, green, blue. */
 type StudioColor = readonly [number, number, number];
 
@@ -153,7 +158,13 @@ export async function studioRoom(
 	room: StudioRoom
 ): Promise<Three.Texture> {
 	const scene = studio(THREE, room);
-	const texture = await sceneReflection(THREE, renderer, scene, 0.02);
+	const texture = await sceneReflection(
+		THREE,
+		renderer,
+		scene,
+		0.02,
+		ROOM_SIZE
+	);
 	scene.traverse((part) => {
 		if (part instanceof THREE.Mesh) {
 			part.geometry.dispose();

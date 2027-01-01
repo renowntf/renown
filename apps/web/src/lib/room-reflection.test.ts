@@ -7,6 +7,7 @@ import { roomReflection } from "./room-reflection";
  * it was told. */
 function device() {
 	const log: string[] = [];
+	const asked: number[] = [];
 	const programs: { getUniforms: () => void; isReady: () => boolean }[] = [];
 	let asks = 0;
 	let lost = false;
@@ -16,6 +17,12 @@ function device() {
 	};
 	const renderer = {
 		autoClear: true,
+		capabilities: {
+			getMaxAnisotropy: () => {
+				asked.push(log.length);
+				return 16;
+			},
+		},
 		compile: (scene: THREE.Object3D) => {
 			named("compile", scene);
 			if (programs.length === 0) {
@@ -41,6 +48,7 @@ function device() {
 		xr: { enabled: false },
 	};
 	return {
+		asked,
 		asks: () => asks,
 		log,
 		lose: () => {
@@ -80,6 +88,12 @@ describe("roomReflection", () => {
 		expect(drawn.length).toBeGreaterThan(0);
 		expect(drawn).toEqual(compiled);
 		expect(new Set(drawn).has("PMREMGGXConvolution")).toBe(true);
+	});
+
+	test("asks what the device can do before it has any work", async () => {
+		const { asked, renderer } = device();
+		await roomReflection(THREE, renderer as unknown as THREE.WebGLRenderer);
+		expect(asked).toEqual([0]);
 	});
 
 	test("draws nothing once its canvas went away", async () => {
