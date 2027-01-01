@@ -5,7 +5,7 @@
 import type { MvmRobotDefinition } from "./mvm-robots";
 
 /** The AOT commit this roster was read from. */
-export const AOT_ROSTER_COMMIT = "985038b50ae1045c51395c5cab64acbff44d0a90";
+export const AOT_ROSTER_COMMIT = "e2c5b08c000bb65376d571b0c1c2775d5517b507";
 
 export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	{
