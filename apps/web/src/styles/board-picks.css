@@ -51,3 +51,60 @@
 	color: var(--rn-red-dark);
 	text-transform: uppercase;
 }
+
+/* On a phone, upright or sideways, the bar is one short row, so the missions
+ * under it are in view. It keeps its height when a stamp is ticked: the next
+ * stamp stays under the finger. */
+@media (max-width: 760px), (max-height: 500px) {
+	.rn-paper.bp {
+		gap: 6px;
+		padding: 6px 12px;
+		margin: 0 0 10px;
+	}
+
+	.bp__bar {
+		flex-wrap: nowrap;
+		gap: 10px;
+	}
+
+	.bp__sum {
+		position: relative;
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.bp__sum b {
+		font-size: 18px;
+	}
+
+	.bp__hint {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+}
+
+@media (max-width: 760px) {
+	.bp__bar .pt-switch {
+		flex: none;
+		gap: 8px;
+		font-size: 14px;
+	}
+
+	/* "Only uncompleted" on two lines. */
+	.bp__bar .pt-switch > span:last-child {
+		width: min-content;
+	}
+
+	.bp__bar .rn-btn {
+		flex: none;
+		padding-inline: 10px;
+	}
+
+	.bp__more {
+		display: none;
+	}
+}

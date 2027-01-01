@@ -132,7 +132,9 @@ export function PickBar({
 			<div className="bp__bar">
 				<p aria-live="polite" className="bp__sum">
 					<b>{summary.title}</b>
-					<small>
+					{/* Left out of the small bar, where the switch and the outlined
+					 * stamps say it; "All cleared" always stays. */}
+					<small className={resolved.allCleared ? undefined : "bp__hint"}>
 						{detail ||
 							(leader
 								? "Tick the stamps the party queues for. None ticked is any mission."
@@ -166,7 +168,7 @@ export function PickBar({
 						onClick={() => party.setSelection({ ...selection, entryIds: [] })}
 						type="button"
 					>
-						Clear picks
+						Clear <span className="bp__more">picks</span>
 					</button>
 				) : null}
 			</div>

@@ -468,9 +468,41 @@
 	padding: 2px 16px 14px;
 }
 
-/* A shorter well, so the name and the price show in the half screen. */
+/* A shorter well, so much of the item shows in the half screen. */
 .mc-sheet[data-mode="drawer"] .mc-stage-art {
 	min-height: 160px;
+}
+
+/* The name and the price come first, on one line, so both are read before
+ * "Add to cart" whatever the picture under them is. */
+.mc-sheet[data-mode="drawer"] .mc-preview {
+	gap: 14px;
+}
+
+.mc-sheet[data-mode="drawer"] .mc-preview__text {
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 6px 14px;
+	order: -1;
+}
+
+.mc-sheet[data-mode="drawer"] .mc-preview__text > :not(h2, .mc-preview__price) {
+	grid-column: 1 / -1;
+}
+
+.mc-sheet[data-mode="drawer"] .mc-preview__price {
+	grid-area: 1 / 2;
+	align-self: start;
+	margin-top: 0;
+}
+
+/* The bar says what the number is; the word is still read out. */
+.mc-sheet[data-mode="drawer"] .mc-preview__price > span:first-child {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
 }
 
 .mc-sheet[data-mode="drawer"] [data-slot="credenza-footer"] {
@@ -483,8 +515,9 @@
 	margin-top: 0;
 }
 
+/* "Add to cart" and "Back to the shelf" fit one row of a 375px phone. */
 .mc-sheet__foot .mc-btn {
 	flex: 1 1 auto;
-	padding: 11px 14px 9px;
-	font-size: 18px;
+	padding: 12px 11px 10px;
+	font-size: 16px;
 }

@@ -80,6 +80,7 @@ export const SCROLL_FADE_AREAS = [
 	// Rows of tabs and pickers that scroll sideways.
 	".jb-bar .rn-picks",
 	".mpick .jb-bar .rn-picks",
+	".mpick .mpick__list .jb-bar",
 	".jb-bar__end",
 	".ct-filter .rn-picks",
 	'.rn-picks[role="tablist"]:not(.lo-mercs)',
