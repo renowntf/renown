@@ -2,7 +2,7 @@
 
 .rn-report__text {
 	min-height: 120px;
-	font-size: 15px;
+	font-size: max(15px, var(--rn-field-min));
 	line-height: 1.5;
 	text-transform: none;
 	resize: vertical;
