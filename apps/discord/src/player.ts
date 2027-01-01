@@ -6,7 +6,7 @@ import type { DiscordData, Merc } from "./data";
 // linked merc. Only Renown mercs are answered: an unknown Steam account is
 // "not found", so the bot never shows a stranger's Steam data.
 
-const STEAM_ID_64 = /^7656119[0-9]{10}$/;
+const STEAM_ID_64 = /^76561(?:19|20)[0-9]{10}$/;
 /** SteamID64 of account 0: the base of the older forms. */
 const STEAM_ID_BASE = 76561197960265728n;
 const VANITY = /^[A-Za-z0-9_-]{2,32}$/;

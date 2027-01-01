@@ -147,7 +147,8 @@ public void Frame_RenownCosmeticChat(any data)
     for (int index = 0; index < count; index++)
     {
         int target = GetClientOfUserId(pack.ReadCell());
-        if (target > 0 && IsClientInGame(target) && !IsFakeClient(target))
+        // SourceTV is a fake client that records the chat: it gets the line too.
+        if (target > 0 && IsClientInGame(target) && (!IsFakeClient(target) || IsClientSourceTV(target)))
         {
             targets[total++] = target;
         }

@@ -167,7 +167,7 @@ export async function listTickets(
 		filter = { _id: Number(q) };
 		// One ticket at most: there is no second page.
 		after = null;
-	} else if (/^7656119\d{10}$/.test(q)) {
+	} else if (/^76561(?:19|20)\d{10}$/.test(q)) {
 		filter.steamId = q;
 	} else if (/^R-[2-9A-Z]{8}$/i.test(q)) {
 		filter = { reportId: q.toUpperCase() };

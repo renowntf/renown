@@ -28,8 +28,8 @@ import {
 	type StaffIpBan,
 } from "./staff-ip";
 
-/** A SteamID64 of a personal account. */
-export const STAFF_STEAM_ID = /^7656119[0-9]{10}$/;
+/** A SteamID64 of a personal account: 7656119..., newer ones 7656120... */
+export const STAFF_STEAM_ID = /^76561(?:19|20)[0-9]{10}$/;
 /** SourceMod admin flag letters (a to t, and z for root). */
 export const STAFF_FLAGS = /^[a-tz]{1,21}$/;
 export const STAFF_NAME_MAX = 32;

@@ -125,6 +125,8 @@ describe("/rank", () => {
 	test("an unknown player is not found; nonsense is refused", async () => {
 		const unknown = await run(command("rank", { player: "76561198000009999" }));
 		expect(isRefusal(unknown, NOT_FOUND)).toBe(true);
+		const newest = await run(command("rank", { player: "76561200000000000" }));
+		expect(isRefusal(newest, NOT_FOUND)).toBe(true);
 		const vanity = await run(command("rank", { player: "nobody-here" }));
 		expect(isRefusal(vanity, NOT_FOUND)).toBe(true);
 		const nonsense = await run(command("rank", { player: "hello there!" }));

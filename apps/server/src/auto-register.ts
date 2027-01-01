@@ -12,8 +12,11 @@ import { ENLISTMENTS, enlistIn, type StoredEnlistment } from "./enlistment";
 // enlistment list. Nobody has to visit the site before playing, and signing
 // in there later finds the same account, progress and recruit number.
 
-/** A real Steam account's SteamID64, never a bot or a LAN ID. */
-const STEAM_ID64 = /^7656119\d{10}$/;
+/**
+ * A real Steam account's SteamID64, never a bot or a LAN ID. Accounts from
+ * number 2,039,734,272 on start with 7656120.
+ */
+const STEAM_ID64 = /^76561(?:19|20)\d{10}$/;
 /** Mercs registered since the API started, so a rejoin costs no read. */
 const MEMORY = 5000;
 const registered = new Set<string>();

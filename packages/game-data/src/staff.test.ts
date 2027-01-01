@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import { staffMayChange } from "./staff";
+import { STAFF_STEAM_ID, staffMayChange } from "./staff";
+
+describe("Staff: the Steam ID", () => {
+	test("old and new personal accounts are taken, other numbers are not", () => {
+		expect(STAFF_STEAM_ID.test("76561198000000001")).toBe(true);
+		expect(STAFF_STEAM_ID.test("76561200000000001")).toBe(true);
+		expect(STAFF_STEAM_ID.test("76561210000000001")).toBe(false);
+		expect(STAFF_STEAM_ID.test("7656120000000001")).toBe(false);
+	});
+});
 
 describe("Staff: who changes whom", () => {
 	const owner = { flags: "z", role: "owner" } as const;

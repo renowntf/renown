@@ -1,8 +1,10 @@
 // Steam ID and IP helpers of staff_sync.sp.
 
+// A personal account's SteamID64. The first 2,039,734,271 accounts start with
+// 7656119, the ones after them with 7656120.
 bool IsSteamId64(const char[] value)
 {
-    if (strlen(value) != 17 || strncmp(value, "7656119", 7) != 0)
+    if (strlen(value) != 17 || (strncmp(value, "7656119", 7) != 0 && strncmp(value, "7656120", 7) != 0))
     {
         return false;
     }
@@ -30,6 +32,7 @@ bool SteamId64ToSteam2(const char[] steamId64, char[] auth, int maxlen)
 }
 
 // STEAM_X:Y:Z or [U:1:N] -> SteamID64. False for an IP or anything else.
+// An account number has 32 bits, so a cell may hold it as a negative number.
 bool IdentityToSteamId64(const char[] identity, char[] steamId64, int maxlen)
 {
     int account;
@@ -40,17 +43,28 @@ bool IdentityToSteamId64(const char[] identity, char[] steamId64, int maxlen)
         {
             return false;
         }
-        account = StringToInt(pieces[2]) * 2 + StringToInt(pieces[1]);
+        int half[2];
+        bool odd = StrEqual(pieces[1], "1");
+        if ((!odd && !StrEqual(pieces[1], "0")) || StringToInt64(pieces[2], half) == 0 || half[1] != 0 || half[0] < 0)
+        {
+            return false;
+        }
+        account = half[0] * 2 + (odd ? 1 : 0);
     }
     else if (strncmp(identity, "[U:1:", 5) == 0)
     {
-        account = StringToInt(identity[5]);
+        int whole[2];
+        if (StringToInt64(identity[5], whole) == 0 || whole[1] != 0)
+        {
+            return false;
+        }
+        account = whole[0];
     }
     else
     {
         return false;
     }
-    if (account <= 0)
+    if (account == 0)
     {
         return false;
     }

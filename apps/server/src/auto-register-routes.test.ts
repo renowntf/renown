@@ -62,6 +62,12 @@ describe("Registering on joining a server", () => {
 		});
 	});
 
+	test("the newest Steam accounts are registered, a bad ID is not", async () => {
+		await join("76561200000000101");
+		await join("76561210000000101");
+		expect(made).toEqual(["76561200000000101"]);
+	});
+
 	test("joining again makes nothing new and keeps the number", async () => {
 		await join("76561198000000101");
 		await join("76561198000000102");

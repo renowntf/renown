@@ -171,6 +171,11 @@ public void RenownTest_GlobalChat()
     AssertFalse("a request is out", ShouldRenownGlobalChatPoll(true, 3, true));
     AssertFalse("renown_global_chat 0", ShouldRenownGlobalChatPoll(false, 3, false));
 
+    // A map change keeps the place in the chat; an empty server loses it.
+    AssertTrue("a map change asks for the lines since", IsRenownGlobalChatLastFresh(1060.0, 1000.0));
+    AssertTrue("so does a poll after a timeout and the longest wait", IsRenownGlobalChatLastFresh(1000.0 + float(RENOWN_GLOBAL_CHAT_POLL_TIMEOUT) + RENOWN_GLOBAL_CHAT_RETRY_MAX, 1000.0));
+    AssertFalse("an empty server starts from the newest line", IsRenownGlobalChatLastFresh(1200.0, 1000.0));
+
     // One line at a time per merc, with a short gap.
     AssertTrue("the first line", CanRenownGlobalChatSend(false, 10.0, 0.0));
     AssertFalse("the last line is not answered yet", CanRenownGlobalChatSend(true, 10.0, 0.0));

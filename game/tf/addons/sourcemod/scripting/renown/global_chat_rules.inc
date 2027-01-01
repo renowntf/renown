@@ -31,6 +31,10 @@
 // The waits after a failed poll: 5 s, doubling, up to a minute.
 #define RENOWN_GLOBAL_CHAT_RETRY_MIN 5.0
 #define RENOWN_GLOBAL_CHAT_RETRY_MAX 60.0
+// Seconds after the last poll was sent in which the next one still asks for
+// the lines since. Longer than a map change, and than a poll that times out
+// plus the longest wait after it.
+#define RENOWN_GLOBAL_CHAT_KEEP 120.0
 
 // A line id as the API gives it: exactly 17 digits. Anything else is not
 // put into a request.
@@ -187,6 +191,13 @@ stock float RenownGlobalChatRetryDelay(int failures)
 stock bool ShouldRenownGlobalChatPoll(bool enabled, int humans, bool pending)
 {
     return enabled && humans > 0 && !pending;
+}
+
+// Whether the last line read is recent enough to ask for what came after it.
+// Later the server was empty, and old lines are not replayed into a game.
+stock bool IsRenownGlobalChatLastFresh(float now, float askedAt)
+{
+    return now - askedAt <= RENOWN_GLOBAL_CHAT_KEEP;
 }
 
 // A merc may send a line when their last one is answered and the short gap

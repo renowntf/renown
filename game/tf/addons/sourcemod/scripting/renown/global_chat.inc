@@ -16,8 +16,9 @@
 // Reading: the server holds one request open on /server-chat/poll. The API
 // answers the moment a line is written anywhere else, or empty after 25
 // seconds, and the server asks again. Nothing is asked while no human is
-// connected, and a server that was empty starts from the newest line, so old
-// lines are never replayed into a game.
+// connected, and a server that was empty for two minutes starts from the
+// newest line, so old lines are never replayed into a game. A map change is
+// shorter: the lines written meanwhile are asked for again once a merc is in.
 //
 // Drawing: a line looks like local chat, with a grey "(server)" tag in front
 // (#274). The writer's server sends their title, its colour and their name
@@ -281,6 +282,11 @@ void StartRenownGlobalChatPoll()
     }
     HTTPRequest request = NewRenownServerRequest(url, token, false);
     request.AppendQueryParam("serverId", "%s", serverId);
+    if (!IsRenownGlobalChatLastFresh(GetEngineTime(), g_RenownGlobalChatAskedAt))
+    {
+        // Nobody was here for a while: start from the newest line.
+        g_RenownGlobalChatLast[0] = '\0';
+    }
     // Only a real line id is named; without one the API answers the newest.
     g_RenownGlobalChatAskedAfter = IsRenownGlobalChatId(g_RenownGlobalChatLast);
     if (g_RenownGlobalChatAskedAfter)
@@ -443,6 +449,12 @@ public void OnRenownGlobalChatPolled(HTTPResponse response, any value)
         return;
     }
     g_RenownGlobalChatFailures = 0;
+    if (askedAfter && CountRenownGlobalChatReaders() == 0)
+    {
+        // Nobody is in the game: a map change, or the server is empty. The
+        // last line read stays, so the next poll asks for these lines again.
+        return;
+    }
     char last[RENOWN_GLOBAL_CHAT_ID_LENGTH + 4];
     if (HasRenownJsonValue(root, "last") && root.GetString("last", last, sizeof(last)) && IsRenownGlobalChatId(last))
     {
@@ -465,12 +477,6 @@ public void OnRenownGlobalChatPolled(HTTPResponse response, any value)
             shown++;
         }
         delete lines;
-    }
-    if (CountRenownGlobalChatReaders() == 0)
-    {
-        // Nobody reads: stop, and start from the newest line next time.
-        g_RenownGlobalChatLast[0] = '\0';
-        return;
     }
     if (askedAfter && shown == 0 && took < RENOWN_GLOBAL_CHAT_HELD_MIN)
     {

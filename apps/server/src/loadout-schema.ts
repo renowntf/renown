@@ -36,8 +36,8 @@ export const tfPositionSchema = z.enum([
 	"misc2",
 ]);
 
-/** An individual Steam account as a SteamID64. */
-export const steamId64Schema = z.string().regex(/^7656119[0-9]{10}$/);
+/** An individual Steam account as a SteamID64: 7656119..., newer 7656120... */
+export const steamId64Schema = z.string().regex(/^76561(?:19|20)[0-9]{10}$/);
 
 /** Where a class loadout was read: the Steam backpack or a game server. */
 export const loadoutSourceSchema = z.enum(["game", "steam"]);

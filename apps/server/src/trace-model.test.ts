@@ -26,6 +26,11 @@ describe("Trace ids", () => {
 		expect(steamId64("76561197960287930")).toBe("76561197960287930");
 		expect(steamId64("STEAM_0:0:11101")).toBe("76561197960287930");
 		expect(steamId64("[U:1:22202]")).toBe("76561197960287930");
+		// Accounts from number 2,039,734,272 on start with 7656120.
+		expect(steamId64("76561200000000000")).toBe("76561200000000000");
+		expect(steamId64("STEAM_0:0:1019867136")).toBe("76561200000000000");
+		expect(steamId64("[U:1:2039734272]")).toBe("76561200000000000");
+		expect(steamId64("76561210000000000")).toBeNull();
 		expect(steamId64("hello")).toBeNull();
 	});
 

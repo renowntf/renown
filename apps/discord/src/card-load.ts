@@ -17,7 +17,7 @@ import { boardQueryOf } from "./handlers";
 // address, checked, and the card's words from the same reads the commands
 // use. Public answers only: a card never shows a bar balance or a link.
 
-const STEAM_ID = /^7656119\d{10}$/;
+const STEAM_ID = /^76561(?:19|20)\d{10}$/;
 
 function isCardKind(value: string | null): value is CardKind {
 	return CARD_KINDS.some((kind) => kind === value);

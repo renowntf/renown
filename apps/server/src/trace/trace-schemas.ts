@@ -65,7 +65,7 @@ export const siteReportSchema = z.object({
 	when: short(80).optional(),
 });
 
-const steamIdSchema = z.string().regex(/^7656119\d{10}$/);
+const steamIdSchema = z.string().regex(/^76561(?:19|20)\d{10}$/);
 
 /** One event a game server's plugin logged (renown/trace.inc). */
 export const gameEventSchema = z.object({

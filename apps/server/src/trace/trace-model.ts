@@ -81,7 +81,7 @@ const STEAM64_BASE = 76_561_197_960_265_728n;
  */
 export function steamId64(input: string): string | null {
 	const text = input.trim();
-	if (/^7656119\d{10}$/.test(text)) {
+	if (/^76561(?:19|20)\d{10}$/.test(text)) {
 		return text;
 	}
 	const legacy = /^STEAM_[0-5]:([01]):(\d{1,10})$/.exec(text);

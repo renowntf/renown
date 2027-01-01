@@ -31,7 +31,7 @@ export const FIRST_TICKET = 1000;
 export const TEXT_MAX = TICKET_TEXT_MAX;
 export const SHORT_MAX = 80;
 
-const STEAM_ID = /^7656119\d{10}$/;
+const STEAM_ID = /^76561(?:19|20)\d{10}$/;
 export const steamIdSchema = z.string().regex(STEAM_ID);
 
 export interface TicketFileRef {
