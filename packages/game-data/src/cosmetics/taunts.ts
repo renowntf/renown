@@ -78,6 +78,12 @@ const ROWS: readonly TauntRow[] = [
 		name: "Mourning Mercs",
 	},
 	{
+		blurb: "Wipe your brow and shake it off. That was easy.",
+		defindex: 31660,
+		id: "no-sweat",
+		name: "No Sweat!",
+	},
+	{
 		blurb: "Settle it the old way, best of one.",
 		defindex: 1110,
 		id: "rock-paper-scissors",
@@ -141,6 +147,13 @@ const ROWS: readonly TauntRow[] = [
 		name: "Unleashed Rage",
 	},
 	{
+		blurb: "Pull up a hay bale and pick a tune.",
+		classes: ["engineer"],
+		defindex: 30842,
+		id: "dueling-banjo",
+		name: "The Dueling Banjo",
+	},
+	{
 		blurb: "Arms wide for a big Heavy hug.",
 		classes: ["heavy"],
 		defindex: 31519,
@@ -164,6 +177,13 @@ const ROWS: readonly TauntRow[] = [
 		name: "The Russian Arms Race",
 	},
 	{
+		blurb: "Hoist the belt. The champion is here.",
+		classes: ["heavy"],
+		defindex: 31547,
+		id: "ring-king",
+		name: "Ring King",
+	},
+	{
 		blurb: "The Medic's own showstopper.",
 		classes: ["medic"],
 		defindex: 477,
@@ -171,11 +191,25 @@ const ROWS: readonly TauntRow[] = [
 		name: "The Meet the Medic",
 	},
 	{
+		blurb: "Hold up the X-ray. It is bad news, for them.",
+		classes: ["medic"],
+		defindex: 1109,
+		id: "results-are-in",
+		name: "Results Are In",
+	},
+	{
 		blurb: "Say goodbye the Pyro way.",
 		classes: ["pyro"],
 		defindex: 31634,
 		id: "sear-you-later",
 		name: "Sear You Later",
+	},
+	{
+		blurb: "Lift the lid on tonight's special.",
+		classes: ["pyro"],
+		defindex: 30876,
+		id: "headcase",
+		name: "The Headcase",
 	},
 	{
 		blurb: "Toss a ball and swing for the fences.",
@@ -206,6 +240,20 @@ const ROWS: readonly TauntRow[] = [
 		name: "The Carlton",
 	},
 	{
+		blurb: "Blow the whistle and show them a red card.",
+		classes: ["scout"],
+		defindex: 31414,
+		id: "foul-play",
+		name: "Foul Play",
+	},
+	{
+		blurb: "Sit down and play a song of the outback.",
+		classes: ["sniper"],
+		defindex: 30839,
+		id: "didgeridrongo",
+		name: "Didgeridrongo",
+	},
+	{
 		blurb: "Two fingers to the eyes, then at them.",
 		classes: ["sniper"],
 		defindex: 1116,
@@ -220,6 +268,20 @@ const ROWS: readonly TauntRow[] = [
 		name: "Neck Snap",
 		partner: true,
 		touch: true,
+	},
+	{
+		blurb: "Bring your own gravestone, then salute it.",
+		classes: ["soldier"],
+		defindex: 30673,
+		id: "soldiers-requiem",
+		name: "Soldier's Requiem",
+	},
+	{
+		blurb: "Count out the cash. They clearly need it.",
+		classes: ["spy"],
+		defindex: 1108,
+		id: "buy-a-life",
+		name: "Buy a Life",
 	},
 	{
 		blurb: "The Spy takes the dance floor.",

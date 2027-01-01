@@ -18,7 +18,7 @@ const BARS = [27, 36, 45];
 
 describe("the Catalog's taunts", () => {
 	test("are sold for Australium bars only", () => {
-		expect(TAUNTS).toHaveLength(28);
+		expect(TAUNTS).toHaveLength(37);
 		expect(new Set(TAUNTS.map((item) => item.id)).size).toBe(TAUNTS.length);
 		for (const { source } of TAUNTS) {
 			expect(source.kind).toBe("bars");

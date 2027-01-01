@@ -17,7 +17,7 @@ import {
 } from "./taunt-bar-slots";
 import { tauntClasses } from "./taunt-classes";
 import { type TauntSource, tauntOffers } from "./taunt-offers";
-import { halvesOf } from "./play-taunt";
+import { halvesOf, propOf } from "./play-taunt";
 import { LOBBY_TAUNTS, ownsTaunt, TAUNT_SLOTS } from "./taunts";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
@@ -294,6 +294,8 @@ describe("the shop's shelf", () => {
 function glbJson(file: string): {
 	animations?: { extras?: { handsFree?: unknown } }[];
 	meshes?: unknown[];
+	nodes?: { name?: string }[];
+	skins?: { joints: number[] }[];
 } {
 	const data = readFileSync(file);
 	return JSON.parse(data.toString("utf8", 20, 20 + data.readUInt32LE(12)));
@@ -349,6 +351,29 @@ describe("taunt files", () => {
 				expect(doc.animations).toHaveLength(1);
 				expect(doc.meshes ?? []).toHaveLength(0);
 				expect(typeof doc.animations?.[0]?.extras?.handsFree).toBe("boolean");
+			}
+		}
+	});
+
+	// It has no animation of its own: the taunt's moves the merc's own bones,
+	// and the prop rides the ones of the same names.
+	test("a prop is a model for each class, on the merc's own bones", () => {
+		const bones = (doc: ReturnType<typeof glbJson>) =>
+			(doc.skins ?? []).flatMap(({ joints }) =>
+				joints.map((joint) => doc.nodes?.[joint]?.name?.toLowerCase())
+			);
+		for (const taunt of LOBBY_TAUNTS) {
+			const prop = propOf(taunt);
+			for (const classId of prop ? tauntClasses(taunt) : []) {
+				const doc = glbJson(
+					join(PUBLIC, prop?.replace("{class}", classId) ?? "")
+				);
+				expect(doc.meshes?.length ?? 0).toBeGreaterThan(0);
+				expect(doc.animations ?? []).toHaveLength(0);
+				const own = bones(
+					glbJson(join(PUBLIC, `assets/renown/models/${classId}.glb`))
+				);
+				expect(bones(doc).some((bone) => own.includes(bone))).toBe(true);
 			}
 		}
 	});

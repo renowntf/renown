@@ -18,6 +18,7 @@ import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import type * as Three from "three";
 
+import { lineupTauntOf } from "@/components/lobby/play-taunt";
 import { tauntClasses } from "@/components/lobby/taunt-classes";
 import { LOBBY_TAUNTS } from "@/components/lobby/taunts";
 import { HELD_MARK } from "@/lib/tf-stage/dress";
@@ -85,6 +86,25 @@ function bonemerged(root: Three.Object3D, mesh: Three.SkinnedMesh): boolean {
 	);
 }
 
+/** The bones of his body that a clip pulls into the bone above them: a key at
+ * 0, 0, 0 where he stands with a length between the two. The Heavy's left
+ * toes went into his ankle like this in the Commending Clap. */
+function collapsed(root: Three.Object3D, clip: Three.AnimationClip): string[] {
+	return clip.tracks.flatMap(({ name, values }) => {
+		const bone = name.endsWith(".position") ? name.slice(0, -9) : "";
+		const rest = bone.startsWith("bip_") && root.getObjectByName(bone);
+		if (!rest || rest.position.length() < 0.05) {
+			return [];
+		}
+		for (let at = 0; at < values.length; at += 3) {
+			if (Math.hypot(...values.slice(at, at + 3)) < 0.001) {
+				return [bone];
+			}
+		}
+		return [];
+	});
+}
+
 type Merc = Awaited<ReturnType<typeof dressMerc>>;
 type Found = NonNullable<Awaited<ReturnType<typeof clipOf>>>;
 
@@ -97,6 +117,10 @@ function tauntWrongs(
 ): string[] {
 	const { root } = merc;
 	const wrong: string[] = [];
+	const pulled = collapsed(root, found.clip);
+	if (pulled.length > 0) {
+		wrong.push(`${taunt.id}: pulled in, ${pulled.join(", ")}`);
+	}
 	const standing = heldShown(root).length;
 	const stand = gripOfMerc(merc, HELD_MARK);
 	startTaunt(THREE, built, found, taunt, false);
@@ -166,7 +190,7 @@ describe("the weapon through a lobby taunt (real GLBs)", () => {
 				} as unknown as Built;
 				const taunts = LOBBY_TAUNTS.filter((taunt) =>
 					tauntClasses(taunt).includes(cls)
-				);
+				).map((taunt) => ({ ...lineupTauntOf("you", taunt), id: taunt.id }));
 				const found = await Promise.all(
 					taunts.map((taunt) => clipOf(built, taunt))
 				);

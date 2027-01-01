@@ -18,6 +18,7 @@ import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 
 import { materialsOf } from "../portal/merc-stage-kit";
 import type { PairPart } from "./lineup-stage-pairs";
+import type { HeldProp } from "./lineup-stage-prop";
 import { holdsAsStock } from "./taunt-weapons";
 
 export interface StageFigure {
@@ -96,6 +97,8 @@ export interface Built {
 		/** What it put away (the weapon), to show again when it ends. */
 		hidden: Three.Object3D[];
 		mixer: Three.AnimationMixer;
+		/** What the taunt is done with (a banjo), gone when it ends. */
+		prop?: HeldProp | null;
 	} | null;
 }
 
@@ -332,6 +335,7 @@ export async function buildMerc(
 		},
 		release(this: Built) {
 			this.taunt?.mixer.stopAllAction();
+			this.taunt?.prop?.drop();
 			this.taunt = null;
 			this.pair = null;
 			holder.removeFromParent();

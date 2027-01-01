@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AnimationClip } from "three";
+import { AnimationClip, Group } from "three";
 
 import {
 	latestTaunt,
@@ -95,4 +95,42 @@ test("a taunt whose file failed is downloaded again on the next press", async ()
 	// Once it is there it is kept.
 	await clipOf(you, taunt("conga"));
 	expect(asked).toBe(2);
+});
+
+describe("the prop of a taunt", () => {
+	const banjo = { ...taunt("{class}/banjo"), prop: "{class}/banjo-prop" };
+
+	test("comes with its own taunt only, and anew for each play", async () => {
+		const asked: string[] = [];
+		const clipOf = tauntClips({
+			loadAsync: (url) => {
+				asked.push(url);
+				return Promise.resolve({ ...file(url), scene: new Group() });
+			},
+		});
+		const you = merc();
+		expect((await clipOf(you, taunt("conga")))?.prop).toBeNull();
+		expect(asked).toEqual(["conga"]);
+		const first = await clipOf(you, banjo);
+		const again = await clipOf(you, banjo);
+		expect(asked.slice(1)).toEqual([
+			"scout/banjo",
+			"scout/banjo-prop",
+			"scout/banjo-prop",
+		]);
+		expect(first?.prop).toBeInstanceOf(Group);
+		expect(again?.prop).not.toBe(first?.prop);
+	});
+
+	test("does not stop the taunt when it is missing", async () => {
+		const clipOf = tauntClips({
+			loadAsync: (url) =>
+				url.endsWith("-prop")
+					? Promise.reject(new Error("offline"))
+					: Promise.resolve(file(url)),
+		});
+		const found = await clipOf(merc(), banjo);
+		expect(found?.clip.name).toBe("scout/banjo");
+		expect(found?.prop).toBeNull();
+	});
 });

@@ -11,7 +11,8 @@
 // a taunt keeps it there or puts it away is TF2's choice, class by class
 // (taunt-weapons.ts): the Heavy cuddles Sasha, the Soldier's launcher is put
 // away, and so is the weapon in every taunt item. It is shown again when
-// the taunt ends.
+// the taunt ends. A taunt with a prop brings it along, and it goes when the
+// taunt ends (lineup-stage-prop.ts).
 //
 // No React and no markup here.
 
@@ -20,6 +21,7 @@ import type * as Three from "three";
 import { HELD_MARK } from "@/lib/tf-stage/dress";
 
 import type { Built } from "./lineup-stage-kit";
+import { holdProp } from "./lineup-stage-prop";
 import { tauntKeepsWeapon } from "./taunt-weapons";
 
 /** How long a taunt takes to come out of the stand pose and go back. */
@@ -33,6 +35,8 @@ export interface StageTaunt {
 	/** A dance that goes round (the Conga): it is played over and over for
 	 * this many seconds, whatever `seconds` says. */
 	loops?: number;
+	/** The model of its prop, "{class}" standing for the merc's class. */
+	prop?: string;
 	/** How long it plays before the merc stands again; 0 plays it whole. */
 	seconds: number;
 }
@@ -41,17 +45,22 @@ export interface StageTaunt {
 export interface TauntClip {
 	clip: Three.AnimationClip;
 	keepsWeapon: boolean;
+	/** Its prop's model, for one play. */
+	prop?: Three.Object3D | null;
 }
 
 interface ClipLoader {
-	loadAsync: (url: string) => Promise<{ animations: Three.AnimationClip[] }>;
+	loadAsync: (
+		url: string
+	) => Promise<{ animations: Three.AnimationClip[]; scene?: Three.Object3D }>;
 }
 
 /** What a clip is chosen by: a merc of this stage, or of the loadout's. */
 export type TauntMerc = Pick<Built, "classId" | "clips" | "holdsAsStock">;
 
 /** Finds a taunt's clip for a merc; files are loaded once and kept. One that
- * did not load is asked for again the next time. */
+ * did not load is asked for again the next time. A prop is read anew for each
+ * play, and one that does not load is left out: he still taunts. */
 export function tauntClips(loader: ClipLoader) {
 	const files = new Map<string, Promise<Three.AnimationClip | null>>();
 	return async (
@@ -79,8 +88,16 @@ export function tauntClips(loader: ClipLoader) {
 				});
 			files.set(url, pending);
 		}
-		const clip = await pending;
-		return clip ? { clip, keepsWeapon } : null;
+		const [clip, prop] = await Promise.all([
+			pending,
+			taunt.prop
+				? loader
+						.loadAsync(taunt.prop.replace("{class}", built.classId))
+						.then((gltf) => gltf.scene ?? null)
+						.catch(() => null)
+				: null,
+		]);
+		return clip ? { clip, keepsWeapon, prop } : null;
 	};
 }
 
@@ -169,6 +186,7 @@ export function endTaunt(built: Built) {
 	}
 	built.taunt.mixer.stopAllAction();
 	built.taunt.mixer.uncacheRoot(built.root);
+	built.taunt.prop?.drop();
 	for (const mesh of built.taunt.hidden) {
 		mesh.visible = true;
 	}
@@ -184,7 +202,7 @@ export const clockNow = () => performance.now() / 1000;
 export function startTaunt(
 	THREE: typeof Three,
 	built: Built,
-	{ clip, keepsWeapon }: TauntClip,
+	{ clip, keepsWeapon, prop }: TauntClip,
 	taunt: StageTaunt,
 	reducedMotion: boolean
 ) {
@@ -213,12 +231,20 @@ export function startTaunt(
 	for (const mesh of hidden) {
 		mesh.visible = false;
 	}
+	// After that, as a prop rides the same bones.
+	const held = prop ? holdProp(THREE, built.root, prop) : null;
+	if (held && !reducedMotion) {
+		// It does not fade with him, or it would slide in from his feet.
+		mixer.clipAction(held.moves(clip)).play();
+		mixer.update(0);
+	}
 	built.taunt = {
 		action,
 		at: now,
 		ends: now + length,
 		hidden: [...hidden],
 		mixer,
+		prop: held,
 	};
 }
 

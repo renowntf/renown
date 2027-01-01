@@ -251,7 +251,9 @@ In a party, `POST /party/taunt` passes your taunt on to the others (event `party
 
 The stage can play a starter's half and a joiner's half, but no taunt has those files yet, so both mercs play the opening move. A taunt gets its halves with `halves: { apart }` in `taunts.ts` (the distance in columns) and two files for each of its classes, beside the opening move: `<id>-starter.glb` and `<id>-joiner.glb`, one animation and no model, both starting at the same moment. `taunts.test.ts` fails while one is missing.
 
-Not built: the files of those halves, the different endings of Rock, Paper, Scissors, taunts that need a prop, and taunts in the game server.
+**Taunts with a prop** (the Engineer's banjo, the Soldier's gravestone) have `prop: true` in `taunts.ts` and a model for each of their classes beside the animation: `<id>-prop.glb`, meshes on bones named as the class model's (`prop_bone`, `weapon_bone` and the like) and no animation. The taunt's own animation moves those bones, so the prop goes with it (`squad/lineup-stage-prop.ts`). It is loaded with the taunt, for each play, and freed when the taunt ends.
+
+Not built: the files of those halves, the different endings of Rock, Paper, Scissors, props with an animation of their own (a car, a tank), and taunts in the game server.
 
 ### Rules
 

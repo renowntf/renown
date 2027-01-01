@@ -64,6 +64,9 @@ export interface LobbyTaunt {
 	/** A dance that goes round: how many seconds it goes on in the lobby. */
 	loops?: number;
 	name: string;
+	/** It is done with a prop (a banjo): its model, which rides the merc's own
+	 * bones, is "<id>-prop.glb" beside the animation (lineup-stage-prop.ts). */
+	prop?: true;
 	reach: TauntReach;
 	/** How long it plays before the merc stands again; 0 plays it whole. */
 	seconds: number;
@@ -104,7 +107,7 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		name: "Schadenfreude",
 		reach: "all-class",
 	}),
-	// TF2's taunts that need no prop (exported 1 Dec 2026, TF2 build 11278981).
+	// TF2's taunts (exported 1 Dec 2026, TF2 build 11278981).
 	// A partner taunt plays its opening move; in a party another merc can join
 	// it, and both do it together (use-party-taunts.ts). None has files for its
 	// two halves yet (`halves`).
@@ -145,6 +148,14 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		id: "mourning-mercs",
 		line: "A quiet moment for the fallen.",
 		name: "Mourning Mercs",
+		reach: "all-class",
+	}),
+	// This one and the ones with a prop are titan.tf's clips and models
+	// (1 Jan 2027).
+	catalogTaunt({
+		id: "no-sweat",
+		line: "Wipe your brow and shake it off. That was easy.",
+		name: "No Sweat!",
 		reach: "all-class",
 	}),
 	catalogTaunt({
@@ -202,6 +213,14 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		reach: "all-class",
 	}),
 	catalogTaunt({
+		classes: ["engineer"],
+		id: "dueling-banjo",
+		line: "Pull up a hay bale and pick a tune.",
+		name: "The Dueling Banjo",
+		prop: true,
+		reach: "class",
+	}),
+	catalogTaunt({
 		classes: ["heavy"],
 		id: "bear-hug",
 		line: "Arms wide for a big Heavy hug.",
@@ -223,6 +242,14 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		reach: "class",
 	}),
 	catalogTaunt({
+		classes: ["heavy"],
+		id: "ring-king",
+		line: "Hoist the belt. The champion is here.",
+		name: "Ring King",
+		prop: true,
+		reach: "class",
+	}),
+	catalogTaunt({
 		classes: ["medic"],
 		id: "meet-the-medic",
 		line: "The Medic's own showstopper.",
@@ -230,10 +257,26 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		reach: "class",
 	}),
 	catalogTaunt({
+		classes: ["medic"],
+		id: "results-are-in",
+		line: "Hold up the X-ray. It is bad news, for them.",
+		name: "Results Are In",
+		prop: true,
+		reach: "class",
+	}),
+	catalogTaunt({
 		classes: ["pyro"],
 		id: "sear-you-later",
 		line: "Say goodbye the Pyro way.",
 		name: "Sear You Later",
+		reach: "class",
+	}),
+	catalogTaunt({
+		classes: ["pyro"],
+		id: "headcase",
+		line: "Lift the lid on tonight's special.",
+		name: "The Headcase",
+		prop: true,
 		reach: "class",
 	}),
 	catalogTaunt({
@@ -265,6 +308,22 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		reach: "class",
 	}),
 	catalogTaunt({
+		classes: ["scout"],
+		id: "foul-play",
+		line: "Blow the whistle and show them a red card.",
+		name: "Foul Play",
+		prop: true,
+		reach: "class",
+	}),
+	catalogTaunt({
+		classes: ["sniper"],
+		id: "didgeridrongo",
+		line: "Sit down and play a song of the outback.",
+		name: "Didgeridrongo",
+		prop: true,
+		reach: "class",
+	}),
+	catalogTaunt({
 		classes: ["sniper"],
 		id: "i-see-you",
 		line: "Two fingers to the eyes, then at them.",
@@ -277,6 +336,22 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 		line: "A Soldier partner taunt with a nasty finish.",
 		name: "Neck Snap",
 		reach: "partner",
+	}),
+	catalogTaunt({
+		classes: ["soldier"],
+		id: "soldiers-requiem",
+		line: "Bring your own gravestone, then salute it.",
+		name: "Soldier's Requiem",
+		prop: true,
+		reach: "class",
+	}),
+	catalogTaunt({
+		classes: ["spy"],
+		id: "buy-a-life",
+		line: "Count out the cash. They clearly need it.",
+		name: "Buy a Life",
+		prop: true,
+		reach: "class",
 	}),
 	catalogTaunt({
 		classes: ["spy"],

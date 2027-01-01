@@ -6,12 +6,20 @@ import type { PairHalves } from "../squad/lineup-stage-pairs";
 import { type LineupTaunt, playLineupTaunt } from "../squad/lineup-taunt";
 import type { LobbyTaunt } from "./taunts";
 
+const GLB = /\.glb$/;
+
+/** The model of a taunt's prop, beside its animation. */
+export function propOf(taunt: LobbyTaunt): string | undefined {
+	return taunt.prop ? taunt.file.replace(GLB, "-prop.glb") : undefined;
+}
+
 /** A taunt as the lineup plays it, on the merc with this key. */
 export function lineupTauntOf(mercKey: string, taunt: LobbyTaunt): LineupTaunt {
 	return {
 		file: taunt.file,
 		loops: taunt.loops,
 		mercKey,
+		prop: propOf(taunt),
 		seconds: taunt.seconds,
 	};
 }
@@ -20,8 +28,6 @@ export function lineupTauntOf(mercKey: string, taunt: LobbyTaunt): LineupTaunt {
 export function playLobbyTaunt(mercKey: string, taunt: LobbyTaunt) {
 	playLineupTaunt(lineupTauntOf(mercKey, taunt));
 }
-
-const GLB = /\.glb$/;
 
 /** The two halves of a partner taunt as the stage plays them; null for one
  * that has no files for them. */
