@@ -345,6 +345,7 @@ bool g_RespawnAtGrave[MAXPLAYERS + 1];
 float g_GraveOrigins[MAXPLAYERS + 1][3];
 char g_CurrentMission[RENOWN_MAX_RUN_MISSION];
 char g_RunId[64];
+char g_SyncedRunId[MAXPLAYERS + 1][sizeof(g_RunId)]; // the run of the merc's last sync (sync.inc)
 float g_RunStartedAt;
 int g_RunBestWave;
 bool g_RunCompleted;

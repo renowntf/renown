@@ -160,7 +160,8 @@ export function withoutRenamedMissions(
  * stable.txt, in SourceMod's KeyValues format. The CRC goes out as "x" plus
  * its 8 hex digits: KeyValues turns a value that reads as a number into one,
  * so "03e93692" came back as a float and "01234567" as 1234567, and the
- * updater refused the whole build.
+ * updater refused the whole build. The count is for a list that arrived cut
+ * off: KeyValues reads what is there and does not complain.
  */
 export function buildText(
 	stamp: PluginBuildStamp,
@@ -172,6 +173,7 @@ export function buildText(
 		`\t"version" "${pluginVersion(stamp)}"`,
 		`\t"commit" "${stamp.commit}"`,
 		`\t"time" "${stamp.committedAt}"`,
+		`\t"count" "${files.length}"`,
 		'\t"files"',
 		"\t{",
 		...files.map(

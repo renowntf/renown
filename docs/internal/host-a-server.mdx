@@ -17,6 +17,16 @@ These steps follow the server package in `game/tf` of the Renown repository. Its
 6. **Pick a playlist.** Set `renown_playlist` to `missions`, `expeditions`, `blitz` or `elite` in `server.cfg` or in `renown.cfg`, not both. The API then sends the map, mode, modifiers and next map. See [Rotations](./rotations) for how the schedule works.
 7. **Restart and check.** Restart the server, then run `sm exts list` and `sm plugins list` in the server console and play one wave to make sure everything loads.
 
+## Updates
+
+`renown_updater.smx` installs new Renown releases by itself when `renown_update_channel` is `stable`, as in `renown.missions.cfg` and `renown.expeditions.cfg`. Set it to `off` to stay on the build you have. A build you compiled yourself never updates.
+
+- It looks for a release at every map start and every ten minutes, and loads it once nobody has been on for a minute. The server then changes to the map it is on.
+- It replaces plugins, translations, gamedata, configs and mission files that differ from the release, your own changes to those files too. Keep your settings in `cfg/`, which it leaves alone, like maps, materials and extensions.
+- It removes files the release before had and the new one has not, unless you changed them.
+- When the new build does not load Renown, or the server stops three times before it is up, the files from before go back and that build is not installed again.
+- `sm_renown_update` in the server console says which build runs and checks for a new one.
+
 To keep a SourceTV recording of every run, see [Run recordings](./run-recordings.md). It is off by default.
 
 For how the official Renown servers are built, checked and rolled out, see the private deployment runbook in renown-ops.

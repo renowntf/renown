@@ -9,6 +9,10 @@ float m_flNextUpgrade[MAXPLAYERS + 1];
 int m_nPurchasedUpgrades[MAXPLAYERS + 1];
 float m_flUpgradingTime[MAXPLAYERS + 1];
 
+//Renown: found nothing more to buy on this visit, and the cash left after such a visit (-1 = not yet)
+static bool m_bFinishedShopping[MAXPLAYERS + 1];
+int m_iCashAfterShopping[MAXPLAYERS + 1] = {-1, ...};
+
 BehaviorAction CTFBotUpgrade()
 {
 	BehaviorAction action = ActionsManager.Create("DefenderUpgrade");
@@ -26,6 +30,8 @@ public Action CTFBotUpgrade_OnStart(BehaviorAction action, int actor, BehaviorAc
 	
 	if (!TF2_IsInUpgradeZone(actor)) 
 		return action.ChangeTo(CTFBotGotoUpgrade(), "Not standing at an upgrade station!");
+	
+	m_bFinishedShopping[actor] = false;
 	
 	CollectUpgrades(actor);
 	
@@ -88,6 +94,8 @@ public Action CTFBotUpgrade_Update(BehaviorAction action, int actor, float inter
 		{
 			// g_flNextUpdate[actor] = 0.0;
 			
+			m_bFinishedShopping[actor] = true;
+			
 			SetPlayerReady(actor, true);
 			
 			delete info;
@@ -130,6 +138,9 @@ public void CTFBotUpgrade_OnEnd(BehaviorAction action, int actor, BehaviorAction
 	
 	KV_MvM_UpgradesDone(actor);
 	
+	//Out of time means we come back for the rest
+	m_iCashAfterShopping[actor] = m_bFinishedShopping[actor] ? TF2_GetCurrency(actor) : -1;
+	
 	if (TF2_GetPlayerClass(actor) == TFClass_Engineer && GameRules_GetRoundState() == RoundState_BetweenRounds)
 	{
 		DetonateObjectOfType(actor, TFObject_Sentry);
@@ -153,6 +164,13 @@ public void CTFBotUpgrade_OnEnd(BehaviorAction action, int actor, BehaviorAction
 		
 		TF2_SetInUpgradeZone(actor, false);
 	}
+}
+
+//Renown: a bot is only ready once every merc is, so "not ready" does not mean it still has to shop.
+//It does when it got more cash since, such as a refund or a late credit pack
+bool IsDoneShopping(int client)
+{
+	return m_iCashAfterShopping[client] != -1 && TF2_GetCurrency(client) <= m_iCashAfterShopping[client];
 }
 
 void CollectUpgrades(int client)

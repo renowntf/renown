@@ -84,6 +84,24 @@ int NextRenownSyncSequence(int client)
     return next;
 }
 
+// Whether a merc has sent no sync in this run yet.
+stock bool RenownNeedsRunStartSync(const char[] syncedRunId, const char[] runId)
+{
+    return runId[0] != '\0' && !StrEqual(syncedRunId, runId);
+}
+
+// One sync per merc before they earn anything in a run. The API counts an
+// order on one map or mission only between two syncs from there, so without it
+// all they did before the next 2-minute sync would be lost to those orders
+// (countSync in contract-rotation-sync.ts).
+void SyncRenownRunStart(int client)
+{
+    if (RenownNeedsRunStartSync(g_SyncedRunId[client], g_RunId))
+    {
+        SyncPlayer(client);
+    }
+}
+
 void SyncPlayer(int client)
 {
     // Nothing earned with sv_cheats on goes to the API (cheats_guard.inc).
@@ -97,6 +115,7 @@ void SyncPlayer(int client)
         return;
     }
     GetRenownMapName(map, sizeof(map));
+    strcopy(g_SyncedRunId[client], sizeof(g_SyncedRunId[]), g_RunId);
 
 #if defined _ripext_included_
     JSONObject payload = new JSONObject();

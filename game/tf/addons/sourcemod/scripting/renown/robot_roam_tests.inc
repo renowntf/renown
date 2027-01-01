@@ -20,4 +20,11 @@ public void RenownTest_RobotRoam()
     AssertTrue("a robot reached it", ShouldRenownRoamMarkerMove(10.0, 30.0, RENOWN_ROAM_REACHED - 1.0));
     AssertTrue("its time is up", ShouldRenownRoamMarkerMove(30.0, 30.0, 1500.0));
     AssertTrue("a new marker is placed at once", ShouldRenownRoamMarkerMove(10.0, 0.0, -1.0));
+
+    AssertTrue("a Demoman can be the Sentry Buster", SqWalksToMarker(TFClass_DemoMan));
+    AssertTrue("a Scout too", SqWalksToMarker(TFClass_Scout));
+    AssertFalse("an Engineer never walks to a marker", SqWalksToMarker(TFClass_Engineer));
+    AssertFalse("nor does a Sniper", SqWalksToMarker(TFClass_Sniper));
+    AssertFalse("nor a Medic", SqWalksToMarker(TFClass_Medic));
+    AssertFalse("nor a Spy", SqWalksToMarker(TFClass_Spy));
 }

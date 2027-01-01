@@ -323,11 +323,45 @@ int SqTickGiant(bool timeUp)
 
 // ---- Sentry Buster ----------------------------------------------------------------
 
+// The pure rule: robots of this class walk to a marker. Engineers, Medics,
+// Snipers and Spies have a job of their own and never do.
+bool SqWalksToMarker(TFClassType cls)
+{
+    return cls == TFClass_Scout || cls == TFClass_Soldier || cls == TFClass_Pyro || cls == TFClass_DemoMan || cls == TFClass_Heavy;
+}
+
+// A robot that can be the Sentry Buster: a Demoman if one is out, else any
+// that walks to a marker, 0 for none.
+int SqFindBusterRobot()
+{
+    int robot = SqFindRobotOfClass(TFClass_DemoMan);
+    for (int client = 1; client <= MaxClients && robot == 0; client++)
+    {
+        if (SqIsOrdinaryRobot(client) && SqWalksToMarker(TF2_GetPlayerClass(client)))
+        {
+            robot = client;
+        }
+    }
+    return robot;
+}
+
+// Where the Sentry Buster goes; false when there is none. It is a robot that
+// was out already, and TF2 keeps a robot on the marker it took when it
+// spawned: the roam markers come to the Engineer (robot_roam.inc).
+bool GetSideQuestBusterGoal(float goal[3])
+{
+    if (g_SqBusterUserId == 0 || SqFoe() == 0 || !SqFriendStands())
+    {
+        return false;
+    }
+    GetClientAbsOrigin(SqFriend(), goal);
+    return true;
+}
+
 bool SqStartBuster(char[] goal, int maxlen)
 {
     float spot[3];
-    int robot = SqFindRobotOfClass(TFClass_DemoMan);
-    robot = robot != 0 ? robot : SqFindOrdinaryRobot();
+    int robot = SqFindBusterRobot();
     if (robot == 0 || !SqPickSpot(spot, SQ_BUSTER_WALK))
     {
         return false;

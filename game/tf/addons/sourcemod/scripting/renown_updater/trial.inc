@@ -6,7 +6,8 @@
 // The trial of renown_updater.sp: a build that went in has to load Renown, or
 // the files it replaced go back and it is never installed again.
 
-// On load: a trial.txt means a build went in that nobody has seen work yet.
+// On load, before any plugin starts: a trial.txt means a build went in that
+// nobody has seen work yet.
 void StartTrial()
 {
     char path[PLATFORM_MAX_PATH], version[64], from[64];
@@ -32,7 +33,6 @@ void StartTrial()
             return;
         }
         g_Trial = true;
-        ServerCommand("sm_reload_translations");
         return;
     }
     if (StrEqual(from, RENOWN_PLUGIN_VERSION))
@@ -68,6 +68,7 @@ Action Timer_JudgeTrial(Handle timer)
         WorkPath(path, sizeof(path), "trial.txt");
         DeleteFile(path);
         LogMessage("Renown %s runs", RENOWN_PLUGIN_VERSION);
+        KeepInstalledList();
         RetireFiles();
         CheckForUpdate();
         return Plugin_Stop;
@@ -90,7 +91,7 @@ void RejectTrial(const char[] why)
 
 // Puts the replaced files back and deletes the ones the build added. They are
 // written again, not moved: SourceMod loads a plugin again only when its file
-// is newer than the one it loaded.
+// is newer than the one it loaded. A full disk leaves only the move.
 void RestoreBackup()
 {
     char path[PLATFORM_MAX_PATH], live[PLATFORM_MAX_PATH], backup[PLATFORM_MAX_PATH], key[12];
@@ -109,7 +110,7 @@ void RestoreBackup()
             SlotPath("backup", StringToInt(key), backup, sizeof(backup));
             if (FileExists(backup))
             {
-                if (!CopyFile(backup, live))
+                if (!CopyFile(backup, live) && !RenameFile(live, backup))
                 {
                     LogError("Renown update: cannot put %s back", live);
                 }

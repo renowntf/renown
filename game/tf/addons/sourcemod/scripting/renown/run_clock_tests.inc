@@ -58,6 +58,12 @@ public void RenownTest_RunClock()
     g_RunWaveTimed = savedTimed;
     g_RunWaveStarted = savedWaveStarted;
 
+    // Each merc syncs once before they earn anything in a run (sync.inc).
+    AssertTrue("run start sync: a merc who has not synced yet", RenownNeedsRunStartSync("", "mvm_decoy-2"));
+    AssertTrue("run start sync: last synced in the run before", RenownNeedsRunStartSync("mvm_coaltown-1", "mvm_decoy-2"));
+    AssertFalse("run start sync: once a run is enough", RenownNeedsRunStartSync("mvm_decoy-2", "mvm_decoy-2"));
+    AssertFalse("run start sync: none without a run", RenownNeedsRunStartSync("", ""));
+
     AssertFalse("report: setup alone is no run", setupReported);
     AssertTrue("report: an Expedition merc's own waves are", sessionReported);
     AssertTrue("report: a lost first wave is a run", lostReported);

@@ -65,6 +65,12 @@ Each wave with bots in it writes one line to the SourceMod log
 `Defender Bots: wave 3 lost after 212 s, 4 bots, 9 bot deaths (6 alone), 3 merc deaths, 14 holds, 5 fall backs, 4 out of spawn at the start, 1 sentries built, 0 put on the mesh`.
 Compare the deaths with `sm_redbots_manager_hold` 0 and 1.
 
+## Points, tanks and giants
+
+- **A control point the robots can take** gets one bot as its guard (`behavior/guardpoint.sp`). A bot that finds no way to the point fights on and looks again after 10 seconds.
+- **A tank** keeps its attackers until it is gone. A bot that left for health or ammo checks that its target is still a tank when it comes back (`behavior/attacktank.sp`).
+- **A giant** is hit by a Scout that carries the Fan O'War, so the team does more damage to it (`behavior/markgiant.sp`): not in the robots' spawn, not while it is invulnerable, and at most once in 30 seconds for each Scout. Credits go first.
+
 ## Maps with a gap in the bot mesh
 
 Some Workshop maps have a mesh the bots cannot use everywhere (#1004). The bots
@@ -86,6 +92,9 @@ The Defender Bots on the mercs' side (the squad fill, `third_party/defenderbots`
 - At the station, the price of a canteen that suits the class is held back from the bot's cash: crits or uber for Soldier, Demoman, Heavy and Pyro, uber for Medic and Spy, uber or crits for Scout, crits or ammo for Sniper, building upgrades or ammo for Engineer. A class with two takes the one the fewest teammate bots carry, so the team gets a mix. One charge, a second from 1600 credits on crits, a third from 2400. A bottle that still has charges gets more of the same.
 - Each upgrade the bot buys becomes the next one it can afford on its class's list (`g_RenownBotShopPlans`), in turn, so the cash is spread: damage, clip and reload first, then health regen and resistances. One TF2 turns down (at its cap, or for a weapon the bot does not carry) is skipped for the rest of the visit.
 - When it readies, the held cash buys that canteen. Renown sells it, not TF2: TF2 sells canteens only for the bottle in a merc's loadout, and bots have none, so Renown gives the bot a Power Up Canteen and puts the charges in it (again after every refit, so they last a respawn). A canteen top-up Defender Bots buys later is sold the same way, more of the same kind only.
+- A bot uses its canteen in the wave: Defender Bots notes what the bottle holds at the end of each visit. An Engineer uses building upgrades with a robot in view, when its sentry is below level 3 or below half health.
+- A bot shops once in each break, then goes to its post and stays there. It goes back to the station only when it got more cash since, or spawned again. It is not ready before every merc is, so "not ready" does not send it back.
+- An Engineer with no sentry and less metal than a new one costs (130, or 100 with the Gunslinger) fetches metal first.
 - The canteen part needs TF2Attributes loaded (to set what the bottle holds; Defender Bots needs it too). Without it, no cash is held back, no bottle is given, and only the upgrades are steered.
 - A credit pack within `renown_bot_cash_reach` units (200) of a bot, on its floor and in its sight, is moved onto it and picked up, as a merc walking over it would.
 

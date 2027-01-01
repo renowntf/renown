@@ -20,6 +20,9 @@
 // merc who is back on the team in the same run takes the leave back (reason
 // "back", once).
 //
+// A merc who dropped before the squad began the run's first wave left no run:
+// their seat is held and opens the same way, but no leave is reported.
+//
 // Only squad runs: Missions, AOT and Gauntlet. A free-for-all Expedition is
 // drop in, drop out.
 //
@@ -45,6 +48,8 @@ int g_SeatSince[RENOWN_SEAT_MAX];
 bool g_SeatFullOnly[RENOWN_SEAT_MAX];
 // True when the merc's connection timed out (a crash, not a leave).
 bool g_SeatCrashed[RENOWN_SEAT_MAX];
+// True when the merc dropped before the run's first wave: no leave.
+bool g_SeatEarly[RENOWN_SEAT_MAX];
 int g_SeatCount;
 // Seats that opened in this run and are still empty, for the heartbeat.
 int g_SeatsOpened;
@@ -132,6 +137,7 @@ void RemoveRenownSeatHold(int index)
         g_SeatSince[moved] = g_SeatSince[moved + 1];
         g_SeatFullOnly[moved] = g_SeatFullOnly[moved + 1];
         g_SeatCrashed[moved] = g_SeatCrashed[moved + 1];
+        g_SeatEarly[moved] = g_SeatEarly[moved + 1];
     }
     ShareRenownSeatsHeld();
 }
@@ -169,6 +175,13 @@ int GetRenownSeatHoldEnd(int index)
     return g_SeatSince[index] + GetRenownReconnectGrace();
 }
 
+// A run is set up at every map start. Until the squad begins its first wave
+// nobody can leave it.
+bool IsRenownSeatDropEarly()
+{
+    return GetRenownRunWaveBegun() == 0;
+}
+
 // Holds the seat of a RED merc who dropped out of a squad run, or of a full
 // server. A merc already held (spectator first, then a crash) keeps their
 // first time. afk: they stay on the server, in spectator, so their slot is
@@ -204,7 +217,10 @@ void HoldRenownSeat(int client, const char[] reason, bool afk, bool crashed = fa
         // No hold: the seat opens at once.
         char name[MAX_NAME_LENGTH], leave[16];
         GetClientName(client, name, sizeof(name));
-        GetRenownSeatLeaveReason(afk, crashed, leave, sizeof(leave));
+        if (!IsRenownSeatDropEarly())
+        {
+            GetRenownSeatLeaveReason(afk, crashed, leave, sizeof(leave));
+        }
         OpenRenownSeat(steamId, name, leave);
         return;
     }
@@ -213,6 +229,7 @@ void HoldRenownSeat(int client, const char[] reason, bool afk, bool crashed = fa
     g_SeatSince[g_SeatCount] = GetTime();
     g_SeatFullOnly[g_SeatCount] = !squad;
     g_SeatCrashed[g_SeatCount] = crashed;
+    g_SeatEarly[g_SeatCount] = squad && IsRenownSeatDropEarly();
     g_SeatCount++;
     ShareRenownSeatsHeld();
     int minutes = (grace + 59) / 60;
@@ -353,7 +370,10 @@ public Action Timer_RenownSeatTick(Handle timer)
         char steamId[32], seatName[MAX_NAME_LENGTH], leave[16];
         strcopy(steamId, sizeof(steamId), g_SeatSteamIds[index]);
         strcopy(seatName, sizeof(seatName), g_SeatNames[index]);
-        GetRenownSeatLeaveReason(afk, g_SeatCrashed[index], leave, sizeof(leave));
+        if (!g_SeatEarly[index])
+        {
+            GetRenownSeatLeaveReason(afk, g_SeatCrashed[index], leave, sizeof(leave));
+        }
         RemoveRenownSeatHold(index);
         OpenRenownSeat(steamId, seatName, leave);
     }
@@ -361,14 +381,21 @@ public Action Timer_RenownSeatTick(Handle timer)
 }
 
 // The grace ran out: the seat is open for a reinforcement and the leave is
-// reported once.
+// reported once. No reason: they dropped before the first wave, no leave.
 void OpenRenownSeat(const char[] steamId, const char[] seatName, const char[] reason)
 {
     g_SeatsOpened++;
     RenownChatAll("{value}%s{reset}'s seat is open for the queue", seatName);
-    LogMessage("Renown opened the seat of %s (%s)", steamId, reason);
-    ReportRenownLeaver(steamId, reason);
-    RememberRenownSeatLeaver(steamId);
+    if (reason[0] == '\0')
+    {
+        LogMessage("Renown opened the seat of %s (before the first wave, no leave)", steamId);
+    }
+    else
+    {
+        LogMessage("Renown opened the seat of %s (%s)", steamId, reason);
+        ReportRenownLeaver(steamId, reason);
+        RememberRenownSeatLeaver(steamId);
+    }
     SyncRenownServerHeartbeat();
 }
 

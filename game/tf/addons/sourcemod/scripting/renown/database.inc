@@ -110,6 +110,7 @@ void ResetClientState(int client)
     g_GraveOrigins[client][1] = 0.0;
     g_GraveOrigins[client][2] = 0.0;
     g_SyncSequence[client] = 0;
+    g_SyncedRunId[client][0] = '\0';
     g_LastDamageTime[client] = GetGameTime();
     g_WeeklyBoostPeriod[client] = 0;
     g_WeeklyBoostConsumed[client] = 0;

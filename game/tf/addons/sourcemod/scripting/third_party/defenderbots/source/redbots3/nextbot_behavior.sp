@@ -184,6 +184,9 @@ public void OnActionCreated(BehaviorAction action, int actor, const char[] name)
 		else if (StrEqual(name, "ScenarioMonitor"))
 		{
 			action.Update = CTFBotScenarioMonitor_Update;
+			
+			//Renown: it spawned, or a wave began or ended: shop anew and go to its post again
+			m_iCashAfterShopping[actor] = -1;
 		}
 		else if (StrEqual(name, "Heal"))
 		{
@@ -710,7 +713,7 @@ Action GetDesiredBotAction(int client, BehaviorAction action)
 			//Collect any leftover money that my team didn't collect
 			return action.SuspendFor(CTFBotCollectMoney(), "Is possible");
 		}
-		else if (!TF2_IsInUpgradeZone(client) && !IsPlayerReady(client) && ActionsManager.LookupEntityActionByName(client, "DefenderMoveToFront") == INVALID_ACTION)
+		else if (!TF2_IsInUpgradeZone(client) && !IsPlayerReady(client) && !IsDoneShopping(client) && ActionsManager.LookupEntityActionByName(client, "DefenderMoveToFront") == INVALID_ACTION)
 		{
 			if (redbots_manager_bot_use_upgrades.BoolValue)
 			{
@@ -926,6 +929,16 @@ bool IsPathToEntityPossible(int bot_entidx, int goal_entidx, float &length = -1.
 
 bool IsAmmoLow(int client)
 {
+	//Renown: an Engineer with no sentry and too little metal for one cannot build, whatever is in hand
+	if (TF2_GetPlayerClass(client) == TFClass_Engineer && GetObjectOfType(client, TFObject_Sentry) == -1)
+	{
+		//A sentry costs 130 metal, the Gunslinger's 100
+		int cost = TF2Attrib_HookValueInt(0, "wrench_builds_minisentry", client) > 0 ? 100 : 130;
+		
+		if (BaseCombatCharacter_GetAmmoCount(client, TF_AMMO_METAL) < cost)
+			return true;
+	}
+	
 	int primary = GetPlayerWeaponSlot(client, TFWeaponSlot_Primary);
 
 	if (IsValidEntity(primary) && !HasAmmo(primary))
@@ -1259,7 +1272,24 @@ bool OpportunisticallyUsePowerupBottle(int client, int activeWeapon, INextBot bo
 		}
 		case POWERUP_BOTTLE_BUILDINGS_INSTANT_UPGRADE:
 		{
-			//TODO
+			//Renown: it repairs our buildings and brings them to level 3 at once
+			if (GameRules_GetRoundState() != RoundState_RoundRunning || threat == NULL_KNOWN_ENTITY)
+				return false;
+			
+			int sentry = TF2_GetPlayerClass(client) == TFClass_Engineer ? GetObjectOfType(client, TFObject_Sentry) : -1;
+			
+			if (sentry == -1 || TF2_IsBuilding(sentry) || TF2_IsCarried(sentry))
+				return false;
+			
+			bool isWorn = BaseEntity_GetHealth(sentry) * 2 < TF2Util_GetEntityMaxHealth(sentry);
+			
+			//A mini sentry has no levels
+			if (isWorn || (!TF2_IsMiniBuilding(sentry) && TF2_GetUpgradeLevel(sentry) < 3))
+			{
+				UseActionSlotItem(client);
+				m_flNextBottleUseTime[client] = GetGameTime() + GetRandomFloat(20.0, 30.0);
+				return true;
+			}
 		}
 	}
 	
@@ -1316,7 +1346,8 @@ void EquipBestWeaponForThreat(int client, const CKnownEntity threat)
 	if (BaseCombatCharacter_GetAmmoCount(client, TF_AMMO_PRIMARY) <= 0)
 		primary = -1;
 	
-	if (BaseCombatCharacter_GetAmmoCount(client, TFWeaponSlot_Secondary) <= 0)
+	//Renown: an ammo type, not a weapon slot. The slot is the same number as the primary ammo
+	if (BaseCombatCharacter_GetAmmoCount(client, TF_AMMO_SECONDARY) <= 0)
 		secondary = -1;
 	
 	INextBot myBot = CBaseNPC_GetNextBotOfEntity(client);
@@ -1611,6 +1642,10 @@ void PurchaseAffordableCanteens(int client, int count = 3)
 		//We also only want to buy more of that canteen type
 		count = PowerupBottle_GetMaxNumCharges(bottle) - currentCharges;
 		desiredType = PowerupBottle_GetType(bottle);
+		
+		//Renown sells the canteen before we get here, often with the last of the cash. So note
+		//what is in it now: with no cash for one more we return below, and would never use it
+		m_nCurrentPowerupBottle[client] = desiredType;
 		
 		if (redbots_manager_debug.BoolValue)
 			PrintToChatAll("[PurchaseAffordableCanteens] %N desires %d more charges of canteen type %d", client, count, desiredType);

@@ -12,6 +12,10 @@ The rules every part shares (the contract pools, the picks, the pay and the rese
 
 The site asks for the rotation once when the portal opens, again every minute while the page is in view, and a few seconds after each reset.
 
+## How game syncs count
+
+Each sync counts what the merc's stats grew by since the last sync from the same game server (`contract-rotation-sync.ts`). An order on one map counts that growth only when both syncs came from the map. An order on one mission also needs the earlier sync to be from that mission, or from the map before the mission started. So the plugin syncs every merc once as a run's first wave starts, before the run is reported, and a merc who joins later as they spawn (`SyncRenownRunStart` in `renown/sync.inc`).
+
 ## Rerolls
 
 - Each **Contract Reroll** held gives one more (Mann Co. Catalog, 3 bars; and day 5 of every daily duty card, see Daily duty). The free reroll is spent first.

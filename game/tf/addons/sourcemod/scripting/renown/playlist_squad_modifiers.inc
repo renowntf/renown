@@ -381,6 +381,18 @@ void ApplyRenownFastHands(int client)
 #endif
 }
 
+// From a resupply locker, for the same reason as RestoreRenownX10Loadout.
+void RestoreRenownFastHands(int client)
+{
+#if defined _tf2attributes_included
+    if (g_RenownFastHandsApplied[client] && LibraryExists("tf2attributes") && TF2Attrib_GetByDefIndex(client, RENOWN_ATTRIBUTE_MOVE_SPEED) == Address_Null)
+    {
+        g_RenownFastHandsApplied[client] = false;
+        QueueRenownMercModifiers(client);
+    }
+#endif
+}
+
 void ClearRenownFastHands(int client)
 {
     if (!g_RenownFastHandsApplied[client])

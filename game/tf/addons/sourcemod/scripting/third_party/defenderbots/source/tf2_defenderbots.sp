@@ -1924,8 +1924,8 @@ void HandleTeamPlayerCountChanged(TFTeam team, int iWhoChanging = -1)
 		iMemberCount++;
 	}
 	
-	//Are all remaining members of the team ready?
-	if (iReadyCount == iMemberCount)
+	//Are all remaining members of the team ready? With nobody left there is no one to unready
+	if (iMemberCount > 0 && iReadyCount == iMemberCount)
 	{
 		//Unready one member to prevent starting the game and allow another bot to enter
 		SetPlayerReady(iWhoToUnready, false);
@@ -2038,7 +2038,7 @@ void UpdateChosenBotTeamComposition(int caller = -1)
 	if (g_bBotClassesLocked)
 	{
 		if (caller != -1)
-			PrintToChat(caller, "%s Bot team lineup is locked for the next game.");
+			PrintToChat(caller, "%s Bot team lineup is locked for the next game.", PLUGIN_PREFIX);
 		
 		return;
 	}
@@ -2047,7 +2047,7 @@ void UpdateChosenBotTeamComposition(int caller = -1)
 	if (GetCountOfPlayersChoosingBotClasses() > 0)
 	{
 		if (caller != -1)
-			PrintToChat(caller, "%s Someone is currently choosing the bot team lineup.");
+			PrintToChat(caller, "%s Someone is currently choosing the bot team lineup.", PLUGIN_PREFIX);
 		
 		return;
 	}

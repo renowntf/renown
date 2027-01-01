@@ -19,6 +19,9 @@
 // while. On the way the robots shoot whoever they see, as bomb walkers do.
 // The markers are the same hidden flags as Raid's and Escort's one
 // (modes_objectives.inc), which keep theirs on a merc or the Civilian.
+// A side quest's Sentry Buster walked to a roam marker before it was one and
+// keeps that marker, so while it is after its Engineer all of them are there
+// (sidequest/kinds_robots.inc).
 // Included from modes.inc.
 
 #define RENOWN_ROAM_MARKERS 4
@@ -92,6 +95,8 @@ int FindRenownRoamMarker(int entity)
 void TickRenownRoamMarkers()
 {
     float now = GetGameTime();
+    float goal[3];
+    bool buster = GetSideQuestBusterGoal(goal);
     for (int index = 0; index < RENOWN_ROAM_MARKERS; index++)
     {
         int marker = GetRenownRoamMarker(index);
@@ -107,6 +112,13 @@ void TickRenownRoamMarkers()
             g_RenownRoamMoveAt[index] = 0.0;
         }
         bool taken = HoldRenownRobotMarkerDropped(marker);
+        if (buster)
+        {
+            PlaceRenownRoamMarker(marker, goal);
+            // It moves on as soon as the Sentry Buster is gone.
+            g_RenownRoamMoveAt[index] = 0.0;
+            continue;
+        }
         float nearest = g_RenownRoamPlaced[index] ? GetRenownNearestRobotGap(g_RenownRoamSpots[index]) : -1.0;
         if (taken || ShouldRenownRoamMarkerMove(now, g_RenownRoamMoveAt[index], nearest))
         {
@@ -150,11 +162,18 @@ void MoveRenownRoamMarker(int index, int marker, float now)
     }
     g_RenownRoamPlaced[index] = true;
     g_RenownRoamMoveAt[index] = now + GetRandomFloat(RENOWN_ROAM_MIN_SECONDS, RENOWN_ROAM_MAX_SECONDS);
-    spot[2] += 36.0;
-    TeleportEntity(marker, spot, NULL_VECTOR, NULL_VECTOR);
+    PlaceRenownRoamMarker(marker, spot);
+    RenownTrace("roam_marker", "%d %.0f %.0f %.0f", index, spot[0], spot[1], spot[2]);
+}
+
+void PlaceRenownRoamMarker(int marker, const float spot[3])
+{
+    float place[3];
+    place = spot;
+    place[2] += 36.0;
+    TeleportEntity(marker, place, NULL_VECTOR, NULL_VECTOR);
     SetEntityRenderMode(marker, RENDER_NONE);
     HoldRenownRobotMarkerDropped(marker);
-    RenownTrace("roam_marker", "%d %.0f %.0f %.0f", index, spot[0], spot[1], spot[2]);
 }
 
 // A random checked nav spot (spawn_spots.inc), the first of a few tries that

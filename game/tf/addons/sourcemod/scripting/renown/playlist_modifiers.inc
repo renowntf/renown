@@ -6,6 +6,8 @@
 // Playlists: setting modifiers, Big Squad, Low Gravity and x10.
 // Included from playlist.inc.
 
+#tryinclude <tf2utils>
+
 // ---- Modifiers ---------------------------------------------------------------
 
 void SetRenownModifiers(int bits, float xpMultiplier)
@@ -157,6 +159,9 @@ void ApplyRenownX10Loadout(int client)
     {
         return;
     }
+    // TF2 keeps a merc's attributes and weapons over a respawn, so from the
+    // second life on it filled these clips to ten times already.
+    bool kept = TF2Attrib_GetByName(client, "clip size bonus") != Address_Null;
     // On the merc, so every weapon they carry inherits it.
     TF2Attrib_SetByName(client, "clip size bonus", float(RENOWN_X10_SCALE));
     TF2Attrib_SetByName(client, "maxammo primary increased", float(RENOWN_X10_SCALE));
@@ -175,7 +180,7 @@ void ApplyRenownX10Loadout(int client)
             int clip = GetEntProp(weapon, Prop_Send, "m_iClip1");
             if (clip > 0)
             {
-                SetEntProp(weapon, Prop_Send, "m_iClip1", clip * RENOWN_X10_SCALE);
+                SetEntProp(weapon, Prop_Send, "m_iClip1", GetRenownX10Clip(weapon, clip, kept));
             }
         }
         if (HasEntProp(weapon, Prop_Send, "m_iPrimaryAmmoType"))
@@ -186,6 +191,35 @@ void ApplyRenownX10Loadout(int client)
                 GivePlayerAmmo(client, 9999, ammoType, true);
             }
         }
+    }
+#endif
+}
+
+// A full clip with x10 on the merc. Without TF2 Utils it is worked out from
+// the clip TF2 gave.
+int GetRenownX10Clip(int weapon, int clip, bool kept)
+{
+#if defined __nosoop_tf2_utils_included
+    if (GetFeatureStatus(FeatureType_Native, "TF2Util_GetWeaponMaxClip") == FeatureStatus_Available)
+    {
+        int full = TF2Util_GetWeaponMaxClip(weapon);
+        if (full > 0)
+        {
+            return full;
+        }
+    }
+#endif
+    return kept ? clip : clip * RENOWN_X10_SCALE;
+}
+
+// From a resupply locker. A merc who changed their loadout away from spawn
+// gets it here, and TF2 then takes every attribute off them, x10's too.
+void RestoreRenownX10Loadout(int client)
+{
+#if defined _tf2attributes_included
+    if (g_RenownX10Applied[client] && LibraryExists("tf2attributes") && TF2Attrib_GetByName(client, "clip size bonus") == Address_Null)
+    {
+        QueueRenownX10Loadout(client);
     }
 #endif
 }

@@ -236,6 +236,36 @@ public Action Timer_RenownPlaylistChangeLevel(Handle timer, any serial)
     return Plugin_Stop;
 }
 
+// ---- A run everybody left ----------------------------------------------------
+
+// Defender Bots play a run on with nobody here, for hours, and the next merc
+// landed in the middle of it (#1049). Once a wave of the run started and nobody
+// has been here this long, the next map starts a new run. As long as
+// renown_reconnect_grace, for an Expedition holds no seat.
+#define RENOWN_ABANDONED_RUN_SECONDS 180.0
+
+// Since when nobody is in the run (engine time), 0 while somebody is.
+float g_AbandonedRunSince;
+// The map that time is from.
+int g_AbandonedRunSerial;
+
+// Every playlist tick. left: nobody is here or on the way, and a wave started.
+bool IsRenownRunAbandoned(bool left, float now)
+{
+    if (!left)
+    {
+        g_AbandonedRunSince = 0.0;
+        return false;
+    }
+    if (g_AbandonedRunSince <= 0.0 || g_AbandonedRunSerial != g_PlaylistSerial)
+    {
+        g_AbandonedRunSince = now;
+        g_AbandonedRunSerial = g_PlaylistSerial;
+        return false;
+    }
+    return now - g_AbandonedRunSince >= RENOWN_ABANDONED_RUN_SECONDS;
+}
+
 public Action Timer_RenownPlaylistTick(Handle timer)
 {
     if (IsRenownAotServerType())
@@ -274,6 +304,17 @@ public Action Timer_RenownPlaylistTick(Handle timer)
         BeginRenownPlaylistRotation(Rotation_Empty, true);
         return Plugin_Continue;
     }
+#if !defined RENOWN_TESTS
+    // Not in a test build: its live checks play waves with stand-ins only.
+    if (IsRenownRunAbandoned(empty && g_RunWaveStarted && CountRenownInboundWaiting() == 0, GetEngineTime()))
+    {
+        // Counted anew, should there be no next map.
+        g_AbandonedRunSince = 0.0;
+        LogMessage("Renown run %s is over: nobody has been here for %.0f seconds", g_RunId, RENOWN_ABANDONED_RUN_SECONDS);
+        BeginRenownPlaylistRotation(Rotation_Empty, true);
+        return Plugin_Continue;
+    }
+#endif
     if (empty && CanRenownPlaylistTakeOrders())
     {
         // An empty server asks on every tick whether the queue ordered a

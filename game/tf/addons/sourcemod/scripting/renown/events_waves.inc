@@ -179,6 +179,15 @@ void BeginRenownWave(int eventWaveIndex)
     // A Gauntlet's first wave makes its squad (gauntlet.inc). Before
     // the boss, which reads the Gauntlet's wave.
     OnRenownGauntletWaveStarted();
+    // Before the run is reported, so the API knows the map and that the
+    // mission had not started: orders on either count from here (sync.inc).
+    if (!g_RunWaveStarted)
+    {
+        for (int client = 1; client <= MaxClients; client++)
+        {
+            SyncRenownRunStart(client);
+        }
+    }
     // A wave reported twice keeps the time it already had.
     EndRenownRunPlayWave();
     g_WaveStartedAt = GetGameTime();

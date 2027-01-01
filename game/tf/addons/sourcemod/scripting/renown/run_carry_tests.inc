@@ -27,6 +27,7 @@ void RunRenownRunCarryTests()
     RunRenownTestSuite("a lost wave keeps the haul", RenownTest_HaulWaveLost);
     RunRenownTestSuite("a lost wave closes the Teleporter", RenownTest_ExtractionWaveLost);
     RunRenownTestSuite("no session, no run in the sync", RenownTest_RunToReport);
+    RunRenownTestSuite("a run everybody left ends", RenownTest_RunAbandoned);
     RunRenownTestSuite("boss damage leaves with its merc", RenownTest_BossDamageSlot);
     KickRenownExpTestMerc(g_RenownCarryTestMerc);
     g_RenownCarryTestMerc = 0;
@@ -133,6 +134,32 @@ public void RenownTest_BossDamageSlot()
     int left = g_BossDamage[merc];
     g_BossDamage[merc] = saved;
     AssertEq("the next merc in the slot has hit nothing", left, 0);
+}
+
+public void RenownTest_RunAbandoned()
+{
+    float savedSince = g_AbandonedRunSince;
+    int savedSerial = g_AbandonedRunSerial;
+    g_AbandonedRunSince = 0.0;
+    bool first = IsRenownRunAbandoned(true, 1000.0);
+    bool early = IsRenownRunAbandoned(true, 1000.0 + RENOWN_ABANDONED_RUN_SECONDS - 1.0);
+    bool due = IsRenownRunAbandoned(true, 1000.0 + RENOWN_ABANDONED_RUN_SECONDS);
+    bool back = IsRenownRunAbandoned(false, 1200.0);
+    bool again = IsRenownRunAbandoned(true, 1210.0);
+    bool after = IsRenownRunAbandoned(true, 1215.0);
+    // The time of the map before does not count.
+    g_AbandonedRunSerial = g_PlaylistSerial - 1;
+    bool newMap = IsRenownRunAbandoned(true, 5000.0);
+    g_AbandonedRunSince = savedSince;
+    g_AbandonedRunSerial = savedSerial;
+
+    AssertFalse("the last merc just left", first);
+    AssertFalse("they may still come back", early);
+    AssertTrue("nobody came back in time", due);
+    AssertFalse("somebody is here", back);
+    AssertFalse("they left again: the time starts over", again);
+    AssertFalse("and runs from there", after);
+    AssertFalse("nor does the last map's time count", newMap);
 }
 
 public void RenownTest_PlaylistAnswerLate()

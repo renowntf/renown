@@ -49,6 +49,20 @@ bool IsPlainPath(const char[] path)
     return !start;
 }
 
+// Reads the file entry a build's list is at, but for its slot. False for one
+// this server does not take.
+bool ReadEntry(KeyValues list, UpdateFile file)
+{
+    list.GetString("path", file.path, sizeof(file.path));
+    // "x" plus 8 hex digits: KeyValues turns a bare "03e93692" into a
+    // number. Builds before the x still give 8 digits when they survive.
+    char crc[16];
+    list.GetString("crc", crc, sizeof(crc));
+    strcopy(file.crc, sizeof(file.crc), crc[crc[0] == 'x' ? 1 : 0]);
+    file.size = list.GetNum("size", -1);
+    return CanUpdate(file.path) && file.size >= 0 && strlen(crc) == (crc[0] == 'x' ? 9 : 8);
+}
+
 // Whether a file on disk is the one the build lists.
 bool IsFile(const char[] path, const UpdateFile file)
 {
@@ -88,12 +102,28 @@ void BuildCrcTable()
     }
 }
 
-// Moves a fetched file in, and the one it replaces to the backup folder.
+// Moves a fetched file in, and the one it replaces to the backup folder. A
+// dropped file only moves out.
 bool SwapIn(const UpdateFile file)
 {
     char staged[PLATFORM_MAX_PATH], backup[PLATFORM_MAX_PATH];
     SlotPath("stage", file.slot, staged, sizeof(staged));
     SlotPath("backup", file.slot, backup, sizeof(backup));
+    if (file.size == UPDATE_DROPPED)
+    {
+        return !FileExists(file.path) || RenameFile(backup, file.path);
+    }
+    if (StrEqual(file.path, SELF))
+    {
+        // Never without an updater on disk, not even between two renames: a
+        // server that stops there would have nothing to put the files back.
+        if (!CopyFile(file.path, backup))
+        {
+            DeleteFile(backup);
+            return false;
+        }
+        return RenameFile(file.path, staged);
+    }
     MakeFolders(file.path);
     if (FileExists(file.path) && !RenameFile(backup, file.path))
     {
@@ -102,16 +132,18 @@ bool SwapIn(const UpdateFile file)
     return RenameFile(file.path, staged);
 }
 
+// Writes a new file next to it first: on a full disk the file that was there
+// stays, and the server may still have that one open.
 bool CopyFile(const char[] from, const char[] to)
 {
+    char written[PLATFORM_MAX_PATH];
+    WorkPath(written, sizeof(written), "copy.tmp");
     File source = OpenFile(from, "rb");
     if (source == null)
     {
         return false;
     }
-    // A new file: the server may still have the old one open.
-    DeleteFile(to);
-    File target = OpenFile(to, "wb");
+    File target = OpenFile(written, "wb");
     if (target == null)
     {
         delete source;
@@ -125,7 +157,12 @@ bool CopyFile(const char[] from, const char[] to)
     }
     delete source;
     delete target;
-    return whole && FileSize(from) == FileSize(to);
+    if (!whole || FileSize(from) != FileSize(written) || !RenameFile(to, written))
+    {
+        DeleteFile(written);
+        return false;
+    }
+    return true;
 }
 
 // A path in this plugin's own folder.

@@ -17,6 +17,7 @@ void RunRenownSeatHoldTests()
     RunRenownTestSuite("seat hold matches game-data", RenownTest_SeatHoldParity);
     RunRenownTestSuite("full server slot hold", RenownTest_FullSlotHold);
     RunRenownTestSuite("seat leave reason", RenownTest_SeatLeaveReason);
+    RunRenownTestSuite("dropped before the first wave", RenownTest_SeatEarlyDrop);
     RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
     // Defined in run_restart_tests.inc.
     RunRenownTestSuite("a mission started over", RenownTest_RunRestart);
@@ -36,6 +37,7 @@ void AddRenownSeatTestHold(const char[] steamId, int since)
     g_SeatSince[g_SeatCount] = since;
     g_SeatFullOnly[g_SeatCount] = false;
     g_SeatCrashed[g_SeatCount] = false;
+    g_SeatEarly[g_SeatCount] = false;
     g_SeatCount++;
 }
 
@@ -297,6 +299,44 @@ public void RenownTest_SeatLeaveReason()
     RememberRenownSeatLeaver(RENOWN_SEAT_TEST_B);
     OnRenownSeatHoldRunEnded();
     AssertFalse("a run's end forgets the leavers", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_B));
+}
+
+// A merc who drops before the run's first wave left no run: the seat opens,
+// and no leave is reported.
+public void RenownTest_SeatEarlyDrop()
+{
+    char savedCreditRun[sizeof(g_WaveCreditRunId)];
+    strcopy(savedCreditRun, sizeof(savedCreditRun), g_WaveCreditRunId);
+    int savedBegun = g_WaveCreditWave;
+    int savedOpened = g_SeatsOpened;
+
+    strcopy(g_WaveCreditRunId, sizeof(g_WaveCreditRunId), g_RunId);
+    g_WaveCreditWave = 0;
+    bool setup = IsRenownSeatDropEarly();
+    g_WaveCreditWave = 1;
+    bool begun = IsRenownSeatDropEarly();
+    strcopy(g_WaveCreditRunId, sizeof(g_WaveCreditRunId), savedCreditRun);
+    g_WaveCreditWave = savedBegun;
+    AssertTrue("before the first wave it is no leave", setup);
+    AssertFalse("once the first wave began it is", begun);
+
+    // The flag moves with its seat.
+    g_SeatCount = 0;
+    int now = GetTime();
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now);
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_B, now);
+    g_SeatEarly[1] = true;
+    RemoveRenownSeatHold(0);
+    AssertTrue("the early seat moved up as early", g_SeatEarly[0]);
+    g_SeatCount = 0;
+
+    // The seat opens for the queue, with nobody reported.
+    ClearRenownSeatLeavers();
+    g_SeatsOpened = 0;
+    OpenRenownSeat(RENOWN_SEAT_TEST_A, RENOWN_SEAT_TEST_A, "");
+    AssertEq("the seat is open", g_SeatsOpened, 1);
+    AssertFalse("and there is no leave to take back", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_A));
+    g_SeatsOpened = savedOpened;
 }
 
 public void RenownTest_SeatHoldParity()

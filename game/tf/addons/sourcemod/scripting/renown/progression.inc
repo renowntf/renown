@@ -364,28 +364,33 @@ void OnDailyContractCompleted(int client)
     }
 }
 
-void TickRenownTimePlayed()
+// The whole seconds of a run since they were last taken. Nothing counts between
+// two runs, and game time starts again with every map: a time from the last map
+// is ahead of this one's, and would stop the count for as long as that map ran.
+int TakeRenownPlayedSeconds(float now, bool running)
 {
-    if (!g_RunActive)
+    if (!running)
     {
-        return;
+        g_LastTimeSample = 0.0;
+        return 0;
     }
-    float now = GetGameTime();
-    if (g_LastTimeSample <= 0.0)
+    if (g_LastTimeSample <= 0.0 || now < g_LastTimeSample)
     {
         g_LastTimeSample = now;
-        return;
-    }
-    if (now - g_LastTimeSample < 1.0)
-    {
-        return;
+        return 0;
     }
     int seconds = RoundToFloor(now - g_LastTimeSample);
+    g_LastTimeSample += float(seconds);
+    return seconds;
+}
+
+void TickRenownTimePlayed()
+{
+    int seconds = TakeRenownPlayedSeconds(GetGameTime(), g_RunActive);
     if (seconds < 1)
     {
         return;
     }
-    g_LastTimeSample += float(seconds);
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsRenownPlayer(client) && g_StateLoaded[client])

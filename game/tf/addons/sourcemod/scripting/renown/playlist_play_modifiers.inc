@@ -135,12 +135,14 @@ void OnRenownPlayMercSpawn(int client)
 // TF2 handed out the merc's own loadout: at a spawn, and at a resupply locker.
 public void Event_RenownPlayInventory(Event event, const char[] name, bool dontBroadcast)
 {
-    if (!IsRenownPlayModifierOn())
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    if (!IsRenownRobotMerc(client))
     {
         return;
     }
-    int client = GetClientOfUserId(event.GetInt("userid"));
-    if (!IsRenownRobotMerc(client))
+    RestoreRenownX10Loadout(client);
+    RestoreRenownFastHands(client);
+    if (!IsRenownPlayModifierOn())
     {
         return;
     }

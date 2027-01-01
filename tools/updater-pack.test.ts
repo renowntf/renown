@@ -67,7 +67,7 @@ describe("Updater pack", () => {
 		}
 	});
 
-	test("stable.txt names the version, the commit, its time and every file", () => {
+	test("stable.txt names the version, the commit, its time, how many files and every file", () => {
 		const stamp = {
 			aotCommit: SHA,
 			builtDay: "2026-12-14",
@@ -87,6 +87,7 @@ describe("Updater pack", () => {
 				'\t"version" "2025.12.13.0123456789"',
 				`\t"commit" "${SHA}"`,
 				'\t"time" "1765584000"',
+				'\t"count" "1"',
 				'\t"files"',
 				"\t{",
 				'\t\t"0" { "path" "addons/sourcemod/plugins/renown.smx" "size" "9" "crc" "xcbf43926" }',

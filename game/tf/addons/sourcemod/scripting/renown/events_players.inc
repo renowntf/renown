@@ -22,6 +22,11 @@ void EventPlayerSpawn(Event event)
     }
     else if (IsRenownPlayer(client))
     {
+        // Joined after the run's first wave began (sync.inc).
+        if (g_RunWaveStarted)
+        {
+            SyncRenownRunStart(client);
+        }
         // One who left while down stays down (no_respawn_leavers.inc).
         OnRenownLeaverSpawn(client);
         // Expedition and queue runs ready the merc (auto_ready.inc).

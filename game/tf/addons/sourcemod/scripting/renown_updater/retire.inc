@@ -3,9 +3,9 @@
 #endif
 #define _renown_updater_retire_included
 
-// Files earlier packages had and this one has not. A ship or a release writes
-// files and never removes one, so a dropped plugin left its gamedata,
-// translations and configs behind (#268). configs/renown_retired.txt lists
+// Files earlier packages had and this one has not. A ship writes files and
+// never removes one, so a dropped plugin left its gamedata, translations and
+// configs behind (#268); an update takes out what it drops (dropped.inc). configs/renown_retired.txt lists
 // them, and tools/updater-pack.ts fails a release that still ships one.
 
 #define RETIRED_LIST "addons/sourcemod/configs/renown_retired.txt"

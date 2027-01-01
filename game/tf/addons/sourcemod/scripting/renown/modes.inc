@@ -117,6 +117,7 @@ void RenownMapStart()
     // Game time starts again with every map: a time kept from the last map
     // would stop these checks for as long as that map ran.
     g_NextStuckRobotCheckAt = 0.0;
+    g_LastTimeSample = 0.0;
     ResetRenownRobotWalls();
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -359,11 +360,14 @@ void KillRenownModeTimers()
 
 // Until this game time an mvm_wave_failed is the reset Renown ordered (TF2
 // sends one when it restarts the round), not a lost wave.
+#define RENOWN_MVM_RESET_SECONDS 20.0
 float g_RenownMvmResetUntil;
 
 bool IsRenownMvmResetPending()
 {
-    return g_RenownMvmResetUntil > GetGameTime();
+    // A time from the last map is further ahead than a reset takes.
+    float left = g_RenownMvmResetUntil - GetGameTime();
+    return left > 0.0 && left <= RENOWN_MVM_RESET_SECONDS;
 }
 
 // Takes every merc's upgrades off (player and weapon attributes and the
@@ -412,7 +416,7 @@ bool ResetRenownMvmMission(const char[] reason)
         RestoreRenownGauntletMissionName(popfile, sizeof(popfile));
     }
     // TF2 answers with mvm_wave_failed now and again at the round restart.
-    g_RenownMvmResetUntil = GetGameTime() + 20.0;
+    g_RenownMvmResetUntil = GetGameTime() + RENOWN_MVM_RESET_SECONDS;
     char file[RENOWN_MAX_RUN_MISSION];
     GetRenownMissionFile(popfile, file, sizeof(file));
     KeepRenownLoadedBots(file, sizeof(file));

@@ -88,7 +88,7 @@ bool SqMoreFeasible(int kind)
         case SQ_KIND_SNIPER: return SqFindRobotOfClass(TFClass_Sniper) != 0;
         case SQ_KIND_MEDIC: return SqHasBotRoom();
         case SQ_KIND_GIANT: return SqFindBounty() != 0 || SqFindOrdinaryRobot() != 0;
-        case SQ_KIND_BUSTER: return SqHasBotRoom() && SqFindOrdinaryRobot() != 0;
+        case SQ_KIND_BUSTER: return SqHasBotRoom() && SqFindBusterRobot() != 0;
         case SQ_KIND_NOSHOP: return SqHasUpgradeStation();
         case SQ_KIND_LASTSTAND: return SqRandomMerc() != 0;
     }

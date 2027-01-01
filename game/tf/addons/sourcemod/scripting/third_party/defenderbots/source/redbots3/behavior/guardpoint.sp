@@ -1,4 +1,8 @@
+//Renown: seconds before a bot that found no way to the point looks for one again
+#define GUARD_POINT_RETRY_TIME 10.0
+
 float m_vecPointDefendArea[MAXPLAYERS + 1][3];
+float m_flNextGuardPointTime[MAXPLAYERS + 1];
 
 BehaviorAction CTFBotGuardPoint()
 {
@@ -47,7 +51,11 @@ public Action CTFBotGuardPoint_OnStart(BehaviorAction action, int actor, Behavio
 	delete hAreas;
 	
 	if (IsZeroVector(m_vecPointDefendArea[actor]))
+	{
+		//Renown: DefenderAttack sends us straight back here on its next update, so without a wait we go back and forth and never move
+		m_flNextGuardPointTime[actor] = GetGameTime() + GUARD_POINT_RETRY_TIME;
 		return action.ChangeTo(CTFBotDefenderAttack(), "NULL defense area");
+	}
 	
 	BaseMultiplayerPlayer_SpeakConceptIfAllowed(actor, MP_CONCEPT_PLAYER_HELP);
 	
@@ -137,6 +145,12 @@ bool CTFBotGuardPoint_IsPossible(int client)
 {
 	//There are better things for scout to do than this
 	if (TF2_GetPlayerClass(client) == TFClass_Scout)
+		return false;
+	
+	//Renown: we found no way to the point a moment ago. A wait longer than the retry time is left over from the last map
+	float flRetryWait = m_flNextGuardPointTime[client] - GetGameTime();
+	
+	if (flRetryWait > 0.0 && flRetryWait <= GUARD_POINT_RETRY_TIME)
 		return false;
 	
 	//One of us is already watching the point

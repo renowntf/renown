@@ -13,6 +13,7 @@ void RunRenownSquadModifierTests()
     RunRenownTestSuite("class wars", RenownTest_ClassWars);
     RunRenownTestSuite("fog scripts", RenownTest_FogScripts);
     RunRenownTestSuite("big and tiny", RenownTest_BigAndTiny);
+    RunRenownTestSuite("x10 clips", RenownTest_X10Clips);
     RunRenownBotMultiplierTests();
     RunRenownPlayModifierTests();
 }
@@ -159,6 +160,60 @@ public void RenownTest_BigAndTiny()
     AssertTrue("once only", FloatAbs(again - 1.62) < 0.01);
     AssertTrue("not again over a respawn", FloatAbs(kept - 1.62) < 0.01);
     AssertTrue("its own size comes back", FloatAbs(back - 1.2) < 0.01);
+}
+
+// Ten times the clip in every life, and back on after TF2 took it off.
+public void RenownTest_X10Clips()
+{
+#if defined _tf2attributes_included
+    if (!LibraryExists("tf2attributes"))
+    {
+        return;
+    }
+    // The name makes the self-test count it as a merc (tests.inc).
+    int merc = CreateFakeClient("Renown Test Merc Clips");
+    if (merc <= 0)
+    {
+        return;
+    }
+    ChangeClientTeam(merc, RenownMercTeam());
+    TF2_SetPlayerClass(merc, TFClass_Scout);
+    TF2_RespawnPlayer(merc);
+    g_RenownX10Applied[merc] = false;
+    int plain = GetRenownTestClip(merc);
+    ApplyRenownX10Loadout(merc);
+    int first = GetRenownTestClip(merc);
+    // The next life: TF2 fills the clips, then the spawn timer runs.
+    TF2_RespawnPlayer(merc);
+    g_RenownX10Applied[merc] = false;
+    ApplyRenownX10Loadout(merc);
+    int second = GetRenownTestClip(merc);
+    ClearRenownX10Loadout(merc);
+
+    int savedBits = g_RenownModifierBits;
+    g_RenownModifierBits = 1 << view_as<int>(Modifier_FastHands);
+    g_RenownFastHandsApplied[merc] = false;
+    ApplyRenownFastHands(merc);
+    RestoreRenownFastHands(merc);
+    bool left = g_RenownFastHandsApplied[merc];
+    TF2Attrib_RemoveByDefIndex(merc, RENOWN_ATTRIBUTE_MOVE_SPEED);
+    RestoreRenownFastHands(merc);
+    bool again = !g_RenownFastHandsApplied[merc];
+    g_RenownModifierBits = savedBits;
+    KickRenownModifierTestClient(merc);
+
+    AssertTrue("the merc has a clip", plain > 0);
+    AssertEq("ten times the clip", first, plain * RENOWN_X10_SCALE);
+    AssertEq("the same in the next life", second, first);
+    AssertTrue("Fast Hands still there is left alone", left);
+    AssertTrue("Fast Hands that TF2 took off goes on again", again);
+#endif
+}
+
+int GetRenownTestClip(int client)
+{
+    int weapon = GetPlayerWeaponSlot(client, 0);
+    return weapon != -1 ? GetEntProp(weapon, Prop_Send, "m_iClip1") : 0;
 }
 
 void KickRenownModifierTestClient(int client)

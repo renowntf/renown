@@ -118,6 +118,32 @@ public void RenownTest_SquadBanner()
     AssertEq("no banner XP outside a run", noRun, 0);
 }
 
+public void RenownTest_PlayedSeconds()
+{
+    float saved = g_LastTimeSample;
+    g_LastTimeSample = 0.0;
+    int first = TakeRenownPlayedSeconds(3000.0, true);
+    int half = TakeRenownPlayedSeconds(3000.5, true);
+    int two = TakeRenownPlayedSeconds(3002.25, true);
+    // The next map: its game time starts again.
+    int nextMap = TakeRenownPlayedSeconds(5.0, true);
+    int onNextMap = TakeRenownPlayedSeconds(8.0, true);
+    // Ten minutes without a run, then a new one on the same map.
+    int noRun = TakeRenownPlayedSeconds(9.0, false);
+    int newRun = TakeRenownPlayedSeconds(609.0, true);
+    int inNewRun = TakeRenownPlayedSeconds(610.0, true);
+    g_LastTimeSample = saved;
+
+    AssertEq("the first look only notes the time", first, 0);
+    AssertEq("half a second waits for the next look", half, 0);
+    AssertEq("two seconds of a run", two, 2);
+    AssertEq("a new map starts the count again", nextMap, 0);
+    AssertEq("the new map counts at once", onNextMap, 3);
+    AssertEq("nothing counts without a run", noRun, 0);
+    AssertEq("the time between two runs is not played", newRun, 0);
+    AssertEq("the new run counts", inNewRun, 1);
+}
+
 public void RenownTest_BirthdayBoost()
 {
     int saved = g_RenownBirthdayBoostUntil[1];

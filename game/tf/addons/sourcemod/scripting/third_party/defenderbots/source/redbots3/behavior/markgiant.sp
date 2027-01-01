@@ -1,5 +1,7 @@
 int m_iTarget[MAXPLAYERS + 1];
 float m_flNextMarkTime[MAXPLAYERS + 1];
+//Renown: a giant out of reach is not chased for the whole wave
+static float m_flMarkGiveUpTime[MAXPLAYERS + 1];
 
 BehaviorAction CTFBotMarkGiant()
 {
@@ -47,6 +49,7 @@ public Action CTFBotMarkGiant_OnStart(BehaviorAction action, int actor, Behavior
 	delete potential_victims;
 	
 	EquipWeaponSlot(actor, TFWeaponSlot_Melee);
+	m_flMarkGiveUpTime[actor] = GetGameTime() + 15.0;
 	
 	return action.Continue();
 }
@@ -58,6 +61,9 @@ public Action CTFBotMarkGiant_Update(BehaviorAction action, int actor, float int
 		m_iTarget[actor] = -1;
 		return action.Done("Mark target is no longer valid");
 	}
+	
+	if (m_flMarkGiveUpTime[actor] <= GetGameTime())
+		return action.Done("Could not reach the giant in time");
 	
 	if (!IsPlayerMarkable(actor, m_iTarget[actor]))
 	{
@@ -123,7 +129,8 @@ int GetMarkForDeathWeapon(int player)
 
 bool IsPlayerMarkable(int bot, int victim)
 {
-	if (m_flNextMarkTime[bot] < GetGameTime())
+	//Renown: this was the wrong way round, so no bot ever marked a giant
+	if (m_flNextMarkTime[bot] > GetGameTime())
 		return false;
 
 	/* must be ingame */
@@ -152,6 +159,10 @@ bool IsPlayerMarkable(int bot, int victim)
 	
 	/* must not be invulnerable */
 	if (TF2_IsInvulnerable(victim))
+		return false;
+	
+	//Renown: don't walk into the robots' spawn for it
+	if (TF2Util_IsPointInRespawnRoom(WorldSpaceCenter(victim)))
 		return false;
 	
 	return true;

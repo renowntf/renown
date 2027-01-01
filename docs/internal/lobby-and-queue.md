@@ -175,6 +175,8 @@ Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `
 
 **A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for `renown_reconnect_grace` seconds, 3 minutes by default. While a seat is held, an empty server takes no update, map change or other playlist (#698).
 
+**Before the first wave there is no run to leave.** The game server sets a run up at every map start. A merc who drops out, or goes to spectator, before the squad began its first wave keeps the seat for the same grace and the seat then opens for the queue, but no leave is reported (`g_SeatEarly` in `renown/shorthanded.inc`).
+
 **A full server keeps the slot.** Outside a squad run (a free-for-all Expedition, between runs), a RED merc who disconnects while the humans connected plus held slots reach `tf_mvm_max_connected_players` keeps their slot for the same grace, in every MvM mode. The hold is flagged `g_SeatFullOnly`: the crew admission check turns strangers away and the heartbeat reports it as `crewHeld` like any held seat, but when the grace runs out the slot just opens. No leave is reported, `openRedSlots` is not raised, and a run's end leaves it to its own grace. Going to spectator outside a squad run holds nothing: the merc still has their slot.
 
 **A server that dies before the merc joined** (#909). A ready match on a server the API has not heard from for 3 minutes (`ONLINE_WINDOW_MS`) is let go: the notice closes, and the merc searches on with their place in line (`letGoOfGone` in `apps/server/src/services/queue-seats.ts`). Cancelling a match on a server that has not reported for 75 seconds (`SEAT_FRESH_MS`) is no offence, and neither is missing it.

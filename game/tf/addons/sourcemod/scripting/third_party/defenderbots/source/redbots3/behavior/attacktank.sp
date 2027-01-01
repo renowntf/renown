@@ -26,7 +26,7 @@ public Action CTFBotAttackTank_OnStart(BehaviorAction action, int actor, Behavio
 
 public Action CTFBotAttackTank_Update(BehaviorAction action, int actor, float interval, ActionResult result)
 {
-	if (!IsValidEntity(m_iTankTarget[actor]))
+	if (!IsTankTargetValid(m_iTankTarget[actor]))
 		if (!CTFBotAttackTank_SelectTarget(actor))
 			return action.Done("No valid target");
 	
@@ -123,6 +123,17 @@ public Action CTFBotAttackTank_SelectMoreDangerousThreat(BehaviorAction action, 
 	knownEntity = NULL_KNOWN_ENTITY;
 	
 	return Plugin_Changed;
+}
+
+//Renown: the tank can die while we are away for health or ammo, and its entity index then goes to something else
+static bool IsTankTargetValid(int entity)
+{
+	if (entity == -1 || !IsValidEntity(entity))
+		return false;
+	
+	char class[32]; GetEntityClassname(entity, class, sizeof(class));
+	
+	return StrEqual(class, "tank_boss");
 }
 
 bool CTFBotAttackTank_SelectTarget(int actor)
