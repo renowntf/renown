@@ -147,4 +147,39 @@ describe("The squad after Continue with this lobby", () => {
 			"You are one party of 3 now and play on here"
 		);
 	});
+
+	test("a Raid squad, each with a run of their own, shares one lobby", async () => {
+		onGameServer(ada, bo, cy, dee);
+		const started = (minutes: number, map = "pl_upward") =>
+			`${map}-s${Math.floor(Date.now() / 1000) - minutes * 60}`;
+		const runs = [
+			[ada, started(15)],
+			[bo, started(13)],
+			[cy, started(9)],
+			// On this server before the map changed.
+			[dee, started(20, "pl_badwater")],
+		] as const;
+		database.seed(
+			"renown_run_sessions",
+			runs.map(([merc, runId]) => ({
+				playlistId: "raid",
+				runId,
+				serverId: SERVER_ID,
+				steamId: merc.steamId,
+				syncedAt: new Date(),
+			}))
+		);
+		// Cy has no end screen (HTML MOTD off) and comes in with the others.
+		await runEnds(ada, runs[0][1], null);
+		await runEnds(bo, runs[1][1], null);
+		for (const [merc, runId] of runs.slice(0, 3)) {
+			const state = await look(merc);
+			expect(state.rematch).toMatchObject({ state: "open", total: 3 });
+			// The site matches its end screen by the merc's own run.
+			expect(state.run).toMatchObject({ playlistId: "raid", runId });
+		}
+		expect((await look(dee)).rematch).toBeNull();
+		await allReady(ada, bo, cy);
+		expect(await partyOf(cy)).toEqual(steamIds(ada, bo, cy));
+	});
 });

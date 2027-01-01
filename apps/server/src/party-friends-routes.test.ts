@@ -196,6 +196,48 @@ describe("Steam friends", () => {
 		});
 	});
 
+	test("runs where every merc has a run of their own count as together", async () => {
+		const noon = Date.UTC(2026, 11, 8, 12);
+		const row = (
+			steamId: string,
+			from: number,
+			to: number,
+			{ map = "pl_upward", serverId = "server-a" } = {}
+		) => ({
+			runId: `${map}-s${noon / 1000 + from * 60}`,
+			serverId,
+			steamId,
+			syncedAt: new Date(noon + to * 60_000),
+		});
+		database.seed("renown_run_sessions", [
+			row(leader.steamId, 0, 15),
+			row(leader.steamId, 20, 40),
+			// In the first run, gone and back in the second: two runs together.
+			row(second.steamId, 2, 15),
+			row(second.steamId, 20, 25),
+			row(second.steamId, 30, 40),
+			// After the first and before the second run.
+			row(third.steamId, 16, 19),
+			// The same time on another game server and on another map.
+			row(STRANGER_TO_RENOWN, 0, 15, { serverId: "server-b" }),
+			row(STRANGER_TO_RENOWN, 0, 15, { map: "pl_badwater" }),
+		]);
+		signIn(leader);
+		const byId = new Map(
+			(await friends()).friends.map((friend) => [friend.steamId, friend])
+		);
+		expect(byId.get(second.steamId)).toMatchObject({
+			lastPlayedAt: new Date(noon + 40 * 60_000).toISOString(),
+			playedTogether: 2,
+		});
+		for (const steamId of [third.steamId, STRANGER_TO_RENOWN]) {
+			expect(byId.get(steamId)).toMatchObject({
+				lastPlayedAt: null,
+				playedTogether: 0,
+			});
+		}
+	});
+
 	test("asks Steam once and remembers the answer for a while", async () => {
 		signIn(leader);
 		await friends();

@@ -18,6 +18,7 @@ import {
 	runPlaylist,
 	ticketsOf,
 } from "../post-match-store";
+import { PERSONAL_RUN_ID } from "../run-together";
 import {
 	type PostMatchKit,
 	playlistStates,
@@ -47,6 +48,42 @@ const groupById = (kit: PostMatchKit, groupId: string | null) =>
 	groupId
 		? db(kit, (database) => postMatchGroups(database).findOne({ _id: groupId }))
 		: Effect.succeed(null);
+
+/** The rows of the squad a merc played this run with. */
+const squadRows = (kit: PostMatchKit, { runId, serverId, steamId }: RunEnd) =>
+	db(kit, (database) => readSquadRows(database, runId, serverId, steamId));
+
+/**
+ * The lobby group of this run. Where every merc has a run of their own, it is
+ * the open group of whoever of the squad ended first.
+ */
+const runGroup = (kit: PostMatchKit, end: RunEnd, now: number) =>
+	Effect.gen(function* () {
+		const { runId, serverId } = end;
+		if (!PERSONAL_RUN_ID.test(runId)) {
+			return yield* groupById(kit, groupKey(serverId, runId));
+		}
+		const own = groupKey(serverId, runId);
+		const keys = new Set([own]);
+		for (const row of yield* squadRows(kit, end)) {
+			if (typeof row.runId === "string") {
+				keys.add(groupKey(serverId, row.runId));
+			}
+		}
+		const groups = yield* db(kit, (database) =>
+			postMatchGroups(database)
+				.find({ _id: { $in: [...keys] } })
+				.limit(keys.size)
+				.toArray()
+		);
+		return (
+			groups.find(
+				(group) => group.state === "open" && group.endsAt.getTime() > now
+			) ??
+			groups.find((group) => group._id === own) ??
+			null
+		);
+	});
 
 /** The merc's record and the lobby group of their last run. */
 export const groupOf = (kit: PostMatchKit, steamId: string) =>
@@ -90,7 +127,7 @@ export const startRun = (kit: PostMatchKit, end: RunEnd, now: number) =>
 		if (!dropIn) {
 			const key = groupKey(serverId, runId);
 			const joined = joinGroup(
-				yield* groupById(kit, key),
+				yield* runGroup(kit, end, now),
 				{
 					displayName: player.displayName,
 					image: player.image,
@@ -113,7 +150,7 @@ export const startRun = (kit: PostMatchKit, end: RunEnd, now: number) =>
 			);
 			if (joined) {
 				yield* saveGroup(kit, joined);
-				groupId = key;
+				groupId = joined._id;
 			}
 		}
 		const owner = party ? party.leaderId : steamId;
@@ -154,26 +191,24 @@ const RUN_FRESH_MS = 300_000;
 export const startSquad = (kit: PostMatchKit, end: RunEnd, now: number) =>
 	Effect.gen(function* () {
 		yield* startRun(kit, end, now);
-		const { runId, serverId } = end;
-		const group = yield* groupById(kit, groupKey(serverId, runId));
+		const { serverId } = end;
+		const group = yield* runGroup(kit, end, now);
 		if (group?.state !== "open" || group.endsAt.getTime() <= now) {
 			return [end.steamId];
 		}
-		const rows = yield* db(kit, (database) =>
-			readSquadRows(database, runId, serverId)
+		const rows = (yield* squadRows(kit, end)).filter(
+			(row) =>
+				row.syncedAt instanceof Date &&
+				now - row.syncedAt.getTime() < RUN_FRESH_MS
 		);
-		const missing = squadSteamIds(
-			rows.filter(
-				(row) =>
-					row.syncedAt instanceof Date &&
-					now - row.syncedAt.getTime() < RUN_FRESH_MS
-			)
-		).filter(
-			(steamId) =>
-				steamId !== end.steamId && !group.memberIds.includes(steamId)
+		const missing = squadSteamIds(rows).filter(
+			(steamId) => steamId !== end.steamId && !group.memberIds.includes(steamId)
 		);
 		const here = [...(yield* stayingWith(kit, serverId, missing, now))];
 		for (const steamId of here) {
+			// Their own run id, where the squad does not share one.
+			const own = rows.find((row) => row.steamId === steamId)?.runId;
+			const runId = typeof own === "string" ? own : end.runId;
 			yield* startRun(kit, { runId, serverId, steamId }, now);
 		}
 		return [end.steamId, ...here];

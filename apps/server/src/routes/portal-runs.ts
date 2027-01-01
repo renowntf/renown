@@ -174,7 +174,7 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 					// Everyone who played this run, for the end screen's lineup.
 					// A read that fails costs the lineup, never the report.
 					const mates = yield* database
-						.run((db) => readSquadRows(db, query.runId, row.serverId))
+						.run((db) => readSquadRows(db, query.runId, row.serverId, steamId))
 						.pipe(Effect.orElseSucceed((): SquadRow[] => []));
 					const nowMs = yield* Clock.currentTimeMillis;
 					const summaries = yield* Effect.promise(() =>

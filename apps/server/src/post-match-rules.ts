@@ -133,11 +133,13 @@ export function publicRequeue(
 	}
 	// The countdown queues the owner's party as it is when it runs out. A
 	// member reads the leader's only when it is about them: started for this
-	// party, or after the run they played together.
+	// party, or after the run they played together (each merc of a Raid has a
+	// run id of their own, and one lobby with the squad).
 	if (
 		!youLead &&
 		requeue.partyId !== party?.partyId &&
-		record?.runId !== own?.runId
+		record?.runId !== own?.runId &&
+		!(own?.groupId && record?.groupId === own.groupId)
 	) {
 		return null;
 	}

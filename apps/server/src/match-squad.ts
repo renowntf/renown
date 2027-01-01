@@ -6,12 +6,14 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { PERSONAL_RUN_ID, readPersonalSquad } from "./run-together";
 import type { FriendSummary } from "./steam-friends";
 
 // The squad of a finished run, for the end screen's lineup. Every merc of a
 // run has their own row in `renown_run_sessions`, written by their own sync
 // with their class and what they did; the rows of one run on one game server
-// are the squad.
+// are the squad. Where every merc has a run of their own, run-together.ts
+// finds the squad.
 
 const RUN_SESSIONS = "renown_run_sessions";
 const STEAM_ID = /^[0-9]{17}$/;
@@ -26,19 +28,29 @@ export interface SquadRow {
 	displayName?: unknown;
 	healing?: unknown;
 	robots?: unknown;
+	runId?: unknown;
 	steamId?: unknown;
 	/** When the merc's sync last wrote the row. */
 	syncedAt?: unknown;
 }
 
-/** The rows of everyone who played one run on one game server. */
+/** The rows of everyone who played this merc's run on its game server. */
 export async function readSquadRows(
 	db: Db,
 	runId: string,
-	serverId: unknown
+	serverId: unknown,
+	steamId: string
 ): Promise<SquadRow[]> {
 	if (typeof serverId !== "string" || !serverId) {
 		return [];
+	}
+	if (PERSONAL_RUN_ID.test(runId)) {
+		return await readPersonalSquad<SquadRow>(
+			db,
+			RUN_SESSIONS,
+			{ runId, serverId, steamId },
+			SQUAD_ROWS
+		);
 	}
 	return await db
 		.collection<SquadRow>(RUN_SESSIONS)

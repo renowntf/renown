@@ -4,6 +4,7 @@ import {
 	ada,
 	AVATAR,
 	ben,
+	clock,
 	cy,
 	dee,
 	request,
@@ -146,6 +147,40 @@ describe("The squad on the end screen", () => {
 		signIn(ada);
 		const squad = await squadOf("run-e");
 		expect(squad.map((merc) => merc.playerId)).toEqual([ada.steamId]);
+	});
+
+	test("where every merc has a run of their own, the squad is who played at the same time", async () => {
+		// A Raid (exp_rules.inc): the map and when the merc started. Each sync
+		// below is a minute after the one before.
+		const from = (minute: number, map = "pl_upward") =>
+			`${map}-s${clock / 1000 + minute * 60}`;
+		const ran = {
+			ada: from(-15),
+			ben: from(-13),
+			// The next round on the same game server, after Ada's ended.
+			benNext: from(3),
+			cy: from(-14, "pl_badwater"),
+			dee: from(-15),
+		};
+		await sync(ada, { run: runOf(ran.ada, { damage: 500 }) });
+		await sync(ben, { run: runOf(ran.ben, { damage: 900 }) });
+		await sync(cy, { run: runOf(ran.cy, { damage: 40 }) });
+		await sync(dee, {
+			run: runOf(ran.dee, { damage: 99 }),
+			serverId: "raids-02",
+		});
+		await sync(ben, { run: runOf(ran.benNext, { damage: 7 }) });
+		signIn(ada);
+		expect(
+			(await squadOf(ran.ada)).map((merc) => [merc.playerId, merc.damage])
+		).toEqual([
+			[ben.steamId, 900],
+			[ada.steamId, 500],
+		]);
+		signIn(ben);
+		expect((await squadOf(ran.benNext)).map((merc) => merc.playerId)).toEqual([
+			ben.steamId,
+		]);
 	});
 
 	test("only a merc who played the run can read its squad", async () => {
