@@ -30,6 +30,7 @@ import { Store } from "../shared-store";
 import { steamRequiredOf } from "../steam-required";
 import {
 	LIVE_POLL_MS,
+	movedOn,
 	type PostMatchView,
 	pollDelay,
 	postMatchView,
@@ -63,7 +64,8 @@ export interface PostMatchHandle {
 	queueAgain: PostMatchQueueAgain;
 	/** The action in flight. */
 	busy: PostMatchAction | null;
-	/** The last action's refusal, as the API words it; the next clears it. */
+	/** The last action's refusal, as the API words it, until the next action
+	 *  or until the plate goes on (movedOn). */
 	error: string | null;
 	toggleAutoQueue(on: boolean): Promise<void>;
 	cancel(): Promise<void>;
@@ -163,7 +165,9 @@ function apply(
 	const state = status === 200 ? parsePostMatchState(body) : null;
 	if (state) {
 		const now = Date.now();
+		const { error, state: before } = store.get();
 		update({
+			error: movedOn(before, state) ? null : error,
 			now,
 			skewMs: Date.parse(state.generatedAt) - now,
 			state,

@@ -7,7 +7,8 @@
 // - freshFirst: art, icons and anything else that keeps its name when a
 //   deploy replaces it. Asked again every time (a 304 when unchanged); the
 //   stored copy only stands in without a network, or when it is slow.
-// - page: a page from the network, the stored copy without one.
+// - page: a page from the network. Its own stored copy when that is slow,
+//   and without a network also the home page's.
 
 /* global MEDIA, PAGES, isEmptyBuilt, isResized, trim */
 /* exported freshFirst, page, storedFirst */
@@ -176,38 +177,53 @@ async function freshFirst(event, url) {
 	return stored ?? noFile(event.request, fresh);
 }
 
-/** The stored copy that best stands in for a page. */
-async function storedPage(url) {
+/** The page's own stored copy: its path, or Play for a screen of Play. */
+async function ownPage(url) {
 	const cache = await caches.open(PAGES);
 	const path = pagePath(url);
 	const anyCopy = { ignoreVary: true };
 	return (
 		(await cache.match(path, anyCopy)) ??
-		(path.startsWith("/play/")
-			? await cache.match("/play", anyCopy)
-			: undefined) ??
-		(await cache.match("/", anyCopy))
+		(path.startsWith("/play/") ? cache.match("/play", anyCopy) : undefined)
 	);
 }
 
+/** The stored copy that best stands in for a page no network answers. */
+async function storedPage(url) {
+	const cache = await caches.open(PAGES);
+	return (await ownPage(url)) ?? cache.match("/", { ignoreVary: true });
+}
+
 async function page(event, url) {
-	const path = pagePath(url);
 	// Only whole pages of the portal are stored, never redirects or errors.
-	const network = fetchAndStore(event, event.request, PAGES, path);
+	const network = fetchAndStore(event, event.request, PAGES, pagePath(url));
+	const answer = network.then(
+		async (response) => {
+			// The site is down behind its proxy: the stored page beats an error page.
+			if (response.status >= 500) {
+				return (await storedPage(url)) ?? response;
+			}
+			return response;
+		},
+		async (error) => {
+			const stored = await storedPage(url);
+			if (stored) {
+				return stored;
+			}
+			throw error;
+		}
+	);
 	try {
-		const response = await inTime(network, PAGE_TIMEOUT_MS);
-		// The site is down behind its proxy: the stored page beats an error page.
-		if (response.status >= 500) {
-			return (await storedPage(url)) ?? response;
-		}
-		return response;
+		return await inTime(answer, PAGE_TIMEOUT_MS);
 	} catch {
-		const stored = await storedPage(url);
-		if (stored) {
+		const own = await ownPage(url);
+		if (own) {
 			// A slow network may still answer: keep the page fresh for next time.
-			event.waitUntil(network.catch(() => undefined));
-			return stored;
+			event.waitUntil(answer.catch(() => undefined));
+			return own;
 		}
-		return network;
+		// The page is still on its way: another page under its address, such as
+		// the home page, would be the wrong one.
+		return answer;
 	}
 }

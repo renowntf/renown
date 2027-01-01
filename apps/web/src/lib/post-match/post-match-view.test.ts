@@ -10,6 +10,7 @@ import {
 	HIDDEN_POLL_MS,
 	IDLE_POLL_MS,
 	LIVE_POLL_MS,
+	movedOn,
 	plainLine,
 	pollDelay,
 	postMatchView,
@@ -171,6 +172,17 @@ describe("the post-match view", () => {
 		const on = { ...EMPTY_POST_MATCH, autoQueue: true };
 		expect(pollDelay(on, false)).toBe(WINDOW_POLL_MS);
 		expect(pollDelay(on, true)).toBe(WINDOW_POLL_MS * 2);
+	});
+
+	test("a refusal goes once the plate goes on to another state or run", () => {
+		const open = { ...AFTER_RUN, rematch: LOBBY };
+		const ready = { ...open, rematch: { ...LOBBY, ready: 2 } };
+		expect(movedOn(open, ready)).toBe(false);
+		const formed: PostMatchRematch = { ...LOBBY, state: "formed" };
+		expect(movedOn(open, { ...open, rematch: formed })).toBe(true);
+		const next = { ...open, run: { ...RUN, runId: "run-2" } };
+		expect(movedOn(open, next)).toBe(true);
+		expect(movedOn(null, open)).toBe(true);
 	});
 
 	test("the card shows while it matters and stays closed for its run", () => {

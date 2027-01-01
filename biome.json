@@ -95,6 +95,7 @@
           "filesOf",
           "freshFirst",
           "isBuilt",
+          "isEmptyBuilt",
           "isMedia",
           "isPrivate",
           "isResized",

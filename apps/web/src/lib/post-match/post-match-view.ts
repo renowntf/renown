@@ -62,6 +62,20 @@ export function postMatchView(
 	return state.queueAgain.available ? "again" : "off";
 }
 
+/**
+ * Whether the plate went on to another state or another run: a refusal of a
+ * press made before that is no longer true.
+ */
+export function movedOn(
+	before: PostMatchState | null,
+	after: PostMatchState
+): boolean {
+	return (
+		before?.run?.runId !== after.run?.runId ||
+		postMatchView(before, false) !== postMatchView(after, false)
+	);
+}
+
 /** The API's lines about the ready check call the run's squad "the lobby",
  * which on this site is the party room: the plate says them in the words of
  * its own buttons. A line not listed here shows as the API wrote it. */

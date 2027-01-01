@@ -96,6 +96,10 @@ let listeners: Map<string, Listener>;
 let fetched: { cache: string; url: string }[];
 /** Answers the network gives instead of "<path> new", by path, used up in order. */
 let bodies: Map<string, string[]>;
+/** Answers that are still on their way, by path. */
+let late: Map<string, Promise<Answer>>;
+/** The worker's timers: a test lets them go off itself. */
+let timers: (() => void)[];
 let online: boolean;
 let claimed: boolean;
 
@@ -107,6 +111,10 @@ function fakeFetch(input: unknown, init?: { cache?: string }) {
 		cache: init?.cache ?? request.cache ?? "default",
 		url: url.pathname + url.search,
 	});
+	const coming = late.get(url.pathname);
+	if (coming) {
+		return coming;
+	}
 	const body = bodies.get(url.pathname)?.shift() ?? `${url.pathname} new`;
 	return online
 		? Promise.resolve(answer(body))
@@ -139,13 +147,16 @@ function startWorker(
 		SHELL: string[];
 		STATIC: string;
 		trim: (name: string) => Promise<void>;
-	}>(FILES, { caches, fetch: fakeFetch, self }, [
-		"MEDIA",
-		"PAGES",
-		"SHELL",
-		"STATIC",
-		"trim",
-	]);
+	}>(
+		FILES,
+		{
+			caches,
+			fetch: fakeFetch,
+			self,
+			setTimeout: (run: () => void) => timers.push(run),
+		},
+		["MEDIA", "PAGES", "SHELL", "STATIC", "trim"]
+	);
 }
 
 /** Fires a worker event and waits for what it asked to wait for. */
@@ -173,10 +184,44 @@ function fetchEvent(pathAndQuery: string) {
 	};
 }
 
+/** A visit to a page, as the browser asks for it. */
+function visit(path: string) {
+	return fire("fetch", {
+		request: {
+			cache: "default",
+			headers: new Headers(),
+			method: "GET",
+			mode: "navigate",
+			url: `${ORIGIN}${path}`,
+		},
+	});
+}
+
+/** A visit whose page takes longer than the worker waits, then comes. */
+async function slowVisit(path: string) {
+	let arrive: (page: Answer) => void = () => undefined;
+	late.set(
+		path,
+		new Promise((resolve) => {
+			arrive = resolve;
+		})
+	);
+	const shown = visit(path);
+	for (const run of timers.splice(0)) {
+		run();
+	}
+	// Long enough for the worker to take a stored copy, if it wants one.
+	await new Promise((resolve) => setTimeout(resolve, 5));
+	arrive(answer(`${path} late`));
+	return (await shown)?.body;
+}
+
 beforeEach(() => {
 	caches = memoryCaches();
 	fetched = [];
 	bodies = new Map();
+	late = new Map();
+	timers = [];
 	online = true;
 	claimed = false;
 });
@@ -416,5 +461,26 @@ describe("answers", () => {
 		expect(caches.stores.get("renown-b-static")?.has(`${ORIGIN}${css}`)).toBe(
 			false
 		);
+	});
+});
+
+describe("a page", () => {
+	test("that is slow shows its own stored copy", async () => {
+		startWorker("b");
+		await visit("/records/run-1");
+		expect(await slowVisit("/records/run-1")).toBe("/records/run-1 new");
+	});
+
+	test("that is slow and was never stored is waited for, not the home page", async () => {
+		startWorker("b");
+		await visit("/");
+		expect(await slowVisit("/records/run-1")).toBe("/records/run-1 late");
+	});
+
+	test("that was never stored is the home page without a network", async () => {
+		startWorker("b");
+		await visit("/");
+		online = false;
+		expect((await visit("/records/run-1"))?.body).toBe("/ new");
 	});
 });
