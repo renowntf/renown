@@ -21,11 +21,11 @@ import { useSession } from "@/lib/use-session";
 import { ChatDock } from "../chat/chat-dock";
 import { useEnlistment } from "../enlistment";
 import { type SavedPlayer, useOnline } from "../offline";
-import { useClock, useHydrated, usePlaylists } from "../playlist-data";
+import { useHydrated, usePlaylists } from "../playlist-data";
 import { TAB_ROUTES } from "../portal/portal-routes";
 import { publishSeasonTheme } from "../season-theme";
 import { SystemMenu } from "../shell/lazy-overlays";
-import { NewsWire, portalWireLines, tfBirthdayOn } from "../shell/news-wire";
+import { NewsWire, portalWireLines, useTfBirthday } from "../shell/news-wire";
 import { PortalMast } from "../shell/portal-mast";
 import { SystemMenuButton } from "../shell/system-menu-button";
 import { useEscapeMenu } from "../shell/use-menu-keys";
@@ -65,8 +65,8 @@ export function AdminFrame({
 	const player = sessionUser ?? (online ? null : (saved?.player ?? null));
 	const userId = sessionUser?.id ?? null;
 	const hydrated = useHydrated();
-	const now = useClock();
-	const playlists = usePlaylists(snapshot, now);
+	const playlists = usePlaylists(snapshot);
+	const birthday = useTfBirthday(hydrated);
 	const gate = useEnlistment(userId, !authPending && online);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const seasonThemeId = snapshot.seasonalTheme?.id;
@@ -112,7 +112,7 @@ export function AdminFrame({
 			<NewsWire
 				hydrated={hydrated}
 				lines={portalWireLines({
-					birthday: tfBirthdayOn(now, hydrated),
+					birthday,
 					dataAt,
 					gate,
 					online,

@@ -44,7 +44,6 @@ function cardHtml(row: BoardRow): string {
 		<Card
 			chosen={false}
 			flat={false}
-			now={0}
 			onChoose={() => undefined}
 			picks={null}
 			row={row}

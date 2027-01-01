@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 
 import { passLevel } from "../portal/season-pass-level";
+import { useNow } from "../portal/use-now";
 import { rewardState } from "../season-pass-view";
 import { useBirthday } from "../use-birthday";
 import { useSeasonPass } from "../use-season-pass";
@@ -37,21 +38,24 @@ const MarksSources = dynamic(
 	{ ssr: false }
 );
 
+/** What waits can start with a day or a season: looked at every minute. */
+const WAIT_CLOCK_MS = 60_000;
+
 type PassAnswer = ReturnType<typeof useSeasonPass>;
 
 /** True when a reward on the pass is earned and can be claimed now: the
  * same test as the pass's own Claim all (season-pass-sheet.tsx). Only on the
  * API's answer. */
-function passWaits(snapshot: PortalSnapshot, answer: PassAnswer): boolean {
+function passWaits(
+	snapshot: PortalSnapshot,
+	answer: PassAnswer,
+	now: Date
+): boolean {
 	const { source, state, steam } = answer;
 	if (source !== "api" || steam !== null || state === null) {
 		return false;
 	}
-	const season = battlePassSeasonAt(
-		snapshot.season,
-		new Date(),
-		state.seasonId
-	);
+	const season = battlePassSeasonAt(snapshot.season, now, state.seasonId);
 	const pass = passForSeason(season, { theme: state.theme ?? undefined });
 	const premiumColumn = state.premiumColumn ?? premiumColumnOf(snapshot.season);
 	const premiumOpen = premiumColumn === "on" && state.premium;
@@ -73,8 +77,8 @@ export function TabMarksWatch({
 }) {
 	const pass = useSeasonPass(authenticated, snapshot.season.id);
 	const { status } = useBirthday(authenticated);
-	const passWaiting = authenticated && passWaits(snapshot, pass);
-	const now = new Date();
+	const now = new Date(useNow(WAIT_CLOCK_MS));
+	const passWaiting = authenticated && passWaits(snapshot, pass, now);
 	const giftsWaiting =
 		status !== null &&
 		(giftState(status, now) === "ready" ||

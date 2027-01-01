@@ -11,13 +11,12 @@ import {
 	type BoardCadenceGroup,
 	groupQueueable,
 } from "../board-view";
+import { Countdown } from "../countdown";
 import {
 	COUNTDOWN_PREFIX,
-	formatCountdown,
 	formatMultiplier,
 	windowModifiers,
 } from "../playlist-data";
-import { siteTime } from "../site-clock";
 import { type BoardPicks, Card } from "./mission-board-card";
 import { ModeHelp } from "./mode-help";
 import { ModifierTag } from "./modifier-tag";
@@ -26,14 +25,12 @@ import { Coin, Glyph } from "./shared";
 export function Band({
 	band,
 	chosenId,
-	now,
 	onChoose,
 	picks,
 	signedIn,
 }: {
 	band: BoardBand;
 	chosenId: string | null;
-	now: number;
 	onChoose: (entryId: string) => void;
 	picks: BoardPicks | null;
 	signedIn: boolean;
@@ -70,7 +67,9 @@ export function Band({
 				</div>
 				<p className="jb-band__clock" role="timer">
 					{COUNTDOWN_PREFIX[playlist.id]}{" "}
-					<b>{formatCountdown(Date.parse(band.endsAt) - siteTime(now))}</b>
+					<b>
+						<Countdown endsAt={band.endsAt} />
+					</b>
 				</p>
 				<div className="jb-band__meta">
 					{playlist.xpMultiplier > 1 ? (
@@ -130,7 +129,6 @@ export function Band({
 						chosen={row.entry.id === chosenId}
 						flat={false}
 						key={row.entry.id}
-						now={now}
 						onChoose={onChoose}
 						picks={picks}
 						row={row}
@@ -146,13 +144,11 @@ export function Band({
 export function CadenceGroup({
 	children,
 	group,
-	now,
 	picks,
 	signedIn,
 }: {
 	children: ReactNode;
 	group: BoardCadenceGroup;
-	now: number;
 	picks: BoardPicks | null;
 	signedIn: boolean;
 }) {
@@ -184,7 +180,9 @@ export function CadenceGroup({
 				</p>
 				<p className="jb-group__clock" role="timer">
 					<span>{group.cadence === "slot" ? "Next map in" : "Resets in"}</span>{" "}
-					<b>{formatCountdown(Date.parse(group.endsAt) - siteTime(now))}</b>
+					<b>
+						<Countdown endsAt={group.endsAt} />
+					</b>
 				</p>
 				{signedIn && clearable.length > 0 ? (
 					<p

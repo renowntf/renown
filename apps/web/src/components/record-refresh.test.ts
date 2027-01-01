@@ -198,3 +198,29 @@ describe("when the record is asked for", () => {
 		expect(refresh.seasonTurnsAt(undefined, START)).toBeNull();
 	});
 });
+
+describe("the leaderboards and the profile of one load", () => {
+	const entries = [
+		{ displayName: "Example Merc", rank: 1, unit: "XP", value: 1200 },
+	];
+	const boards = [{ entries, scope: "career" as const }];
+
+	test("go on the page in one change", () => {
+		const shown = refresh.withBoardsAndProfile(portal, boards, profile);
+		expect(shown.profile).toBe(profile);
+		expect(shown.leaderboards).toEqual({
+			...portal.leaderboards,
+			career: entries,
+		});
+		expect(shown.activity).toBe(portal.activity);
+	});
+
+	test("one that did not come leaves what the page has", () => {
+		const noProfile = refresh.withBoardsAndProfile(portal, boards, null);
+		expect(noProfile.profile).toBe(portal.profile);
+		expect(noProfile.leaderboards.career).toBe(entries);
+		const noBoards = refresh.withBoardsAndProfile(portal, [], profile);
+		expect(noBoards.leaderboards).toEqual(portal.leaderboards);
+		expect(noBoards.profile).toBe(profile);
+	});
+});

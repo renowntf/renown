@@ -12,6 +12,7 @@ import type { TokenInventory } from "./items-view";
 import { agoText, type WeaponBox } from "./loadout-parts";
 import { bestTier, type TierCount, tokenCounts } from "./loadout-view-data";
 import { formatNumber } from "./shared";
+import { useNow } from "./use-now";
 import { usePressWord } from "./use-press-word";
 import type { TfLoadoutCheck, TfLoadoutState } from "./use-tf-loadout";
 
@@ -86,6 +87,15 @@ export function TokenLine({
 
 const READING = <p className="ld-stage__note">Reading your TF2 loadout...</p>;
 
+/** How old the loadout is, in minutes: looked at again every minute. */
+const AGE_CLOCK_MS = 60_000;
+
+/** "5 min ago", and older while the page stays open. */
+function Ago({ at }: { at: string }) {
+	const now = useNow(AGE_CLOCK_MS);
+	return agoText(at, now);
+}
+
 /** Under the merc: whose loadout it wears, and when Steam was last read. */
 export function TfLoadoutNote({
 	check,
@@ -118,7 +128,7 @@ export function TfLoadoutNote({
 			<p className="ld-stage__note">
 				<span>
 					{state.source === "game" ? "Seen in game" : "From Steam"},{" "}
-					{agoText(state.loadout.fetchedAt)}
+					<Ago at={state.loadout.fetchedAt} />
 				</span>
 				<button className="ld-stage__refresh" onClick={onRefresh} type="button">
 					Refresh

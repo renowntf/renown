@@ -67,7 +67,6 @@ export function LobbyView({
 	gate,
 	initialPicker = false,
 	live,
-	now,
 	onChooseEntry,
 	onJoin,
 	onOpenLive,
@@ -90,7 +89,6 @@ export function LobbyView({
 	 * the mission picker opens over the lobby on arrival. */
 	initialPicker?: boolean;
 	live: LiveMatch | null;
-	now: number;
 	/** Picks a mission for the order sheet, from the mission picker. */
 	onChooseEntry: (entryId: string) => void;
 	onJoin: (server: ActivityServer) => void;
@@ -247,7 +245,6 @@ export function LobbyView({
 				flag={<SurgeFlag surges={shownSurges} />}
 				list={entry ? sheet.playlist.label : null}
 				mission={entry?.mapLabel ?? sheet.playlist.label}
-				now={now}
 				queue={queue}
 			>
 				<OrderSheet
@@ -268,7 +265,6 @@ export function LobbyView({
 					gate={gate}
 					key={`${sheet.playlist.id}:${entry?.id ?? ""}`}
 					live={live}
-					now={now}
 					onChangeMission={openPicker}
 					onJoin={onJoin}
 					onOpenLive={onOpenLive}
@@ -288,7 +284,6 @@ export function LobbyView({
 					authenticated={authenticated}
 					chosen={picked}
 					cleared={cleared}
-					now={now}
 					onChooseEntry={onChooseEntry}
 					onClose={() => setPickerOpen(false)}
 					onSelectPlaylist={onSelectPlaylist}

@@ -21,7 +21,6 @@ import {
 	cosmeticItem,
 	formatBars,
 	FULL_ROSTER_LABEL,
-	getPlaylistState,
 	getPlaylistStates,
 	isFullRosterEntry,
 	isModifierId,
@@ -41,6 +40,7 @@ import {
 
 import { zoneWords } from "@/lib/time-zone/format";
 import { entryObjective, objectiveFact } from "./objective-rules";
+import { playlistRoller } from "./playlist-rollover";
 import { siteTime } from "./site-clock";
 
 // The photo helpers live in map-photos.ts so server pages can use them
@@ -130,8 +130,29 @@ function readClock(): number {
  */
 export const ServerNow = createContext<number | null>(null);
 
-/** The current time, ticking every second. On the server and while
- * hydrating it is the page's ServerNow, null without one. */
+/**
+ * What `read` makes of the current time. It looks every second, but draws
+ * again only when the answer is another one, so ask for the words that show
+ * and not for the time itself. On the server and while hydrating the time is
+ * the page's ServerNow, and the answer null without one.
+ * @param serverNow in place of ServerNow, for what stands above it
+ */
+export function useClockValue<T extends boolean | number | string | null>(
+	read: (now: number) => T,
+	serverNow?: number | null
+): T | null {
+	const pageNow = useContext(ServerNow);
+	const drawnAt = serverNow === undefined ? pageNow : serverNow;
+	return useSyncExternalStore<T | null>(
+		subscribeClock,
+		() => read(readClock()),
+		() => (drawnAt === null ? null : read(drawnAt))
+	);
+}
+
+/** The current time, ticking every second: whatever calls this is drawn
+ * again on every tick. On the server and while hydrating it is the page's
+ * ServerNow, null without one. */
 export function useClock(): number | null {
 	const serverNow = useContext(ServerNow);
 	return useSyncExternalStore<number | null>(
@@ -162,11 +183,13 @@ function isUsablePlaylistState(value: unknown): value is PlaylistState {
 /**
  * The playlists from the API snapshot, or the shared schedule computed
  * locally when the API is older than playlists. Windows that have ended roll
- * over to the next one without waiting for a refetch.
+ * over to the next one without waiting for a refetch. The list stays the
+ * same one until then (playlist-rollover.ts).
+ * @param serverNow when the server drew the page; null without one
  */
 export function usePlaylists(
 	snapshot: PortalSnapshot,
-	now: number | null
+	serverNow: number | null = null
 ): readonly PlaylistState[] {
 	const fromApi = snapshot.playlists as readonly unknown[] | undefined;
 	const base = useMemo<readonly PlaylistState[]>(() => {
@@ -175,24 +198,12 @@ export function usePlaylists(
 			: [];
 		return usable.length > 0 ? usable : getPlaylistStates(new Date());
 	}, [fromApi]);
-	if (now === null) {
-		return base;
-	}
-	const at = siteTime(now);
-	return base.map((state) => {
-		if (at < Date.parse(state.current.endsAt)) {
-			return state;
-		}
-		if (at < Date.parse(state.next.endsAt)) {
-			return {
-				current: state.next,
-				next: getPlaylistState(state.playlist.id, new Date(state.next.endsAt))
-					.current,
-				playlist: state.playlist,
-			};
-		}
-		return getPlaylistState(state.playlist.id, new Date(at));
-	});
+	const roll = useMemo(() => playlistRoller(base), [base]);
+	return useSyncExternalStore(
+		subscribeClock,
+		() => roll(siteTime(readClock())),
+		() => (serverNow === null ? base : roll(siteTime(serverNow)))
+	);
 }
 
 /**

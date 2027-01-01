@@ -23,7 +23,6 @@ import { playerOf, type SavedPlayer, useOnline } from "./offline";
 import {
 	mapHeroImage,
 	ServerNow,
-	useClock,
 	useHydrated,
 	usePlaylists,
 } from "./playlist-data";
@@ -43,7 +42,7 @@ import { isOwnRecord, portalRecord } from "./record-state";
 import { publishSeasonTheme } from "./season-theme";
 import * as Lazy from "./shell/lazy-overlays";
 import { LoadingScreen } from "./shell/loading-screen";
-import { NewsWire, portalWireLines, tfBirthdayOn } from "./shell/news-wire";
+import { NewsWire, portalWireLines, useTfBirthday } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
 import { PortalPage } from "./shell/portal-page";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
@@ -133,7 +132,9 @@ export default function RenownPortal({
 		userId: signedInPlayer?.id ?? null,
 	});
 	const hydrated = useHydrated();
-	const now = useClock() ?? serverNow ?? null;
+	// The page has a time to show: its own, or the one it was drawn at. The
+	// clock itself ticks in the countdowns (countdown.tsx), not up here.
+	const ready = hydrated || serverNow !== undefined;
 	const nav = usePortalNav({
 		initialMode,
 		initialPlaylist,
@@ -156,7 +157,7 @@ export default function RenownPortal({
 	// The tokens the game server last reported for this player. They change in
 	// the game, so the portal only shows them.
 	const inventory: TokenInventory = snapshot.profile.tokens ?? {};
-	const playlists = usePlaylists(snapshot, now);
+	const playlists = usePlaylists(snapshot, serverNow);
 	// The loading screen over the site while TF2 opens.
 	const [launch, closeLaunch] = useLaunch();
 	// The system menu, the one Escape opens from the lobby.
@@ -220,8 +221,9 @@ export default function RenownPortal({
 	// No quiet reload for a new deploy while queued, and no lobby music once
 	// a game is found (queue-holds.ts).
 	useQueueHolds(party.status?.queue, queue.ticket, live !== null);
-	const lobbyQueue =
-		now === null ? null : { authenticated: sessionUser !== null, now, queue };
+	const lobbyQueue = ready
+		? { authenticated: sessionUser !== null, queue }
+		: null;
 	// Trade offers and live invites. Asked for from every screen, so an
 	// invite reaches a merc who is looking at the map. A live trade invite is
 	// a notification card (notifications/).
@@ -271,7 +273,7 @@ export default function RenownPortal({
 		tabs: shownTabs,
 	});
 
-	const birthday = tfBirthdayOn(now, hydrated);
+	const birthday = useTfBirthday(hydrated, serverNow);
 	const wireLines = portalWireLines({
 		birthday,
 		dataAt,
@@ -299,7 +301,6 @@ export default function RenownPortal({
 				name: (signedInPlayer.name || "Mercenary").replace("Mercenary ", ""),
 			}
 		: null;
-	const ready = (hydrated || serverNow !== undefined) && now !== null;
 	// The page's own heading holds while the screen it opened on is shown.
 	const pageHeading = tab === initialTab ? heading : undefined;
 	const signedInOnline = hydrated && online && sessionUserId !== null;
@@ -370,7 +371,6 @@ export default function RenownPortal({
 							gate={gate}
 							initialPicker={initialPicker}
 							live={live}
-							now={now ?? 0}
 							onChooseEntry={setEntryChoice}
 							onJoin={join}
 							onOpenLive={openLive}
@@ -404,7 +404,7 @@ export default function RenownPortal({
 					tab={tab}
 					turn={turn}
 				>
-					{ready && now !== null ? (
+					{ready ? (
 						<PortalScreen
 							authenticated={isAuthenticated}
 							inventory={inventory}
@@ -415,7 +415,6 @@ export default function RenownPortal({
 								entryChoice,
 								party.status?.queue ?? null
 							)}
-							now={now}
 							onOpenContracts={() => openTab("contracts")}
 							onOpenPlay={openHome}
 							onOpenRecords={nav.openRecords}

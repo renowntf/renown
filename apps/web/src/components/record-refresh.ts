@@ -17,6 +17,7 @@ import { useEffect, useRef } from "react";
 
 import { askOnTabReturn } from "@/lib/tab-return";
 
+import type { fetchLeaderboards } from "./portal/leaderboard-entries";
 import { onPostMatchChange, onPresenceChange } from "./presence-push";
 import { atSiteTime, siteNow } from "./site-clock";
 
@@ -90,6 +91,20 @@ export function withFreshRecord(
 		leaderboards: current.leaderboards,
 		profile: profile ?? current.profile,
 	};
+}
+
+/** The page's snapshot with the leaderboards and the merc's own profile, in
+ * one change. Null for a profile that did not come: the one it has stays. */
+export function withBoardsAndProfile(
+	current: PortalSnapshot,
+	boards: Awaited<ReturnType<typeof fetchLeaderboards>>,
+	profile: Profile | null
+): PortalSnapshot {
+	const leaderboards = { ...current.leaderboards };
+	for (const { entries, scope } of boards) {
+		leaderboards[scope] = entries;
+	}
+	return { ...current, leaderboards, profile: profile ?? current.profile };
 }
 
 /** Their run ended, or they joined or left a server. */

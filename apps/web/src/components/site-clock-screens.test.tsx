@@ -189,15 +189,18 @@ describe("the missions and the community fight on that device", () => {
 		}
 		expect(
 			words(
-				<mission.Card
-					chosen={false}
-					clock
-					flat
-					now={Date.parse(row.endsAt) - 5 * MINUTE + FAST + 500}
-					onChoose={() => undefined}
-					picks={null}
-					row={row}
-				/>
+				<playlists.ServerNow
+					value={Date.parse(row.endsAt) - 5 * MINUTE + FAST + 500}
+				>
+					<mission.Card
+						chosen={false}
+						clock
+						flat
+						onChoose={() => undefined}
+						picks={null}
+						row={row}
+					/>
+				</playlists.ServerNow>
 			)
 		).toContain("0:04:5");
 	});

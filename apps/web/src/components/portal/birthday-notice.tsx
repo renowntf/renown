@@ -13,8 +13,12 @@ import {
 
 import { useBirthday } from "../use-birthday";
 import { PartyHatMini } from "./birthday-view-art";
+import { useNow } from "./use-now";
 
 import "../../styles/birthday/play-notice.css";
+
+/** A birthday week starts and ends with a day: looked at every minute. */
+const WEEK_CLOCK_MS = 60_000;
 
 /** Where Items opens on its Gifts page. */
 export const GIFTS_HASH = "#gifts";
@@ -32,10 +36,10 @@ export function BirthdayNotice({
 	onOpen: () => void;
 }) {
 	const { status } = useBirthday(authenticated);
+	const now = new Date(useNow(WEEK_CLOCK_MS));
 	if (!status) {
 		return null;
 	}
-	const now = new Date();
 	const ready = giftState(status, now) === "ready";
 	const friend = status.friends.find(
 		(entry) => !entry.sliceSent && isBirthdayWeek(entry.birthday, now)

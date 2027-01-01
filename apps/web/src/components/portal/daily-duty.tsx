@@ -26,7 +26,6 @@ import { nextDailyReset } from "../contract-rotation";
 import { Currency3D } from "../currency-3d/currency-3d";
 import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
-import { siteNow } from "../site-clock";
 import { SkelLines } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
@@ -34,8 +33,12 @@ import { useDutyTunables } from "../use-duty-tunables";
 import { dutyHowLine, dutyNextLine, dutyPunchedLine } from "./daily-duty-lines";
 import { DUTY_PAY_ART } from "./duty-notice";
 import { EmptyState, Meter, Rule } from "./shared";
+import { useNow } from "./use-now";
 
 import "../../styles/punch-card.css";
+
+/** The double XP left shows in hours: a look a minute is enough. */
+const BOOST_CLOCK_MS = 60_000;
 
 /** The picture on a star ticket's stub, as contract slips draw theirs. */
 function DutyPayArt({ kind }: { kind: DutyRewardKind }) {
@@ -54,8 +57,9 @@ function DutyPayArt({ kind }: { kind: DutyRewardKind }) {
 
 /** Late Slips held, as paper slips on the stub, and the double XP if on. */
 function StubExtra({ duty }: { duty: DailyDuty }) {
+	const now = useNow(BOOST_CLOCK_MS);
 	const hours = duty.boostUntil
-		? Math.ceil((Date.parse(duty.boostUntil) - siteNow()) / 3_600_000)
+		? Math.ceil((Date.parse(duty.boostUntil) - now) / 3_600_000)
 		: 0;
 	return (
 		<>

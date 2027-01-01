@@ -9,14 +9,9 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { BoardRow } from "../board-view";
+import { Countdown } from "../countdown";
 import { type QueueMark, stampClick } from "../mission-pick";
-import {
-	DIFFICULTY_LABELS,
-	formatCountdown,
-	mapHeroImage,
-	stampLine,
-} from "../playlist-data";
-import { siteTime } from "../site-clock";
+import { DIFFICULTY_LABELS, mapHeroImage, stampLine } from "../playlist-data";
 import { AotTags } from "./aot-tags";
 import {
 	ClearedBefore,
@@ -88,7 +83,6 @@ export function Card({
 	chosen,
 	clock = false,
 	flat,
-	now,
 	onChoose,
 	picks,
 	row,
@@ -98,7 +92,6 @@ export function Card({
 	clock?: boolean;
 	/** True in a sorted list, where the card names its own playlist. */
 	flat: boolean;
-	now: number;
 	onChoose: (entryId: string) => void;
 	picks: BoardPicks | null;
 	row: BoardRow;
@@ -167,7 +160,7 @@ export function Card({
 						) : null}
 						{clock ? (
 							<time>
-								{formatCountdown(Date.parse(row.endsAt) - siteTime(now))}
+								<Countdown endsAt={row.endsAt} />
 							</time>
 						) : null}
 						{picks ? <WantTag by={picks.wanters(entry.id)} /> : null}

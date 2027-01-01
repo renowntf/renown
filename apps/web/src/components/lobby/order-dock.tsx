@@ -20,6 +20,7 @@ import {
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { WithClock } from "../countdown";
 import { AotTags } from "../portal/aot-tags";
 import { siteTime } from "../site-clock";
 import {
@@ -36,7 +37,6 @@ export function OrderDock({
 	flag = null,
 	list,
 	mission,
-	now,
 	queue,
 }: {
 	/** The mission's Attack on Teufort side; null for any other mission. */
@@ -51,13 +51,10 @@ export function OrderDock({
 	list: string | null;
 	/** The mission's map, or the playlist when none is chosen. */
 	mission: string;
-	/** The page's clock (renown-portal.tsx), which ticks the queue's. */
-	now: number;
 	/** The party's queue, null when it is in none. */
 	queue: PartyQueue | null;
 }) {
 	const { open, sheet, slots } = dock;
-	const top = dockTicketTop(queue, list, siteTime(now));
 	return (
 		<aside aria-label="Orders" className="lb__side lb__side--deploy">
 			<button
@@ -70,7 +67,15 @@ export function OrderDock({
 				type="button"
 			>
 				{flag}
-				<TicketTop top={top} />
+				{queue ? (
+					<WithClock>
+						{(now) => (
+							<TicketTop top={dockTicketTop(queue, list, siteTime(now))} />
+						)}
+					</WithClock>
+				) : (
+					<TicketTop top={dockTicketTop(null, list, 0)} />
+				)}
 				{aotSide ? (
 					<span className="lb-dock__line">
 						<b className="lb-dock__mission">{mission}</b>

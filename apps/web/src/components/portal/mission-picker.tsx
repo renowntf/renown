@@ -62,7 +62,6 @@ export function MissionPicker({
 	authenticated,
 	chosen,
 	cleared,
-	now,
 	onChooseEntry,
 	onClose,
 	onSelectPlaylist,
@@ -75,7 +74,6 @@ export function MissionPicker({
 	authenticated: boolean;
 	chosen: PlaylistEntry | null;
 	cleared: ReadonlySet<string>;
-	now: number;
 	onChooseEntry: (entryId: string) => void;
 	onClose: () => void;
 	onSelectPlaylist: (id: PlaylistId) => void;
@@ -153,7 +151,6 @@ export function MissionPicker({
 					<MissionBoard
 						chosenId={chosen?.id ?? null}
 						map={map}
-						now={now}
 						onChoose={choose}
 						onMap={filterMap}
 						picks={picks}

@@ -25,6 +25,7 @@ import {
 import Image from "next/image";
 import { type ReactNode, useContext } from "react";
 import { createPortal } from "react-dom";
+import { Countdown, WithClock } from "../countdown";
 import type { EnlistmentState } from "../enlistment";
 import type { DockAction } from "../lobby/use-order-dock";
 import { clearedBefore } from "../mission-progress";
@@ -34,7 +35,6 @@ import {
 	type ActivityStatus,
 	COUNTDOWN_PREFIX,
 	entryFacts,
-	formatCountdown,
 	formatMultiplier,
 	mapHeroImage,
 	mercsOnPlaylist,
@@ -42,7 +42,6 @@ import {
 	partySize,
 	windowModifiers,
 } from "../playlist-data";
-import { siteTime } from "../site-clock";
 import type { PartyState } from "../use-party";
 import { AotTags } from "./aot-tags";
 import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
@@ -68,7 +67,6 @@ export function OrderSheet({
 	event = null,
 	gate,
 	live = null,
-	now,
 	onChangeMission,
 	onJoin,
 	onOpenLive,
@@ -96,7 +94,6 @@ export function OrderSheet({
 	gate: EnlistmentState;
 	/** The match the merc is in now: it stands where Find a game was. */
 	live?: LiveMatch | null;
-	now: number;
 	/** Opens the mission picker over the lobby, where the mission is picked. */
 	onChangeMission?: () => void;
 	onJoin: (server: ActivityServer) => void;
@@ -145,16 +142,28 @@ export function OrderSheet({
 	const action = (
 		<>
 			{inMatch && onOpenLive ? (
-				<LiveMatchAction match={inMatch} now={now} onOpenLive={onOpenLive} />
+				<WithClock>
+					{(now) => (
+						<LiveMatchAction
+							match={inMatch}
+							now={now}
+							onOpenLive={onOpenLive}
+						/>
+					)}
+				</WithClock>
 			) : null}
 			{!inMatch &&
 				(party && queueOpen ? (
-					<QueueAction
-						now={now}
-						onPickMissions={onChangeMission}
-						party={party}
-						playlists={playlists}
-					/>
+					<WithClock>
+						{(now) => (
+							<QueueAction
+								now={now}
+								onPickMissions={onChangeMission}
+								party={party}
+								playlists={playlists}
+							/>
+						)}
+					</WithClock>
 				) : pending ? (
 					<PendingAction gate={gate} />
 				) : closed ? (
@@ -184,7 +193,9 @@ export function OrderSheet({
 		>
 			<span className="rn-stub" role="timer">
 				{COUNTDOWN_PREFIX[playlist.id]}{" "}
-				<b>{formatCountdown(Date.parse(current.endsAt) - siteTime(now))}</b>
+				<b>
+					<Countdown endsAt={current.endsAt} />
+				</b>
 			</span>
 			<div className="pl-sheet__head">
 				<Coin glyph={playlist.id} />

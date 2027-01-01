@@ -107,6 +107,8 @@ export function loadLastPlayerPortal(): SavedPortal | null {
 	return id ? loadSavedPortal(id) : null;
 }
 
+/** Keeps a player's portal on the device, without the live servers: they
+ * would be gone by the next visit. */
 export function savePortal(
 	player: SavedPlayer | null,
 	snapshot: PortalSnapshot
@@ -115,7 +117,11 @@ export function savePortal(
 	if (!store) {
 		return;
 	}
-	const saved: SavedPortal = { player, savedAt: Date.now(), snapshot };
+	const saved: SavedPortal = {
+		player,
+		savedAt: Date.now(),
+		snapshot: { ...snapshot, activity: [] },
+	};
 	try {
 		store.setItem(keyOf(player?.id ?? null), JSON.stringify(saved));
 		if (player) {
@@ -126,8 +132,116 @@ export function savePortal(
 	}
 }
 
-/** Deletes everything saved for a player, as on sign out. */
+/** What one load brings comes in this long after its first answer. */
+const SETTLE_MS = 1000;
+/** The longest a save then waits for an idle moment. */
+const IDLE_MS = 2000;
+
+interface PortalCopy {
+	player: SavedPlayer | null;
+	snapshot: PortalSnapshot;
+}
+
+/** The copy that was last handed in, waiting or written. */
+let lastCopy: PortalCopy | null = null;
+/** Calls off the save that waits; null when none does. */
+let callOff: (() => void) | null = null;
+
+/** Runs this once, in an idle moment after things settled. */
+function whenSettled(run: () => void): () => void {
+	let idle: number | undefined;
+	const timer = window.setTimeout(() => {
+		// Safari has no idle callback.
+		if (typeof window.requestIdleCallback === "function") {
+			idle = window.requestIdleCallback(run, { timeout: IDLE_MS });
+		} else {
+			run();
+		}
+	}, SETTLE_MS);
+	return () => {
+		window.clearTimeout(timer);
+		if (idle !== undefined) {
+			window.cancelIdleCallback(idle);
+		}
+	};
+}
+
+/** Whether two copies read the same once saved, which leaves the servers
+ * out. An answer of the API is new objects, so nothing is looked into. */
+function sameCopy(a: PortalCopy, b: PortalCopy): boolean {
+	const fields = Object.keys({
+		...a.snapshot,
+		...b.snapshot,
+	}) as (keyof PortalSnapshot)[];
+	return (
+		a.player?.id === b.player?.id &&
+		a.player?.name === b.player?.name &&
+		a.player?.image === b.player?.image &&
+		fields.every(
+			(field) => field === "activity" || a.snapshot[field] === b.snapshot[field]
+		)
+	);
+}
+
+/** Writes the copy that waits, if one does. */
+export function flushPortal(): void {
+	if (!(callOff && lastCopy)) {
+		return;
+	}
+	callOff();
+	callOff = null;
+	savePortal(lastCopy.player, lastCopy.snapshot);
+}
+
+/**
+ * Saves a player's portal once, in an idle moment: a load changes it a few
+ * times in a row, and to write all of it each time holds the page (#322).
+ * Nothing is written when only the server list changed.
+ */
+export function savePortalLater(
+	player: SavedPlayer | null,
+	snapshot: PortalSnapshot
+): void {
+	const copy = { player, snapshot };
+	if (lastCopy && sameCopy(lastCopy, copy)) {
+		return;
+	}
+	// Another player's copy is theirs: written before this one waits.
+	if (lastCopy?.player?.id !== player?.id) {
+		flushPortal();
+	}
+	lastCopy = copy;
+	callOff ??= whenSettled(flushPortal);
+	// A hidden page may be closed without another word.
+	if (document.visibilityState === "hidden") {
+		flushPortal();
+	}
+}
+
+/** Writes what waits when the page is hidden or left. Returns how to stop,
+ * which writes it too. */
+export function flushPortalOnHide(): () => void {
+	const onVisibility = () => {
+		if (document.visibilityState === "hidden") {
+			flushPortal();
+		}
+	};
+	window.addEventListener("pagehide", flushPortal);
+	document.addEventListener("visibilitychange", onVisibility);
+	return () => {
+		window.removeEventListener("pagehide", flushPortal);
+		document.removeEventListener("visibilitychange", onVisibility);
+		flushPortal();
+	};
+}
+
+/** Deletes everything saved for a player, as on sign out. A copy of theirs
+ * that still waits is never written. */
 export function forgetPlayer(playerId: string): void {
+	if (lastCopy?.player?.id === playerId) {
+		callOff?.();
+		callOff = null;
+	}
 	const store = storage();
 	if (!store) {
 		return;

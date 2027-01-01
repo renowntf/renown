@@ -7,11 +7,14 @@ import { formatBirthday, MONTH_NAMES } from "@renown/game-data";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { siteNow } from "../site-clock";
 import { playSound } from "../sound";
 import { shortDate } from "./birthday-view-dates";
 import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 import { dayInMonth, daysInMonth } from "./tf-dropdown-sections";
+import { useNow } from "./use-now";
+
+/** The date can be changed again on a day: looked at every minute. */
+const LOCK_CLOCK_MS = 60_000;
 
 const MONTH_OPTIONS: DropdownOption<string>[] = MONTH_NAMES.map(
 	(label, index) => ({ label, value: String(index + 1) })
@@ -61,8 +64,9 @@ export function BirthdayFile({
 	const [month, setMonth] = useState(status.birthday?.month ?? 1);
 	const [day, setDay] = useState(status.birthday?.day ?? 1);
 	const [show, setShow] = useState(status.show);
+	const now = useNow(LOCK_CLOCK_MS);
 	const lockedUntil =
-		status.changeableAt && Date.parse(status.changeableAt) > siteNow()
+		status.changeableAt && Date.parse(status.changeableAt) > now
 			? status.changeableAt
 			: null;
 	const dayOptions = dayOptionsFor(month);

@@ -17,6 +17,7 @@ import {
 	type ActivityStatus,
 	joinableServer,
 	playlistServers,
+	useClockValue,
 } from "../playlist-data";
 import { hasRoom, lobbyEntry, queueView } from "../queue-view";
 import { siteTime } from "../site-clock";
@@ -46,6 +47,8 @@ export function PlayAction({
 	const server = joinableServer(activity, id);
 	const queue = lobbyQueue?.queue ?? null;
 	const ticket = queue?.ticket ?? null;
+	// Only a ticket's held slot counts down: without one the block stays still.
+	const now = useClockValue((at) => (ticket ? siteTime(at) : 0));
 	// A server with room on paper may be promised to mercs in the queue.
 	const lobbyNow = queue ? lobbyEntry(queue.lobby, id) : null;
 	const direct =
@@ -57,7 +60,7 @@ export function PlayAction({
 					authenticated: lobbyQueue.authenticated,
 					hasJoinableServer: direct,
 					lobby: queue.lobby,
-					now: siteTime(lobbyQueue.now),
+					now: now ?? 0,
 					otherPlaylistLabel: ticket
 						? (playlists.find(
 								(state) => state.playlist.id === ticket.playlistId

@@ -102,7 +102,6 @@ export function MissionBoard({
 	children,
 	chosenId,
 	map = null,
-	now,
 	onChoose,
 	onMap,
 	picks = null,
@@ -114,7 +113,6 @@ export function MissionBoard({
 	chosenId: string | null;
 	/** The map picked on the field map: only its missions show. */
 	map?: string | null;
-	now: number;
 	onChoose: (entryId: string) => void;
 	/** Takes the map filter off (null). */
 	onMap?: (mapId: string | null) => void;
@@ -296,7 +294,6 @@ export function MissionBoard({
 						<CadenceGroup
 							group={group}
 							key={group.cadence + group.label}
-							now={now}
 							picks={picks}
 							signedIn={signedIn}
 						>
@@ -305,7 +302,6 @@ export function MissionBoard({
 									band={band}
 									chosenId={chosenId}
 									key={band.playlist.id}
-									now={now}
 									onChoose={onChoose}
 									picks={picks}
 									signedIn={signedIn}
@@ -322,7 +318,6 @@ export function MissionBoard({
 							clock={active.sort === "ending"}
 							flat
 							key={row.entry.id}
-							now={now}
 							onChoose={onChoose}
 							picks={picks}
 							row={row}

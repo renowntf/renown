@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
 
 import { useAddressClosed } from "../board-gate";
+import { WithClock, WithSlowClock } from "../countdown";
 import type { PortalRecord } from "../record-state";
 import type { PortalTab } from "../shell/shell-tabs";
 import type { useTradeBoard } from "../use-trades";
@@ -80,7 +81,6 @@ interface PortalScreenProps {
 	live: LiveMatch | null;
 	/** The photograph of the mission on the lobby's order sheet. */
 	missionPhoto: string;
-	now: number;
 	onOpenContracts: () => void;
 	onOpenPlay: () => void;
 	onOpenRecords: (href: string) => void;
@@ -124,7 +124,6 @@ function TabScreen({
 	inventory,
 	live,
 	missionPhoto,
-	now,
 	onOpenContracts,
 	onOpenPlay,
 	onOpenRecords,
@@ -208,16 +207,20 @@ function TabScreen({
 			);
 		case "records":
 			return (
-				<RecordsView
-					authenticated={authenticated}
-					location={recordsLocation}
-					mySteamId={steamId}
-					now={now}
-					onNavigate={onOpenRecords}
-					season={snapshot.season}
-					snapshot={snapshot}
-					stats={stats}
-				/>
+				<WithSlowClock>
+					{(now) => (
+						<RecordsView
+							authenticated={authenticated}
+							location={recordsLocation}
+							mySteamId={steamId}
+							now={now}
+							onNavigate={onOpenRecords}
+							season={snapshot.season}
+							snapshot={snapshot}
+							stats={stats}
+						/>
+					)}
+				</WithSlowClock>
 			);
 		case "contracts":
 			return (
@@ -239,14 +242,18 @@ function TabScreen({
 			return <LazyStoreView {...store} you={{ ...you, steamId }} />;
 		case "live":
 			return (
-				<LiveScreen
-					match={live}
-					now={now}
-					onOpenContracts={onOpenContracts}
-					onOpenPlay={onOpenPlay}
-					playlists={playlists}
-					snapshot={snapshot}
-				/>
+				<WithClock>
+					{(now) => (
+						<LiveScreen
+							match={live}
+							now={now}
+							onOpenContracts={onOpenContracts}
+							onOpenPlay={onOpenPlay}
+							playlists={playlists}
+							snapshot={snapshot}
+						/>
+					)}
+				</WithClock>
 			);
 		default:
 			return null;

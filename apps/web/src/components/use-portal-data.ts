@@ -17,18 +17,20 @@ import { PORTAL_PATH, takeEarly } from "@/lib/early-session";
 import { isMercMarked } from "@/lib/merc-mark";
 
 import {
+	flushPortalOnHide,
 	forgetPlayer,
 	loadLastPlayerPortal,
 	loadSavedPortal,
 	type SavedPlayer,
 	type SavedPortal,
-	savePortal,
+	savePortalLater,
 } from "./offline";
 import type { ActivityStatus } from "./playlist-data";
 import { fetchLeaderboards } from "./portal/leaderboard-entries";
 import {
 	isWholePortal,
 	useRecordRefresh,
+	withBoardsAndProfile,
 	withFreshRecord,
 } from "./record-refresh";
 import { isOwnRecord } from "./record-state";
@@ -52,6 +54,16 @@ function askOwn(path: string, signal: AbortSignal): Promise<Response> {
 		credentials: "include",
 		signal,
 	});
+}
+
+/** The merc's own profile; null when the API does not give it. */
+async function askProfile(
+	signal: AbortSignal
+): Promise<PortalSnapshot["profile"] | null> {
+	const response = await askOwn("/api/renown/profile", signal);
+	return response.ok
+		? ((await response.json()) as PortalSnapshot["profile"])
+		: null;
 }
 
 /** The portal's data: what the page's head asked for, else a new answer. */
@@ -138,7 +150,7 @@ export function usePortalData({
 	const own = isOwnRecord({ authPending, recordFor, userId: sessionUserId });
 	useEffect(() => {
 		if (fresh.current && own && online) {
-			savePortal(
+			savePortalLater(
 				sessionUserId
 					? { id: sessionUserId, image: sessionImage, name: sessionName }
 					: null,
@@ -146,6 +158,9 @@ export function usePortalData({
 			);
 		}
 	}, [snapshot, own, online, sessionUserId, sessionName, sessionImage]);
+
+	// That save waits for an idle moment, but not past the end of the page.
+	useEffect(() => flushPortalOnHide(), []);
 
 	// Back online: check the session again, so a signed-in player is not
 	// shown as signed out for the rest of the visit.
@@ -177,9 +192,9 @@ export function usePortalData({
 				const boards = fetchLeaderboards(controller.signal);
 				boards.catch(() => undefined);
 				const ownProfile = sessionUserId
-					? askOwn("/api/renown/profile", controller.signal)
-					: null;
-				ownProfile?.catch(() => undefined);
+					? askProfile(controller.signal)
+					: Promise.resolve(null);
+				ownProfile.catch(() => undefined);
 				const response = await askPortal(controller.signal);
 				if (!response.ok) {
 					setFailed(true);
@@ -214,21 +229,30 @@ export function usePortalData({
 				} else {
 					setFailed(true);
 				}
-				const leaderboardResponses = await boards;
-				setSnapshot((current) => {
-					const leaderboards = { ...current.leaderboards };
-					for (const result of leaderboardResponses) {
-						leaderboards[result.scope] = result.entries;
-					}
-					return { ...current, leaderboards };
-				});
-				const profileResponse = await ownProfile;
-				if (profileResponse?.ok) {
-					const profile =
-						(await profileResponse.json()) as PortalSnapshot["profile"];
-					setSnapshot((current) => ({ ...current, profile }));
-
+				// In one change, so the screen is drawn and the copy saved once. One
+				// that fails does not take the other with it.
+				const [boardsDone, profileDone] = await Promise.allSettled([
+					boards,
+					ownProfile,
+				]);
+				if (controller.signal.aborted) {
+					return;
+				}
+				const rows = boardsDone.status === "fulfilled" ? boardsDone.value : [];
+				const profile =
+					profileDone.status === "fulfilled" ? profileDone.value : null;
+				if (rows.length > 0 || profile) {
+					setSnapshot((current) =>
+						withBoardsAndProfile(current, rows, profile)
+					);
+				}
+				if (profile) {
 					setOwnedSpellItems(new Set(profile.ownedSpellItems));
+				}
+				for (const done of [boardsDone, profileDone]) {
+					if (done.status === "rejected") {
+						throw done.reason;
+					}
 				}
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") {

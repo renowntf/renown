@@ -205,15 +205,16 @@ describe("the queue elsewhere with a device clock that runs fast", () => {
 		} as unknown as Dock;
 		expect(
 			words(
-				<OrderDock
-					dock={dock}
-					list="Missions"
-					mission="Example Mission"
-					now={DEVICE}
-					queue={READY}
-				>
-					{null}
-				</OrderDock>
+				<ServerNow value={DEVICE}>
+					<OrderDock
+						dock={dock}
+						list="Missions"
+						mission="Example Mission"
+						queue={READY}
+					>
+						{null}
+					</OrderDock>
+				</ServerNow>
 			)
 		).toContain("Slots held0:45");
 	});
@@ -232,27 +233,28 @@ describe("the queue elsewhere with a device clock that runs fast", () => {
 		const queue = { lobby: null, pending: false, steam: null, ticket };
 		expect(
 			words(
-				<LobbyQueueContext
-					value={{
-						authenticated: true,
-						now: DEVICE,
-						queue: queue as unknown as QueueHandle,
-					}}
-				>
-					<PlayAction
-						activity={[]}
-						activityStatus="ready"
-						connecting={null}
-						onJoin={() => undefined}
-						onSelectPlaylist={() => undefined}
-						playlists={[]}
-						selected={
-							{
-								playlist: { id: "missions", label: "Missions" },
-							} as unknown as PlaylistState
-						}
-					/>
-				</LobbyQueueContext>
+				<ServerNow value={DEVICE}>
+					<LobbyQueueContext
+						value={{
+							authenticated: true,
+							queue: queue as unknown as QueueHandle,
+						}}
+					>
+						<PlayAction
+							activity={[]}
+							activityStatus="ready"
+							connecting={null}
+							onJoin={() => undefined}
+							onSelectPlaylist={() => undefined}
+							playlists={[]}
+							selected={
+								{
+									playlist: { id: "missions", label: "Missions" },
+								} as unknown as PlaylistState
+							}
+						/>
+					</LobbyQueueContext>
+				</ServerNow>
 			)
 		).toContain("Slot held for 0:46");
 	});

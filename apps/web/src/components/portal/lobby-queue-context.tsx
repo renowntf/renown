@@ -12,7 +12,6 @@ import type { QueueHandle } from "../use-queue";
 export interface LobbyQueue {
 	/** True with a real Steam session: only then can the player queue. */
 	authenticated: boolean;
-	now: number;
 	queue: QueueHandle;
 }
 

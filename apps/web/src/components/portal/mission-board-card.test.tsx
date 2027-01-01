@@ -65,7 +65,6 @@ function card(chosen: boolean, picks: BoardPicks | null, chose: string[]) {
 	return (Card as (props: Parameters<typeof Card>[0]) => ReactElement)({
 		chosen,
 		flat: false,
-		now: 0,
 		onChoose: (entryId) => chose.push(entryId),
 		picks,
 		row: ROW as NonNullable<typeof ROW>,

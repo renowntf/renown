@@ -14,7 +14,7 @@ import {
 
 import { type EnlistmentState, recruitNumber } from "../enlistment";
 import { formatSavedAt } from "../offline";
-import { formatLocalStart } from "../playlist-data";
+import { formatLocalStart, useClockValue } from "../playlist-data";
 import { recruitsLine } from "../portal/enlist-action";
 import { formatDuration } from "../portal/shared";
 
@@ -38,6 +38,20 @@ export function tfBirthdayOn(
 			new URLSearchParams(window.location.search).get("party") ===
 				"tf-birthday");
 	return { line: party ? tfBirthdayWireLine(party) : null, on };
+}
+
+/** The party as the clock has it: whoever asks is drawn again when it starts
+ * or ends, not on every tick. `serverNow` is when the server drew the page. */
+export function useTfBirthday(
+	hydrated: boolean,
+	serverNow: number | null = null
+): TfBirthdayWire {
+	const on = useClockValue((now) => tfBirthdayOn(now, hydrated).on, serverNow);
+	const line = useClockValue(
+		(now) => tfBirthdayOn(now, hydrated).line,
+		serverNow
+	);
+	return { line, on: on ?? false };
 }
 
 /** The wire's line for the party: which game is how old, and until when. */
