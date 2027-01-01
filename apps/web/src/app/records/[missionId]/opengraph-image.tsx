@@ -3,7 +3,12 @@ import { formatRunTime, TIMER_TRACK_LABELS } from "@renown/game-data";
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard } from "@/lib/og";
 import { countStat } from "@/lib/og-words";
 import { sentenceCase } from "@/lib/sentence-case";
-import { loadTopBoard, mapLabel, missionByTimerId } from "@/lib/share-data";
+import {
+	loadTopBoard,
+	mapLabel,
+	missionByTimerId,
+	recordHolders,
+} from "@/lib/share-data";
 import { mapPhoto } from "@/lib/site";
 
 export const alt = "A mission's records on Renown";
@@ -30,11 +35,7 @@ export default async function Image({
 			? `${mapLabel(mission.mapId)} · ${sentenceCase(mission.difficulty)}`
 			: "Mission records",
 		// With no time, the card names the mission only: no empty board.
-		lines: top
-			? [
-					`${record}: ${top.squad.map((member) => member.displayName).join(", ")}`,
-				]
-			: [],
+		lines: top ? [`${record}: ${recordHolders(top.squad)}`] : [],
 		stats: [
 			...(top ? [{ label: record, value: formatRunTime(top.timeMs) }] : []),
 			...(mission ? [countStat(mission.waves, "Wave", "Waves")] : []),

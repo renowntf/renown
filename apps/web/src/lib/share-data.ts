@@ -9,11 +9,13 @@ import type {
 	TimerMissionSummary,
 	TimerPlayer,
 	TimerRunDetail,
+	TimerSquadMember,
 } from "@renown/game-data";
 import {
 	EVERY_AOT_ROUTE,
 	findMapById,
 	formatRunTime,
+	holdsRunTime,
 	MVM_MISSIONS,
 	parseMemberCard,
 	TIMER_TRACKS,
@@ -109,6 +111,15 @@ export async function loadTopBoard(
 		await readApi("/api/renown/timer", parseTimerIndex),
 		missionId
 	);
+}
+
+/** Who a share card names for a record: the mercs whose time it is, as the
+ *  records page does. Not one who joined late or was AFK for most of it. */
+export function recordHolders(squad: readonly TimerSquadMember[]): string {
+	return squad
+		.filter(holdsRunTime)
+		.map((member) => member.displayName)
+		.join(", ");
 }
 
 export interface MissionFacts {

@@ -3,7 +3,7 @@ import type { TimerMissionSummary } from "@renown/game-data";
 
 import { parseTimerInvalidRuns, parseTimerRun } from "@/components/timer-parse";
 import { eliteXpWords } from "@/components/timer-words";
-import { runSentence, topBoard } from "@/lib/share-data";
+import { recordHolders, runSentence, topBoard } from "@/lib/share-data";
 import { markWords, mergeLog } from "./admin/admin-log";
 
 // Example data only: the merc and the runs are made up.
@@ -142,5 +142,22 @@ describe("the board a mission's share card names", () => {
 		expect(trackOf(board("elite", 2))).toBe("elite");
 		expect(trackOf(board("mission", 0))).toBeUndefined();
 		expect(topBoard(null, "mvm_decoy")).toBeNull();
+	});
+
+	test("names the mercs whose time it is, not a late joiner or an AFK one", () => {
+		const merc = (displayName: string, fromStart = true) => ({
+			displayName,
+			fromStart,
+			steamId: "76561198000000001",
+		});
+		const afk = { counts: false, of: 120, seconds: 100, waves: [] };
+		expect(
+			recordHolders([
+				merc("First"),
+				merc("Late", false),
+				{ ...merc("Away"), afk },
+				merc("Second"),
+			])
+		).toBe("First, Second");
 	});
 });
