@@ -24,12 +24,16 @@
 #                                    For screenshots of the in-game text. Also: game-ship.sh --update-drill
 #
 # After every update and before every start: titan's gamedata offset check (gamedata-check.py, from titantf/titan
-# game/server at 7901e621) on the gamedata files the live package ships; after an update also game-ship.sh's
+# game/server at 7be439ab) on the gamedata files the live package ships; after an update also game-ship.sh's
 # after-check (REST in Pawn and Renown loaded). The check cannot place every key (engine classes, struct members,
 # keys that are not named Class::Method): it calls those "no such virtual function" even on a good build (29 on
 # build 11345174), so they are not alerts by themselves. Alerts (Infra 3, 19 Dec 2026): a key the check finds in
-# another vtable slot ("must be N", a sure wrong offset), the check not running, or after a TF2 update a key it
-# cannot place that it did not list before (the function may be gone). The lines of the last check are kept in
+# another vtable slot ("must be N") or a member the game's own code reads elsewhere (both a sure wrong offset), the
+# check not running, or after a TF2 update a key it cannot place, or a signature that is gone, that it did not list
+# before (the plugin may refuse to load).
+# Also an alert, once a day for each (renowntf/renown#1042): base stays behind for TF2U_ALERT_AFTER s although Steam
+# has a newer TF2, steamcmd fails for four times as long while Steam gives no answer, an instance did not take its
+# update, or the watcher does not run. The lines of the last check are kept in
 # $R/gamedata-<inst>.known; a key a package ship adds is logged as a warning only.
 # An alert posts to the staff Discord through the webhook in secrets/discord-staff-webhook, when that file exists
 # (it is never printed); without it the alert is only logged ("ALERT:" lines).
@@ -38,7 +42,7 @@
 # Log: /var/log/renown-tf2-update.log: one "check:" line per check, plus detected, warned, applying, applied,
 # update FAILED, after-check ok|bad and gamedata ok|bad lines.
 # Test knobs (seconds): TF2U_CAP 900, TF2U_WARN "600 300 60" (before the cap, descending), TF2U_POLL 5,
-# TF2U_BOOT_LIMIT 240, TF2U_UPDATE_LIMIT 1500, TF2U_RETRY 1800; TF2U_STEAM_EXTRA adds steamcmd arguments;
+# TF2U_BOOT_LIMIT 240, TF2U_UPDATE_LIMIT 1500, TF2U_RETRY 1800, TF2U_ALERT_AFTER 1800; TF2U_STEAM_EXTRA adds steamcmd arguments;
 # TF2U_AFTER_EXT / TF2U_AFTER_PLUGIN name what the after-check needs ("REST in Pawn" / "Renown").
 set -u
 R=${TF2U_ROOT:-/srv/renown}; T=${TF2U_TF2:-/srv/tf2}
@@ -46,6 +50,7 @@ LOG=${TF2U_LOG:-/var/log/renown-tf2-update.log}
 RUN=${TF2U_RUN:-/run/renown-tf2-update}
 CAP=${TF2U_CAP:-900}; WARN=${TF2U_WARN:-600 300 60}; POLL=${TF2U_POLL:-5}
 BOOT_LIMIT=${TF2U_BOOT_LIMIT:-240}; UPDATE_LIMIT=${TF2U_UPDATE_LIMIT:-1500}; RETRY=${TF2U_RETRY:-1800}
+ALERT_AFTER=${TF2U_ALERT_AFTER:-1800}
 STEAM_EXTRA=${TF2U_STEAM_EXTRA:-}
 AFTER_EXT=${TF2U_AFTER_EXT:-REST in Pawn}; AFTER_PLUGIN=${TF2U_AFTER_PLUGIN:-Renown}
 WEBHOOK=$R/secrets/discord-staff-webhook
@@ -54,6 +59,9 @@ ECHO=0  # 1: say also prints (the drill, run by hand)
 say() { local l; l="tf2-update $(TZ=Asia/Singapore date '+%F %H:%M:%S SGT'): $*"; echo "$l" >> "$LOG"; [ "$ECHO" = 0 ] || echo "$l"; return 0; }
 instances() { sed -n 's/^INSTANCES="\(.*\)"$/\1/p' "$R/game-ship.sh"; }
 ver() { sed -n 's/^PatchVersion=//p' "$1/tf/steam.inf" 2>/dev/null | tr -dc '0-9'; }
+behind() { # inst: is its TF2 older than base? Its own start can bring it further than base: that is not a downgrade
+	local b i; b=$(ver "$T/base"); i=$(ver "$T/$1"); [ -n "$b" ] && [ "${i:-0}" -lt "$b" ]
+}
 age() { local m; m=$(stat -c %Y "$1" 2>/dev/null) || { echo 999999; return; }; echo $(( $(date +%s) - m )); }
 hm() { TZ=Asia/Singapore date -d "@$1" '+%H:%M:%S'; }
 span() { if [ "$1" -ge 90 ]; then echo "$(( ($1 + 30) / 60 )) minutes"; elif [ "$1" -ge 60 ]; then echo "1 minute"; else echo "$1 seconds"; fi; }
@@ -101,6 +109,14 @@ alert() { # staff Discord alert through $WEBHOOK (root only, never printed); wit
 	then say "alert posted to the staff Discord"; else say "alert NOT posted: the webhook call failed"; fi
 }
 
+trouble() { # key seconds text: one alert a day once the same thing has gone wrong for that long
+	local f=$RUN/trouble-$1
+	[ -s "$f" ] || date +%s > "$f"
+	[ $(( $(date +%s) - $(cat "$f") )) -ge "$2" ] && [ "$(age "$f.told")" -ge 86400 ] || return 0
+	touch "$f.told"; alert "$3"
+}
+trouble_over() { rm -f "$RUN/trouble-$1" "$RUN/trouble-$1.told"; }
+
 gamedata() { # inst: titan's offset check on the gamedata files of the live package (else of the live source)
 	local inst=$1 dir=$T/$1 tmp like w rc=0 n c l b kb known=$R/gamedata-$1.known cur new sure gone bad u all
 	tmp=$(mktemp -d); like=$tmp
@@ -122,17 +138,17 @@ gamedata() { # inst: titan's offset check on the gamedata files of the live pack
 	# Lines of the last check: "build N", then its WRONG and STALE lines. Only what is new against it counts.
 	kb=$(sed -n '1s/^build //p' "$known" 2>/dev/null)
 	if [ -f "$known" ]; then new=$(LC_ALL=C comm -13 <(sed 1d "$known" | LC_ALL=C sort -u) <(echo "$cur") | grep .); else new=$cur; fi
-	sure=$(grep -F ', must be ' <<< "$new")                 # found in another slot: a sure wrong offset
-	gone=""; [ -n "$kb" ] && [ "$kb" != "$b" ] && gone=$(grep -F 'no such virtual function' <<< "$new")  # gone with the update?
+	sure=$(grep '^WRONG ' <<< "$new" | grep -vF 'no such virtual function')   # another slot or place: a sure wrong offset
+	gone=""; [ -n "$kb" ] && [ "$kb" != "$b" ] && gone=$(grep -E '^STALE |no such virtual function' <<< "$new")  # gone with the update?
 	bad=$(printf '%s\n%s\n' "$sure" "$gone" | grep .)
-	u=$(grep -cF 'no such virtual function' <<< "$cur"); all=$(grep -cF ', must be ' <<< "$cur")
+	u=$(grep -cF 'no such virtual function' <<< "$cur"); all=$(grep '^WRONG ' <<< "$cur" | grep -cvF 'no such virtual function')
 	{ echo "build $b"; [ -n "$cur" ] && echo "$cur"; } > "$known.new" && mv -f "$known.new" "$known"
 	while IFS= read -r l; do [ -n "$l" ] && say "GAMEDATA WARNING: $inst: $l"; done <<< "$bad"
 	if [ -n "$kb" ]; then   # a new key the check cannot place on the same build came with a package ship
 		while IFS= read -r l; do [ -n "$l" ] && ! grep -qxF -- "$l" <<< "$bad" && say "gamedata note: $inst: new since the last check on this build: $l"; done <<< "$new"
 	fi
 	if [ -n "$bad" ]; then
-		say "gamedata bad: $inst build $b, check exit $rc: $(grep -c . <<< "$sure") wrong offset(s), $(grep -c . <<< "$gone") key(s) the check placed on build $kb but not now; a plugin with a wrong offset can crash the server"
+		say "gamedata bad: $inst build $b, check exit $rc: $(grep -c . <<< "$sure") wrong offset(s), $(grep -c . <<< "$gone") key(s) or signature(s) the check found on build $kb but not now; a plugin with a wrong offset can crash the server"
 		alert "$inst on TF2 build $b: gamedata check. $(head -3 <<< "$bad" | tr '\n' ' ')"
 		return 1
 	fi
@@ -166,8 +182,8 @@ apply() { # inst port reason: stop, update, start under ship.lock; then the afte
 	if ! flock -w 600 8; then exec 8>&-; say "apply waits: $inst, a package ship holds the lock (next try in $POLL s)"; return 1; fi
 	t0=$(date +%s); old=$(ver "$T/$inst"); bv=$(ver "$T/base")
 	systemctl is-active -q "renown-tf2@$inst" && was=1
-	if [ "$old" = "$bv" ]; then   # its own start brought it up to date while this waited for the lock
-		exec 8>&-; say "$inst: already on $bv, nothing to update"; clear_state "$inst"; return 0
+	if ! behind "$inst"; then   # its own start brought it up to date while this waited for the lock
+		exec 8>&-; say "$inst: already on $old, nothing to update"; clear_state "$inst"; return 0
 	fi
 	n=0; [ $was = 1 ] && n=$(players "$inst" "$port")
 	case $why in "empty server"|"server not running")   # the lock can take minutes: is it still empty?
@@ -188,12 +204,14 @@ apply() { # inst port reason: stop, update, start under ship.lock; then the afte
 	steam_update "$inst" "$UPDATE_LIMIT" || say "update FAILED: $inst, steamcmd did not finish (see $R/steamcmd.log)"
 	chown -R tf2:tf2 "$T/$inst/tf/addons" "$T/$inst/tf/cfg" 2>/dev/null
 	new=$(ver "$T/$inst")
-	if [ "$new" = "$bv" ]; then
+	if ! behind "$inst"; then
+		trouble_over "$inst"
 		say "applied: $inst $old -> $new in $(( $(date +%s) - t0 )) s ($why)"
 		clear_state "$inst"; rm -f "$RUN/$inst.failed"
 	else
 		say "update FAILED: $inst still $new, base $bv; next try in $(( RETRY / 60 )) min"
 		clear_state "$inst"; date +%s > "$RUN/$inst.failed"
+		trouble "$inst" 0 "$inst did not take the TF2 update: still build $new, current is $bv. Players with the new TF2 cannot join. Next try in $(( RETRY / 60 )) min."
 	fi
 	[ $was = 1 ] && systemctl start "renown-tf2@$inst"
 	rm -f "$RUN/$inst.applying"
@@ -236,7 +254,7 @@ drill() { # inst [gap s]: every player warning of an update window, gap s apart;
 step() { # inst port: one pass of the rule for a queued instance
 	local inst=$1 port=$2 t0 want left n m w due="" noticed
 	read -r t0 want < "$RUN/$inst.need" || return 0
-	if [ "$(ver "$T/$inst")" = "$(ver "$T/base")" ]; then say "$inst: already on $(ver "$T/base"), nothing to update"; clear_state "$inst"; return 0; fi
+	if ! behind "$inst"; then say "$inst: already on $(ver "$T/$inst"), nothing to update"; clear_state "$inst"; return 0; fi
 	systemctl is-active -q "renown-tf2@$inst" || { apply "$inst" "$port" "server not running"; return; }
 	n=$(players "$inst" "$port")
 	[ "$n" = 0 ] && { apply "$inst" "$port" "empty server"; return; }
@@ -303,7 +321,7 @@ watch() {
 }
 
 check() {
-	local bv iv req nbv why asked="" spec inst port t0 parts=() now
+	local bv iv req nbv why late=0 asked="" spec inst port t0 parts=() now
 	mkdir -p "$RUN"
 	exec 9>"$RUN/check.lock"; flock -w 1800 9 || { say "check: another check still runs"; exit 75; }
 	now=$(date +%s); bv=$(ver "$T/base")
@@ -317,19 +335,29 @@ check() {
 		if steam_update base "$UPDATE_LIMIT"; then
 			nbv=$(ver "$T/base")
 			if [ "$nbv" != "$bv" ]; then say "detected: TF2 $bv -> $nbv ($why); base updated"; parts+=("base $bv -> $nbv"); bv=$nbv
-			else parts+=("base $bv, steamcmd has nothing newer ($why)"); fi
-		else say "base update FAILED ($why; see $R/steamcmd.log)"; parts+=("base $bv update FAILED ($why)"); fi
+			else parts+=("base $bv, steamcmd has nothing newer ($why)"); [ "$req" = ok ] || [ "$req" = unknown ] || late=$ALERT_AFTER; fi
+		else
+			late=$ALERT_AFTER; [ "$req" = ok ] || [ "$req" = unknown ] && late=$(( ALERT_AFTER * 4 ))
+			say "base update FAILED ($why; see $R/steamcmd.log)"; parts+=("base $bv update FAILED ($why)")
+		fi
 	fi
+	if [ "$late" = 0 ]; then trouble_over base
+	else trouble base "$late" "the server files stay on TF2 build $bv ($why) since $(hm "$(cat "$RUN/trouble-base" 2>/dev/null || echo "$now")"). After a TF2 update nobody can join until this works. See $R/steamcmd.log."; fi
 	for spec in $(instances); do IFS=: read -r inst port _ _ _ <<<"$spec"
 		[ -f "$T/$inst/tf/steam.inf" ] || { parts+=("$inst not installed"); continue; }
 		iv=$(ver "$T/$inst")
 		if [ "$iv" = "$bv" ]; then parts+=("$inst $iv current")
+		elif ! behind "$inst"; then parts+=("$inst $iv, base only has ${bv:-no build}, left as it is")
 		elif [ -f "$RUN/$inst.need" ]; then read -r t0 _ < "$RUN/$inst.need"; parts+=("$inst $iv update queued since $(hm "$t0")")
 		elif [ "$(age "$RUN/$inst.failed")" -lt "$RETRY" ]; then parts+=("$inst $iv out of date, last update failed, retry after $(hm $(( $(stat -c %Y "$RUN/$inst.failed") + RETRY )))")
 		else echo "$now $bv" > "$RUN/$inst.need"; say "detected: $inst runs $iv, current is $bv; update queued"; parts+=("$inst $iv out of date, update queued")
 		fi
 	done
-	systemctl is-active -q renown-tf2-update-watch || parts+=("WATCHER NOT RUNNING, queued updates wait")
+	if systemctl is-active -q renown-tf2-update-watch; then trouble_over watcher
+	else
+		parts+=("WATCHER NOT RUNNING, queued updates wait")
+		trouble watcher "$ALERT_AFTER" "the watcher that installs TF2 updates does not run, so queued updates wait"
+	fi
 	say "check: $(printf '%s, ' "${parts[@]}" | sed 's/, $//')"
 }
 

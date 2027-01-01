@@ -68,6 +68,8 @@ rc = int(open(f).read()) if os.path.exists(f) else 0
 if rc == 1: print("WRONG renown.games.txt: CTFPlayer::EquipWearable is 430, must be 431")
 if rc == 3:  # a key the check cannot place (as stac.txt and connect.games.txt on the live build)
     print("WRONG stac.txt: CNetChan::GetMsgHandler is 47, but the binary has no such virtual function"); rc = 1
+if rc == 4: print("WRONG tf2.econ_data.txt: CEconItemSchema::m_AttributeMap is 476, but GetAttributeDefinitionByName does not use that place"); rc = 1
+if rc == 5: print("STALE renown.revivemarker.txt: signature Revive is not in server_srv.so"); rc = 0
 sys.exit(rc)
 X
 chmod +x "$S"/bin/* "$T/steamcmd/steamcmd.sh"
@@ -163,13 +165,44 @@ expect "9 a stopped watcher is reported" "WATCHER NOT RUNNING" 2
 
 # 10 keys the check cannot place: an alert only when they are new after a TF2 update, then quiet
 echo 3 > "$S/gamedata_rc"; bash "$U" --gamedata missions
-expect "10 a key gone with the update alerts" "1 key(s) the check placed on build 105 but not now" 2
+expect "10 a key gone with the update alerts" "1 key(s) or signature(s) the check found on build 105 but not now" 2
 : > "$LOG"; bash "$U" --gamedata missions
 expect "10 the same key on the same build is ok" "(1 keys the check cannot place, as on build 106)" 2
 grep -q "ALERT" "$LOG" && no "10 no second alert" || ok "10 no second alert"
 rm -f "$S/gamedata_rc"
 bash "$U" --boot missions
 expect "10 boot runs the gamedata check on a current build" "gamedata ok: missions build 106," 2
+
+# 10b a member that moved, and a signature that is gone with an update, alert as well
+echo 4 > "$S/gamedata_rc"; : > "$LOG"; bash "$U" --gamedata missions
+expect "10b a member that moved alerts" "ALERT: missions on TF2 build 106: gamedata check. WRONG tf2.econ_data.txt" 2
+rm -f "$S/gamedata_rc"; bash "$U" --gamedata missions
+echo 5 > "$S/gamedata_rc"; setv missions 107; : > "$LOG"; bash "$U" --gamedata missions
+expect "10b a signature gone with the update alerts" "ALERT: missions on TF2 build 107: gamedata check. STALE renown.revivemarker.txt" 2
+: > "$LOG"; bash "$U" --gamedata missions
+grep -q "ALERT" "$LOG" && no "10b no second alert" || ok "10b no second alert"
+rm -f "$S/gamedata_rc"
+
+# 10c a server that is newer than base (its own start updated it) is left alone
+touch "$S/active/renown-tf2-update-watch"; : > "$LOG"; bash "$U" --check
+expect "10c newer than base: left alone" "missions 107, base only has 106, left as it is" 2
+[ -f "$S/run/missions.need" ] && no "10c no restart queued" || ok "10c no restart queued"
+setv missions 106
+
+# 10d an update that keeps failing is told once, and again only after it worked
+export TF2U_UPDATE_LIMIT=20  # one try of steamcmd
+echo 108 > "$S/latest"; touch "$S/steamfail"; : > "$LOG"; bash "$U" --check
+grep -q "ALERT" "$LOG" && no "10d no alert before the limit" || ok "10d no alert before the limit"
+sleep 2
+TF2U_ALERT_AFTER=1 bash "$U" --check
+expect "10d a base that stays behind alerts" "ALERT: the server files stay on TF2 build 106 (Steam wants 108)" 2
+: > "$LOG"; TF2U_ALERT_AFTER=1 bash "$U" --check
+grep -q "ALERT" "$LOG" && no "10d no second alert" || ok "10d no second alert"
+rm -f "$S/steamfail"; bash "$U" --check
+expect "10d works again" "detected: TF2 106 -> 108" 2
+[ -f "$S/run/trouble-base" ] && no "10d the alert is reset" || ok "10d the alert is reset"
+unset TF2U_UPDATE_LIMIT
+rm -f "$S/run/missions.need"; setv missions 108
 
 # 11 drill: every warning, no update, no restart
 : > "$S/rcon.log"; : > "$S/systemctl.log"; echo 0 > "$S/players"
