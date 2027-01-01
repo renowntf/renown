@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { ClassMark } from "../class-mark";
 import { classPicture } from "../class-mark-rules";
+import { useHoldTab } from "../hold-tab";
 import { MORE_TABS, type MoreTab } from "./fight-place";
 import { type FightRow, MORE_ICON, MORE_LABEL, moreRows } from "./fight-rows";
 import type { CommunityGoalEntry } from "./use-community-goals";
@@ -70,8 +71,10 @@ function Sheet({
 }) {
 	const phone = useCredenzaPhone();
 	const veil = useRef<HTMLDivElement>(null);
-	// The panel takes the focus while it is open and hands it back to what
-	// had it. The phone's drawer does both by itself.
+	// The panel takes the focus while it is open, keeps Tab in it and hands
+	// the focus back to what had it. The phone's drawer does all three by
+	// itself.
+	useHoldTab(veil, open && !phone);
 	useEffect(() => {
 		if (phone || !open) {
 			return;

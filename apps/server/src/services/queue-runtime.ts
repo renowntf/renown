@@ -14,6 +14,7 @@ import { closeQueueReady, notifyQueueReady } from "../notification-producers";
 import { clearArrivals } from "../party-arrivals";
 import { markReady } from "../party-ready";
 import { SERVER_ORDERS } from "../server-orders";
+import { serversBannedFrom } from "../staff-ban-store";
 import { ONLINE_WINDOW_MS, readRenownConfig } from "../store";
 import { type LiveServer, UncertainWake } from "./alchemy-fleet";
 import { Database } from "./database";
@@ -115,19 +116,27 @@ export function makeQueueRuntime(
 	 * hear from looks like one that still starts, and nothing else is woken.
 	 */
 	const readSnapshot = (now: number) =>
-		Effect.map(
-			readStored(now),
-			({
-				reports,
-				...stored
-			}): QueueSnapshot & {
-				orders: StoredServerOrder[];
-				reports: readonly StoredServerHeartbeat[];
-			} => ({
-				...stored,
-				heartbeats: reports.filter((report) => report.private !== true),
-				reports,
-			})
+		Effect.flatMap(readStored(now), ({ reports, ...stored }) =>
+			Effect.map(
+				database.run((db) =>
+					serversBannedFrom(
+						db,
+						stored.tickets.map((ticket) => ticket._id),
+						new Date(now)
+					)
+				),
+				(
+					banned
+				): QueueSnapshot & {
+					orders: StoredServerOrder[];
+					reports: readonly StoredServerHeartbeat[];
+				} => ({
+					...stored,
+					banned,
+					heartbeats: reports.filter((report) => report.private !== true),
+					reports,
+				})
+			)
 		);
 
 	const readStored = (now: number) =>

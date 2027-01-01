@@ -16,8 +16,10 @@ import {
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
+import { useHoldTab } from "./hold-tab";
+
 /** The paper card on a wide screen: it takes the focus while it is open,
- * gives it back after, and Escape closes it. */
+ * keeps Tab in it, gives the focus back after, and Escape closes it. */
 function PickerCard({
 	children,
 	onClose,
@@ -30,6 +32,7 @@ function PickerCard({
 	const card = useRef<HTMLElement>(null);
 	const close = useRef(onClose);
 	close.current = onClose;
+	useHoldTab(card);
 	useEffect(() => {
 		const before = document.activeElement;
 		card.current?.focus();

@@ -361,7 +361,7 @@ public Action Command_RenownReport(int client, int args)
     char text[500];
     GetCmdArgString(text, sizeof(text));
     StripQuotes(text);
-    TrimString(text);
+    CleanRenownRobotName(text);
     if (strlen(text) < 3)
     {
         RenownReply(client, "Tell staff what went wrong: {cmd}!report <what happened>{reset}");
@@ -394,6 +394,7 @@ public Action Command_RenownReport(int client, int args)
     payload.SetString("id", g_RenownReportId[client]);
     char name[65], map[64], matchId[72];
     GetClientName(client, name, sizeof(name));
+    CleanRenownRobotName(name);
     payload.SetString("name", name);
     GetRenownTraceMap(map, sizeof(map));
     payload.SetString("map", map);

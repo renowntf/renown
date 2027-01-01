@@ -18,6 +18,7 @@ import {
 } from "@renown/ui/components/credenza";
 import { type ComponentProps, type ReactNode, useEffect, useRef } from "react";
 
+import { useHoldTab } from "../hold-tab";
 import { playSound } from "../sound";
 
 import "../../styles/mann-co.css";
@@ -51,8 +52,10 @@ export function StoreDialog({
 		}
 		sheet.onOpenChange(open);
 	};
-	// The wide sheet takes the focus while it is open and hands it back to
-	// what had it. The phone's drawer does both by itself.
+	// The wide sheet takes the focus while it is open, keeps Tab in it and
+	// hands the focus back to what had it. The phone's drawer does all three
+	// by itself.
+	useHoldTab(back, sheet.open && !phone);
 	useEffect(() => {
 		if (phone || !sheet.open) {
 			return;

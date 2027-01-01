@@ -52,8 +52,12 @@ const gameLineSchema = z
 		classId: z.enum(TF_CLASS_IDS).nullable().optional(),
 		/** Said in the match's own chat, not with `!g`. */
 		local: z.literal(true).optional(),
-		// Cleaned and cut to the chat's lengths before use.
-		name: z.string().max(CHAT_NAME_MAX * 4),
+		// Cleaned and cut to the chat's lengths before use. A server whose
+		// TF2 cut the name in the middle of a character sends none.
+		name: z
+			.string()
+			.max(CHAT_NAME_MAX * 4)
+			.optional(),
 		// The merc's look in their own server's chat: their name paint or team
 		// colour, and the title they wear. Older plugins send none of it.
 		nameColor: chatColorSchema.optional(),
@@ -128,7 +132,7 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 								address: null,
 								author: {
 									avatar: null,
-									name: chatName(sent.name),
+									name: chatName(sent.name ?? ""),
 									steamId: sent.steamId,
 								},
 								look,

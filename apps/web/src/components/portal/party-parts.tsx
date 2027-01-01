@@ -17,6 +17,7 @@ import {
 	type ReactNode,
 	useContext,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 } from "react";
 
@@ -128,7 +129,9 @@ function WideSheet({
 	const ref = useRef<HTMLDialogElement>(null);
 	const close = useRef(onClose);
 	close.current = onClose;
-	useEffect(() => {
+	// A layout effect: it closes the dialog while it is still on the page, so
+	// the browser gives the focus back to the button that opened it.
+	useLayoutEffect(() => {
 		const dialog = ref.current;
 		if (!dialog) {
 			return;

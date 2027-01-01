@@ -174,9 +174,10 @@ void BuildRenownRobotId(const char[] name, char[] id, int maxlen)
     id[length] = '\0';
 }
 
-// The report is JSON, which takes only whole UTF-8 characters. TF2 cuts a
-// long name in the middle of one, and a name can hold control characters.
-// Each such byte becomes a question mark.
+// What goes to the site is JSON, which takes only whole UTF-8 characters, and
+// leaves out a text that holds anything else. TF2 cuts a long name in the
+// middle of one, and a name can hold control characters. Each such byte
+// becomes a question mark. For robots, and for a merc's name and words.
 void CleanRenownRobotName(char[] name)
 {
     int index = 0;

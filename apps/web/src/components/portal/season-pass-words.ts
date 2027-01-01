@@ -60,6 +60,17 @@ export function claimsClosedLine(source: SeasonPassSource): string | null {
 	}
 }
 
+/** What a merc with rewards to claim is told: the last day for it. Null once
+ * the season is over. */
+export function claimByLine(
+	endDate: string,
+	seasonOver: boolean
+): string | null {
+	return seasonOver
+		? null
+		: `Claim by ${formatDay(endDate)}. What you leave is lost when the season ends.`;
+}
+
 /** The rewards a round left on the track, and why the first one was refused. */
 function keptWords(
 	asked: number,

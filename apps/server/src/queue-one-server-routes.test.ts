@@ -50,6 +50,52 @@ function seatOf(merc: (typeof mercs)[number]) {
 	return ticket?.match?.serverId ?? null;
 }
 
+describe("A merc banned from one server", () => {
+	const ban = (servers: string[], expiresAt: Date | null = null) =>
+		database.seed("renown_staff_bans", [
+			{ _id: FIRST.steamId, expiresAt, servers, steamId: FIRST.steamId },
+		]);
+	const look = async () => {
+		const now = Date.now();
+		database.seed("renown_queue_tickets", [
+			{
+				_id: FIRST.steamId,
+				displayName: FIRST.name,
+				expiresAt: new Date(now + 300_000),
+				joinedAt: new Date(now - 60_000),
+				playlistId: "missions",
+				seenAt: new Date(now),
+				userId: FIRST.id,
+			},
+		]);
+		signIn(FIRST);
+		await queue();
+		return seatOf(FIRST);
+	};
+	beforeEach(resetQueue);
+
+	test("is seated on another one, also when that one is emptier", async () => {
+		seedServers(
+			heartbeat({ players: 5 }),
+			heartbeat({ players: 1, serverId: "teufort-02" })
+		);
+		ban(["teufort-01"]);
+		expect(await look()).toBe("teufort-02");
+	});
+
+	test("waits while only that one is open", async () => {
+		seedServers(heartbeat());
+		ban(["teufort-01"]);
+		expect(await look()).toBeNull();
+	});
+
+	test("is seated there again once the ban is over", async () => {
+		seedServers(heartbeat());
+		ban(["teufort-01"], new Date(Date.now() - 1000));
+		expect(await look()).toBe("teufort-01");
+	});
+});
+
 describe("One empty server, two playlists", () => {
 	beforeEach(resetQueue);
 

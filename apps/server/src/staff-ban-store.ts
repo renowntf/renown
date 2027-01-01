@@ -97,6 +97,31 @@ export async function staffBanOf(
 	return ban && inForce(ban.expiresAt, now) ? ban : null;
 }
 
+/** The single servers each of these mercs is banned from, still in force. A
+ * ban on every server is not in it. */
+export async function serversBannedFrom(
+	db: Db,
+	steamIds: readonly string[],
+	now: Date
+): Promise<Map<string, readonly string[]>> {
+	if (steamIds.length === 0) {
+		return new Map();
+	}
+	const bans = await db
+		.collection<StoredBan>(BANS)
+		.find({ _id: { $in: [...steamIds] } })
+		.toArray();
+	return new Map(
+		bans
+			.filter(
+				(ban) =>
+					inForce(ban.expiresAt, now) &&
+					!ban.servers.includes(STAFF_ALL_SERVERS)
+			)
+			.map((ban) => [ban._id, ban.servers])
+	);
+}
+
 /** Accounts banned on the site itself, still in force. */
 async function siteBans(
 	db: Db,

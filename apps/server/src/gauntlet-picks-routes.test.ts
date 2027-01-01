@@ -37,6 +37,20 @@ describe("Gauntlet picks: the game server's round", () => {
 		expect(seconds.expiresAt).toBe(new Date(START + 20_000).toISOString());
 	});
 
+	test("a merc whose name did not arrive keeps the round", async () => {
+		const offers = ["phoenix"];
+		const round = await openRound({
+			mercs: [
+				{ offers, steamId: ada.steamId },
+				{ name: " ", offers, steamId: ben.steamId },
+			],
+		});
+		expect(round.picks).toHaveLength(2);
+		expect(
+			database.documents("renown_run_picks").map((pick) => pick.name)
+		).toEqual(["Merc", "Merc"]);
+	});
+
 	test("refuses a wrong token, an unknown server, perk or level", async () => {
 		const noToken = await request(
 			"/api/renown/server-picks",

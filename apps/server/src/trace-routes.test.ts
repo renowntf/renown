@@ -218,6 +218,20 @@ describe("Tracing", () => {
 		});
 	});
 
+	test("the sixth report in a row is refused, whatever is in it", async () => {
+		setSession(MERC);
+		const send = (body: unknown) =>
+			postJson("/api/renown/reports", body, OWN).then(({ status }) => status);
+		const good = { category: "bug", text: "The page broke" };
+		// One with nothing in it is no report, and does not count.
+		expect(await send({ category: "bug", text: "" })).toBe(400);
+		for (let index = 0; index < 5; index++) {
+			expect(await send(good)).toBe(201);
+		}
+		expect(await send(good)).toBe(429);
+		expect(await send({ category: "bug", text: "" })).toBe(429);
+	});
+
 	test("an empty report is refused", async () => {
 		const answer = await postJson(
 			"/api/renown/reports",

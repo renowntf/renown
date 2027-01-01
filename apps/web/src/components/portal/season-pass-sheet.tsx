@@ -41,7 +41,11 @@ import { itemName } from "./season-pass-item";
 import { passLevel } from "./season-pass-level";
 import { HeadlineShow } from "./season-pass-show";
 import { RewardTrack } from "./season-pass-track";
-import { claimedWords, claimsClosedLine } from "./season-pass-words";
+import {
+	claimByLine,
+	claimedWords,
+	claimsClosedLine,
+} from "./season-pass-words";
 import { AuthStrip } from "./shared";
 
 import "../../styles/season-pass.css";
@@ -158,6 +162,10 @@ function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 		}
 	}
 
+	const claimBy =
+		claimable.length > 0 && claimsOpen
+			? claimByLine(pass.endDate, seasonOver)
+			: null;
 	const selectedRewards = cellRewards(pass, selected.level, selected.track);
 
 	return (
@@ -221,7 +229,7 @@ function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 			/>
 
 			<footer className="bp-foot">
-				<p role="status">{source === "down" ? closed : null}</p>
+				<p role="status">{source === "down" ? closed : claimBy}</p>
 				{source === "down" ? (
 					<button className="rn-btn rn-btn--sm" onClick={again} type="button">
 						Try again

@@ -6,7 +6,7 @@
 
 import type { Party } from "@renown/game-data";
 import dynamic from "next/dynamic";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { warmLater } from "../shell/warm-later";
 import { playSound } from "../sound";
@@ -42,10 +42,23 @@ export function ChatDock({
 	const steamId = party?.members.find((member) => member.you)?.steamId ?? null;
 	const partyChat = usePartyChat(partyId, steamId, chat.open, enabled);
 	const dockRef = useDockWidth();
+	const button = useRef<HTMLButtonElement>(null);
+	const open = chat.open;
+	// The panel takes the focus when it opens. When it closes with the focus
+	// still inside, the button gets it back; a press elsewhere keeps its own.
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		return () => {
+			if (document.activeElement === document.body) {
+				button.current?.focus();
+			}
+		};
+	}, [open]);
 	if (!enabled) {
 		return null;
 	}
-	const open = chat.open;
 	return (
 		<>
 			<div className="ch-dock" data-testid="chat-dock" ref={dockRef}>
@@ -59,6 +72,7 @@ export function ChatDock({
 						playSound(open ? "panel-close" : "panel-open");
 						chatActions.setOpen(!open);
 					}}
+					ref={button}
 					type="button"
 				>
 					<svg aria-hidden="true" viewBox="0 0 24 24">

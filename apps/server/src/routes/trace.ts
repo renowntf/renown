@@ -184,6 +184,18 @@ export function registerTraceRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/reports",
 		route(
 			Effect.fn("POST /api/renown/reports")(function* (c) {
+				const userId = yield* ownUserId(c);
+				const now = yield* Clock.currentTimeMillis;
+				const sender = userId ?? clientIp(c);
+				const tooMany = refuse(
+					429,
+					"You sent several reports just now. Try again in a few minutes.",
+					NO_STORE
+				);
+				// Before the report and its files are read, which can be large.
+				if (reportLimiter.full(sender, now)) {
+					return yield* tooMany;
+				}
 				const sent = yield* reportBody(c);
 				const report = yield* decode(
 					siteReportSchema,
@@ -195,14 +207,8 @@ export function registerTraceRoutes(app: Hono<AppEnv>): void {
 				if (!files.ok) {
 					return yield* refuse(400, files.error, NO_STORE);
 				}
-				const userId = yield* ownUserId(c);
-				const now = yield* Clock.currentTimeMillis;
-				if (!reportLimiter.allow(userId ?? clientIp(c), now)) {
-					return yield* refuse(
-						429,
-						"You sent several reports just now. Try again in a few minutes.",
-						NO_STORE
-					);
+				if (!reportLimiter.allow(sender, now)) {
+					return yield* tooMany;
 				}
 				const reportId = newTraceId("R");
 				const event: TraceEvent = {

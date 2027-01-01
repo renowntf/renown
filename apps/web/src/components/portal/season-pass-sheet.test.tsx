@@ -8,7 +8,11 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { SeasonPassSheet as SeasonPassSheetType } from "./season-pass-sheet";
-import { claimedWords, claimsClosedLine } from "./season-pass-words";
+import {
+	claimByLine,
+	claimedWords,
+	claimsClosedLine,
+} from "./season-pass-words";
 import type { passPerks as passPerksType } from "./store-view";
 
 // The /pass sheet as a visitor sees it, rendered from the season config the
@@ -68,6 +72,15 @@ describe("the pass length is the season config's", () => {
 		const html = sheetHtml();
 		expect(trackLevels(html)).toBe(DEFAULT_SEASON.passLevels);
 		expect(html).toContain(`<li>${DEFAULT_SEASON.passLevels} levels</li>`);
+	});
+});
+
+describe("rewards that wait to be claimed", () => {
+	test("say the last day for it, until the season is over", () => {
+		expect(claimByLine("2027-01-15", false)).toBe(
+			"Claim by Jan 15. What you leave is lost when the season ends."
+		);
+		expect(claimByLine("2027-01-15", true)).toBeNull();
 	});
 });
 

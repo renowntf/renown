@@ -71,6 +71,7 @@ void RelayRenownGlobalChat(int client, const char[] text)
         return;
     }
     GetClientName(client, name, sizeof(name));
+    CleanRenownRobotName(name);
     JSONObject payload = new JSONObject();
     payload.SetString("serverId", serverId);
     payload.SetString("steamId", steamId);

@@ -243,6 +243,7 @@ void SendRenownGlobalChat(int client, const char[] text)
     g_RenownGlobalChatBusy[client] = true;
     g_RenownGlobalChatNext[client] = now + RENOWN_GLOBAL_CHAT_GAP;
     GetClientName(client, name, sizeof(name));
+    CleanRenownRobotName(name);
 
     JSONObject payload = new JSONObject();
     payload.SetString("serverId", serverId);

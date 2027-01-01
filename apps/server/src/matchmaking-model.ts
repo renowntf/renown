@@ -269,6 +269,9 @@ export type PlanContext = {
 };
 
 export type QueueSnapshot = {
+	/** The servers a merc in line is banned from, by Steam ID: the bans of
+	 * single servers only. */
+	banned?: ReadonlyMap<string, readonly string[]>;
 	/** Game servers that reported in the online window. */
 	heartbeats: readonly StoredServerHeartbeat[];
 	/** Tickets with a slot that is still held, on any playlist. */

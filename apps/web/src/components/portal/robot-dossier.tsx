@@ -25,6 +25,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { zoneDay } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
+import { useHoldTab } from "../hold-tab";
 import { RobotHead } from "../robot-head";
 import type { RobotLogLine } from "../use-robot-log";
 import { MercStage } from "./merc-stage";
@@ -103,16 +104,19 @@ export function RobotDossier({
 	);
 }
 
-/** A wider screen: the card over the dimmed page. Focus goes to Close,
- * Escape and a click on the page around it close it, and the page under it
- * stays still. */
+/** A wider screen: the card over the dimmed page. Focus goes to Close and
+ * back to what had it, Tab stays in the card, Escape and a click on the page
+ * around it close it, and the page under it stays still. */
 function WideFile({ file, onClose }: { file: RobotFile; onClose: () => void }) {
 	const { robot, seen } = file;
+	const card = useRef<HTMLElement>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const onCloseRef = useRef(onClose);
 	onCloseRef.current = onClose;
+	useHoldTab(card);
 
 	useEffect(() => {
+		const before = document.activeElement;
 		closeRef.current?.focus();
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key === "Escape") {
@@ -125,6 +129,9 @@ function WideFile({ file, onClose }: { file: RobotFile; onClose: () => void }) {
 		return () => {
 			window.removeEventListener("keydown", onKey);
 			document.body.style.overflow = overflow;
+			if (before instanceof HTMLElement && before.isConnected) {
+				before.focus();
+			}
 		};
 	}, []);
 
@@ -144,6 +151,7 @@ function WideFile({ file, onClose }: { file: RobotFile; onClose: () => void }) {
 				className="rb-file"
 				data-kind={robot.kind}
 				data-seen={seen}
+				ref={card}
 				role="dialog"
 			>
 				<FileStage file={file} />

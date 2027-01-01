@@ -43,6 +43,14 @@ async function poll(query: string): Promise<GamePage> {
 	return (await response.json()) as GamePage;
 }
 
+describe("Chat game bridge: a name the game could not send", () => {
+	test("does not cost the merc their line", async () => {
+		const { data, response } = await gameSay("hello", { name: undefined });
+		expect(response.status).toBe(201);
+		expect(data.line).toMatchObject({ name: "Mercenary", text: "hello" });
+	});
+});
+
 describe("Chat game bridge: a two-colour name", () => {
 	test("both colours reach the writer's server and the others", async () => {
 		const { last } = await poll(`serverId=${OTHER}`);

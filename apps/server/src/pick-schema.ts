@@ -30,7 +30,13 @@ const roundMercSchema = z
 	.object({
 		build: buildSchema.default({}),
 		classId: z.union([z.enum(TF_CLASS_IDS), z.literal("")]).default(""),
-		name: z.string().trim().min(1).max(64),
+		// A name the game could not send must not cost the squad its round.
+		name: z
+			.string()
+			.trim()
+			.max(64)
+			.default("")
+			.transform((name) => name || "Merc"),
 		offers: z
 			.array(perkId)
 			.min(1)

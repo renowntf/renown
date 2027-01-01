@@ -29,6 +29,10 @@ public void RenownTest_GlobalChat()
     AssertStrEq("quotes of a console command are dropped", text, "gg all");
     strcopy(text, sizeof(text), " \x01\x03 \t ");
     AssertFalse("only control bytes and spaces", CleanRenownGlobalChatText(text));
+    strcopy(text, sizeof(text), "gg allX");
+    text[6] = 0xC3;
+    AssertTrue("a line cut in the middle of a character", CleanRenownGlobalChatText(text));
+    AssertStrEq("the half character becomes a question mark", text, "gg all?");
     strcopy(text, sizeof(text), "");
     AssertFalse("nothing typed", CleanRenownGlobalChatText(text));
     strcopy(text, sizeof(text), "100% {gold}free %s");

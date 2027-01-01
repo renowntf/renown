@@ -207,7 +207,13 @@ export function planPlaylist(
 			}
 			continue;
 		}
-		const best = pickServer(open, group, first, entries, context);
+		const best = pickServer(
+			openTo(group, open, snapshot.banned),
+			group,
+			first,
+			entries,
+			context
+		);
 		if (!best) {
 			unseated.push(...group);
 			continue;
@@ -301,6 +307,18 @@ export function seatCap(maxPlayers: number, teamSize?: number): number {
 		return reported;
 	}
 	return Math.min(reported, Math.max(1, Math.trunc(teamSize)));
+}
+
+/** The servers no merc of the group is banned from. */
+function openTo(
+	group: readonly StoredQueueTicket[],
+	open: readonly OpenServer[],
+	banned: QueueSnapshot["banned"]
+): readonly OpenServer[] {
+	const shut = new Set(group.flatMap(({ _id }) => banned?.get(_id) ?? []));
+	return shut.size === 0
+		? open
+		: open.filter((server) => !shut.has(server.serverId));
 }
 
 /**

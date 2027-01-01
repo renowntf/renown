@@ -225,7 +225,7 @@ JSONObject BuildRenownGauntletPickMerc(int client, const char[] steamId)
     merc.SetString("steamId", steamId);
     char name[64];
     GetClientName(client, name, sizeof(name));
-    TrimString(name);
+    CleanRenownRobotName(name);
     merc.SetString("name", name[0] != '\0' ? name : "Merc");
     char classId[16];
     if (!GetRenownClassId(client, classId, sizeof(classId)))

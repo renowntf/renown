@@ -40,6 +40,11 @@ import type { LobbyTaunt } from "./taunts";
 import { usePartyTaunts } from "./use-party-taunts";
 import { useTauntBar } from "./use-taunt-bar";
 
+/** What is over the bar while it is open; its own drawer is a sheet too. */
+const DIALOG = "dialog[open]";
+/** Any sheet over the page: G does not open the bar under it. */
+const ANY_SHEET = 'dialog[open], [aria-modal="true"]';
+
 function isTyping(target: EventTarget | null): boolean {
 	return (
 		target instanceof HTMLElement &&
@@ -107,7 +112,7 @@ export function TauntBar({
 				event.altKey ||
 				event.metaKey ||
 				isTyping(event.target) ||
-				document.querySelector("dialog[open]")
+				document.querySelector(open ? DIALOG : ANY_SHEET)
 			) {
 				return;
 			}

@@ -68,7 +68,8 @@ bool CleanRenownGlobalChatText(char[] text)
             text[index] = ' ';
         }
     }
-    TrimString(text);
+    // A line cut in the middle of a character cannot be sent.
+    CleanRenownRobotName(text);
     return text[0] != '\0';
 }
 

@@ -35,7 +35,7 @@ export interface Face {
 	actions: ReactNode;
 	body: ReactNode;
 	kicker: string;
-	note: string | null;
+	note: ReactNode;
 	stub: ReactNode;
 	title: ReactNode;
 	tone: PostMatchTone;
@@ -93,6 +93,18 @@ function countdownNote(requeue: PostMatchRequeue | null): string {
 	return `${party.leaderName} queues the party of ${party.size} when the count ends. Leave the party to stay out.`;
 }
 
+/**
+ * A count inside words that a screen reader reads out when they change. The
+ * count changes every second, so it is left out of that; it can still be read.
+ */
+function Count({ children }: { children: ReactNode }) {
+	return (
+		<span aria-live="off" role="timer">
+			{children}
+		</span>
+	);
+}
+
 function countdownFace({ handle, kicker, list, variant }: FaceInput): Face {
 	const { busy, countdown, requeue } = handle;
 	const left = countdown ?? 0;
@@ -121,7 +133,11 @@ function countdownFace({ handle, kicker, list, variant }: FaceInput): Face {
 				{requeue ? <Fuse endsAt={requeue.dueAt} key={requeue.dueAt} /> : null}
 			</span>
 		),
-		title: card ? `Queuing in ${left}` : (list ?? "Next match"),
+		title: card ? (
+			<Count>{`Queuing in ${left}`}</Count>
+		) : (
+			(list ?? "Next match")
+		),
 		tone: "gold",
 	};
 }
@@ -135,7 +151,7 @@ function rematchTitle(me: PostMatchRematchMember | null): string {
 function rematchNote(
 	handle: PostMatchHandle,
 	me: PostMatchRematchMember | null
-): string {
+): ReactNode {
 	const { countdown, rematch, state } = handle;
 	// A merc still on the run's server plays on there either way; readying
 	// puts them in the party, which stays theirs once they leave it.
@@ -156,7 +172,12 @@ function rematchNote(
 	// Auto-queue keeps counting behind the ready check until the player
 	// readies: say so, or the lone queue comes as a surprise.
 	if (countdown !== null) {
-		return `Auto-queue sends you in alone in ${countdown} s. Ready up to go with the squad instead.`;
+		return (
+			<>
+				Auto-queue sends you in alone in <Count>{`${countdown} s`}</Count>.
+				Ready up to go with the squad instead.
+			</>
+		);
 	}
 	if (state?.queued) {
 		return "You are searching alone right now. Ready up to switch to the squad.";

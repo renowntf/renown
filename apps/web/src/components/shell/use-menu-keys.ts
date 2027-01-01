@@ -113,12 +113,13 @@ export function useMenuKeys(handlers: {
 			) {
 				return;
 			}
-			// Space on a focused button is that button's own press.
+			// Space on a focused button is that button's own press, and on a
+			// list that scrolls (the chat) it scrolls the list.
 			if (
 				event.key === " " &&
 				event.target instanceof HTMLElement &&
 				event.target.matches(
-					"button, a, summary, [role='button'], [role='tab']"
+					"button, a, summary, [role='button'], [role='tab'], [tabindex='0']"
 				)
 			) {
 				return;
