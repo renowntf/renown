@@ -33,7 +33,7 @@ import {
 import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 import { readLevels } from "./levels-store";
-import { latestServerProgress } from "./progress-reads";
+import { latestServerProgress, seasonOverXpOf } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
 import {
 	completedContracts,
@@ -163,7 +163,7 @@ export async function readAchievementNumbers(
 			.collection("renown_run_sessions")
 			.distinct("missionId", { completed: true, steamId }),
 		db.collection(ROBOT_LOG).find({ steamId }).limit(ROBOT_LIMIT).toArray(),
-		latestServerProgress(db, steamId),
+		latestServerProgress(db, steamId, seasonNumber),
 		readPaidSeasonContracts(db, steamId),
 	]);
 	if (!progress && clearedRuns.length === 0 && robotDocs.length === 0) {
@@ -178,7 +178,16 @@ export async function readAchievementNumbers(
 	const careerXp = nonNegativeNumber(progress?.xp?.career);
 	const [stats, levels] = await Promise.all([
 		readCareerStats(db, steamId, progress),
-		readLevels(db, steamId, { latestCareerXp: careerXp, seasonNumber }, values),
+		readLevels(
+			db,
+			steamId,
+			{
+				latestCareerXp: careerXp,
+				seasonNumber,
+				seasonOverXp: seasonOverXpOf(progress, seasonNumber),
+			},
+			values
+		),
 	]);
 	const spells = new Set<string>();
 	const completed = new Set<string>();

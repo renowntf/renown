@@ -6,7 +6,6 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import { BOARD_SCAN_LIMIT } from "./board-rows";
 import { type ClearRow, entryClears } from "./party-rules";
 import { RUN_SESSIONS } from "./run-stats";
 
@@ -18,6 +17,20 @@ import { RUN_SESSIONS } from "./run-stats";
 // earliest round in rotation began. The route is routes/completionists.ts.
 
 type StoredRow = ClearRow & { displayName?: unknown; steamId?: unknown };
+
+/** What the board needs of a run row: every one in the rounds is read. */
+const ROW_FIELDS = {
+	_id: 0,
+	completed: 1,
+	displayName: 1,
+	map: 1,
+	missionId: 1,
+	mode: 1,
+	playlistId: 1,
+	stars: 1,
+	steamId: 1,
+	syncedAt: 1,
+} as const;
 
 function timeOf(row: StoredRow): number | null {
 	if (row.syncedAt instanceof Date) {
@@ -97,16 +110,15 @@ export async function readCompletionists(
 	const rows = db.collection(RUN_SESSIONS);
 	// A clear is a completed run, or an Expedition's first star.
 	const [completed, starred] = await Promise.all(
-		[
-			{ completed: true },
-			{ mode: "expedition", stars: { $gte: 1 } },
-		].map((filter) =>
-			rows
-				.find({ ...filter, syncedAt: { $gte: since } })
-				.sort({ syncedAt: 1 })
-				.limit(BOARD_SCAN_LIMIT)
-				.toArray()
-				.then((found) => found as StoredRow[])
+		[{ completed: true }, { mode: "expedition", stars: { $gte: 1 } }].map(
+			(filter) =>
+				rows
+					.find(
+						{ ...filter, syncedAt: { $gte: since } },
+						{ projection: ROW_FIELDS }
+					)
+					.toArray()
+					.then((found) => found as StoredRow[])
 		)
 	);
 	return answer(

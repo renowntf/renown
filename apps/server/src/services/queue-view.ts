@@ -23,6 +23,7 @@ import {
 	ticketPlaylists,
 } from "../matchmaking";
 import { queueHolds } from "../matchmaking-crew";
+import { isAsleep } from "../server-sleep";
 import type { FleetStatus } from "./fleet";
 import {
 	conductOf,
@@ -74,8 +75,11 @@ export const viewQueue = (
 		// so the fleet hears about every server that reports, private ones too.
 		const seenOf = new Map<PlaylistId, FleetStatus>();
 		// A server that went to sleep still shows its last report for a
-		// while. Nobody is seated on it, on any playlist.
-		const asleep = new Set<string>();
+		// while. Nobody is seated on it, on any playlist. Its row says so at
+		// once, before the fleet reads Alchemy again (#1158).
+		const asleep = new Set(
+			snapshot.reports.filter(isAsleep).map((report) => report.serverId)
+		);
 		for (const state of states) {
 			const seen = yield* runtime.fleetFor(
 				state.playlist.id,

@@ -6,7 +6,8 @@ import type { StoredServerHeartbeat } from "./domain";
 // last report in the database, fresh for up to 3 minutes. `asleepAt` on that
 // row says the report is from before the sleep, so the server list, the live
 // counts, the watch page and whoever takes an empty server leave it out at
-// once (#944). The queue asks the fleet itself (services/queue-view.ts).
+// once (#944). So does the queue, which also asks the fleet for a server that
+// fell asleep by itself (services/queue-view.ts).
 //
 // The mark goes with the next real report: a server that wakes up is offered
 // again from its first heartbeat.

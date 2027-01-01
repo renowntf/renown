@@ -59,6 +59,23 @@ export function parseSoundSettings(saved: unknown): SoundSettings {
 	};
 }
 
+/** What a change of this site's storage in another tab says: the settings
+ * kept there now, or null when it is not about them. A cleared storage names
+ * no key. */
+export function soundFromOtherTab(event: {
+	key: string | null;
+	newValue: string | null;
+}): SoundSettings | null {
+	if (event.key !== null && event.key !== STORE_KEY) {
+		return null;
+	}
+	try {
+		return parseSoundSettings(JSON.parse(event.newValue ?? "null"));
+	} catch {
+		return DEFAULT_SOUND_SETTINGS;
+	}
+}
+
 function readSettings(): SoundSettings {
 	if (typeof window === "undefined") {
 		return DEFAULT_SOUND_SETTINGS;
@@ -87,16 +104,31 @@ export function getSoundSettings(): SoundSettings {
 	return settings;
 }
 
-function changeSettings(next: SoundSettings) {
+function applySettings(next: SoundSettings) {
 	settings = next;
+	for (const listener of listeners) {
+		listener();
+	}
+}
+
+// Another open tab of the site changed them: this one follows, so it goes
+// quiet too, and its next change does not bring old settings back.
+if (typeof window !== "undefined") {
+	window.addEventListener("storage", (event) => {
+		const next = soundFromOtherTab(event);
+		if (next) {
+			applySettings(next);
+		}
+	});
+}
+
+function changeSettings(next: SoundSettings) {
 	try {
 		window.localStorage.setItem(STORE_KEY, JSON.stringify(next));
 	} catch {
 		// Nowhere to keep it: it still holds until the page is closed.
 	}
-	for (const listener of listeners) {
-		listener();
-	}
+	applySettings(next);
 }
 
 export function setSoundMuted(muted: boolean) {

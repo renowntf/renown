@@ -8,7 +8,12 @@ import {
 
 import type { StoredServerProgress } from "./domain";
 import { playerProgressionFromProgress } from "./domain";
-import { mergeServerProgress, tokenTotal, XP_FIELDS } from "./progress-reads";
+import {
+	mergeServerProgress,
+	seasonOverXpOf,
+	tokenTotal,
+	XP_FIELDS,
+} from "./progress-reads";
 
 // Example data only: the Steam id, servers and XP below are made up.
 
@@ -171,6 +176,39 @@ describe("one level across a merc's game servers (#58, #133)", () => {
 			season: casualXpRequiredForLevel(MAX_PASS_LEVELS),
 			seasonPassLevel: 100,
 		});
+	});
+});
+
+describe("season XP past level 100 over all servers (#1154)", () => {
+	const cap = casualXpRequiredForLevel(MAX_PASS_LEVELS);
+	const overOf = (
+		rows: StoredServerProgress[],
+		siteXp = 0,
+		seasonNumber = 3
+	): number =>
+		seasonOverXpOf(mergeServerProgress(rows, { seasonNumber, siteXp }), 3);
+
+	test("is what the servers and the site together have over it", () => {
+		const rows = [
+			row("a", 3, { season: cap - 1000 }),
+			row("b", 3, { season: 6000 }),
+		];
+		expect(overOf(rows)).toBe(5000);
+		expect(overOf(rows, 250)).toBe(5250);
+	});
+
+	test("is nothing for one server, which reports its own overtime", () => {
+		expect(overOf([row("a", 3, { season: cap })])).toBe(0);
+		// Also when a row holds more than a server reports.
+		expect(overOf([row("a", 3, { season: cap + 9000 })])).toBe(0);
+		expect(overOf([row("a", 3, { season: 900 })])).toBe(0);
+	});
+
+	test("counts one season only", () => {
+		const rows = [row("a", 3, { season: cap }), row("b", 2, { season: 9000 })];
+		expect(overOf(rows)).toBe(0);
+		const next = [row("a", 4, { season: cap }), row("b", 4, { season: 9000 })];
+		expect(overOf(next, 0, 4)).toBe(0);
 	});
 });
 

@@ -98,6 +98,9 @@ export type StoredServerProgress = {
 	mode?: "rift" | "expedition" | "aot";
 	/** The season the season XP in `xp` was earned in; missing means Season 0. */
 	seasonNumber?: number;
+	/** Of a merc's rows added up (progress-reads.ts): the season XP past level
+	 * 100 that no server counted as overtime. Never stored. */
+	seasonOverXp?: number;
 	/** When the API took the report; `syncedAt` is the game server's clock. */
 	receivedAt?: Date;
 	serverId?: string;

@@ -106,6 +106,23 @@ describe("IdleSleeper", () => {
 		expect(calls).toEqual([]);
 	});
 
+	test("heartbeats in between do not use the paid hour up (#1157)", async () => {
+		const { sleeper, sleeps } = sleeperOf({ m1: { status: "active" } });
+		// Three heartbeats for every one the clock asks for.
+		const busy = async (from: number, to: number) => {
+			for (let minute = from; minute <= to; minute += 0.5) {
+				await sleeper.report(
+					{ ...beat("m1", minute, minute > 10), sequence: minute * 6 },
+					NOW + minute * MINUTE
+				);
+			}
+		};
+		await busy(0.5, 50);
+		expect(sleeps()).toEqual([]);
+		await busy(50.5, 58);
+		expect(sleeps()).toEqual(["POST /api/servers/m1/hibernate"]);
+	});
+
 	test("a server that just emptied gets a few minutes first", async () => {
 		const { sleeper, sleeps } = sleeperOf({ m1: { status: "active" } });
 		await beats(sleeper, "m1", 3, 57, (minute) => minute >= 55);

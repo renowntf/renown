@@ -72,6 +72,9 @@ export interface LevelSyncReport {
 	/** The season the sync's season XP counts in. */
 	seasonNumber: number;
 	seasonOvertimeXp: number;
+	/** Season XP past level 100 that only all servers and the site together
+	 * have (progress-reads.ts seasonOverXpOf). */
+	totalSeasonOverXp?: number;
 	serverId: string;
 	steamId: string;
 }
@@ -264,7 +267,8 @@ export async function syncLevels(
 			careerXp: Math.max(figures.careerXp, whole(report.totalCareerXp)),
 			classXp: figures.classXp,
 			seasonKey: resetXp ? report.seasonNumber : 0,
-			seasonOvertimeXp: figures.seasonOvertimeXp,
+			seasonOvertimeXp:
+				figures.seasonOvertimeXp + whole(report.totalSeasonOverXp),
 			weaponCounts: weapons.counts,
 		},
 		tuning
@@ -309,12 +313,17 @@ export async function syncLevels(
 /**
  * A merc's levels answer. `latestCareerXp` is their career XP from every
  * server and the site (progress-reads.ts), so a merc no new plugin reported
- * yet still shows their prestige.
+ * yet still shows their prestige. `seasonOverXp` is their season XP past level
+ * 100 that no server counted as overtime by itself (seasonOverXpOf).
  */
 export async function readLevels(
 	db: Db,
 	steamId: string,
-	known: { latestCareerXp: number; seasonNumber: number },
+	known: {
+		latestCareerXp: number;
+		seasonNumber: number;
+		seasonOverXp: number;
+	},
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<LevelsAnswer> {
 	const [doc, weapons] = await Promise.all([
@@ -332,7 +341,7 @@ export async function readLevels(
 			classXp: figures.classXp,
 			paid: paidOf(doc),
 			seasonNumber: known.seasonNumber,
-			seasonOvertimeXp: figures.seasonOvertimeXp,
+			seasonOvertimeXp: figures.seasonOvertimeXp + whole(known.seasonOverXp),
 			steamId,
 			weaponCarried: weapons.carried,
 			weaponCounts: weapons.counts,

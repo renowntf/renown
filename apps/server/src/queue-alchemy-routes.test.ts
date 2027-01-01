@@ -174,6 +174,23 @@ describe("Queue and lobby", () => {
 		expect(alchemy.wakes()).toHaveLength(1);
 	});
 
+	test("nobody is matched on a server that was just put to sleep (#1158)", async () => {
+		const alchemy = alchemyFleet({ pools: "missions=teufort-01" });
+		// As in the seconds after the sleep: Alchemy last said it is up.
+		alchemy.statuses.set("teufort-01", "active");
+		const asleep = { ...heartbeat({ players: 0 }), asleepAt: new Date() };
+		seedServers(asleep);
+		signIn(mercs[0]);
+		const joined = await queue("/api/renown/queue", { playlistId: "missions" });
+		expect(joined.data.ticket).toMatchObject({ match: null });
+		// Its next report ends the sleep, and the merc gets their slot.
+		seedServers({ ...asleep, asleepAt: null });
+		expect((await queue()).data.ticket).toMatchObject({
+			match: { serverId: "teufort-01" },
+			stage: "ready",
+		});
+	});
+
 	test("a server taken for a private game does not hold back the next one", async () => {
 		const alchemy = alchemyFleet({ pools: "missions=teufort-01,teufort-02" });
 		alchemy.statuses.set("teufort-01", "active");

@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DEFAULT_SOUND_SETTINGS, parseSoundSettings } from "./sound-settings";
+import {
+	DEFAULT_SOUND_SETTINGS,
+	parseSoundSettings,
+	soundFromOtherTab,
+} from "./sound-settings";
 
 describe("sound settings", () => {
 	test("an old saved level becomes the Effects level", () => {
@@ -15,6 +19,21 @@ describe("sound settings", () => {
 	test("new settings are read as saved", () => {
 		const saved = { effects: 0.2, master: 0.5, music: 0, muted: false };
 		expect(parseSoundSettings(saved)).toEqual(saved);
+	});
+
+	test("a change in another tab is followed (#1155)", () => {
+		const saved = { effects: 0.2, master: 0.5, music: 0, muted: true };
+		const newValue = JSON.stringify(saved);
+		expect(soundFromOtherTab({ key: "renown:sound", newValue })).toEqual(saved);
+		expect(soundFromOtherTab({ key: "renown:low-perf", newValue })).toBeNull();
+		// The storage was cleared, or holds something else.
+		for (const event of [
+			{ key: null, newValue: null },
+			{ key: "renown:sound", newValue: null },
+			{ key: "renown:sound", newValue: "{" },
+		]) {
+			expect(soundFromOtherTab(event)).toEqual(DEFAULT_SOUND_SETTINGS);
+		}
 	});
 
 	test("anything else gives the defaults", () => {

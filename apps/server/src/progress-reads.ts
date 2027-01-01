@@ -203,13 +203,19 @@ export function mergeServerProgress(
 	const season = Math.max(siteSeason, ...rows.map(rowSeason));
 	let career = siteXp;
 	let seasonXp = seasonNumber === undefined ? 0 : (siteSeasonXp ?? siteXp);
+	// A server counts as overtime only what is past level 100 on itself
+	// (levels-store.ts), so what the sum has over it is counted here (#1154).
+	let reported = seasonXp;
 	for (const row of rows) {
 		career += rowXp(row, "career");
 		if (seasonNumber === null || rowSeason(row) === season) {
-			seasonXp += rowXp(row, "season");
+			const xp = rowXp(row, "season");
+			seasonXp += xp;
+			reported += Math.min(xp, SEASON_XP_MAX);
 		}
 	}
 	seasonXp = Math.min(seasonXp, SEASON_XP_MAX);
+	const seasonOverXp = Math.max(0, reported - SEASON_XP_MAX);
 	const inventory = mergeInventory(rows, latest, siteTokens);
 	const stats = mergeStats(rows);
 	return {
@@ -217,6 +223,7 @@ export function mergeServerProgress(
 		...(inventory ? { inventory } : {}),
 		...(stats ? { stats } : {}),
 		seasonNumber: season,
+		...(seasonOverXp > 0 ? { seasonOverXp } : {}),
 		xp: {
 			...(latest?.xp ?? {
 				weeklyBoostBank: DEFAULT_PROGRESSION.weeklyBoostXpBank,
@@ -226,6 +233,20 @@ export function mergeServerProgress(
 			seasonPassLevel: getCasualProgression(seasonXp).level,
 		},
 	};
+}
+
+/**
+ * The season XP past level 100 that only a merc's servers and the site
+ * together have, in this season. It counts toward stars, next to the overtime
+ * each server reports.
+ */
+export function seasonOverXpOf(
+	progress: StoredServerProgress | undefined,
+	seasonNumber: number
+): number {
+	return progress?.seasonNumber === seasonNumber
+		? (progress.seasonOverXp ?? 0)
+		: 0;
 }
 
 /** What of a row a merc's XP needs: not its stats, contracts or inventory. */

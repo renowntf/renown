@@ -21,9 +21,20 @@ const PAGE_TIMEOUT_MS = 4000;
 /** Slashes at the end of a path. */
 const TRAILING_SLASHES = /\/+$/;
 
-/** The key a page is stored under: its path, "/" for the home page. */
+/**
+ * Pages whose HTML holds what their address asks for after the "?": the error
+ * or match a report is about, the role to apply for.
+ */
+const ASKED_PAGES = ["/report", "/apply"];
+
+/**
+ * The key a page is stored under: its path, "/" for the home page. A page of
+ * ASKED_PAGES is stored under its whole address, so that one link never shows
+ * the page of another.
+ */
 function pagePath(url) {
-	return url.pathname.replace(TRAILING_SLASHES, "") || "/";
+	const path = url.pathname.replace(TRAILING_SLASHES, "") || "/";
+	return ASKED_PAGES.includes(path) ? path + url.search : path;
 }
 
 /** Stands in for a picture that is not stored: an empty frame, not an error. */

@@ -38,6 +38,7 @@ import {
 	type SyncPayouts,
 } from "../payout-delivery";
 import { playIsOpen } from "../play-gate";
+import { seasonOverXpOf } from "../progress-reads";
 import { type RecruitPayout, strikeRecruitPayout } from "../recruit-drive";
 import { mercCompletedRun } from "../renown-sync-schema";
 import {
@@ -127,6 +128,7 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 								serverId: sync.serverId,
 								steamId: sync.steamId,
 								totalCareerXp: nonNegativeNumber(total?.xp?.career),
+								totalSeasonOverXp: seasonOverXpOf(total, seasonNumber),
 							},
 							new Date(now),
 							values

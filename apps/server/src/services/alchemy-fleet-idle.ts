@@ -33,7 +33,8 @@ export type IdleReport = LiveServer & {
 	 * has nobody seated on it or on the way.
 	 */
 	empty: boolean;
-	/** The heartbeat's number: the game counts one every 30 seconds from its start. */
+	/** The heartbeat's number: one every 30 seconds from the game's start, and
+	 * some in between, as when a merc joins. */
 	sequence: number;
 };
 
@@ -124,15 +125,16 @@ export class IdleSleeper {
 		const last = this.#seen.get(report.serverId);
 		// A gap in the heartbeats means the server slept in between.
 		const known = last && now - last.lastAt < NEW_RUN_GAP_MS ? last : null;
-		// The game has run at least as many heartbeats as it counted, and its
-		// machine was woken a little before. That holds after a restart of
-		// the API too, when nothing else is known.
+		// Its first heartbeat here says about how long the game has run, and
+		// its machine was woken a little before. That holds after a restart of
+		// the API too, when nothing else is known. Set once: the heartbeats in
+		// between would make it look older and older (#1157).
 		const counted =
 			now - Math.max(0, report.sequence) * HEARTBEAT_MS - WAKE_BUDGET_MS;
 		const seen: Seen = {
 			emptySince: report.empty ? (known?.emptySince ?? now) : null,
 			lastAt: now,
-			upSince: Math.min(known?.upSince ?? now - WAKE_BUDGET_MS, counted),
+			upSince: known?.upSince ?? counted,
 		};
 		this.#seen.set(report.serverId, seen);
 		return seen;

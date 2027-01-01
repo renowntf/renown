@@ -212,6 +212,17 @@ describe("Completionists board", () => {
 		expect((await board()).rows.map((row) => row.displayName)).toEqual(["Fay"]);
 	});
 
+	test("the newest clear counts after 20,000 others (#1159)", async () => {
+		const [entry] = missions as [PlaylistEntry];
+		database.seed("renown_run_sessions", [
+			...Array.from({ length: 20_000 }, () =>
+				clearRow(ADA, entry, LATEST + 1000)
+			),
+			clearRow(BEN, entry, LATEST + 2000),
+		]);
+		expect((await board()).rows.map((row) => row.steamId)).toEqual([ADA, BEN]);
+	});
+
 	test("the board is kept for 30 seconds", async () => {
 		const [entry] = missions as [PlaylistEntry];
 		expect((await board()).rows).toEqual([]);

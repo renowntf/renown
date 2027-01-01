@@ -201,7 +201,7 @@ function visit(path: string) {
 async function slowVisit(path: string) {
 	let arrive: (page: Answer) => void = () => undefined;
 	late.set(
-		path,
+		urlOf(path).pathname,
 		new Promise((resolve) => {
 			arrive = resolve;
 		})
@@ -475,6 +475,16 @@ describe("a page", () => {
 		startWorker("b");
 		await visit("/");
 		expect(await slowVisit("/records/run-1")).toBe("/records/run-1 late");
+	});
+
+	test("is stored per link only where the link changes it (#1156)", async () => {
+		startWorker("b");
+		await visit("/report?error=1");
+		await visit("/play?from=mail");
+		expect(await slowVisit("/report?error=2")).toBe("/report?error=2 late");
+		expect([...(caches.stores.get("renown-b-pages")?.keys() ?? [])]).toEqual(
+			["/report?error=1", "/play", "/report?error=2"].map((at) => ORIGIN + at)
+		);
 	});
 
 	test("that was never stored is the home page without a network", async () => {
