@@ -41,19 +41,33 @@
 	width: var(--gun);
 	height: calc(var(--gun) / 2);
 	margin: auto;
+	overflow: hidden;
 	pointer-events: none;
-	background: linear-gradient(
-		100deg,
-		transparent 30%,
-		color-mix(in srgb, var(--sheen) 70%, white) 46%,
-		color-mix(in srgb, var(--sheen-2) 70%, white) 54%,
-		transparent 70%
-	);
-	background-size: 260% 100%;
 	mix-blend-mode: screen;
 	-webkit-mask: var(--gun-shape) center / contain no-repeat;
 	mask: var(--gun-shape) center / contain no-repeat;
 	opacity: 0.85;
+}
+
+/* The band of light is drawn 2.6 guns wide, over and over, on a box long
+   enough to cover the gun from one end of its slide to the other: that is
+   1.92 guns each way, the 37.5% of lk-shine (item-art.css). */
+.lk-art__glint::before {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -200%;
+	width: 512%;
+	content: "";
+	background:
+		linear-gradient(
+			100deg,
+			transparent 30%,
+			color-mix(in srgb, var(--sheen) 70%, white) 46%,
+			color-mix(in srgb, var(--sheen-2) 70%, white) 54%,
+			transparent 70%
+		)
+		calc(100% * 2 / 2.52) 0 / calc(100% * 2.6 / 5.12) 100%;
 	animation: lk-shine 2.6s ease-in-out infinite;
 }
 
@@ -76,6 +90,9 @@
 
 .lk-art--sheen[data-3d="true"] :is(.lk-art__gun, .lk-art__glint) {
 	visibility: hidden;
+}
+
+.lk-art--sheen[data-3d="true"] .lk-art__glint::before {
 	animation: none;
 }
 
@@ -108,33 +125,46 @@
 /* Australium: the picture is the weapon itself; a slow gold glint passes,
    cut to the weapon's own outline (--art is its picture) so it never shows
    as a box of light beside the gun. */
-.lk-art--gold::after {
+.lk-art__gold {
 	position: absolute;
 	inset: 2px;
+	overflow: hidden;
 	pointer-events: none;
-	content: "";
-	background: linear-gradient(
-		110deg,
-		transparent 38%,
-		rgba(255, 236, 160, 0.6) 50%,
-		transparent 62%
-	);
-	background-size: 250% 100%;
 	mix-blend-mode: screen;
 	-webkit-mask: var(--art) center / contain no-repeat;
 	mask: var(--art) center / contain no-repeat;
+}
+
+/* As the sheen's band, 2.5 weapons wide and 1.8 each way. */
+.lk-art__gold::before {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -190%;
+	width: 480%;
+	content: "";
+	background:
+		linear-gradient(
+			110deg,
+			transparent 38%,
+			rgba(255, 236, 160, 0.6) 50%,
+			transparent 62%
+		)
+		calc(100% * 1.9 / 2.3) 0 / calc(100% * 2.5 / 4.8) 100%;
 	animation: lk-shine 4s ease-in-out infinite;
 }
 
-.lk-cell[data-locked="true"] .lk-art__glint,
-.lk-cell[data-locked="true"] .lk-art--gold::after {
+.lk-cell[data-locked="true"] :is(.lk-art__glint, .lk-art__gold) {
 	opacity: 0;
+}
+
+.lk-cell[data-locked="true"] :is(.lk-art__glint, .lk-art__gold)::before {
 	animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.lk-art__glint,
-	.lk-art--gold::after {
+	.lk-art__glint::before,
+	.lk-art__gold::before {
 		animation: none;
 	}
 }

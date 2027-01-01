@@ -24,13 +24,15 @@
 	width: 64px;
 }
 
-/* The shine of weapon looks (weapon-art.css). */
+/* The shine of weapon looks (weapon-art.css): the band's own box slides, by a
+ * part of its width. A moving background-position woke the page's main thread
+ * on every frame of the screen (renowntf/renown#322). */
 @keyframes lk-shine {
 	from {
-		background-position: 120% 0;
+		transform: translateX(-37.5%);
 	}
 	to {
-		background-position: -120% 0;
+		transform: translateX(37.5%);
 	}
 }
 
@@ -118,7 +120,11 @@
 		linear-gradient(#2a2420, #2a2420) padding-box,
 		radial-gradient(circle at 78% 82%, #b8383b 0 5px, transparent 5.5px)
 		border-box,
-		repeating-conic-gradient(#2f4a17 0 5deg, #7fa548 5deg 9deg, #41631f 9deg 15deg)
+		repeating-conic-gradient(
+			#2f4a17 0 5deg,
+			#7fa548 5deg 9deg,
+			#41631f 9deg 15deg
+		)
 		border-box;
 	border-color: transparent;
 }

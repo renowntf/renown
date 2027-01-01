@@ -73,6 +73,7 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 				}
 			>
 				<Image alt="" height={64} src={item.image} unoptimized width={64} />
+				{gold ? <span className="lk-art__gold" /> : null}
 			</span>
 		);
 	}
