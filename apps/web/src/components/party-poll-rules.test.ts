@@ -91,7 +91,8 @@ describe("party poll", () => {
 		expect(mayAskParty({ ...hidden, queued: true })).toBe(true);
 		// The leader started the queue: the API told this tab.
 		expect(mayAskParty({ ...hidden, pushed: true })).toBe(true);
-		// Or the party drops them as away (#791).
+		// Or the party drops them as away (#791), also a merc alone in it: the
+		// invite link they copied would die.
 		expect(mayAskParty({ ...hidden, inParty: true })).toBe(true);
 		// Out of sight before the first answer: it may be in a party.
 		expect(mayAskParty({ ...hidden, known: false })).toBe(true);

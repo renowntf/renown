@@ -194,12 +194,12 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			{
 				art: "drop:3",
 				name: "Drop point 3",
-				note: "Three legs and the run is won",
+				note: "+500 XP, then a new escort starts",
 				tone: "locked",
 			},
 		],
 		label: "Escort",
-		rule: "One wave: you walk him while the robots never stop coming. Out of time, the escort is lost and the next mission loads.",
+		rule: "One wave: you walk him while the robots never stop coming. Win it or run out of time, and a new escort starts 10 seconds later.",
 	},
 	expeditions: {
 		badge: "Never lost",
@@ -411,11 +411,11 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			{
 				art: "point:E",
 				name: "Point E",
-				note: "Take all five and the run is won",
+				note: "+500 XP, then a new raid starts",
 				tone: "locked",
 			},
 		],
 		label: "Raid",
-		rule: "One wave: you attack while the robots never stop coming. Out of time, the raid is lost and the next mission loads.",
+		rule: "One wave: you attack while the robots never stop coming. Win it or run out of time, and a new raid starts 10 seconds later.",
 	},
 };

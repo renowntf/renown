@@ -75,8 +75,12 @@ export function makePartyActions(kit: PartyKit) {
 			})
 		);
 
-	/** Removes a member, or takes back the invite to that player. */
-	const kick = (player: PartyPlayer, steamId: string) =>
+	/**
+	 * Removes a member, or takes back the invite to that player. `inviteOnly`
+	 * is the press on an invite: the friend may have accepted it just before,
+	 * and then stays.
+	 */
+	const kick = (player: PartyPlayer, steamId: string, inviteOnly: boolean) =>
 		change(player, (now) =>
 			Effect.gen(function* () {
 				const party = yield* kit.loadOwn(player, now);
@@ -84,6 +88,9 @@ export function makePartyActions(kit: PartyKit) {
 					return yield* refused(400, "Leave the party instead");
 				}
 				if (party.memberIds.includes(steamId)) {
+					if (inviteOnly) {
+						return;
+					}
 					yield* leaderOnly(party, player);
 					yield* kit.withoutMember(party, steamId, now);
 					yield* kit.tell((db) =>

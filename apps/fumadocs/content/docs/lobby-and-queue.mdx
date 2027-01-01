@@ -30,7 +30,7 @@ The queue and parties live on your Steam account. An account made with email see
   steps={[
     ["Searching", "\"Waiting for a slot, place 2\". The ticket waits for a slot on a server that is up."],
     ["Starting", "\"Starting a server, about 3 min\". A server of the playlist is on its way up."],
-    ["Match found", "\"Slot held on Missions SG 1 for 4:59\". A slot is held for five minutes."],
+    ["Match found", "\"Slot held for 4:59\". A slot is held for five minutes."],
     ["Join", "TF2 opens on the server and you are in."],
   ]}
 />
@@ -43,7 +43,7 @@ The queue and parties live on your Steam account. An account made with email see
 | --- | --- | --- |
 | Searching | "Waiting for a slot, place 2" | The ticket waits for a slot on a server that is up. |
 | Starting | "Starting a server, about 3 min" | A server of the playlist is on its way up. |
-| Match found | "Slot held on Missions SG 1 for 4:59" | A slot is held for five minutes and TF2 opens on it. If you queued from a server you are still on, nothing opens until you press Join. |
+| Match found | "Slot held for 4:59" | A slot is held for five minutes and TF2 opens on it. If you queued from a server you are still on, nothing opens until you press Join. |
 
 </Accordion>
 </Accordions>
@@ -140,7 +140,7 @@ flowchart TD
   class refused,missed stop
 ```
 
-Everyone here, ready and free to queue means: Steam linked, every member readied up, nobody away or in a cooldown, and the servers open. A load that fails or takes over 2:30 sends the party back with its place in line. A match holds its slots for 5 minutes. Any member can leave the queue at any stage, and only the leader can stop it for everyone. The playlist queue, which picks no missions, shows Preparing as Starting a server.
+Everyone here, ready and free to queue means: Steam linked, every member readied up, nobody away or in a cooldown, and the servers open. A load that fails or takes over 4 minutes sends the party back with its place in line. A match holds its slots for 5 minutes. Any member can leave the queue at any stage, and only the leader can stop it for everyone. The playlist queue, which picks no missions, shows Preparing as Starting a server.
 
 - **Ready up.** Every member but the leader has a Ready up button where Find a game stands, and can press it again to back out. The lineup shows **Ready** or **Not ready** on each merc, and the leader's button says who the party waits for. Ready lasts until a match is found, and stays when the leader stops the queue or picks other missions. A merc who leaves the queue or the party, or joins a server from TF2, readies up again. A merc on their own has nothing to ready.
 - The leader presses Find a game. Everyone in the party must be there (not away), and the party gets slots on one server or none.
@@ -214,7 +214,7 @@ The mercs who finish a run together stay together for the next one, like TF2 Cas
 
 - **When a run ends** (won or lost), the RED players on the server become its crew. The server moves on to the next mission as usual, and everyone on it comes along.
 - **Held slots.** For 5 minutes the server keeps a slot for every crew member who is not on it: through the map change, after a crash, or after a look at the website. A stranger who would take a held slot is turned away with a message saying when to try again. Crew members always get in.
-- **The way back.** A crew member who dropped out sees "Your team is waiting" with a Rejoin button on the Play screen, which opens TF2 on that server. `retry` in the TF2 console works too. The game says in chat when they are back.
+- **The way back.** A crew member who dropped out sees "Game in progress" with a Rejoin button on the Play screen, which opens TF2 on that server. `retry` in the TF2 console works too. The game says in chat when they are back.
 - **The queue** counts held slots as taken, never seats strangers in them, and never tells a server whose crew is still loading in to load another mission. A crew member who presses Find a game goes back to the crew's server first, together with their party when it fits.
 - **The server list** counts held slots as taken too, and so are the slots the queue gave a party that is still on its way. Join shows only while a slot is free for anyone.
 - **When it ends.** The hold ends when its time is up, or once no crew member has been connected for a minute, so an empty server is never kept closed.
@@ -282,7 +282,7 @@ Renown follows the leaver rules of other team games (Dota 2's reconnect timer, O
 While matchmaking is being fixed, leaving a run or a found match, going AFK and missing a match cost nothing: no warning, no cooldown, and earlier offences are ignored. Seats and slots are still held as described here. The offences and cooldowns below apply again once an admin turns "Queue penalties" back on.
 </Callout>
 
-**A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for 3 minutes. The seat is held like a crew slot: strangers are turned away, the Play screen offers "Your team is waiting" with Rejoin, and coming back in time costs nothing. Going to spectator mid-run (TF2's idle check, or by hand) holds the seat the same way. A free-for-all Expedition is drop in, drop out, and holds no seat in a team.
+**A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for 3 minutes. The seat is held like a crew slot: strangers are turned away, the Play screen offers "Game in progress" with Rejoin, and coming back in time costs nothing. Going to spectator mid-run (TF2's idle check, or by hand) holds the seat the same way. A free-for-all Expedition is drop in, drop out, and holds no seat in a team.
 
 **A full server keeps your slot.** A merc who drops out of a full server keeps their slot for the same 3 minutes in every mode: an Expedition (a 10/10 Big Squad too), before the first wave, or between runs. Anyone else who tries to join, from the server browser or by connect, is turned away until the merc is back or the 3 minutes run out. Then the slot simply opens: it is not a leave and costs nothing.
 

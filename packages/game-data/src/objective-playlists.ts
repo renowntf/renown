@@ -80,7 +80,7 @@ export const OBJECTIVE_PLAYLISTS: readonly (PlaylistDefinition & {
 		tagline: "Take every point before time runs out",
 		versusStock: [
 			"No bomb and no hatch: you attack, capturing 5 control points in order",
-			"A 10 minute clock for the clear bonus. Run out and a new raid starts next wave: the run is never lost",
+			"A 10 minute clock for the clear bonus. Run out and a new raid starts 10 seconds later: the run is never lost",
 			ENDLESS_RULES,
 			NO_RESPAWN_LINE,
 			BIG_SQUAD_LINE,
@@ -110,7 +110,7 @@ export const OBJECTIVE_PLAYLISTS: readonly (PlaylistDefinition & {
 		versusStock: [
 			"No bomb and no hatch: you walk the Civilian through 3 drop points",
 			"The Civilian can't die: robots knock him down and mercs at his side revive him",
-			"A 10 minute clock for the clear bonus. Run out and a new escort starts next wave: the run is never lost",
+			"A 10 minute clock for the clear bonus. Run out and a new escort starts 10 seconds later: the run is never lost",
 			ENDLESS_RULES,
 			NO_RESPAWN_LINE,
 			BIG_SQUAD_LINE,
@@ -184,9 +184,7 @@ export const OBJECTIVE_PLAYLISTS: readonly (PlaylistDefinition & {
 export function isObjectivePlaylistId(
 	id: PlaylistId
 ): id is ObjectivePlaylistId {
-	return (
-		id === "raid" || id === "escort" || id === "civilian" || id === "fort"
-	);
+	return id === "raid" || id === "escort" || id === "civilian" || id === "fort";
 }
 
 /** The objective a playlist runs: its own for Raid, Escort, Civilian, Defend
@@ -348,10 +346,5 @@ export function objectiveMissions(
 	);
 	return id === "civilian"
 		? civilian
-		: pickMissions(
-				`fort:${day}`,
-				byMap,
-				mapIdsOf(civilian),
-				expeditionMapIds
-			);
+		: pickMissions(`fort:${day}`, byMap, mapIdsOf(civilian), expeditionMapIds);
 }

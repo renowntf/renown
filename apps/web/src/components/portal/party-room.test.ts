@@ -62,11 +62,11 @@ function offered(status: PartyStatus) {
 	const taken: string[] = [];
 	const party = {
 		busy: () => false,
-		kick: (steamId: string) => {
+		openPanel: () => undefined,
+		withdraw: (steamId: string) => {
 			taken.push(steamId);
 			return Promise.resolve();
 		},
-		openPanel: () => undefined,
 	} as unknown as PartyState;
 	const place = partyRoom(status, party).open.find((one) => one.pending);
 	const actions = place?.actions ?? [];

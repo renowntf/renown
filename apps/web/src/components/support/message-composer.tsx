@@ -1,15 +1,17 @@
 "use client";
 
 // Where a player or staff writes in a support ticket (styles/support.css).
-// Each message has its own id, kept until it is sent: a retry after a lost
-// answer is the same message, so the API stores it once. A refused message
-// stays in the field with the API's words for why. What a player has written
-// so far stays in the tab, so Back and a refresh keep it, until it is sent.
+// Each message has its own id, kept until it is sent (outgoing-message.ts): a
+// retry after a lost answer is the same message, so the API stores it once. A
+// refused message stays in the field with the API's words for why. What a
+// player has written so far stays in the tab, so Back and a refresh keep it,
+// until it is sent.
 
 import { TICKET_TEXT_MAX } from "@renown/game-data";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 
 import { readDraft, saveDraft } from "@/lib/tab-draft";
+import { forgetOutgoing, outgoingMessage } from "./outgoing-message";
 import type { OutgoingMessage } from "./support-api";
 
 /** The counter shows once this few characters are left. */
@@ -47,15 +49,15 @@ export function MessageComposer({
 			return;
 		}
 		// The same words again are the same message; other words are a new one.
-		if (outgoing.current?.text !== words) {
-			outgoing.current = { id: crypto.randomUUID(), text: words };
-		}
+		const message = outgoingMessage(draftKey, outgoing.current, words);
+		outgoing.current = message;
 		setSending(true);
 		setProblem("");
-		const refusal = await onSend(outgoing.current, close);
+		const refusal = await onSend(message, close);
 		setSending(false);
 		if (refusal === null) {
 			outgoing.current = null;
+			forgetOutgoing(draftKey);
 			setText("");
 			saveDraft(draftKey, "");
 		} else {

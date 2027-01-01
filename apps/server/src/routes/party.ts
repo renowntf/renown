@@ -18,6 +18,7 @@ import {
 	partyClassSchema,
 	partyDeclineSchema,
 	partyJoinSchema,
+	partyKickSchema,
 	partyMemberSchema,
 	partyPingReportSchema,
 	partyQueueStartSchema,
@@ -167,8 +168,8 @@ export function registerPartyRoutes(app: Hono<AppEnv>): void {
 		emptyPartyRequestSchema,
 		(parties, player) => parties.leave(player)
 	);
-	change("/api/renown/party/kick", partyMemberSchema, (parties, player, body) =>
-		parties.kick(player, body.steamId)
+	change("/api/renown/party/kick", partyKickSchema, (parties, player, body) =>
+		parties.kick(player, body.steamId, body.invite === true)
 	);
 	change(
 		"/api/renown/party/promote",

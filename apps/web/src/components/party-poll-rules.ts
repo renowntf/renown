@@ -32,11 +32,12 @@ export type PartyOutcome =
  * Whether the page asks the party desk now. A merc in the queue waits in
  * another tab or window, and the API passes over a ticket nobody asked about
  * for 30 seconds, so their hidden tab goes on asking. So does the hidden tab
- * of a merc in a party with others (`inParty`), or the party sees them as
- * away and drops them after 5 minutes (#791). A page that went out of sight
- * before its first answer does not know yet (`known`), so it asks until it
- * does. A hidden tab also asks once when the API says something changed
- * (`pushed`): the leader may have started the queue.
+ * of a merc in a party (`inParty`), or the party drops them after 5 minutes
+ * (#791): one alone may have sent an invite or a link that a friend opens
+ * later. A page that went out of sight before its first answer does not know
+ * yet (`known`), so it asks until it does. A hidden tab also asks once when
+ * the API says something changed (`pushed`): the leader may have started the
+ * queue.
  */
 export function mayAskParty(ask: {
 	hidden: boolean;

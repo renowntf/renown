@@ -87,4 +87,6 @@ export interface PartyState {
 	status: PartyStatus | null;
 	/** Suggests a mission to the leader (`on`), or takes it back. */
 	want: (entryId: string, on: boolean) => Promise<boolean>;
+	/** Takes an invite back. A friend who accepted it just before stays. */
+	withdraw: (steamId: string) => Promise<boolean>;
 }

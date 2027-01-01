@@ -78,10 +78,14 @@ export class Parties extends Context.Service<
 			player: PartyPlayer,
 			target: PartyJoin
 		): Effect.Effect<PartyStatus, Failure>;
-		/** Removes a member, or takes back the invite to that player. */
+		/**
+		 * Removes a member, or takes back the invite to that player. With
+		 * `inviteOnly` a player who is a member by now stays in the party.
+		 */
 		kick(
 			player: PartyPlayer,
-			steamId: string
+			steamId: string,
+			inviteOnly: boolean
 		): Effect.Effect<PartyStatus, Failure>;
 		leave(player: PartyPlayer): Effect.Effect<PartyStatus, Failure>;
 		/** Sets the class the player shows as in the squad lineup. */

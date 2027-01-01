@@ -207,6 +207,26 @@ describe("Parties", () => {
 		expect(taken.data.party?.pending).toEqual([]);
 	});
 
+	test("taking back an invite never removes a friend who just accepted it", async () => {
+		await partyUp(second);
+		signIn(leader);
+		const late = { invite: true, steamId: second.steamId };
+		const kept = await post("/kick", late);
+		expect(kept.response.status).toBe(200);
+		expect(kept.data.party?.members.map((one) => one.steamId)).toEqual([
+			leader.steamId,
+			second.steamId,
+		]);
+
+		// An invite nobody answered yet is taken back.
+		await post("/invite", { steamId: third.steamId });
+		const taken = await post("/kick", {
+			invite: true,
+			steamId: third.steamId,
+		});
+		expect(taken.data.party?.pending).toEqual([]);
+	});
+
 	test("strangers cannot be invited, and nobody without an account", async () => {
 		signIn(leader);
 		const stranger = await post("/invite", { steamId: NOT_A_FRIEND.steamId });

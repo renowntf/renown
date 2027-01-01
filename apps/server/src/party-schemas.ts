@@ -26,6 +26,13 @@ export const emptyPartyRequestSchema = z.object({}).strict();
 export const partyMemberSchema = z
 	.object({ steamId: steamId64Schema })
 	.strict();
+/**
+ * Who to take out of the party. With `invite` only an invite is taken back:
+ * a friend who accepted it in the meantime stays a member.
+ */
+export const partyKickSchema = z
+	.object({ invite: z.boolean().optional(), steamId: steamId64Schema })
+	.strict();
 export const partyDeclineSchema = z.object({ partyId: partyIdSchema }).strict();
 export const partyClassSchema = z
 	.object({ playerClass: z.enum(TF_CLASS_IDS) })

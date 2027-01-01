@@ -4,9 +4,9 @@
 // something is going on (other members, invites, a queue), every 15 seconds
 // otherwise, and at once when the API says the party, an invite or the queue
 // changed (presence-push.ts). A hidden tab asks as often while its merc is in
-// the queue, every 30 seconds while they are in a party with others or it has
-// no answer yet, and else only when the API says so. When to ask again after a known state or a
-// failure is party-poll-rules.ts.
+// the queue, every 30 seconds while they are in a party or it has no answer
+// yet, and else only when the API says so. When to ask again after a known
+// state or a failure is party-poll-rules.ts.
 
 import type { PartyStatus } from "@renown/game-data";
 import {
@@ -19,7 +19,6 @@ import {
 
 import {
 	hiddenWait,
-	inPartyWithOthers,
 	mayAskParty,
 	newerParty,
 	nextPartyPoll,
@@ -49,7 +48,7 @@ export function usePartyPoll(
 	const isIdle = useInputIdle();
 	const fast = partyPollDelay(status) === PARTY_POLL_BUSY_MS;
 	const queued = Boolean(status?.queue);
-	const inParty = inPartyWithOthers(status);
+	const inParty = Boolean(status?.party);
 	const closing = enabled && saysClosing(status);
 	const askRef = useRef<(() => void) | null>(null);
 	// The party desk answers a merc with Steam only, so its Steam ID is the

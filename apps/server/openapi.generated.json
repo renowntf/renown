@@ -2659,7 +2659,7 @@
 		},
 		"/api/renown/party/kick": {
 			"post": {
-				"description": "The leader removes a member, or takes back an invite to that player.",
+				"description": "The leader removes a member, or takes back an invite to that player. With `invite: true` only an invite is taken back: a player who accepted it in the meantime stays.",
 				"operationId": "postPartyKick",
 				"requestBody": {
 					"content": {
@@ -2667,6 +2667,9 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"invite": {
+										"type": "boolean"
+									},
 									"steamId": {
 										"type": "string",
 										"pattern": "^[0-9]{17}$"

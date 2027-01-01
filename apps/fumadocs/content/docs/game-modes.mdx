@@ -9,12 +9,12 @@ description: The ten Renown playlists, from full Missions and endless Expedition
   kicker="Ten playlists, one robot army"
   line="TF2 maps, classes and MvM waves underneath, a co-op game on top"
   position="50% 40%"
-  facts={[["Playlists", "10"], ["Mercs", "1 to 10"], ["Modifiers", "20"], ["New maps", "Daily, 5 pm SGT"]]}
+  facts={[["Playlists", "10"], ["Mercs", "1 to 10"], ["Modifiers", "23"], ["New maps", "Daily, 5 pm SGT"]]}
 />
 
 <InShort>
 - **Pick on Play.** Every playlist that is on shows its missions on one board on renown.tf. Picking a mission picks its playlist with it.
-- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. A Raid, an Escort, a Civilian and a Defend the Fort are one wave that ends when it is won, then the next mission loads. An Expedition is one endless wave. Gauntlet goes on as deep as the squad can go.
+- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. A Civilian and a Defend the Fort are one wave that ends when it is won, then the next mission loads. An Expedition is one endless wave, and so are a Raid and an Escort: win or lose the objective and a new one starts. Gauntlet goes on as deep as the squad can go.
 - **A lost wave starts again.** In every mode, as in TF2's own MvM, everyone comes back and the wave is played again. A lost wave never ends the run or changes the map.
 - **Down? Wait at your grave.** Any merc can stand on it to revive you, and more helpers are faster.
 </InShort>
@@ -82,13 +82,15 @@ Every game server runs one playlist. The Play screen shows the missions of every
 | Modifier | What it does | Where |
 | --- | --- | --- |
 | Glass Cannon | +50% damage dealt and taken | Any playlist that rolls it |
-| Charge Surge | Every robot's charge roll goes one class higher: stock robots come Overcharged, more come Australium and Cursed, with more loot | Expeditions only, so never Blitz or Elite Ops |
 | Low Gravity | 40% gravity | Any playlist that rolls it |
 | Bloodlust | No regen, robot kills heal 40 | Any playlist that rolls it |
 | Hardcore | No grave revives | Any playlist that rolls it |
 | Double XP | XP is doubled | Any playlist that rolls it |
 | x10 | Ten times the cash from every credit and ten times the clip and reserve ammo, against robots with 2.5 times the health that hit 25% harder. Renown XP stays the same | Blitz only |
 | No Respawns | "Revives only": downed mercs never respawn, not even at the end of a wave. Only a grave revive brings them back | Raid and Defend the Fort one day, Escort and Civilian the next |
+| Big Squad | The team holds up to 10 mercs, not 6, so a party of 7 to 10 can queue together | Any playlist that rolls it |
+| Haunted | Skeletons rise around the map, up to 8 at a time, and a Halloween boss comes twice as often | Expeditions only |
+| Field Respawn | A downed merc who respawns comes back where they fell, with 2 seconds of cover. A pit or a spawn room sends them to base | Expeditions only |
 | Spell Drops | Spell books turn up around the map, one every 75 seconds and up to 4 at a time. Each gives a random spell for one cast; a purple book holds a rare one | Expeditions only |
 | Wild Magic | Your spell book always holds a random spell in place of your equipped one, and every cast rolls a new one 3 seconds later. Casts never run out, and robots have 20% more health | Expeditions only |
 | Crits Only | Every hit a merc or their Sentry Gun lands on a robot or Tank is a critical hit. Robots and Tanks have twice the health, and robots do not crit | Blitz and Elite Ops |
@@ -118,10 +120,10 @@ maps.
 </Accordion>
 <Accordion title="Rotation details">
 
-Raid and Escort run on the Expedition rules. Both keep off the day's
-Expedition maps when the pool has room and run Big Squad every other day. Their entries read "5 points · map" and "3 legs · map".
+Raid and Escort run on the Expedition rules. Both keep off the day's Expedition
+maps when the pool has room and run Big Squad every other day. Their entries read "5 points · map" and "3 legs · map".
 
-After a mission ends (or a Raid or Escort run ends) the server changes to the
+After a mission ends (or a Civilian or Defend the Fort run is won) the server changes to the
 playlist's next map. When the rotation moves on and the current map is no
 longer in it, an empty server switches at once and a busy one finishes the run
 first. The Play screen only offers a server that runs the playlist you picked.
@@ -142,24 +144,23 @@ back, and the run goes on. It works in any playlist that rolls it.
 </Accordion>
 <Accordion title="A lost wave">
 
-A lost wave (a deployed bomb, a captured flag in Attack on Teufort, a Raid or
-Escort clock that runs out, or a wipe under No Respawns) starts again with
-everyone back, as in TF2's own MvM, and the run, its clock and everyone's
-sack go on. This holds in every mode: Missions, Attack on Teufort,
+A lost wave (a deployed bomb, a captured flag in Attack on Teufort, or a wipe
+under No Respawns) starts again with everyone back, as in TF2's own MvM, and
+the run, its clock and everyone's sack go on. This holds in every mode: Missions, Attack on Teufort,
 Expeditions, Raid, Escort, Gauntlet and Invasion. There is no end screen, no
-map change and nobody is queued away. A timed attempt still stops at a lost
-wave.
+map change and nobody is queued away. A Raid or Escort clock that runs out
+loses no wave: a new raid or escort starts 10 seconds later. A timed attempt
+still stops at a lost wave.
 
 </Accordion>
 <Accordion title="Bots fill empty seats">
 
-In a Mission, Blitz, Elite Ops, Attack on Teufort, Invasion, Raid, Escort or
-Gauntlet, bots on your side take the seats no merc is in, but always leave one seat open so another
-merc can join: a merc on their own plays with 4 bots on their team (8 with Big
-Squad). Every merc who joins takes the open seat and a bot steps out to open
-the next one, and a seat kept for a merc on the way (from the queue, or back
-after a drop) stays free for them. The bots never ready up before every merc on
-the team has, and leave when the last merc does.
+In a Mission, Blitz, Elite Ops, Attack on Teufort, Invasion, Raid, Escort, Gauntlet, Civilian or
+Defend the Fort, bots on your side take the seats no merc is in, but always leave one seat open so
+another merc can join: a merc on their own plays with 4 bots on their team (8 with Big Squad). Every
+merc who joins takes the open seat and a bot steps out to open the next one, and a seat kept for a
+merc on the way (from the queue, or back after a drop) stays free for them. The bots never ready up
+before every merc on the team has, and leave when the last merc does.
 
 Plain Expeditions get no bots. The bots count as mercs for the
 robots, so a filled squad meets robots made for its size. In a Raid only mercs
@@ -311,7 +312,7 @@ appears where a merc is standing, outside the spawn room.
 
 ### Escort
 
-Every 3rd checkpoint (every 3rd wave in Raid and Escort) a **Mann Co. Courier** joins RED and walks to a drop point
+Every 3rd checkpoint a **Mann Co. Courier** joins RED and walks to a drop point
 while the robots try to stop it. It works like a payload cart with a pulse:
 it only walks while a living merc is close. Get it there and every merc on RED
 earns 250 XP; if it dies the escort fails and the run goes on.
@@ -321,7 +322,7 @@ earns 250 XP; if it dies the escort fails and the run goes on.
 
 | Rule | Value |
 | --- | --- |
-| When | At every 3rd checkpoint of the run (every 3rd wave in Raid and Escort). If an extraction Teleporter opens then, the Courier comes at the next one instead. One escort at a time |
+| When | At every 3rd checkpoint of the run, never in a Raid or an Escort: those have their own objective. If an extraction Teleporter opens then, the Courier comes at the next one instead. One escort at a time |
 | The Courier | A RED bot with the Civilian model, a gold tint and an outline. It has 600 health plus 200 for every merc on RED, up to 2,000. It never fires |
 | The route | From free ground next to the RED spawn to a drop point about 2,000 to 4,000 units of walking away, as far toward the robots' spawn as that allows. The path is laid out on the map's nav mesh |
 | Moving | About 150 units per second while at least one living merc is within 500 units. It stops when nobody is near, and waits for the next robots after a checkpoint |
@@ -345,7 +346,7 @@ from the old objective take its place. Short [side quests](/docs/side-quests) co
 
 ### Halloween bosses
 
-After every 4th checkpoint (every 4th cleared wave in Raid and Escort), one of TF2's own Halloween bosses
+After every 4th checkpoint (every 2nd with the Haunted modifier), one of TF2's own Halloween bosses
 crashes in as a side objective, health bar and all. Bring it down within 2
 minutes and every merc who hit it earns 250 XP.
 
@@ -363,7 +364,7 @@ minutes and every merc who hit it earns 250 XP.
 
 | Rule | Value |
 | --- | --- |
-| When | Expeditions: after every 4th checkpoint. Raid and Escort: the wave after every 4th cleared wave |
+| When | After every 4th checkpoint, in Raid and Escort too. With the Haunted modifier, after every 2nd |
 | Which | Random, never the same boss twice in a row |
 | Where | 20 seconds after it is due, on a spot the robots also arrive on, best about 1,300 units from the nearest merc |
 | Sides | The Horsemann, MONOCULUS! and Merasmus attack anyone in reach, robots too. The Skeleton King fights for BLU and only goes after the mercs |
@@ -479,7 +480,7 @@ clear time never depends on a lucky roll.
 </Accordion>
 <Accordion title="Credits, drops and spells">
 
-- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates get 10% of it as XP too. A live 2x event is a separate multiplier and does not change who owns the pickup.
+- MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates get 10% of it as XP too. A Double XP Rush adds to the XP and does not change who owns the pickup.
 - Generic class/weapon token drops are separate picker-only drops.
 - Spells and dropping or picking up weapons also work in Expeditions only (Raid and Escort included). Missions, Blitz, Elite Ops and Attack on Teufort play with TF2's own MvM rules, so nobody can set a record with them.
 

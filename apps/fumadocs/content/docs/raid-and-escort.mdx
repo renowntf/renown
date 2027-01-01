@@ -1,6 +1,6 @@
 ---
 title: Raid and Escort
-description: The two Expedition playlists with a timed objective on top, control points or the Civilian, played as one wave that ends the mission.
+description: The two Expedition playlists with a timed objective on top, control points or the Civilian, played as one endless wave.
 ---
 
 <PageHero
@@ -14,7 +14,7 @@ description: The two Expedition playlists with a timed objective on top, control
 <InShort>
 - **Every Expedition rule stays, in one wave.** No break between robots, the [boosts](/docs/game-modes#map-pool) every Expedition merc gets (endless ammo and metal, regen, faster attacks and reloads, more health), charged robots, extraction and the Halloween bosses.
 - **One timed job on top.** Raid: capture 5 points in order. Escort: walk the Civilian through 3 drop points.
-- **One wave, one mission.** Finish the job and the mission is won: the end screen shows and the next mission loads. Run out of time, or let the robots take the wave, and the wave starts again with the same squad.
+- **Win or lose, a new one starts.** Finish the job and everyone is paid. Run out of time and there is no clear XP. Either way the robots keep coming and a new raid or escort starts 10 seconds later. If the robots take the wave, it starts again with the same squad.
 - **You start it.** Nobody is readied for you, queue or not: buy your upgrades, then ready up with F4 and the wave starts once the squad is ready, as in TF2's own Mann vs. Machine.
 - **Both count for contracts.** Every point, every leg and every cleared job.
 </InShort>
@@ -42,7 +42,7 @@ Control points around the map, captured in order against the clock, in the spiri
     ["Find the live one", "Real control points with holograms, on your HUD as A to E. Only the next one is live: orange outline and a marker through walls with the distance."],
     ["Hold it", "40 seconds for one merc alone, about 19 with four. A robot on the point blocks it, and robots alone push it back."],
     ["+100 XP", "Every merc on RED is paid and the next point goes live at once."],
-    ["All five", "+500 XP each and the run is won, the MvM way."],
+    ["All five", "+500 XP each, and a new raid starts 10 seconds later."],
   ]}
 />
 
@@ -51,15 +51,15 @@ Control points around the map, captured in order against the clock, in the spiri
 
 | Rule | Value |
 | --- | --- |
-| When | The points are laid out 3 seconds after the wave starts, and the clock starts with them. The raid is the whole mission: one wave, one raid |
+| When | The points are laid out 3 seconds after the wave starts, and the clock starts with them. The run is one endless wave, one raid after another |
 | The points | 5 (A to E), laid out on the map's nav mesh: A about 900 to 1,600 units of walking from the RED spawn, each next point as far again from the one before, on toward the robots' spawn and at least 700 units from every earlier point. A map with room for fewer gets fewer, at least 3. With room for less, the missing points are placed by straight line over known free ground, at least 350 units apart and clear of the robots' spawn, so every raid has a point to capture |
 | The points on the map | Real TF2 control points: a hologram on a control point base at each one, and the HUD shows every point as an icon, A to E, with who owns it and TF2's own capture bar. Each point needs the one before it. A map with control points of its own, such as Mannhattan, keeps a base, an orange ring and a capture line in the middle of the screen instead |
 | The live point | Only the next point is live. It shows an orange outline and TF2's training annotation to everyone through walls: "Point B · capture" with the distance |
 | Capturing | Radius 160 units. 40 seconds for one living merc alone; more mercs are faster by TF2's own capture rule (n mercs capture 1 + 1/2 + ... + 1/n times as fast): about 27 seconds with two, 22 with three, 19 with four. A Scout counts as two. A living robot on the point blocks the capture, and robots alone on it push the bar back. With nobody on it, a full bar drains in 20 seconds |
 | A captured point | TF2's capture sound and announcer line to everyone, chat "Point B captured. 3 to go.", 100 XP to every merc on RED (the playlist XP multiplier applies), and it counts for contracts. The next point goes live at once |
 | The clock | 10:00, from the first point on, never paused. A line under the run timer shows it: "Raid · Point B · 2 of 5 · 7:42". The announcer warns everyone at 1:00 and at 0:10 |
-| Every point taken | 500 XP to every merc on RED, it counts for contracts, and the run is won: RED wins the round the MvM way and the run is reported as completed |
-| The clock runs out | The raid fails: no clear XP, chat "Time is up at point C of 5", and the robots win the round. The wave starts again with the squad still there, and the raid with it from the first point |
+| Every point taken | 500 XP to every merc on RED, and it counts for contracts. The robots keep coming and a new raid starts 10 seconds later |
+| The clock runs out | The raid fails: no clear XP, and chat says "Time is up at point C of 5". The robots keep coming and a new raid starts 10 seconds later, from a first point |
 | The robots take the wave | A deployed bomb or a No Respawns wipe starts the wave and the raid again the same way |
 | A lost wave or the end of the run | The points and their markers leave quietly |
 
@@ -83,7 +83,7 @@ The Expedition's Courier becomes the objective: protect **the Civilian** through
     ["Stay close", "It walks while a living merc is within 500 units, and never waits between waves."],
     ["Knocked down", "Lethal damage leaves it at 1 HP and down. Stand next to it for 4 seconds to get it up."],
     ["+250 XP", "Each drop point pays every merc on RED, and the next leg starts at once."],
-    ["Three legs", "+500 XP more each and the run is won, the MvM way."],
+    ["Three legs", "+500 XP more each, and a new escort starts 10 seconds later."],
   ]}
 />
 
@@ -92,7 +92,7 @@ The Expedition's Courier becomes the objective: protect **the Civilian** through
 
 | Rule | Value |
 | --- | --- |
-| When | 3 seconds after the wave starts. The clock starts when a merc first reaches the Civilian. The escort is the whole mission: one wave, one escort |
+| When | 3 seconds after the wave starts. The clock starts when a merc first reaches the Civilian. The run is one endless wave, one escort after another |
 | The Civilian | The Courier bot under the name "The Civilian": Civilian model a quarter bigger than a merc, gold tint, outline, 600 health plus 200 for every merc on RED, up to 2,000 |
 | The robots | They come for the Civilian. While it is down they come for a random merc instead, until it is back up. They arrive at least 900 units from it and out of its sight, as they do for a merc |
 | Head start | The Civilian is ubered and takes no damage until a merc first comes within 500 units, and the robots come for the mercs until then. The Uber lasts 8 seconds more after that |
@@ -103,8 +103,8 @@ The Expedition's Courier becomes the objective: protect **the Civilian** through
 | Knocked down, never dead | Damage that would kill it leaves it at 1 HP and knocks it down: stunned, not moving, and taking no damage. TF2's training annotation "The Civilian is down" shows to everyone through walls |
 | Getting it up | Mercs within 120 units revive it with the grave revive's rule: 4 seconds for one merc, n mercs n times faster. The progress waits while nobody is near. It gets up at half health and walks on |
 | A leg delivered | 250 XP to every merc on RED (the playlist XP multiplier applies), it counts for contracts, chat "Drop point reached. 2 to go.", and the next leg starts at once |
-| Every leg delivered | 500 XP more, it counts for contracts, and the run is won: RED wins the round the MvM way and the run is reported as completed |
-| The clock runs out | 10:00 from when a merc first reaches the Civilian, never paused. The escort fails: no clear XP, the Civilian leaves, and the robots win the round. The wave starts again with the squad still there, and the escort with it from the first drop point |
+| Every leg delivered | 500 XP more, and it counts for contracts. The robots keep coming and a new escort starts 10 seconds later |
+| The clock runs out | 10:00 from when a merc first reaches the Civilian, never paused. The escort fails: no clear XP, and the Civilian leaves. The robots keep coming and a new escort starts 10 seconds later, from a first drop point |
 | The robots take the wave | A deployed bomb or a No Respawns wipe starts the wave and the escort again the same way |
 | A lost wave or the end of the run | The Civilian leaves quietly |
 

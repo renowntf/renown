@@ -407,5 +407,7 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		status: enabled ? status : null,
 		want: (entryId, on) =>
 			run(`want:${entryId}`, "/want", { entryId, want: on }),
+		withdraw: (steamId) =>
+			run(`kick:${steamId}`, "/kick", { invite: true, steamId }),
 	};
 }

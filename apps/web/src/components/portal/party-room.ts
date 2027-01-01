@@ -75,7 +75,7 @@ function pendingActions(
 					disabled: party.busy(key),
 					key,
 					label: "Withdraw invite",
-					run: () => void party.kick(pending.steamId),
+					run: () => void party.withdraw(pending.steamId),
 				},
 			]
 		: [];

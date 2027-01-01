@@ -5,6 +5,7 @@ import {
 	partyClassSchema,
 	partyDeclineSchema,
 	partyJoinSchema,
+	partyKickSchema,
 	partyMemberSchema,
 	partyPingReportSchema,
 	partyQueueStartSchema,
@@ -155,8 +156,8 @@ export const partyOperations = tagged("Party", [
 	change(
 		"kick",
 		"Remove a member",
-		"The leader removes a member, or takes back an invite to that player.",
-		partyMemberSchema,
+		"The leader removes a member, or takes back an invite to that player. With `invite: true` only an invite is taken back: a player who accepted it in the meantime stays.",
+		partyKickSchema,
 		{
 			400: "The body is invalid, or it names the leader (leave instead).",
 			403: `The request came from another site. Or ${LEADER_ONLY.toLowerCase()}`,
