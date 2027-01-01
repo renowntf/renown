@@ -135,3 +135,25 @@
 		clip-path: inset(50%);
 	}
 }
+
+/* Narrower still: smaller words, so they stand clear of the switch. */
+@media (max-width: 374px) {
+	.bp__sum b,
+	.bp__bar .pt-switch {
+		font-size: 13px;
+	}
+}
+
+/* The smallest phone: the count has a line of its own over the switch. */
+@media (max-width: 354px) {
+	.bp__bar {
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 4px 8px;
+	}
+
+	.bp__sum {
+		flex-basis: 100%;
+		margin-top: 4px;
+	}
+}
