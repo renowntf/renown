@@ -240,11 +240,16 @@ public void RenownTest_WeaponMastery()
     AssertTrue("the rest of the held kills go next", StageRenownWeaponReport());
     serial = g_WeaponMasteryReportSerial;
     int dropped = RENOWN_WM_ANSWER_KEPT;
+    for (int attempt = 0; attempt <= RENOWN_WM_MAX_TRIES && dropped == RENOWN_WM_ANSWER_KEPT; attempt++)
+    {
+        dropped = FinishRenownWeaponReport(serial, attempt % 2 == 0 ? 0 : 409);
+    }
+    AssertEq("a report stays however long the API is away", dropped, RENOWN_WM_ANSWER_KEPT);
     for (int attempt = 0; attempt < RENOWN_WM_MAX_TRIES && dropped == RENOWN_WM_ANSWER_KEPT; attempt++)
     {
         dropped = FinishRenownWeaponReport(serial, 503);
     }
-    AssertEq("a report is dropped after the last try", dropped, RENOWN_WM_ANSWER_DROPPED);
+    AssertEq("one the API fails on each time is dropped after the last try", dropped, RENOWN_WM_ANSWER_DROPPED);
     g_WeaponMasteryErrorLoggedAt = 0;
     ResetRenownWeaponRecords();
 

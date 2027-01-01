@@ -225,7 +225,8 @@ int BuildRenownWeaponReportBody(const char[] serverId, char[] body, int maxlen)
 
 // What an answer to report `serial` does: a 2xx empties the report, a
 // refusal (400, 413, 422) drops it, and anything else keeps it to be sent
-// again under the same id, up to RENOWN_WM_MAX_TRIES times.
+// again under the same id. Only an answer that can be about the report itself
+// counts as one of its RENOWN_WM_MAX_TRIES: it stays while the API is away.
 int FinishRenownWeaponReport(int serial, int status)
 {
     if (serial == 0 || serial != g_WeaponMasteryReportSerial)
@@ -246,7 +247,10 @@ int FinishRenownWeaponReport(int serial, int status)
     bool refused = status == 400 || status == 413 || status == 422;
     if (!accepted && !refused)
     {
-        g_WeaponMasteryReportTries++;
+        if (!IsRenownApiLaterStatus(status))
+        {
+            g_WeaponMasteryReportTries++;
+        }
         if (g_WeaponMasteryReportTries < RENOWN_WM_MAX_TRIES)
         {
             if (now - g_WeaponMasteryErrorLoggedAt >= 60)

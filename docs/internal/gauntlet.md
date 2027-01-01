@@ -68,7 +68,9 @@ The live log has one line for each act, all with `Renown Gauntlet on <map>:`
 The pick opens in the in-game MOTD window, on the site's `/pick` page: three
 perks drawn as TF2 item cards, the merc's build so far, and the squad's picks
 as they lock in. A merc with HTML MOTDs off, or who closes the window, gets a
-SourceMod menu with the same 3 offers.
+SourceMod menu with the same 3 offers. So does everyone when the API refuses
+the round or has not answered 6 s after it was posted
+(`RENOWN_GAUNTLET_POST_WAIT` in `gauntlet_api.inc`).
 
 | Perk | Quality | Max | Per level |
 | --- | --- | --- | --- |

@@ -24,6 +24,8 @@
 
 ConVar g_CvarRenownTfBirthday;
 int g_RenownBirthdayBoostUntil[MAXPLAYERS + 1];
+// Keyed by user ID, which survives a map change but not a reconnect, so the
+// server hears of a birthday week once per connection. Never cleared.
 int g_RenownBirthdayWeekToldUserId[MAXPLAYERS + 1];
 bool g_RenownTfBirthdayApplied;
 int g_RenownTfBirthdayOriginal;
@@ -43,7 +45,6 @@ void ResetRenownBirthdayClient(int client)
         return;
     }
     g_RenownBirthdayBoostUntil[client] = 0;
-    g_RenownBirthdayWeekToldUserId[client] = 0;
 }
 
 public void OnRenownTfBirthdayModeChanged(ConVar convar, const char[] oldValue, const char[] newValue)

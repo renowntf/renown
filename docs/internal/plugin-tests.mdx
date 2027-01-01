@@ -50,11 +50,12 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | bounty robot ids match game-data | The same names give the id of `robotGameId`, which bounty contracts filter on |
 | robots met | A merc's first hit on a kind counts it as met once, kills stay apart, one report carries 48 kinds and the rest follow, nothing is sent twice |
 | robots met after a map change | A merc's first report on the next map has a number of its own, so the API does not take it for one it already counted |
-| robot reports of mercs who left | A report with no answer or a server error stays and goes again under the same batch name, a taken or refused one is dropped, and a full list lets the oldest go |
+| robot reports of mercs who left | A report with no answer, a server error or a 409 (the server is on a workshop mission) stays and goes again under the same batch name, a taken or refused one is dropped, and a full list lets the oldest go |
 | utc dates, and match game-data | `RenownUtcMonthDay` against JavaScript's UTC calendar: leap days, month ends, 24 August, up to the last 32-bit second |
 | birthday boost | Double XP while the boost runs, nothing after, nothing for bad clients or credits |
 | contract boost | A 300 XP contract pays 600 with the Birthday Boost, with daily duty double XP and with both, 300 without. A Squad Banner and a playlist multiplier add nothing. The chat words name the boost |
 | small credit packs | 10% of a teammate's 5-credit packs adds up over the packs, also with a playlist multiplier, as does the playlist bonus. A new merc in the slot starts at nothing |
+| told once per connection | The birthday week line and the unread count stay told after a map change |
 | tf birthday party | `renown_tf_birthday` 1 sets `tf_birthday 1`, 0 puts the old value back |
 | casual levels, and match game-data | XP per level, level at XP, tiers, ranks and grade names; all 150 levels against `casualXpRequiredForLevel` |
 | contract matching | Filters (`any`, `*`, `contains:`, lists with `|`), merc class filters, point scaling, safe ids, run ids |
@@ -71,7 +72,7 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | modifiers, and match game-data | Modifier lists both ways; every modifier in game-data's `MODIFIERS` is known to the plugin with the same label |
 | randomizer on a merc | A stand-in holds each rolled weapon, and each wears the sheen he picked. Item jobs count for a rolled Jarate and a Spy's sapper. A rolled set never goes to the website, also right after the modifier is switched off, and then his own weapons are read again |
 | saved trails | Every special trail of `trails-list.cfg`, picked from a saved choice, has its colour, alpha and width after one step. A choice outside the list draws nothing and is kept |
-| weapon mastery | The roster table, counting a kill, counts that wait, reports of at most 24 weapons, the report's JSON, the chat lines, paying a rank once, ranks kept in SQLite for a merc who left and paid once when they are back, also after a plugin reload |
+| weapon mastery | The roster table, counting a kill, counts that wait, reports of at most 24 weapons, the report's JSON, a report that stays however long the API is away and is dropped after 30 server errors, the chat lines, paying a rank once, ranks kept in SQLite for a merc who left and paid once when they are back, also after a plugin reload |
 | weapon jobs | Which item an index is, what each item's effect is, whose a sentry gun's kill is |
 | a hit and a kill count once | One real hit adds its damage once, dealt and taken, from a robot and from the world. The bomb events add no second kill, and a building that broke by itself is not one its owner destroyed |
 | weapon jobs on the server | Every item job with stand-ins and TF2's own events, user messages and conditions: uses only in a wave, kills while the effect is up, robots covered, saves, damage blocked, repair, food, one ally per banner. `packages/game-data/tests/weapon-mastery-plugin.test.ts` checks that the counters, caps and table match the rules |

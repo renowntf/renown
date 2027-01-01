@@ -44,8 +44,9 @@ int g_RenownNoticeCount;
 bool g_RenownNoticeSeen[MAXPLAYERS + 1][RENOWN_NOTICE_MAX];
 // True once the join delay passed: notices can be shown to the player.
 bool g_RenownNoticeReady[MAXPLAYERS + 1];
-// True once the player was told their unread count on this connection.
-bool g_RenownUnreadTold[MAXPLAYERS + 1];
+// Who was told their unread count, by user ID: it survives a map change but
+// not a reconnect, so a player hears it once per connection. Never cleared.
+int g_RenownUnreadToldUserId[MAXPLAYERS + 1];
 
 void InitRenownNotifications()
 {
@@ -78,7 +79,6 @@ void ResetRenownNotificationsClient(int client)
         g_RenownNoticeSeen[client][index] = false;
     }
     g_RenownNoticeReady[client] = false;
-    g_RenownUnreadTold[client] = false;
     if (client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client))
     {
         CreateTimer(RENOWN_NOTICE_JOIN_DELAY, Timer_RenownNoticeJoin, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
@@ -252,7 +252,12 @@ void ApplyRenownNotificationAnnouncements(JSONObject root)
 // a merc with something unread on renown.tf hears of it.
 void AnnounceRenownUnreadNotifications(int client, HTTPResponse response)
 {
-    if (g_RenownUnreadTold[client] || !RenownNotificationsOn() || !IsRenownChatTarget(client))
+    if (!RenownNotificationsOn() || !IsRenownChatTarget(client))
+    {
+        return;
+    }
+    int userId = GetClientUserId(client);
+    if (g_RenownUnreadToldUserId[client] == userId)
     {
         return;
     }
@@ -263,7 +268,7 @@ void AnnounceRenownUnreadNotifications(int client, HTTPResponse response)
     }
     int unread = GetRenownJsonInt(notifications, "unread");
     delete notifications;
-    g_RenownUnreadTold[client] = true;
+    g_RenownUnreadToldUserId[client] = userId;
     if (unread == 1)
     {
         RenownChat(client, "{value}1 new notification{reset} on {cmd}renown.tf{reset}");

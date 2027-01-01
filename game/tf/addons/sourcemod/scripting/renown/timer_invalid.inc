@@ -141,6 +141,18 @@ bool IsRenownRunInvalid()
     return g_TimerInvalid[0] != '\0';
 }
 
+// Whether the run that the setup before the first wave leads to will not
+// count. g_TimerInvalid is still the mark of the run before it.
+bool IsRenownSetupRunInvalid()
+{
+    if (g_TimerLive && g_TimerSplitCount == 0)
+    {
+        // The first wave was lost: the same run starts it again.
+        return IsRenownRunInvalid();
+    }
+    return g_TimerSetupInvalid[0] != '\0' || RenownCheatsWereOn() || (g_CvarTimerTimescale != null && g_CvarTimerTimescale.FloatValue != 1.0);
+}
+
 // A new run starts. Not at the map end: the run's last sync still tells.
 void ClearRenownRunMark()
 {

@@ -138,6 +138,24 @@ void TestRenownInvalidRuns()
     TakeRenownSetupInvalid();
     AssertFalse("a mission reset takes the setup back", IsRenownRunInvalid());
 
+    // The panel in the setup before wave 1 shows the run to come, not the run
+    // before it. Cheats that are on now mark every run.
+    RenownTimerView view;
+    view.state = RENOWN_CLOCK_SETUP;
+    view.wave = GetRenownTimerStartWave();
+    view.timed = true;
+    bool clean = !RenownCheatsWereOn() && (g_CvarTimerTimescale == null || g_CvarTimerTimescale.FloatValue == 1.0);
+    ClearRenownRunInvalid();
+    StartRenownTimerTestRun();
+    LoseRenownTimerTestWave();
+    strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), "cash");
+    AssertEq("a lost first wave keeps the mark on the panel", GetRenownTimerStanding(0, view), RENOWN_STANDING_INVALID);
+    g_TimerLive = false;
+    AssertEq("the old run's mark is not on the next setup", GetRenownTimerStanding(0, view), clean ? RENOWN_STANDING_RANKED : RENOWN_STANDING_INVALID);
+    ClearRenownRunMark();
+    strcopy(g_TimerSetupInvalid, sizeof(g_TimerSetupInvalid), "cash");
+    AssertEq("a cheat in the setup is on the panel at once", GetRenownTimerStanding(0, view), RENOWN_STANDING_INVALID);
+
     // Wave 1 is won and the mission jumps to wave 3.
     ClearRenownRunInvalid();
     StartRenownTimerTestRun();

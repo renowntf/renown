@@ -72,7 +72,9 @@
 #define RENOWN_WM_RETRY_SECONDS 300
 // A report with no answer after this long is sent again.
 #define RENOWN_WM_ANSWER_SECONDS 60
-// A report the API never takes is dropped after this many tries.
+// A report the API never takes is dropped after this many tries. A try
+// that met an API that was away does not count (IsRenownApiLaterStatus in
+// http.inc).
 #define RENOWN_WM_MAX_TRIES 30
 // Keep in step with WEAPON_NEWS_MAX. The highest XP of one rank is the
 // Mann Co. Arsenal's 10,000; this only stops a broken answer.

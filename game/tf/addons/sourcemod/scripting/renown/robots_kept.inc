@@ -149,8 +149,9 @@ void AnswerRenownKeptRobotReport(int number, int status, int now)
     {
         return;
     }
-    // 408 and 429 ask for another try; any other 4xx stays a refusal.
-    bool refused = status >= 400 && status < 500 && status != 408 && status != 429;
+    // Some ask for another try, as 409 on a workshop mission's map does; any
+    // other 4xx stays a refusal.
+    bool refused = status >= 400 && status < 500 && !IsRenownApiLaterStatus(status);
     if (refused)
     {
         DropRenownKeptRobotReport(slot);
@@ -196,6 +197,8 @@ public void RenownTest_RobotReportsKept()
     AnswerRenownKeptRobotReport(number, 502, now);
     bool keptOnError = FindRenownKeptRobotReport(number) == slot && IsRenownKeptRobotReportDue(slot, now);
     AnswerRenownKeptRobotReport(number, 0, now);
+    AnswerRenownKeptRobotReport(number, 409, now);
+    bool keptOnWorkshop = FindRenownKeptRobotReport(number) == slot && IsRenownKeptRobotReportDue(slot, now);
     AnswerRenownKeptRobotReport(number, 404, now);
     bool muted = g_RobotMutedUntil > now;
     bool keptWhileMuted = FindRenownKeptRobotReport(number) == slot;
@@ -240,6 +243,7 @@ public void RenownTest_RobotReportsKept()
     AssertFalse("it does not go twice while its answer is due", dueWhileOut);
     AssertTrue("with no answer it goes again", dueUnanswered);
     AssertTrue("after an error it waits for the next reports", keptOnError);
+    AssertTrue("on a workshop mission it waits for the next map", keptOnWorkshop);
     AssertTrue("an API without the endpoint is left alone", muted);
     AssertTrue("and the report stays", keptWhileMuted);
     AssertStrEq("under the same batch name", batch, "1-2-3");

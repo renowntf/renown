@@ -261,6 +261,12 @@ bool IsRenownClockHeld()
 // Whether the run on the clock counts for this merc.
 int GetRenownTimerStanding(int client, RenownTimerView view)
 {
+    if (view.state == RENOWN_CLOCK_SETUP && view.wave <= GetRenownTimerStartWave())
+    {
+        // The run to come, not the one before it. Whoever is on the team when
+        // the first wave starts is in.
+        return IsRenownSetupRunInvalid() ? RENOWN_STANDING_INVALID : RENOWN_STANDING_RANKED;
+    }
     if (IsRenownRunInvalid())
     {
         return RENOWN_STANDING_INVALID;
@@ -268,11 +274,6 @@ int GetRenownTimerStanding(int client, RenownTimerView view)
     if (!view.timed)
     {
         return RENOWN_STANDING_UNRANKED;
-    }
-    if (view.state == RENOWN_CLOCK_SETUP && view.wave <= GetRenownTimerStartWave())
-    {
-        // Whoever is on the team when the first wave starts is in.
-        return RENOWN_STANDING_RANKED;
     }
     char steamId[32];
     int marker;

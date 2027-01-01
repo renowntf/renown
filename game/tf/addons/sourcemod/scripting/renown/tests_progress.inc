@@ -235,6 +235,29 @@ public void RenownTest_ContractBoost()
 #endif
 }
 
+// OnClientPutInServer runs again on every map: these lines must not come back.
+public void RenownTest_ToldOncePerConnection()
+{
+    int savedWeek = g_RenownBirthdayWeekToldUserId[1];
+    int savedBoost = g_RenownBirthdayBoostUntil[1];
+    int savedUnread = g_RenownUnreadToldUserId[0];
+    g_RenownBirthdayWeekToldUserId[1] = 42;
+    g_RenownBirthdayBoostUntil[1] = GetTime() + 600;
+    g_RenownUnreadToldUserId[0] = 42;
+    ResetRenownBirthdayClient(1);
+    ResetRenownNotificationsClient(0);
+    int week = g_RenownBirthdayWeekToldUserId[1];
+    int boost = g_RenownBirthdayBoostUntil[1];
+    int unread = g_RenownUnreadToldUserId[0];
+    g_RenownBirthdayWeekToldUserId[1] = savedWeek;
+    g_RenownBirthdayBoostUntil[1] = savedBoost;
+    g_RenownUnreadToldUserId[0] = savedUnread;
+
+    AssertEq("a new map keeps who heard of the birthday week", week, 42);
+    AssertEq("a new map waits for the boost again", boost, 0);
+    AssertEq("a new map keeps who heard the unread count", unread, 42);
+}
+
 // Switching the mode must turn tf_birthday on and put the old value back.
 public void RenownTest_TfBirthdayParty()
 {

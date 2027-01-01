@@ -317,6 +317,9 @@ public void RenownTest_GauntletRuleParity()
     AssertEq("pick seconds default", pickSeconds, g_RenownTestFixtures.GetNum("pick_seconds", -1));
     AssertEq("the pick page closes before the game's time", RenownGauntletPageSeconds(pickSeconds), pickSeconds - RENOWN_GAUNTLET_PAGE_LEAD);
     AssertEq("a page is open at least what the API takes", RenownGauntletPageSeconds(6), RENOWN_GAUNTLET_PAGE_MIN);
+    AssertFalse("the page has a moment to come", IsRenownGauntletPostLate(100.0, 100.0 + RENOWN_GAUNTLET_POST_WAIT - 1.0));
+    AssertTrue("then the menu comes instead", IsRenownGauntletPostLate(100.0, 100.0 + RENOWN_GAUNTLET_POST_WAIT));
+    AssertTrue("with most of the time to pick left", RoundToCeil(RENOWN_GAUNTLET_POST_WAIT) * 2 < pickSeconds);
     g_CvarGauntletBossEvery.GetDefault(value, sizeof(value));
     int bossEvery = StringToInt(value);
     AssertEq("boss every default", bossEvery, g_RenownTestFixtures.GetNum("boss_every", -1));

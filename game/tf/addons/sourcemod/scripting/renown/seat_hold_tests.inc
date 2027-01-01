@@ -299,7 +299,39 @@ public void RenownTest_SeatLeaveReason()
     RememberRenownSeatLeaver(RENOWN_SEAT_TEST_B);
     OnRenownSeatHoldRunEnded();
     AssertFalse("a run's end forgets the leavers", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_B));
+#if defined _ripext_included_
+    CheckRenownLeaverReports();
+#endif
 }
+
+#if defined _ripext_included_
+// Reports wait for the API in order, each with the run it was about.
+void CheckRenownLeaverReports()
+{
+    ArrayList saved = g_LeaverUnsent;
+    g_LeaverUnsent = null;
+    RenownLeaverReport report;
+    AssertFalse("no report waits", GetRenownLeaverReport(report, 1000));
+    KeepRenownLeaverReport(RENOWN_SEAT_TEST_A, "left", "run-one", 1000);
+    KeepRenownLeaverReport(RENOWN_SEAT_TEST_A, "back", "run-two", 1300);
+    AssertTrue("the oldest goes first", GetRenownLeaverReport(report, 1600));
+    AssertStrEq("the leave", report.reason, "left");
+    AssertStrEq("with its own run", report.runId, "run-one");
+    AssertStrEq("and merc", report.steamId, RENOWN_SEAT_TEST_A);
+    AssertEq("it waits until the API took it", g_LeaverUnsent.Length, 2);
+    AssertTrue("one that is too old is dropped", GetRenownLeaverReport(report, 1601));
+    AssertStrEq("the next one goes", report.reason, "back");
+    AssertStrEq("with its own run too", report.runId, "run-two");
+    AssertFalse("until it is too old", GetRenownLeaverReport(report, 1901));
+    for (int index = 0; index < RENOWN_LEAVER_UNSENT_MAX; index++)
+    {
+        KeepRenownLeaverReport(RENOWN_SEAT_TEST_B, "left", "run-two", 2000);
+    }
+    AssertFalse("a full list takes no more", KeepRenownLeaverReport(RENOWN_SEAT_TEST_C, "left", "run-two", 2000));
+    delete g_LeaverUnsent;
+    g_LeaverUnsent = saved;
+}
+#endif
 
 // A merc who drops before the run's first wave left no run: the seat opens,
 // and no leave is reported.

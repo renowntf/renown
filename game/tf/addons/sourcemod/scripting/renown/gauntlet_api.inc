@@ -19,7 +19,8 @@
 // ticket with purpose "pick", which lands on the site's /pick page. A merc
 // with the HTML MOTD off, without a Steam ID the API takes, or whose ticket
 // fails, gets the menu (gauntlet_menu.inc); so does everyone when the round
-// cannot be posted or the plugin has no REST in Pawn.
+// cannot be posted, when the API does not answer the post in time, or when the
+// plugin has no REST in Pawn.
 // Included from gauntlet.inc.
 
 #define RENOWN_GAUNTLET_POLL_SECONDS 2.0
@@ -28,12 +29,17 @@
 #define RENOWN_GAUNTLET_PAGE_LEAD 4
 // The API takes no shorter round (pick-schema.ts).
 #define RENOWN_GAUNTLET_PAGE_MIN 5
+// Seconds the API has to answer the posted round. Nobody sees their offers
+// before that, and a request can hang for 30 s of the 40 there are to pick.
+#define RENOWN_GAUNTLET_POST_WAIT 6.0
 
 #if defined _ripext_included_
 char g_GauntletPickRoundId[40];
 // The round the API holds; answers for another round are dropped.
 int g_GauntletApiRound;
 float g_GauntletNextPollAt;
+// Game time the round was posted.
+float g_GauntletPostedAt;
 // The merc is in the round the API holds, by user ID.
 int g_GauntletApiUserId[MAXPLAYERS + 1];
 #endif
@@ -44,6 +50,12 @@ int RenownGauntletPageSeconds(int left)
 {
     int seconds = left - RENOWN_GAUNTLET_PAGE_LEAD;
     return seconds < RENOWN_GAUNTLET_PAGE_MIN ? RENOWN_GAUNTLET_PAGE_MIN : seconds;
+}
+
+// Whether the mercs have waited long enough for the posted round's page.
+bool IsRenownGauntletPostLate(float postedAt, float now)
+{
+    return now - postedAt >= RENOWN_GAUNTLET_POST_WAIT;
 }
 
 // The round's offers go out: the pick page for every merc the API can take,
@@ -65,16 +77,26 @@ void DeliverRenownGauntletPicks()
 bool IsRenownGauntletPickPosted(int client)
 {
 #if defined _ripext_included_
-    return g_GauntletApiUserId[client] != 0 && g_GauntletApiUserId[client] == GetClientUserId(client);
+    // A merc can leave before the API answers: their user ID cannot be read.
+    return g_GauntletApiUserId[client] != 0 && IsClientInGame(client) && g_GauntletApiUserId[client] == GetClientUserId(client);
 #else
     return client < 0;
 #endif
 }
 
-// Every rules tick while picks are open: read the choices every 2 s.
+// Every rules tick while picks are open: read the choices every 2 s. With no
+// answer to the posted round the mercs get the menu.
 void TickRenownGauntletPickApi()
 {
 #if defined _ripext_included_
+    if (g_GauntletApiRound != 0 && g_GauntletPickRoundId[0] == '\0' && IsRenownGauntletPostLate(g_GauntletPostedAt, GetGameTime()))
+    {
+        LogError("Renown Gauntlet got no answer about the pick page in %.0f s; the mercs pick in the menu", RENOWN_GAUNTLET_POST_WAIT);
+        RenownTrace("gauntlet_api_failed", "round=%d why=slow", g_GauntletApiRound);
+        // An answer that still comes is for no round any more.
+        ShowRenownGauntletPostedMenus("slow_api");
+        return;
+    }
     if (g_GauntletPickRoundId[0] == '\0' || GetGameTime() < g_GauntletNextPollAt)
     {
         return;
@@ -137,6 +159,20 @@ void ReportRenownGauntletChoice(int client, const char[] perkId, const char[] vi
 }
 
 #if defined _ripext_included_
+// The posted round has no page: the menu for its mercs, and nothing more to
+// read.
+void ShowRenownGauntletPostedMenus(const char[] why)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownGauntletPickPosted(client))
+        {
+            ShowRenownGauntletPickFallback(client, why);
+        }
+    }
+    StopRenownGauntletPickApi();
+}
+
 // Posts the round with every merc the API can take. False when none could
 // be posted.
 bool PostRenownGauntletPickRound()
@@ -174,6 +210,7 @@ bool PostRenownGauntletPickRound()
     body.SetInt("seconds", RenownGauntletPageSeconds(GetRenownGauntletPickSecondsLeft()));
     body.Set("mercs", mercs);
     g_GauntletApiRound = g_GauntletPickRound;
+    g_GauntletPostedAt = GetGameTime();
     HTTPRequest request = NewRenownServerRequest(url, token);
     request.Post(body, OnRenownGauntletPickRoundPosted, g_GauntletPickRound);
     RenownTrace("gauntlet_api_post", "round=%d mercs=%d", g_GauntletPickRound, mercs.Length);
@@ -228,14 +265,7 @@ public void OnRenownGauntletPickRoundPosted(HTTPResponse response, any round)
     {
         LogError("Renown Gauntlet could not open the pick page (HTTP %d); the mercs pick in the menu", response.Status);
         RenownTrace("gauntlet_api_failed", "status=%d", response.Status);
-        for (int client = 1; client <= MaxClients; client++)
-        {
-            if (IsRenownGauntletPickPosted(client))
-            {
-                ShowRenownGauntletPickFallback(client, "api");
-            }
-        }
-        StopRenownGauntletPickApi();
+        ShowRenownGauntletPostedMenus("api");
         return;
     }
     g_GauntletNextPollAt = GetGameTime() + RENOWN_GAUNTLET_POLL_SECONDS;

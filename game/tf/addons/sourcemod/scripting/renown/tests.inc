@@ -205,6 +205,7 @@ void RunRenownTests(bool quit = false)
     RunRenownTestSuite("utc dates", RenownTest_UtcDates);
     RunRenownTestSuite("utc dates match game-data", RenownTest_UtcDateParity);
     RunRenownTestSuite("birthday boost", RenownTest_BirthdayBoost);
+    RunRenownTestSuite("told once per connection", RenownTest_ToldOncePerConnection);
     RunRenownTestSuite("played seconds", RenownTest_PlayedSeconds);
     RunRenownTestSuite("daily duty boost", RenownTest_DutyBoost);
     RunRenownTestSuite("squad banner", RenownTest_SquadBanner);

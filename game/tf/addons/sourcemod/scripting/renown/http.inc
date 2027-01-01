@@ -57,6 +57,22 @@ void GetRenownPortalUrl(char[] url, int maxlen)
 #define RENOWN_API_GRACE_SECONDS 60
 #define RENOWN_API_RETRY_MAX 30.0
 
+// A server report that is not taken now, but can be later as it is: no answer,
+// the API away behind its proxy, too busy, or 409, which is every report while
+// the server is on a workshop mission (workshop-run-guard.ts). 500 and 503 are
+// not here: a report the API fails on each time answers those too.
+stock bool IsRenownApiLaterStatus(int status)
+{
+    switch (status)
+    {
+        case 0, 408, 409, 429, 502, 504:
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 // One caller's view of an API outage.
 enum struct RenownApiOutage
 {
