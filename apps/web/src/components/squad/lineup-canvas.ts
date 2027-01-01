@@ -11,6 +11,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { mercComing } from "@/lib/merc-first";
 import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
@@ -83,6 +84,8 @@ export function useLineupCanvas({
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<LineupStage | null>(null);
+	// Told once the squad stands: what waits for it goes on (lib/merc-first).
+	const arrivedRef = useRef<() => void>(() => undefined);
 	const [mode, setMode] = useState<"wait" | "3d" | "flat">("wait");
 	// The mercs' files may come down: on a phone before the stage does.
 	const [filesWanted, setFilesWanted] = useState(false);
@@ -133,6 +136,8 @@ export function useLineupCanvas({
 			return;
 		}
 		let cancelled = false;
+		const arrived = mercComing();
+		arrivedRef.current = arrived;
 		const unwatch = watch(
 			canvas,
 			() => {
@@ -164,6 +169,7 @@ export function useLineupCanvas({
 			});
 		return () => {
 			cancelled = true;
+			arrived();
 			unwatch();
 			stageRef.current?.dispose();
 			stageRef.current = null;
@@ -214,6 +220,9 @@ export function useLineupCanvas({
 			)
 			.then((done) => {
 				show(done);
+				if (live) {
+					arrivedRef.current();
+				}
 				// Timed with the mercs on it: the empty stage, ready seconds
 				// before them, is quick on any phone.
 				if (done.length > 0) {
@@ -222,6 +231,7 @@ export function useLineupCanvas({
 			})
 			.catch(() => {
 				if (live) {
+					arrivedRef.current();
 					setDrawn(NO_COLUMNS);
 				}
 			});

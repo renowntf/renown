@@ -21,7 +21,7 @@ export interface PageTurns {
 	now: () => number;
 }
 
-const pageTurns: PageTurns = {
+export const pageTurns: PageTurns = {
 	next: () =>
 		new Promise((resolve) => {
 			// After the frame is drawn, so a waiting tap goes first.

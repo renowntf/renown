@@ -6,19 +6,21 @@
 // largest icon's size, and copied into every icon that is on screen once the
 // graphics card has finished it (picture-line.ts), so the page never waits.
 //
-// three.js loads only once an icon is in view and the page itself is done
-// loading (the top bar's purse is in view from the start). Icons off screen
-// are skipped and the loop stops when none is in view. With reduced motion
-// nothing turns, so three.js is not loaded and the still picture stays; if it
-// is switched on later, each live icon rests on one still frame. When the
-// browser takes the renderer's canvas back, every icon shows its still picture
-// again, and turns again once it is given back (lib/lost-3d.ts).
+// three.js loads only once an icon is in view, the page itself is done loading
+// (the top bar's purse is in view from the start) and no merc is on his way
+// (lib/merc-first.ts). Icons off screen are skipped and the loop stops when
+// none is in view. With reduced motion nothing turns, so three.js is not loaded
+// and the still picture stays; if it is switched on later, each live icon rests
+// on one still frame. When the browser takes the renderer's canvas back, every
+// icon shows its still picture again, and turns again once it is given back
+// (lib/lost-3d.ts).
 
 import type * as Three from "three";
 
 import { REBUILDS, watch3d } from "@/lib/lost-3d";
 import { markDrawing } from "@/lib/gpu-queue";
-import { warmUp } from "@/lib/stage-warm-up";
+import { mercsIn } from "@/lib/merc-first";
+import { type PageTurns, pageTurns, warmUp } from "@/lib/stage-warm-up";
 
 import { afterPageLoad } from "../shell/warm-later";
 import {
@@ -80,6 +82,15 @@ let lastFrame = 0;
 let renderWidth = 0;
 let renderHeight = 0;
 
+/** The page's turns, but a merc on his way goes before the next one. */
+const afterMercs: PageTurns = {
+	next: async () => {
+		await pageTurns.next();
+		await mercsIn();
+	},
+	now: pageTurns.now,
+};
+
 function stillOnly(): boolean {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
@@ -88,6 +99,8 @@ async function startEngine(): Promise<Engine | null> {
 	await new Promise<void>((done) => {
 		afterPageLoad(() => done());
 	});
+	// A merc on his way is what the player waits for: he goes first.
+	await mercsIn();
 	try {
 		const THREE = await import("three");
 		const renderer = new THREE.WebGLRenderer({
@@ -175,6 +188,7 @@ function stageFor(gl: Engine, kind: CurrencyKind): Promise<BarStage | null> {
 					roots: [made.scene],
 					scene: made.scene,
 					stale: () => ready !== gl,
+					turns: afterMercs,
 				});
 				gl.stages.set(kind, made);
 				return made;

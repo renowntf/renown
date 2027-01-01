@@ -100,6 +100,8 @@ export async function createLineupStage(
 		map: blob,
 		transparent: true,
 	});
+	// Never on stage: a merc's first picture need not wait for his shadow.
+	const shade = new THREE.Mesh(blobGeometry, blobMaterial);
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
@@ -407,7 +409,7 @@ export async function createLineupStage(
 				if (built) {
 					fresh.add(built);
 					await poses.wear(built, figure.poseId);
-					const roots = [built.holder];
+					const roots = [built.holder, shade];
 					await warmUp({ camera, renderer, roots, scene, stale });
 				}
 				return built;

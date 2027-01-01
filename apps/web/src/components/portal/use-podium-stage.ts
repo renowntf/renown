@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { mercComing } from "@/lib/merc-first";
 import { hasWebGL, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
@@ -117,6 +118,7 @@ export function usePodiumStage(
 			return;
 		}
 		let cancelled = false;
+		const arrived = mercComing();
 		// Flat takes the canvas away, and the cleanup below the stage.
 		const unwatch = watch(
 			canvas,
@@ -141,6 +143,7 @@ export function usePodiumStage(
 						setDrawn(done);
 						// Timed with a merc on it, not while it is empty.
 						if (done.size > 0) {
+							arrived();
 							watchFrameRate("podium");
 						}
 					},
@@ -163,6 +166,7 @@ export function usePodiumStage(
 			});
 		return () => {
 			cancelled = true;
+			arrived();
 			unwatch();
 			stageRef.current?.dispose();
 			stageRef.current = null;

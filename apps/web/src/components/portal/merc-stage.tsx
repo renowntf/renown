@@ -30,6 +30,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { mercComing } from "@/lib/merc-first";
 import { hasWebGL, lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
@@ -198,6 +199,7 @@ export function MercStage({
 			};
 			startMercFiles(url, wear, files.signal);
 		}
+		const arrived = mercComing();
 		const stop = runMercStage({
 			canvas,
 			create: (on, options) => createStage(on, options, files.signal),
@@ -208,6 +210,9 @@ export function MercStage({
 				stageRef.current = stage;
 			},
 			onState: (next) => {
+				if (next !== "loading") {
+					arrived();
+				}
 				setState(next);
 				onStateRef.current?.(next);
 				setRetry((now) => retryAfterState(now, next));
@@ -232,6 +237,7 @@ export function MercStage({
 			release: releaseContext,
 		});
 		return () => {
+			arrived();
 			stop();
 			files.abort();
 		};
