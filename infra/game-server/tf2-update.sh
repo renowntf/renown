@@ -36,7 +36,8 @@
 # update, or the watcher does not run. The lines of the last check are kept in
 # $R/gamedata-<inst>.known; a key a package ship adds is logged as a warning only.
 # An alert posts to the staff Discord through the webhook in secrets/discord-staff-webhook, when that file exists
-# (it is never printed); without it the alert is only logged ("ALERT:" lines).
+# (it is never printed); without it the alert is only logged ("ALERT:" lines). An alert Discord did not take waits in
+# $R/alerts.unsent, and every --check sends it again until it is posted (renowntf/renown#1044).
 # Lock: /srv/renown/ship.lock, the one game-ship.sh takes, held from the stop to the start of an instance, so a
 # package ship and an update never restart the same server at once. steamcmd runs one at a time (steamcmd.lock).
 # Log: /var/log/renown-tf2-update.log: one "check:" line per check, plus detected, warned, applying, applied,
@@ -54,6 +55,7 @@ ALERT_AFTER=${TF2U_ALERT_AFTER:-1800}
 STEAM_EXTRA=${TF2U_STEAM_EXTRA:-}
 AFTER_EXT=${TF2U_AFTER_EXT:-REST in Pawn}; AFTER_PLUGIN=${TF2U_AFTER_PLUGIN:-Renown}
 WEBHOOK=$R/secrets/discord-staff-webhook
+UNSENT=$R/alerts.unsent  # one alert a line
 
 ECHO=0  # 1: say also prints (the drill, run by hand)
 say() { local l; l="tf2-update $(TZ=Asia/Singapore date '+%F %H:%M:%S SGT'): $*"; echo "$l" >> "$LOG"; [ "$ECHO" = 0 ] || echo "$l"; return 0; }
@@ -103,10 +105,27 @@ rcon() { timeout 15 python3 "$R/rcon.py" 127.0.0.1 "$2" "$R/secrets/rcon-$1" "$3
 alert() { # staff Discord alert through $WEBHOOK (root only, never printed); without it, only the log
 	say "ALERT: $*"
 	if [ ! -s "$WEBHOOK" ]; then say "alert NOT posted: no staff Discord webhook on this host ($WEBHOOK)"; return 0; fi
+	local line; line=$(tr '\n' ' ' <<< "$*")
+	if post "$line"; then say "alert posted to the staff Discord"; return 0; fi
+	grep -qxF -- "$line" "$UNSENT" 2>/dev/null || echo "$line" >> "$UNSENT"
+	say "alert NOT posted: the webhook call failed; the next check sends it again"
+}
+post() { # text: one message through $WEBHOOK; fails when Discord did not take it
 	local body
-	body=$(python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1][:1900], "allowed_mentions": {"parse": []}}))' "Renown TF2 update: $*")
-	if printf 'url = "%s"\n' "$(tr -d '\r\n' < "$WEBHOOK")" | curl -fsS -m 15 -K - -H 'Content-Type: application/json' --data-binary "$body" -o /dev/null 2>/dev/null
-	then say "alert posted to the staff Discord"; else say "alert NOT posted: the webhook call failed"; fi
+	body=$(python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1][:1900], "allowed_mentions": {"parse": []}}))' "Renown TF2 update: $1")
+	printf 'url = "%s"\n' "$(tr -d '\r\n' < "$WEBHOOK")" | curl -fsS -m 15 -K - -H 'Content-Type: application/json' --data-binary "$body" -o /dev/null 2>/dev/null
+}
+resend() { # the alerts Discord did not take; only --check calls it, under check.lock
+	local line down=0 f=$UNSENT.sending
+	[ -s "$WEBHOOK" ] || return 0
+	[ -f "$f" ] && { cat "$f" >> "$UNSENT"; rm -f "$f"; }   # a check that was cut off: rather twice than never
+	[ -s "$UNSENT" ] || return 0
+	mv -f "$UNSENT" "$f"                                    # a new alert can arrive meanwhile
+	while IFS= read -r line; do
+		if [ "$down" = 0 ] && post "$line"; then say "late alert posted to the staff Discord: $line"
+		else down=1; echo "$line" >> "$UNSENT"; fi
+	done < "$f"
+	rm -f "$f"
 }
 
 trouble() { # key seconds text: one alert a day once the same thing has gone wrong for that long
@@ -324,6 +343,7 @@ check() {
 	local bv iv req nbv why late=0 asked="" spec inst port t0 parts=() now
 	mkdir -p "$RUN"
 	exec 9>"$RUN/check.lock"; flock -w 1800 9 || { say "check: another check still runs"; exit 75; }
+	resend
 	now=$(date +%s); bv=$(ver "$T/base")
 	for spec in $(instances); do IFS=: read -r inst _ _ _ _ <<<"$spec"   # srcds asked, but we think it is current
 		[ "$(age "$RUN/$inst.srcds")" -lt "$RETRY" ] && [ "$(ver "$T/$inst")" = "$bv" ] && asked="$asked $inst"

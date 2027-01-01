@@ -20,6 +20,10 @@ setv() { echo "PatchVersion=$2" > "$T/$1/tf/steam.inf"; }
 echo 'INSTANCES="missions:27015:missions:renown.missions.cfg:64"' > "$R/game-ship.sh"
 cat > "$S/bin/curl" <<"X"
 #!/bin/bash
+case " $* " in *" -K - "*)   # a post to the staff Discord
+	cat > /dev/null; [ -f "$S/discorddown" ] && exit 22
+	while [ $# -gt 0 ]; do [ "$1" = --data-binary ] && echo "$2" >> "$S/discord.log"; shift; done; exit 0;;
+esac
 [ -f "$S/steamdown" ] && exit 28
 for a; do case $a in *UpToDateCheck*) v=${a##*version=};; esac; done
 l=$(cat "$S/latest")
@@ -203,6 +207,18 @@ expect "10d works again" "detected: TF2 106 -> 108" 2
 [ -f "$S/run/trouble-base" ] && no "10d the alert is reset" || ok "10d the alert is reset"
 unset TF2U_UPDATE_LIMIT
 rm -f "$S/run/missions.need"; setv missions 108
+
+# 10e an alert Discord does not take is kept and sent once Discord answers, then never again
+echo "https://discord.invalid/webhook" > "$R/secrets/discord-staff-webhook"; : > "$S/discord.log"
+touch "$S/discorddown"; echo 1 > "$S/gamedata_rc"; : > "$LOG"; bash "$U" --gamedata missions
+expect "10e the failed post is logged" "alert NOT posted: the webhook call failed; the next check sends it again" 2
+bash "$U" --check
+[ "$(grep -c EquipWearable "$R/alerts.unsent")" = 1 ] && ok "10e still kept while Discord is down" || no "10e the alert was lost"
+rm -f "$S/discorddown"; bash "$U" --check
+[ "$(grep -c EquipWearable "$S/discord.log")" = 1 ] && ok "10e sent by the next check" || no "10e not sent"
+bash "$U" --check; bash "$U" --gamedata missions
+[ "$(wc -l < "$S/discord.log")" = 1 ] && [ ! -s "$R/alerts.unsent" ] && ok "10e sent once" || no "10e sent again"
+rm -f "$S/gamedata_rc" "$R/secrets/discord-staff-webhook"
 
 # 11 drill: every warning, no update, no restart
 : > "$S/rcon.log"; : > "$S/systemctl.log"; echo 0 > "$S/players"
