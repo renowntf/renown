@@ -17,6 +17,7 @@ import type {
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { fitCanvas } from "@/lib/fit-canvas";
 import { modelFiles } from "@/lib/model-files";
 import { stageLoop } from "@/lib/stage-loop";
 import { stagePace } from "@/lib/stage-pace";
@@ -126,6 +127,8 @@ export async function createStage(
 	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
 
 	const renderer = createMercRenderer(THREE, canvas, 1.15);
+	// Before the reflection is drawn: a canvas made after it waits for it.
+	fitCanvas(renderer);
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 200);
 	await lightStage(THREE, renderer, scene, robotLight);
@@ -376,11 +379,10 @@ export async function createStage(
 	/** A new size empties the canvas: that picture does not wait. */
 	let resized = false;
 	function resize() {
-		const { clientWidth, clientHeight } = canvas;
-		if (!(clientWidth && clientHeight)) {
+		if (!fitCanvas(renderer)) {
 			return;
 		}
-		renderer.setSize(clientWidth, clientHeight, false);
+		const { clientWidth, clientHeight } = canvas;
 		resized = true;
 		camera.aspect = clientWidth / clientHeight;
 		camera.updateProjectionMatrix();

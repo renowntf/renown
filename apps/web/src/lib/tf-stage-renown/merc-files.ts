@@ -15,11 +15,13 @@ export interface MercWear {
 	classId: string;
 	hold?: string;
 	loadout: TfClassLoadout;
+	/** The animation file of the pose he stands in. */
+	poseFile?: string;
 }
 
 /**
  * Starts the downloads of a merc who is about to stand on a stage: his model
- * and, given what he wears, his stand poses and every item model. A file
+ * and, given what he wears, his stand poses, his pose and every item model. A file
  * that fails is left to the stage, which tries again and logs it. They stop
  * with `signal`, unless a stage waits for them.
  */
@@ -31,6 +33,9 @@ export async function startMercFiles(
 	startModelFile(modelUrl, signal);
 	if (!wear) {
 		return;
+	}
+	if (wear.poseFile) {
+		startModelFile(wear.poseFile, signal);
 	}
 	const [catalog] = await Promise.all([
 		tfCatalog(wear.classId).catch(() => null),

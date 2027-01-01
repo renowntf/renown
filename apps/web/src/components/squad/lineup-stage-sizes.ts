@@ -122,9 +122,11 @@ export interface LineupStage {
 	 * taunt has no animation for its class.
 	 */
 	playTaunt: (column: number, taunt: StageTaunt) => Promise<boolean>;
-	/** Stands these mercs up; answers the places that got their model. */
+	/** Stands these mercs up; answers the places that got their model.
+	 * `onStood` is told of those who stand while others are on their way. */
 	setFigures: (
 		figures: readonly StageFigure[],
-		layout: StageLayout
+		layout: StageLayout,
+		onStood?: (columns: readonly number[]) => void
 	) => Promise<readonly number[]>;
 }

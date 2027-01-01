@@ -80,10 +80,9 @@ const WATCHED_BY: Record<string, string> = {
 		"components/currency-3d/shared-renderer.ts",
 	"components/fx/fx-flame.ts": "components/fx/fx-flame.ts",
 	"components/lobby/map-scene.ts": "components/lobby/map-backdrop.tsx",
-	// createMercRenderer: the loadout's merc and the podium.
+	// createMercRenderer: the loadout's merc, the podium and the squad.
 	"components/portal/merc-stage-kit.ts": "components/portal/merc-stage-run.ts",
 	"components/portal/sheen-stage.ts": "components/portal/sheen-stage.ts",
-	"components/squad/lineup-stage.ts": "components/squad/lineup-canvas.ts",
 };
 const MAKES_3D = /new [\w.]*WebGLRenderer\(|getContext\("webgl2?", \{/;
 const WATCHES = /watch3d\(|useWatch3d\(|"webglcontextlost"/;
@@ -101,6 +100,7 @@ describe("every 3D scene has an answer to a lost canvas", () => {
 	for (const owner of [
 		...new Set(Object.values(WATCHED_BY)),
 		"components/portal/use-podium-stage.ts",
+		"components/squad/lineup-canvas.ts",
 	]) {
 		test(owner, () => {
 			expect(read(owner)).toMatch(WATCHES);

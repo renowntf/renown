@@ -35,6 +35,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
 
 import { ClassShape } from "../squad/class-shape";
+import { poseFile } from "../squad/poses";
 import { loadMercKit, mercModelUrl } from "./merc-stage-kit";
 import {
 	retryAfterState,
@@ -191,7 +192,11 @@ export function MercStage({
 		}
 		const files = new AbortController();
 		if (hasWebGL()) {
-			startMercFiles(url, dressing, files.signal);
+			const wear = dressing && {
+				...dressing,
+				poseFile: poseFile(dressing.poseId, dressing.classId),
+			};
+			startMercFiles(url, wear, files.signal);
 		}
 		const stop = runMercStage({
 			canvas,

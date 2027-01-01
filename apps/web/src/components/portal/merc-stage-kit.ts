@@ -60,6 +60,8 @@ export function createMercRenderer(
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.NeutralToneMapping;
 	renderer.toneMappingExposure = exposure;
+	// three.js asks for the log of every shader, and the page waits for it.
+	renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 	return renderer;
 }
 

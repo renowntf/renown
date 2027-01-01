@@ -10,6 +10,7 @@
 // It draws only while it is on screen; with reduced motion it holds still.
 // Each merc is stood up by podium-stage-figure.ts.
 
+import { fitCanvas } from "@/lib/fit-canvas";
 import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
 import { stagePace } from "@/lib/stage-pace";
@@ -77,6 +78,8 @@ export function createPodiumStage({
 	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
 
 	const renderer = createMercRenderer(THREE, canvas, 1.3);
+	// Before the reflection is drawn: a canvas made after it waits for it.
+	fitCanvas(renderer);
 
 	const scene = new THREE.Scene();
 	// Straight on, in CSS pixels: x right, y up from the canvas's top edge.
@@ -123,11 +126,10 @@ export function createPodiumStage({
 
 	// ---------- Placing ----------
 	function frame() {
-		const { clientWidth, clientHeight } = canvas;
-		if (!(clientWidth && clientHeight)) {
+		if (!fitCanvas(renderer)) {
 			return false;
 		}
-		renderer.setSize(clientWidth, clientHeight, false);
+		const { clientWidth, clientHeight } = canvas;
 		camera.left = 0;
 		camera.right = clientWidth;
 		camera.top = 0;

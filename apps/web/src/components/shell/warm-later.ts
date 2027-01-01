@@ -76,7 +76,9 @@ async function fetchFile(file: string): Promise<void> {
 	await response.arrayBuffer();
 }
 
-async function warm(load: Load): Promise<void> {
+/** Fetches the files of this part now, without running it. Give it the plain
+ * import()s: a load that remembers its answer would wait for it for good. */
+export async function fetchPart(load: Load): Promise<void> {
 	const files =
 		typeof __webpack_require__ === "undefined"
 			? null
@@ -96,7 +98,7 @@ function next(): void {
 	}
 	const after = () => whenQuiet(next);
 	// A chunk that did not come is asked for again when it is opened.
-	warm(load).then(after, after);
+	fetchPart(load).then(after, after);
 }
 
 /** Runs this in the first quiet moment after the page has loaded. */

@@ -16,6 +16,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
 
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
+import { fetchPart } from "../shell/warm-later";
 import type { Column } from "./lineup-columns";
 import { whenPhoneFree } from "./lineup-later";
 import { wantsFlat } from "./lineup-parts";
@@ -26,6 +27,24 @@ import {
 	useLineupTaunts,
 	usePublishStanding,
 } from "./lineup-taunt";
+import { poseFile } from "./poses";
+
+/** The stage's own code and three.js: not with the page, and once. */
+const loadStageCode = () =>
+	Promise.all([import("./lineup-stage"), loadMercKit()]);
+
+/** The files of that code: lib/tf-stage/kit.ts asks for the same ones. */
+const stageFiles = () =>
+	Promise.all([
+		import("./lineup-stage"),
+		import("three"),
+		import("three/examples/jsm/loaders/GLTFLoader.js"),
+		import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+		import("three/examples/jsm/utils/SkeletonUtils.js"),
+		import("three/examples/jsm/environments/RoomEnvironment.js"),
+		import("three/examples/jsm/effects/OutlineEffect.js"),
+		import("three/examples/jsm/controls/OrbitControls.js"),
+	]);
 
 export const NO_COLUMNS: ReadonlySet<number> = new Set();
 const NO_KEYS: readonly string[] = [];
@@ -126,8 +145,7 @@ export function useLineupCanvas({
 			() => setMode("3d")
 		);
 		const reducedMotion = prefersReducedMotion();
-		// The stage's own code comes now too, not with the page.
-		Promise.all([import("./lineup-stage"), loadMercKit()])
+		loadStageCode()
 			.then(([{ createLineupStage }]) =>
 				createLineupStage(canvas, reducedMotion)
 			)
@@ -152,6 +170,14 @@ export function useLineupCanvas({
 		};
 	}, [mode, watch]);
 
+	// On a phone the code is in the browser when the wait is over, like the
+	// mercs' files. Fetched only: running it holds the page (#322).
+	useEffect(() => {
+		if (filesWanted && later) {
+			fetchPart(stageFiles).catch(() => undefined);
+		}
+	}, [filesWanted, later]);
+
 	// The mercs' files start while the stage itself is still on its way.
 	useEffect(() => {
 		if (!(filesWanted && loadoutsSettled)) {
@@ -159,7 +185,12 @@ export function useLineupCanvas({
 		}
 		const files = new AbortController();
 		for (const figure of JSON.parse(figuresKey) as StageFigure[]) {
-			startMercFiles(mercModelUrl(figure.classId), figure, files.signal);
+			const { classId, poseId } = figure;
+			startMercFiles(
+				mercModelUrl(classId),
+				{ ...figure, poseFile: poseFile(poseId, classId) },
+				files.signal
+			);
 		}
 		return () => files.abort();
 	}, [filesWanted, figuresKey, loadoutsSettled]);
@@ -170,17 +201,19 @@ export function useLineupCanvas({
 			return;
 		}
 		let live = true;
+		const show = (done: readonly number[]) => {
+			if (live) {
+				setDrawn(new Set(done));
+			}
+		};
 		stage
-			.setFigures(JSON.parse(figuresKey) as StageFigure[], {
-				feetPx: band + FEET_GAP,
-				maxColumnPx,
-				perRow,
-				rankLiftPx,
-			})
+			.setFigures(
+				JSON.parse(figuresKey) as StageFigure[],
+				{ feetPx: band + FEET_GAP, maxColumnPx, perRow, rankLiftPx },
+				show
+			)
 			.then((done) => {
-				if (live) {
-					setDrawn(new Set(done));
-				}
+				show(done);
 				// Timed with the mercs on it: the empty stage, ready seconds
 				// before them, is quick on any phone.
 				if (done.length > 0) {

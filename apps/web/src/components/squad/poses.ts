@@ -117,6 +117,14 @@ export function posePlay(
 	};
 }
 
+/** The address of a pose's animation file for a class, when it has one. */
+export function poseFile(
+	shownId: string | undefined,
+	classId: string
+): string | undefined {
+	return posePlay(shownId, classId)?.file?.replace("{class}", classId);
+}
+
 /**
  * Where in its clip a pose is, in seconds, this long after it was struck. It
  * starts at the still moment, or for a sway at the start of its part, and

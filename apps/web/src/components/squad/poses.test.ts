@@ -1,11 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { COSMETIC_CATALOG, TF_CLASS_IDS } from "@renown/game-data";
 
-import { posePlay, poseTime } from "./poses";
+import { poseFile, posePlay, poseTime } from "./poses";
 
 const POSES = COSMETIC_CATALOG.filter((item) => item.kind === "pose").map(
 	(item) => item.id
 );
+
+describe("poseFile", () => {
+	test("names the class's own file, and none for how he stands anyway", () => {
+		expect(poseFile("pose-schadenfreude", "heavy")).toBe(
+			"/assets/renown/taunts/heavy/laugh.glb"
+		);
+		expect(poseFile("pose-loadout-idle", "heavy")).toBeUndefined();
+		expect(poseFile(undefined, "heavy")).toBeUndefined();
+	});
+});
 
 describe("posePlay", () => {
 	test("every pose of the catalog plays on every class, still and moving", () => {

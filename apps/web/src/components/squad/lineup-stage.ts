@@ -16,13 +16,19 @@
 //
 // No React and no markup here, so a test page can drive it on its own.
 
+import { fitCanvas } from "@/lib/fit-canvas";
 import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
 import { stageLoop } from "@/lib/stage-loop";
 import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 
-import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
+import {
+	createMercRenderer,
+	loadMercKit,
+	mercModelUrl,
+} from "../portal/merc-stage-kit";
+import { arrive } from "./lineup-stage-arrive";
 import {
 	type Built,
 	buildMerc,
@@ -73,15 +79,10 @@ export async function createLineupStage(
 	const mercKit = await loadMercKit();
 	const { GLTFLoader, MeshoptDecoder, THREE } = mercKit;
 
-	const renderer = new THREE.WebGLRenderer({
-		alpha: true,
-		antialias: true,
-		canvas,
-		powerPreference: "low-power",
-	});
+	const renderer = createMercRenderer(THREE, canvas, 1);
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-	renderer.outputColorSpace = THREE.SRGBColorSpace;
-	renderer.toneMapping = THREE.NeutralToneMapping;
+	// Before the reflection is drawn: a canvas made after it waits for it.
+	fitCanvas(renderer);
 
 	const scene = new THREE.Scene();
 	const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
@@ -125,11 +126,10 @@ export async function createLineupStage(
 	let columnPx = 1;
 
 	function frame() {
-		const { clientWidth, clientHeight } = canvas;
-		if (!(clientWidth && clientHeight)) {
+		if (!fitCanvas(renderer)) {
 			return;
 		}
-		renderer.setSize(clientWidth, clientHeight, false);
+		const { clientWidth, clientHeight } = canvas;
 		// One column, one unit: the longest row and its margins fill the
 		// view, unless that would make a column wider than maxColumnPx.
 		const fit = clientWidth / (Math.max(1, layout.perRow) + 2 * STAGE_MARGIN);
@@ -356,39 +356,65 @@ export async function createLineupStage(
 
 	async function setFigures(
 		figures: readonly StageFigure[],
-		next: StageLayout
+		next: StageLayout,
+		onStood?: (columns: readonly number[]) => void
 	): Promise<readonly number[]> {
 		token += 1;
 		const mine = token;
+		const stale = () => disposed || mine !== token;
 		// A merc already built in the same class and the same loadout is
 		// reused, so a member joining does not rebuild the whole lineup.
 		const pool = [...live, ...spare];
 		const claimed = new Set<Built>();
-		const fresh: Built[] = [];
-		const answers = await Promise.all(
-			figures.map((figure) => {
+		/** Built by this call and not on stage yet. */
+		const fresh = new Set<Built>();
+
+		function stand(mercs: readonly (Built | null)[]): readonly number[] {
+			shadows.clear();
+			layout = { ...next, perRow: Math.max(1, next.perRow) };
+			live = [];
+			columns = new Map();
+			figures.forEach((figure, index) => {
+				const built = mercs[index];
+				if (built) {
+					place(built, figure);
+					live.push(built);
+					columns.set(figure.column, built);
+					fresh.delete(built);
+				}
+			});
+			spare = spare.filter((built) => !live.includes(built));
+			frame();
+			draw();
+			updateLoop();
+			return [...columns.keys()];
+		}
+
+		const mercs = await arrive(figures, {
+			kept(figure) {
 				const wanted = figureKey(figure);
 				const reuse = pool.find(
 					(built) => built.key === wanted && !claimed.has(built)
 				);
-				if (reuse) {
-					claimed.add(reuse);
-					return poses.wear(reuse, figure.poseId);
+				if (!reuse) {
+					return null;
 				}
-				return buildMerc(kit, figure).then((built) => {
-					if (built) {
-						fresh.push(built);
-					}
-					return built && poses.wear(built, figure.poseId);
-				});
-			})
-		);
-		await warmUp({
-			camera,
-			renderer,
-			roots: fresh.map((built) => built.holder),
-			scene,
-			stale: () => disposed || mine !== token,
+				claimed.add(reuse);
+				return poses.wear(reuse, figure.poseId);
+			},
+			async make(figure) {
+				const built = await buildMerc(kit, figure).catch(() => null);
+				if (built) {
+					fresh.add(built);
+					await poses.wear(built, figure.poseId);
+					const roots = [built.holder];
+					await warmUp({ camera, renderer, roots, scene, stale });
+				}
+				return built;
+			},
+			oneByOne: () => live.every((built) => claimed.has(built)),
+			stale,
+			stand: (ready) => onStood?.(stand(ready)),
 		});
 		if (disposed) {
 			for (const built of fresh) {
@@ -404,31 +430,14 @@ export async function createLineupStage(
 			}
 			return [];
 		}
-		const shown = new Set(answers.filter((built): built is Built => !!built));
 		// From the lists as they are now: a call overtaken meanwhile may have
 		// added to the spares.
 		keepSpare(
-			[...new Set([...live, ...spare])].filter((built) => !shown.has(built))
+			[...new Set([...live, ...spare])].filter(
+				(built) => !mercs.includes(built)
+			)
 		);
-		shadows.clear();
-		layout = { ...next, perRow: Math.max(1, next.perRow) };
-		const drawn: number[] = [];
-		live = [];
-		columns = new Map();
-		figures.forEach((figure, index) => {
-			const built = answers[index];
-			if (!built) {
-				return;
-			}
-			place(built, figure);
-			live.push(built);
-			columns.set(figure.column, built);
-			drawn.push(figure.column);
-		});
-		frame();
-		draw();
-		updateLoop();
-		return drawn;
+		return stand(mercs);
 	}
 
 	return {
