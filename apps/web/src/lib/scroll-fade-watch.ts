@@ -59,11 +59,13 @@ function readStyle(el: HTMLElement, area: Area) {
 }
 
 /** A header that sticks to the top stays sharp: the fade starts below it. In a
- * phone's drawer it is a step deeper, in the one sheet the drawer scrolls. */
+ * phone's drawer it is a step deeper: the sheet's first child, after the name
+ * that is only read out. */
 function stickyTop(el: HTMLElement): number {
 	const top = el.getBoundingClientRect().top + el.clientTop;
-	const inner = el.firstElementChild?.children ?? [];
-	for (const child of [...el.children, ...inner]) {
+	const children = [...el.children];
+	const inner = children.slice(0, 3).map((child) => child.firstElementChild);
+	for (const child of [...children, ...inner]) {
 		if (
 			child instanceof HTMLElement &&
 			getComputedStyle(child).position === "sticky"

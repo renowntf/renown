@@ -6,11 +6,12 @@
 	}
 
 	/* The heading and its Close button stay put while the rest scrolls under
-	   them; it is as wide as the drawer, so nothing shows beside it. */
+	   them; it is as wide as the drawer, so nothing shows beside it, and it
+	   stands over the boxes that lie on what scrolls. */
 	.pt-sheet[data-mode="drawer"] .pt-sheet__head {
 		position: sticky;
 		top: 0;
-		z-index: 2;
+		z-index: 5;
 		padding: 4px 14px 10px;
 		margin: 0 -14px -6px;
 		background: var(--rn-paper);

@@ -123,6 +123,9 @@ export function PickBar({
 			? "Outlined stamps are the ones it draws."
 			: "";
 	const detail = [summary.detail, drawn].filter(Boolean).join(". ");
+	// "Queues 2": a narrow phone leaves the last word out of the small bar.
+	const cut = summary.title.lastIndexOf(" ");
+	const counted = resolved.entryIds.length > 0;
 	const leader = isPartyLeader(status);
 	const queued = status.queue !== null;
 	const inParty = members.length > 1;
@@ -131,7 +134,12 @@ export function PickBar({
 		<section aria-label="Your picks" className="rn-paper bp">
 			<div className="bp__bar">
 				<p aria-live="polite" className="bp__sum">
-					<b>{summary.title}</b>
+					<b>
+						{summary.title.slice(0, cut)}{" "}
+						<span className={counted ? "bp__word" : undefined}>
+							{summary.title.slice(cut + 1)}
+						</span>
+					</b>
 					{/* Left out of the small bar, where the switch and the outlined
 					 * stamps say it; "All cleared" always stays. */}
 					<small className={resolved.allCleared ? undefined : "bp__hint"}>
