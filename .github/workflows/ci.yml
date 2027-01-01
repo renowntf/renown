@@ -56,6 +56,9 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo bash infra/game-server/test/tf2-update.test.sh
+      # Putting these files on the host, and taking them away again (#1043).
+      - run: sudo bash infra/game-server/test/install.test.sh
+      - run: sudo bash infra/game-server/test/ship-backup.test.sh
       # Run recordings: packed once finished, oldest deleted first (#290).
       - run: bash infra/game-server/test/demo-store.test.sh
 

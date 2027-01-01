@@ -159,8 +159,8 @@ Copy-Item (Join-Path $cbasenpcRoot "gamedata/cbasenpc.txt") (Join-Path $gamedata
 $pluginAssets = @(
   @{ Uri = "https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2/tf2utils.smx"; Name = "tf2utils-1.5.1.2.smx"; Sha = "5e5245674c987ba4493bf0b56b8a5cf857671c70431d6368152e8c5a0fd9c0e8"; Target = (Join-Path $pluginsRoot "tf2utils.smx") },
   @{ Uri = "https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2/tf2.utils.nosoop.txt"; Name = "tf2.utils.nosoop-1.5.1.2.txt"; Sha = "2b25355214dde7aec76d349e65daf6feb14ab165ba3855f4fa8f5b720d796ebb"; Target = (Join-Path $gamedataRoot "tf2.utils.nosoop.txt") },
-  @{ Uri = "https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.8/tf_econ_data.smx"; Name = "tf_econ_data-0.19.1.8.smx"; Sha = "bcabda17e600c5bd878872abbc81945e2d84091f40974cd9b3b0de59714eb369"; Target = (Join-Path $pluginsRoot "tf_econ_data.smx") },
-  @{ Uri = "https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.8/tf2.econ_data.txt"; Name = "tf2.econ_data-0.19.1.8.txt"; Sha = "252616eb4d70e6da88029702fa69ab51f68611e7a5c01557bd2f52b8020fc1a6"; Target = (Join-Path $gamedataRoot "tf2.econ_data.txt") }
+  @{ Uri = "https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx"; Name = "tf_econ_data-0.19.1.10.smx"; Sha = "80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67"; Target = (Join-Path $pluginsRoot "tf_econ_data.smx") },
+  @{ Uri = "https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf2.econ_data.txt"; Name = "tf2.econ_data-0.19.1.10.txt"; Sha = "cdeb0421fa235e208d9df394f147e559a32e684345e9b0a70a8f71906eec7abe"; Target = (Join-Path $gamedataRoot "tf2.econ_data.txt") }
 )
 foreach ($asset in $pluginAssets) {
   $cached = Join-Path $cacheRoot $asset.Name
