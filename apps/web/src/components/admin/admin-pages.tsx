@@ -76,6 +76,7 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 	{
 		adminsOnly: false,
 		area: "moderation",
+		barLabel: "Reports",
 		icon: <AdminGlyph name="chat" />,
 		label: "Moderation",
 		line: "Reports, mutes and bans, and the trail of what happened.",

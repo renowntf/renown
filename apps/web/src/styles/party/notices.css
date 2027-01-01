@@ -3,7 +3,10 @@
 .pt-notices {
 	display: grid;
 	gap: 8px;
-	margin-bottom: -20px;
+
+	/* Nearer to the screen than its blocks are to each other. A screen that
+	 * fills the window has them close already and sets this to 0. */
+	margin-bottom: var(--pt-tuck, -20px);
 }
 
 .pt-notices ul {

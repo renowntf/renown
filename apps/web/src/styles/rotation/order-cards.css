@@ -108,7 +108,6 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 10px 16px 12px;
-	border-top: 2px dashed rgba(42, 39, 37, 0.22);
 }
 
 /* Done: the band turns green, the meter fills green, the stamp lands. */

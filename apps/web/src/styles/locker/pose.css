@@ -83,9 +83,10 @@
 	display: grid;
 	gap: 6px;
 	justify-items: start;
-	padding-top: 10px;
+	padding: 10px 12px;
 	margin-top: 4px;
-	border-top: 1px solid color-mix(in srgb, currentcolor 24%, transparent);
+	background: color-mix(in srgb, currentcolor 8%, transparent);
+	border-radius: var(--rn-r-control);
 }
 
 .ps-upgrade h4 {

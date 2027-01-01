@@ -139,12 +139,13 @@
 .pl-mods {
 	display: grid;
 	gap: 8px;
-	padding: 12px 0 0;
+	padding: 10px 12px;
 	margin: 0;
 	font-size: 13px;
 	line-height: 1.4;
 	list-style: none;
-	border-top: var(--rn-rule-dashed);
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .pl-mods li {
@@ -206,9 +207,7 @@
 
 /* A tablet shows the facts for the round's line alone (clear-marks.css). */
 @media (max-width: 1180px) {
-	:root:not([data-merc])
-		.pl-sheet.is-compact
-		.pl-sheet__facts:has(> .is-held) {
+	:root:not([data-merc]) .pl-sheet.is-compact .pl-sheet__facts:has(> .is-held) {
 		display: none;
 	}
 }

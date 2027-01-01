@@ -60,6 +60,16 @@
 	margin: 0;
 }
 
+/* Beside the latest records the track buttons leave 2px too little for a
+ * 260px search box: it gives way instead of dropping to a line of its own. */
+@media (min-width: 761px) {
+	.rc-cols .sv-bar .rn-input {
+		flex: 1 1 180px;
+		min-width: 0;
+		max-width: 260px;
+	}
+}
+
 .rc-show-phone {
 	display: none !important;
 }
@@ -226,6 +236,14 @@ span.rc-tier {
 .rc-crumbs a {
 	color: var(--rn-orange);
 	text-decoration: none;
+}
+
+/* Tall enough for a finger on a tablet; phones have phone-pass.css. */
+@media (min-width: 761px) {
+	.rc-crumbs a {
+		padding-block: 3px;
+		margin-block: -3px;
+	}
 }
 
 .rc-crumbs a:hover {

@@ -88,21 +88,29 @@
 	align-items: start;
 }
 
-/* The splits: a ruled ledger sheet. */
+/* The splits: a ledger sheet, every second row tinted. */
 .rc-ledger {
 	padding: 10px 18px 14px;
 }
 
 .rc-ledger table {
 	width: 100%;
-	border-collapse: collapse;
+	border-spacing: 0;
+	border-collapse: separate;
 }
 
 .rc-ledger th,
 .rc-ledger td {
 	padding: 9px 8px 7px;
 	text-align: right;
-	border-bottom: 1px solid rgba(42, 39, 37, 0.16);
+}
+
+.rc-ledger tr > :first-child {
+	border-radius: var(--rn-r-label) 0 0 var(--rn-r-label);
+}
+
+.rc-ledger tr > :last-child {
+	border-radius: 0 var(--rn-r-label) var(--rn-r-label) 0;
 }
 
 .rc-ledger thead th {
@@ -112,7 +120,7 @@
 	line-height: 1.1;
 	color: var(--rn-ink-soft);
 	text-transform: uppercase;
-	border-bottom: 2px solid rgba(42, 39, 37, 0.45);
+	background: rgba(42, 39, 37, 0.14);
 }
 
 .rc-ledger tbody th,
@@ -140,12 +148,15 @@
 .rc-ledger tfoot th,
 .rc-ledger tfoot td {
 	font-size: 21px;
-	border-top: 3px double rgba(42, 39, 37, 0.5);
-	border-bottom: 0;
+	background: rgba(42, 39, 37, 0.14);
 }
 
-.rc-ledger tbody tr:hover {
+.rc-ledger tbody tr:nth-child(even) > * {
 	background: rgba(42, 39, 37, 0.06);
+}
+
+.rc-ledger tbody tr:hover > * {
+	background: rgba(42, 39, 37, 0.1);
 }
 
 .rc-chartbox {

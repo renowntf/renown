@@ -26,8 +26,7 @@
 	display: grid;
 	gap: 12px;
 	min-width: 0;
-	padding-top: 16px;
-	border-top: var(--rn-rule-dashed);
+	padding-top: 14px;
 }
 
 :is(.cr, .cr-shelf) ul {
@@ -127,15 +126,17 @@
 
 /* ---------- Missions ---------- */
 
+.cr-missions {
+	display: grid;
+	gap: 6px;
+}
+
 .cr-missions li {
 	display: grid;
 	gap: 2px;
-	padding: 9px 0;
-	border-bottom: var(--rn-rule-dashed);
-}
-
-.cr-missions li:last-child {
-	border-bottom: 0;
+	padding: 9px 12px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .cr-missions strong {

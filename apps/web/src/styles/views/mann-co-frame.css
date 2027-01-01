@@ -49,6 +49,8 @@
 	}
 
 	.rn-page__scroll:has(.mc-items) > .rn-page__body {
+		--pt-tuck: 0px;
+
 		display: flex;
 		flex: 1;
 		flex-direction: column;

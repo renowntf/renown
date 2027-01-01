@@ -16,7 +16,6 @@
 	transform: rotate(-0.7deg);
 }
 
-
 .cb-title {
 	margin: -4px 0 0;
 	font-family: var(--rn-display);
@@ -95,9 +94,10 @@
 }
 
 .cb-next {
-	padding-top: 12px;
+	padding: 12px;
 	margin-top: 4px;
-	border-top: 2px solid rgba(42, 39, 37, 0.16);
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .cb-next h4 {

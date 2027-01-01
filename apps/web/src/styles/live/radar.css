@@ -309,8 +309,11 @@ button.lv-tank.is-picked {
 	cursor: pointer;
 }
 
-.lv-radar__key button:hover {
-	background: var(--rn-fill-tan-soft);
+/* Only with a mouse: after a tap the row would still look picked. */
+@media (hover: hover) {
+	.lv-radar__key button:hover {
+		background: var(--rn-fill-tan-soft);
+	}
 }
 
 .lv-radar__key button:focus-visible {

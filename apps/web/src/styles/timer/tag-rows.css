@@ -71,9 +71,7 @@
 }
 
 .rc-pinned {
-	padding-top: 16px;
-	margin-top: 18px;
-	border-top: 2px dashed var(--rn-line);
+	margin-top: 28px;
 }
 
 .rc-pinned > p {

@@ -1,17 +1,18 @@
 /* ---------- Security page: the sections on the account sheet ----------
  * Two-step sign-in, passkeys, devices, email, password. Each section is a
- * strip of the paper sheet under a dashed tear line, like the account facts. */
+ * darker panel on the paper sheet, like the account facts. */
 
 .rn-sec-stack {
 	display: grid;
-	gap: 0;
+	gap: 10px;
 }
 
 .rn-sec {
 	display: grid;
 	gap: 12px;
-	padding: 18px 0 20px;
-	border-top: var(--rn-rule-dashed);
+	padding: 16px 16px 18px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .rn-sec__head {
@@ -63,7 +64,7 @@
 
 .rn-sec__list {
 	display: grid;
-	gap: 0;
+	gap: 6px;
 	padding: 0;
 	margin: 0;
 	list-style: none;
@@ -76,15 +77,12 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 10px 12px;
-	border-bottom: 1px solid rgba(42, 39, 37, 0.18);
-}
-
-.rn-sec__row:first-child {
-	border-top: 1px solid rgba(42, 39, 37, 0.18);
+	background: rgba(255, 250, 240, 0.55);
+	border-radius: var(--rn-r-control);
 }
 
 .rn-sec__row.is-current {
-	background: rgba(184, 56, 59, 0.07);
+	background: color-mix(in srgb, var(--rn-red) 14%, #fbf4df);
 }
 
 .rn-sec__grow {

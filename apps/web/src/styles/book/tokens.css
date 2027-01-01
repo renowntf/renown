@@ -59,7 +59,6 @@
 	margin-bottom: 16%;
 }
 
-
 /* A token past Freelance sits on a dark card with comic rays behind it, in
    flat colour: brighter each tier, and an Elite one's rays turn slowly. No
    soft glow: the tokens are drawn like a cartoon, and so is their card.
@@ -239,7 +238,5 @@
 }
 
 .cb-key p {
-	padding-top: 10px;
-	margin: 10px 0 0;
-	border-top: 2px solid rgba(42, 39, 37, 0.14);
+	margin: 14px 0 0;
 }

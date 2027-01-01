@@ -224,6 +224,18 @@
 	}
 }
 
+/* A tablet held upright has no room for a group's heading on one line: what
+ * goes to the next line stands clear of the strip's edges. */
+@media (min-width: 761px) and (max-width: 960px) and (min-height: 501px) {
+	.pt-sheet.mpick .jb-group__head {
+		padding: 0 12px 10px 14px;
+	}
+
+	.pt-sheet.mpick .jb-group__tab {
+		margin-left: -14px;
+	}
+}
+
 /* A tablet: the opened map fits the window whole, over the list. */
 @media (min-width: 761px) and (max-width: 1199px) {
 	.mpick .rn-paper.pt-sheet__body {

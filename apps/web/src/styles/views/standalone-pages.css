@@ -174,23 +174,15 @@ body:has(.rn-solo) .xm-snow {
 	height: 26px;
 }
 
-/* "or" on a dashed tear line */
+/* "or" between the two ways in */
 .rn-or {
-	display: flex;
-	gap: 12px;
-	align-items: center;
+	padding-top: 4px;
 	font-family: var(--rn-label);
 	font-size: 16px;
 	line-height: 1;
 	color: var(--rn-ink-soft);
+	text-align: center;
 	text-transform: uppercase;
-}
-
-.rn-or::before,
-.rn-or::after {
-	flex: 1;
-	content: "";
-	border-top: 2px dashed rgba(42, 39, 37, 0.35);
 }
 
 .rn-textlink {
@@ -240,9 +232,9 @@ body:has(.rn-solo) .xm-snow {
 	gap: 12px;
 	align-items: baseline;
 	justify-content: space-between;
-	padding: 10px 0 8px;
-	border-top: var(--rn-rule-dashed);
-	border-bottom: var(--rn-rule-dashed);
+	padding: 12px 12px 9px;
+	background: rgba(42, 39, 37, 0.1);
+	border-radius: var(--rn-r-control);
 }
 
 .rn-form__fact span {

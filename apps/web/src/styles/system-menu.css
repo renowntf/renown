@@ -184,9 +184,8 @@
 .sm__pages {
 	display: grid;
 	gap: 8px;
-	padding: 12px 0 0;
-	margin: 12px 0 0;
-	border-top: 2px dashed rgba(42, 39, 37, 0.25);
+	padding: 0;
+	margin: 18px 0 0;
 }
 
 .sm__pages section {
@@ -235,7 +234,6 @@
 	gap: 6px;
 	padding: 12px 0 0;
 	margin: 0;
-	border-top: 2px dashed rgba(42, 39, 37, 0.25);
 }
 
 .sm__keys > div {

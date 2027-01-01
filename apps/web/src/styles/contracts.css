@@ -2,23 +2,18 @@
  * Contracts: the filters above the board.
  *
  * No box around them. A short orange label names each line, the choices are
- * the same tan buttons as every other picker, and a dashed line closes the
- * block like the edge of a form.
+ * the same tan buttons as every other picker, and room closes the block.
  */
 
 .ct-filter {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 12px;
-	padding-bottom: 22px;
-	margin-bottom: 26px;
-	border-bottom: 2px dashed var(--rn-line);
+	margin-bottom: 34px;
 }
 
 .ct-filter--season {
-	padding-bottom: 0;
 	margin-bottom: 20px;
-	border-bottom: 0;
 }
 
 .ct-filter__top {
@@ -63,10 +58,8 @@
 }
 
 .ct-filter__gap {
-	align-self: stretch;
-	width: 2px;
-	margin: 2px 8px;
-	background: var(--rn-line);
+	flex: none;
+	width: 10px;
 }
 
 .ct-clear {
@@ -253,8 +246,7 @@
 @media (max-width: 760px) {
 	.ct-filter {
 		gap: 14px;
-		padding-bottom: 18px;
-		margin-bottom: 20px;
+		margin-bottom: 26px;
 	}
 
 	.ct-filter__top .rn-input {

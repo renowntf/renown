@@ -34,7 +34,6 @@
 	align-items: baseline;
 	padding: 0 0 5px 80px;
 	margin: 0;
-	box-shadow: inset 0 -1px 0 var(--mu-line);
 }
 
 .mu-group__label b {

@@ -18,8 +18,11 @@
 	transform: rotate(0.9deg);
 }
 
-.pl-card:hover {
-	transform: translateY(-5px) rotate(0deg);
+/* Only with a mouse: after a tap the card would stay up. */
+@media (hover: hover) {
+	.pl-card:hover {
+		transform: translateY(-5px) rotate(0deg);
+	}
 }
 
 .pl-card.is-on {

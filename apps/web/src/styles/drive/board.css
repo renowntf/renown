@@ -17,8 +17,6 @@
 	gap: 16px 32px;
 	align-items: end;
 	justify-content: space-between;
-	padding-bottom: 18px;
-	border-bottom: 2px solid rgba(235, 226, 202, 0.12);
 }
 
 .dr-head h2 {

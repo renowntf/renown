@@ -85,7 +85,6 @@
 	display: grid;
 	gap: 14px;
 	padding-top: 18px;
-	border-top: 2px dashed rgba(42, 39, 37, 0.22);
 }
 
 .xm-shelf__head h3 {

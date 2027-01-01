@@ -47,7 +47,7 @@
 	color: #e3d9c2;
 }
 
-/* Section heading with a rule, as on TF2's own news and store pages. */
+/* Section heading, with its note at the far end of the row. */
 .rn-rule {
 	display: flex;
 	gap: 14px;
@@ -63,9 +63,7 @@
 
 .rn-rule::after {
 	flex: 1;
-	height: 2px;
 	content: "";
-	background: var(--rn-line);
 }
 
 .rn-rule small {

@@ -186,13 +186,8 @@
 /* ---------- The run report (cream paper) ---------- */
 
 .mv-run {
-	padding: 16px 14px 0;
-	margin: 20px 0 0;
-	border-top: 2px dashed rgba(42, 39, 37, 0.4);
-}
-
-.mv-run[data-tone="dark"] {
-	border-top-color: var(--rn-line);
+	padding: 0 14px;
+	margin: 28px 0 0;
 }
 
 .mv-run__title {

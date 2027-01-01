@@ -12,13 +12,12 @@
 	gap: 14px;
 }
 
-/* A heading in the map's own lettering, over a thick and a thin rule. */
+/* A heading in the map's own lettering. */
 .mp-title {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px 16px;
 	align-items: baseline;
-	padding-bottom: 10px;
 	margin: 0;
 	font-family: var(--map-font);
 	font-size: clamp(24px, calc(48px * var(--map-fs)), 58px);
@@ -27,8 +26,6 @@
 	color: var(--map-letter);
 	text-transform: uppercase;
 	text-shadow: 0.05em 0.06em 0 var(--map-letter-shadow);
-	border-bottom: 3px solid var(--map-accent);
-	box-shadow: 0 4px 0 -3px var(--map-accent);
 }
 
 .mp[data-lettering="postcard"] .mp-title,
@@ -55,8 +52,8 @@
 	text-shadow: none;
 }
 
-/* Missions: a ruled ledger sheet from the records office, printed in the
-   map's ink, one line a mission. */
+/* Missions: a ledger sheet from the records office, printed in the map's
+   ink, one line a mission, every second line tinted. */
 .mp-sheet {
 	--mp-cols: 62px minmax(0, 1.5fr) minmax(120px, 0.6fr) minmax(120px, 0.6fr)
 		minmax(0, 0.9fr);
@@ -97,7 +94,7 @@
 	color: #5a4a2c;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
-	border-bottom: 3px double var(--map-paper-ink);
+	background: rgba(90, 70, 30, 0.2);
 }
 
 .mp-sheet__head span:first-child {
@@ -115,8 +112,8 @@
 	list-style: none;
 }
 
-.mp-ledger li + li {
-	border-top: 1px solid rgba(90, 70, 30, 0.24);
+.mp-ledger li:nth-child(even) {
+	background: rgba(90, 70, 30, 0.1);
 }
 
 .mp-row {
@@ -144,7 +141,7 @@
 	font-size: clamp(15px, calc(26px * var(--map-fs)), 30px);
 	line-height: 1;
 	color: var(--map-paper-ink);
-	border-right: 1px solid rgba(90, 70, 30, 0.24);
+	background: rgba(90, 70, 30, 0.12);
 	transition:
 		background-color 0.15s ease,
 		color 0.15s ease;

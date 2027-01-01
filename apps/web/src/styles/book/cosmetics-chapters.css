@@ -2,9 +2,10 @@
 
 /* The backpack and points lines under a cosmetics chapter's blurb. */
 .cb-blurb.cb-cos-note {
-	padding-left: 10px;
+	padding: 8px 12px;
 	font-size: 13px;
-	border-left: 3px solid rgba(42, 39, 37, 0.22);
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 /* A cosmetic's name in its quality colour, darkened to read on the paper. */

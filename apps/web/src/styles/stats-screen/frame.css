@@ -20,6 +20,8 @@
 	/* The notices above the screen keep their height; the screen takes
 	 * what is left, with tighter gaps than a page that scrolls. */
 	.rn-page__scroll:has(.sv-fixed) > .rn-page__body {
+		--pt-tuck: 0px;
+
 		display: flex;
 		flex: 1;
 		flex-direction: column;

@@ -92,8 +92,7 @@
 	.mpick .jb-band__head {
 		grid-template-columns: auto minmax(0, 1fr);
 		gap: 2px 10px;
-		padding-bottom: 5px;
-		border-bottom-width: 3px;
+		padding: 5px 8px;
 	}
 
 	.mpick .jb-band__head .rn-coin {
@@ -294,7 +293,7 @@
 	.mpick .jb-band__head {
 		grid-template-columns: auto auto minmax(0, 1fr);
 		gap: 2px 12px;
-		padding-bottom: 4px;
+		padding-block: 4px;
 	}
 
 	.mpick .jb-band__head .rn-coin {
@@ -450,7 +449,7 @@
 	}
 
 	.mpick .jb-band__head {
-		padding-bottom: 2px;
+		padding-block: 2px;
 	}
 
 	.mpick .jb-band__head .rn-coin {

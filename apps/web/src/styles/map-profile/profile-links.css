@@ -121,13 +121,11 @@ a.rc-head__map {
 	.mp-facts {
 		display: flex;
 		flex-wrap: wrap;
-		padding-top: 12px;
-		border-top: 1px solid rgba(90, 70, 30, 0.32);
 	}
 
 	.mp-facts li {
 		flex: 1 1 auto;
-		padding: 2px 4px;
+		padding: 8px 6px 6px;
 	}
 
 	.mp-facts span {

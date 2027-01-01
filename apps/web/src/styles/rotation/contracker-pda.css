@@ -126,7 +126,8 @@
 	background-image: url("/assets/tf2/contracker/key-map-over.webp");
 }
 
-.ct-key--map.is-lit,
+/* :enabled puts a lit key over the hover, which a tap leaves behind. */
+.ct-key--map.is-lit:enabled,
 .ct-key--map:active:enabled {
 	background-image: url("/assets/tf2/contracker/key-map-on.webp");
 }
@@ -253,6 +254,11 @@
 
 	.ct-dev__label--store {
 		background-position-x: 27.27%;
+	}
+
+	/* At its smallest size the word hung over the device's lower edge. */
+	.ct-dev__label--power {
+		top: min(96.14%, 100% - 10px);
 	}
 }
 

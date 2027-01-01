@@ -31,9 +31,7 @@
 .cb-set__head::after {
 	flex: 1;
 	order: 1;
-	height: 2px;
 	content: "";
-	background: rgba(42, 39, 37, 0.16);
 }
 
 .cb-set__head h4 {

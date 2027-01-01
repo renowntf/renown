@@ -414,7 +414,7 @@
 .mh-card__foot {
 	display: flex;
 	padding: 10px 16px 12px;
-	border-top: 1px solid rgba(42, 39, 37, 0.16);
+	background: rgba(42, 39, 37, 0.08);
 }
 
 .mh-card__foot .mh-card__docs {

@@ -26,8 +26,9 @@
 	flex-wrap: wrap;
 	gap: 6px 12px;
 	align-items: center;
-	padding-bottom: 10px;
-	border-bottom: var(--rn-rule-dashed);
+	padding: 8px 12px 6px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .tp-slip__no {
@@ -89,12 +90,13 @@
 }
 
 .tp-slip__note {
-	padding: 2px 0 2px 12px;
+	padding: 8px 12px;
 	margin: 0;
 	font-size: 13px;
 	line-height: 1.5;
 	color: var(--rn-ink);
-	border-left: 4px solid rgba(42, 39, 37, 0.3);
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .tp-slip__note::before {

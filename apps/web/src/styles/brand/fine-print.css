@@ -63,6 +63,13 @@
 	}
 }
 
+/* Two cards in a row on the narrowest phones: "PNG 2048 px" on one line. */
+@media (max-width: 374px) {
+	.bk-logo__get .rn-btn {
+		padding-inline: 6px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.bk-logo__art,
 	.bk-hero__nav a,

@@ -61,10 +61,9 @@
 	font-size: 17px;
 }
 
-/* Two facts in a row share the tear line between them. */
+/* Two facts in a row stand close together. */
 .rn-enlist .rn-form__fact + .rn-form__fact {
-	margin-top: -16px;
-	border-top: 0;
+	margin-top: -10px;
 }
 
 .rn-enlist__check {

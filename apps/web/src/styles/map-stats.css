@@ -1,7 +1,7 @@
 /* ---------- Map profile: the field report (records-map-stats.tsx) ---------- */
 
 /* The tallies, chalked on the map's own paper: a strip of plaques in the
-   map's lettering, ruled apart like .mp-facts. */
+   map's lettering. */
 .ms-strip {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
@@ -39,14 +39,6 @@
 	justify-items: center;
 	padding: 6px 12px;
 	text-align: center;
-	border-left: 1px solid rgba(90, 70, 30, 0.32);
-}
-
-.ms-strip li:first-child,
-.ms-strip:has(> li:nth-child(5)):not(:has(> li:nth-child(7)))
-	li:nth-child(3n + 1),
-.ms-strip:has(> li:nth-child(7)) li:nth-child(4n + 1) {
-	border-left: 0;
 }
 
 .ms-strip b {
@@ -135,7 +127,7 @@
 	color: #5a4a2c;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
-	border-bottom: 3px double var(--map-paper-ink);
+	background: rgba(90, 70, 30, 0.2);
 }
 
 .ms-ledger {
@@ -145,8 +137,8 @@
 	list-style: none;
 }
 
-.ms-ledger li + li {
-	border-top: 1px solid rgba(90, 70, 30, 0.24);
+.ms-ledger li:nth-child(even) {
+	background: rgba(90, 70, 30, 0.1);
 }
 
 .ms-row {
@@ -214,10 +206,6 @@
 	.ms-strip:has(> li:nth-child(n + 5)) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		row-gap: 10px;
-	}
-
-	.ms-strip li:nth-child(odd) {
-		border-left: 0;
 	}
 
 	/* A last number without a pair stands in the middle. */

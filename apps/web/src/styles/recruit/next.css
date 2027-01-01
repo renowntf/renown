@@ -31,6 +31,8 @@
 
 .enl-next li {
 	position: relative;
+	/* As tall as its number, so a step of one line keeps the same gap. */
+	min-height: 28px;
 	padding-left: 42px;
 	counter-increment: rc-step;
 }
@@ -64,6 +66,9 @@
 	margin: 14px 0 0;
 }
 
+/* The words keep their size; a finger gets more room round them. */
 .enl-next .rn-textlink {
+	padding-block: 11px;
+	margin-block: -11px;
 	color: var(--rn-cream);
 }

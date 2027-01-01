@@ -432,7 +432,7 @@
 	flex-wrap: nowrap;
 	gap: 6px;
 	padding: 10px 14px 12px;
-	border-top: 1.5px solid rgba(42, 39, 37, 0.14);
+	background: rgba(42, 39, 37, 0.08);
 }
 
 /* Three buttons on one row down to the smallest phone. */

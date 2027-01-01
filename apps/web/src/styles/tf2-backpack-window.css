@@ -7,13 +7,72 @@
 
 /* ---- Narrower screens ---- */
 
-@media (max-width: 1100px) {
+/* A tablet on its side keeps the item card beside the slots, as a desktop
+ * does: stacked on top it filled the screen and hid every item. */
+@media (min-width: 901px) and (max-width: 1100px) {
+	.bp.bp--pack .bp-body {
+		grid-template-columns: minmax(0, 1fr) 260px;
+		gap: 20px;
+	}
+
+	.bp.bp--pack .bp-inspect {
+		position: sticky;
+		top: 18px;
+		grid-row: auto;
+	}
+
+	.bp.bp--pack .bp-inspect h2 {
+		font-size: 30px;
+	}
+}
+
+@media (max-width: 900px) {
 	.bp.bp--pack .bp-body {
 		grid-template-columns: minmax(0, 1fr);
 	}
+}
 
-	.bp.bp--pack .bp-grid {
-		grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+/* Held upright, the card is a low strip over the slots: the picture on the
+ * left, its words on the right. A phone does the same, smaller. */
+@media (max-width: 900px) {
+	.bp.bp--pack .bp-inspect:has(> .bp-inspect__art) {
+		grid-template-rows: repeat(5, auto) 1fr;
+		grid-template-columns: 170px minmax(0, 1fr);
+		column-gap: 8px;
+		padding-bottom: 14px;
+	}
+
+	.bp.bp--pack .bp-inspect__art ~ * {
+		grid-column: 2;
+	}
+
+	.bp.bp--pack .bp-inspect > .bp-inspect__art {
+		grid-row: 1 / span 6;
+		height: 150px;
+		min-height: 0;
+		margin: 0;
+	}
+
+	.rn-app .bp--pack .bp-inspect__art img {
+		width: 124px;
+		height: 124px;
+		margin-top: 0;
+	}
+}
+
+@media (max-width: 640px) {
+	.bp.bp--pack .bp-inspect:has(> .bp-inspect__art) {
+		grid-template-columns: 110px minmax(0, 1fr);
+		column-gap: 4px;
+	}
+
+	.bp.bp--pack .bp-inspect > .bp-inspect__art {
+		height: 124px;
+	}
+
+	.rn-app .bp--pack .bp-inspect__art img {
+		width: 92px;
+		height: 92px;
 	}
 }
 
@@ -128,6 +187,8 @@
 	}
 
 	.rn-page__scroll:has(.bp--pack:not([hidden]) .bp-body) > .rn-page__body {
+		--pt-tuck: 0px;
+
 		display: flex;
 		flex: 1;
 		flex-direction: column;
@@ -206,16 +267,38 @@
 	}
 
 	.bp.bp--pack .bp-pages .bp-cell {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 		min-height: 0;
 		aspect-ratio: auto;
 	}
 
+	/* The slot's own row sets the height: measured against a row as tall as
+	 * the picture itself, a share of it drew every item at half size. */
 	.rn-app .bp.bp--pack .bp-pages .bp-cell img {
-		max-height: 84%;
+		width: 90%;
+		height: 90%;
 		object-fit: contain;
 	}
 
+	/* The page itself does not scroll here: a card with more words than the
+	 * window has room for scrolls on its own. */
 	.bp.bp--pack > .bp-body > .bp-inspect {
 		align-self: start;
+		max-height: 100%;
+		overflow-y: auto;
+	}
+}
+
+/* A low window: a smaller picture, so the card's stamp is on the screen. */
+@media (min-width: 1101px) and (min-height: 620px) and (max-height: 820px) {
+	.bp.bp--pack .bp-inspect > .bp-inspect__art {
+		height: 132px;
+		margin-bottom: 12px;
+	}
+
+	.rn-app .bp--pack .bp-inspect__art img {
+		width: 124px;
+		height: 124px;
+		margin-top: 0;
 	}
 }

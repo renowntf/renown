@@ -10,10 +10,6 @@
 	padding: 14px 0;
 }
 
-.mp-rank + .mp-rank {
-	border-top: 1px solid rgba(255, 255, 255, 0.1);
-}
-
 .mp-rank h4 {
 	display: flex;
 	gap: 8px;

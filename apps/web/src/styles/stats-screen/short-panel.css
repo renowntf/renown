@@ -66,4 +66,38 @@
 			grid-column: 1 / -1;
 		}
 	}
+
+	/* Lower still, a laptop's window with a notice over the screen: the
+	 * smallest podium of podium.css no longer fits, and its plates were cut
+	 * at the panel's foot. The plinths come down to just over their coins
+	 * and first place takes the type of the other two. */
+	@container sv-board (max-height: 289px) {
+		.sv-fixed .sv-board__body:not(:has(> .lb-board)) {
+			--sv-used: 211px;
+		}
+
+		.sv-fixed .pd[data-stage] {
+			--pd-figure: clamp(44px, var(--sv-figure), 60px);
+		}
+
+		.sv-fixed .sv-board .pd[data-stage] .pd__spot[data-place="1"] {
+			--pd-h: 44px;
+		}
+
+		.sv-fixed .sv-board .pd[data-stage] .pd__spot[data-place="2"] {
+			--pd-h: 36px;
+		}
+
+		.sv-fixed .sv-board .pd[data-stage] .pd__spot[data-place="3"] {
+			--pd-h: 32px;
+		}
+
+		.sv-fixed .pd[data-stage] .pd__spot[data-place="1"] .pd__name {
+			font-size: 15px;
+		}
+
+		.sv-fixed .pd[data-stage] .pd__spot[data-place="1"] .pd__value {
+			font-size: 19px;
+		}
+	}
 }

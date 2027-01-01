@@ -87,6 +87,18 @@
 		font-size: 17px;
 	}
 
+	/* Beside the ranks on a tablet a plate is under 90px wide: first place
+	 * takes the size of the other two, or its name breaks inside a word. */
+	@container pd (max-width: 340px) {
+		.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__card {
+			padding-inline: 4px;
+		}
+
+		.sv-fixed .pd[data-stage] .pd__spot[data-place="1"] .pd__name {
+			font-size: 15px;
+		}
+	}
+
 	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__class,
 	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__detail {
 		min-width: 0;

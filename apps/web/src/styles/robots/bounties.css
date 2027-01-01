@@ -53,8 +53,9 @@
 	gap: 12px;
 	align-items: center;
 	justify-content: space-between;
-	padding: 7px 0 6px;
-	border-bottom: 1.5px solid rgba(42, 39, 37, 0.12);
+	padding: 9px 12px 8px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .rb-sightings li > span:first-child {
@@ -119,8 +120,8 @@
 	display: flex;
 	gap: 12px;
 	align-items: center;
-	padding: 0 14px 10px 16px;
-	border-bottom: 1.5px solid rgba(42, 39, 37, 0.12);
+	padding: 8px 14px 8px 16px;
+	background: rgba(42, 39, 37, 0.08);
 }
 
 .rb-file__bar .rb-file__head {

@@ -84,8 +84,6 @@
 
 .mr__career {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	padding-top: 16px;
-	border-top: 2px dashed rgba(42, 39, 37, 0.4);
 }
 
 .mr__numbers > div {
@@ -132,7 +130,7 @@
 .mr__waves {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-	gap: 8px 22px;
+	gap: 6px;
 	padding: 0 14px;
 	margin: 20px 0 0;
 	list-style: none;
@@ -143,8 +141,9 @@
 	gap: 10px;
 	align-items: center;
 	justify-content: space-between;
-	padding-bottom: 5px;
-	border-bottom: 2px dashed rgba(42, 39, 37, 0.25);
+	padding: 8px 12px 6px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
 }
 
 .mr__waves b {

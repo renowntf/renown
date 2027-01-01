@@ -122,6 +122,7 @@ export const SCROLL_FADE_AREAS = [
 	".bp",
 	".bp.bp--season .bp-track",
 	".bp-track",
+	".bp.bp--pack > .bp-body > .bp-inspect",
 	".sv-fixed .sv-board",
 	".sv-fixed :is(.sv-board, .sv-latest, .sv-done) .rn-rows",
 	".ct-list__rows",

@@ -44,14 +44,24 @@
 	--jb-accent: var(--rn-gauntlet-dark);
 }
 
-/* The head: a file divider in the playlist's colour. */
+/* The head: a strip tinted in the playlist's colour. */
 .jb-band__head {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	gap: 3px 12px;
 	align-items: center;
-	padding-bottom: 11px;
-	border-bottom: 4px solid var(--jb-accent);
+	padding: 8px 12px;
+	background: color-mix(in srgb, var(--jb-accent) 16%, transparent);
+	border-radius: var(--rn-r-control);
+}
+
+/* On a tablet the bands stand side by side, each as wide as its stamps: the
+   strip reaches past them, so two bands still fit one row. */
+@media (min-width: 761px) and (max-width: 1199px) {
+	.jb-band__head {
+		padding-inline: 10px;
+		margin-inline: -6px;
+	}
 }
 
 .jb-band__head .rn-coin {

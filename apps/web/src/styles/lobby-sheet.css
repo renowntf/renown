@@ -133,20 +133,10 @@
 	font-size: clamp(24px, 2.1vw, 30px);
 }
 
-@media (max-height: 800px) {
-	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__photo {
-		display: none;
-	}
-
-	.pl-sheet.is-compact:has(.pt-stage) > .rn-stub {
-		top: 14px;
-	}
-
-	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__head {
-		padding-right: 150px;
-	}
-
-	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__head .rn-coin {
+/* The stub goes with the photograph it is clipped to: beside the playlist's
+ * name there is no room, and it lay on the name's last letters. */
+@media (min-width: 1181px) and (max-height: 800px) {
+	.pl-sheet.is-compact:has(.pt-stage) :is(.pl-sheet__photo, .rn-stub) {
 		display: none;
 	}
 }
@@ -180,7 +170,9 @@
 /* The big button's key, over its top edge so it never covers a word: only
  * with a mouse, no touch screen and a screen wider than a phone
  * (shell/frame.css hides the other key caps the same way). */
-@media (hover: hover) and (pointer: fine) and (min-width: 761px) and (not (any-pointer: coarse)) {
+@media (hover: hover) and (pointer: fine) and (min-width: 761px) and (
+		not (any-pointer: coarse)
+	) {
 	.lb .pl-go > .rn-btn--xl:not(:disabled) {
 		position: relative;
 	}
@@ -235,7 +227,7 @@
 
 	/* No photograph here, so the stub is back beside the playlist's name. */
 	.pl-sheet.is-compact > .rn-stub {
-		top: 10px;
+		top: 8px;
 	}
 
 	.pl-sheet.is-compact .pl-sheet__head {
@@ -245,5 +237,19 @@
 
 	.pl-sheet.is-compact .pl-sheet__head .rn-coin {
 		display: none;
+	}
+}
+
+/* There it is smaller, as on a phone (play/narrow.css): at its full size it
+ * hung over the surge ticket's clock in the row under the name. */
+@media (min-width: 761px) and (max-width: 1180px) {
+	.pl-sheet.is-compact > .rn-stub {
+		--scoop: 5px;
+		padding: 7px 10px 4px;
+		outline-offset: -4px;
+	}
+
+	.pl-sheet.is-compact > .rn-stub b {
+		font-size: 24px;
 	}
 }

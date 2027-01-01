@@ -108,13 +108,22 @@
 		white-space: nowrap;
 	}
 
+	/* Every row keeps the height of its words: in a low panel an automatic
+	 * row is squeezed to its min-height, which cuts the name's top. */
 	.sv-fixed .sv-done .rn-rows {
+		grid-auto-rows: max-content;
 		gap: 7px;
 	}
 
-	.sv-fixed .sv-done__row {
+	.sv-fixed .rn-rows .sv-done__row {
 		min-height: 46px;
-		padding: 5px 12px 4px;
+		padding-block: 5px 4px;
+	}
+
+	/* Only a ranked row leaves room on the left, for its coin. */
+	.sv-fixed .rn-rows .sv-done__row:not(:has(> .rn-row__pos)) {
+		padding-left: 12px;
+		margin-left: 0;
 	}
 
 	.sv-fixed .sv-done__row .rn-row__name {

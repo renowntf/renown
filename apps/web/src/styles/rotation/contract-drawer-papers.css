@@ -124,7 +124,6 @@
 
 .ct-pocket--daily .rot-card__foot {
 	padding: 10px 16px 22px;
-	border-top-color: rgba(42, 39, 37, 0.3);
 }
 
 /* ---------- Weekly operations: postcards tossed in loose ---------- */
@@ -230,7 +229,6 @@
 
 .ct-pocket--weekly .rot-card__foot {
 	padding: 10px 6px 14px;
-	border-top-color: rgba(42, 39, 37, 0.25);
 }
 
 .ct-pocket--weekly .rot-star {
