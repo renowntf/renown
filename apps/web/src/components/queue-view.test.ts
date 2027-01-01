@@ -9,6 +9,7 @@ import {
 	parseQueueStatus,
 	type QueueViewInput,
 	queueView,
+	tellsTicket,
 	waitingLine,
 } from "./queue-view";
 
@@ -380,5 +381,12 @@ describe("a long wait in line (#4)", () => {
 		// No lobby entry (an older API): the server list decides.
 		expect(hasRoom(null, true)).toBe(true);
 		expect(hasRoom(null, false)).toBe(false);
+	});
+});
+
+describe("Asking for the ticket after a reload", () => {
+	test("an API in trouble is asked again, a clear answer is not", () => {
+		expect([429, 500, 502, 503].some(tellsTicket)).toBe(false);
+		expect([200, 401, 403, 404].every(tellsTicket)).toBe(true);
 	});
 });

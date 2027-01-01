@@ -51,6 +51,34 @@ export function reportedContractPeriod(
 	return seasonContractPeriod(seasonNumber);
 }
 
+/**
+ * Whether a count a game server reported is of the period that runs now: the
+ * site shows no other. A merc's row keeps last week's count until their next
+ * sync, also when the week is over. A period ahead of the API's clock counts:
+ * the game server turned a moment earlier. So does a count that names none
+ * (an older plugin). `seasonNumber` is null when a new season does not start
+ * season contracts over.
+ */
+export function isRunningPeriod(
+	cadence: string,
+	reported: number | undefined,
+	now: Date,
+	seasonNumber: number | null
+): boolean {
+	if (reported === undefined) {
+		return true;
+	}
+	if (cadence === "daily") {
+		return reported >= Math.floor(now.getTime() / 86_400_000);
+	}
+	if (cadence === "weekly") {
+		return reported >= contractWeekNumbers(now.getTime()).current;
+	}
+	return (
+		cadence !== "season" || seasonNumber === null || reported === seasonNumber
+	);
+}
+
 function reportedPeriodKey(
 	prefix: string,
 	reported: number | undefined,

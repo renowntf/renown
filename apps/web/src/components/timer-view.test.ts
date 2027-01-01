@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import type { TimerMissionSummary } from "@renown/game-data";
 
 import { parseTimerInvalidRuns, parseTimerRun } from "@/components/timer-parse";
 import { eliteXpWords } from "@/components/timer-words";
-import { runSentence } from "@/lib/share-data";
+import { runSentence, topBoard } from "@/lib/share-data";
 import { markWords, mergeLog } from "./admin/admin-log";
 
 // Example data only: the merc and the runs are made up.
@@ -102,5 +103,44 @@ describe("the staff log", () => {
 		expect(markWords({ ...row, by: "", target: "Example" })).toBe(
 			"Saved the season settings, Example"
 		);
+	});
+});
+
+describe("the board a mission's share card names", () => {
+	const board = (
+		track: TimerMissionSummary["track"],
+		finishers: number
+	): TimerMissionSummary => ({
+		finishers,
+		mapId: "mvm_decoy",
+		missionId: "mvm_decoy",
+		record:
+			finishers > 0
+				? {
+						finishedAt: RUN.finishedAt,
+						gapMs: 0,
+						place: 1,
+						points: 100,
+						runId: RUN.runId,
+						splitsMs: RUN.splitsMs,
+						squad: [],
+						timeMs: RUN.timeMs,
+					}
+				: null,
+		seasonRecord: null,
+		title: RUN.title,
+		track,
+		waves: 2,
+		you: null,
+	});
+	const trackOf = (...missions: TimerMissionSummary[]) =>
+		topBoard({ missions, seasonId: "season-1" }, "mvm_decoy")?.track;
+
+	test("the full mission's, else one that has a time, else none", () => {
+		expect(trackOf(board("blitz", 3), board("mission", 1))).toBe("mission");
+		expect(trackOf(board("mission", 0), board("blitz", 3))).toBe("blitz");
+		expect(trackOf(board("elite", 2))).toBe("elite");
+		expect(trackOf(board("mission", 0))).toBeUndefined();
+		expect(topBoard(null, "mvm_decoy")).toBeNull();
 	});
 });

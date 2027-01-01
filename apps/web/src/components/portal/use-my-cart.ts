@@ -14,6 +14,7 @@ import {
 	cartHold,
 	cartOwner,
 	cartRefusal,
+	stillInCart,
 	useStoreCart,
 } from "./store-cart";
 import type { StoreGood } from "./store-goods";
@@ -42,6 +43,8 @@ export function useMyCart({
 	/** Why nothing more can go in, or null. */
 	refusal: string | null;
 	remove: (good: StoreGood) => void;
+	/** Whether the cart holds it at this moment, also long after a render. */
+	still: (good: StoreGood) => boolean;
 } {
 	const { isPending } = useSession();
 	const owner = cartOwner({
@@ -66,5 +69,6 @@ export function useMyCart({
 		onRetry: hold && !opening ? reloadMyCosmetics : null,
 		refusal: cartRefusal(hold, inCart.length),
 		remove: (good) => remove(good.id),
+		still: (good) => stillInCart(owner, good.id),
 	};
 }

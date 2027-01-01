@@ -12,7 +12,7 @@ import type { Hono } from "hono";
 
 import { achievementContractRules } from "../achievement-store";
 import { clearedMissions, readClearedRuns } from "../cleared-missions";
-import { bestServerContracts, readServerRows } from "../contract-share";
+import { readServerRows } from "../contract-share";
 import {
 	playerProgressionFromProgress,
 	playerStatsFromProgress,
@@ -22,6 +22,7 @@ import { type AppEnv, requireSession, route } from "../http";
 import { readClassMastery } from "../mastery-store";
 import { readOwnProgress, xpSeason } from "../own-progress";
 import { mayPlay, playIsOpen, withoutConnectAddress } from "../play-gate";
+import { runningContracts } from "../running-contracts";
 import { completedContracts, readSeasonMedals } from "../season-medals";
 import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
@@ -69,7 +70,7 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 						.pipe(Effect.orElseSucceed(() => undefined))
 				: Effect.succeed(undefined),
 			// Each contract's best count on any of the merc's game servers
-			// (contract-share.ts), not only the last one they played on.
+			// (running-contracts.ts), not only the last one they played on.
 			steamId
 				? database
 						.run((db) => readServerRows(db, steamId))
@@ -109,7 +110,11 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 			...(medals ? { seasonMedals: medals } : {}),
 			...(stamps ? { smissmasStamps: stamps } : {}),
 		},
-		contracts: rows ? bestServerContracts(rows) : undefined,
+		contracts: runningContracts(
+			rows ?? (latest ? [latest] : []),
+			config,
+			new Date(nowMs)
+		),
 		latest,
 		mastery: mastery ? { classMastery: mastery.classMastery } : {},
 	};
@@ -180,9 +185,7 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 						config,
 						now
 					);
-					contractProgress = contractProgressFromReport(
-						contracts ?? latest?.contracts
-					);
+					contractProgress = contractProgressFromReport(contracts);
 					snapshot = {
 						...baseSnapshot,
 						...mastery,

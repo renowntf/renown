@@ -133,6 +133,12 @@ function freshCart(): StoredCart {
 	}
 }
 
+/** Whether the cart still holds an item right now, for an order that is being
+ * paid: the merc, or another tab, may have taken it out since. */
+export function stillInCart(owner: CartOwner, itemId: string): boolean {
+	return cartFor(freshCart(), owner).includes(itemId);
+}
+
 function readCart(): void {
 	if (cartRead || typeof window === "undefined") {
 		return;

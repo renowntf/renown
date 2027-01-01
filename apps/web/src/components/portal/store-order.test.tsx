@@ -114,7 +114,8 @@ describe("an order whose cart was closed while it paid", () => {
 		const order = await placeOrder(
 			HATS.slice(0, answers.length),
 			() => Promise.resolve(left.shift() ?? "unsure"),
-			() => 0
+			() => 0,
+			() => true
 		);
 		const shown: Order[] = [];
 		const told: string[] = [];
@@ -181,8 +182,28 @@ test("an order stops when its merc signs out", async () => {
 			}
 			return Promise.resolve("bought");
 		},
-		() => session
+		() => session,
+		() => true
 	);
 	expect(order).toBeNull();
 	expect(asked).toEqual(["a", "b"]);
+});
+
+test("a good taken out of the cart before its turn is not bought", async () => {
+	const goods = ["a", "b", "c"].map((id) => ({ ...GOOD, id }));
+	const cart = new Set(["a", "b", "c"]);
+	const asked: string[] = [];
+	const order = await placeOrder(
+		goods,
+		(id) => {
+			asked.push(id);
+			cart.delete("c");
+			return Promise.resolve("bought");
+		},
+		() => 0,
+		(good) => cart.has(good.id)
+	);
+	expect(asked).toEqual(["a", "b"]);
+	expect(order?.bought.map((good) => good.id)).toEqual(["a", "b"]);
+	expect(order?.refused).toEqual([]);
 });

@@ -116,6 +116,22 @@ describe("the server list", () => {
 		expect(shown.status).toBe("ready");
 	});
 
+	test("a change while a request is out is asked for right after it", async () => {
+		answers(["one"], ["one", "two"], ["never"]);
+		const { ask, servers } = list();
+		const first = ask();
+		await Promise.all([ask(true), ask(true)]);
+		await first;
+		expect(servers()).toEqual(["one", "two"]);
+	});
+
+	test("a second plain ask while one is out is left alone", async () => {
+		answers(["one"], ["never"]);
+		const { ask, servers } = list();
+		await Promise.all([ask(), ask()]);
+		expect(servers()).toEqual(["one"]);
+	});
+
 	test("no connection takes the list away", async () => {
 		answers(["one"], new TypeError("Failed to fetch"));
 		const { ask, servers, shown } = list();

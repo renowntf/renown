@@ -10,7 +10,14 @@
 // Money rule: everything in this cart is TF2's own art, so it is paid with
 // Australium bars earned in play, never money.
 
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	Fragment,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { toast } from "sonner";
 
 import {
@@ -26,7 +33,13 @@ import { cartTotal } from "./store-cart";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { openLoadout } from "./store-nav";
-import { byReason, type Order, placeOrder, reportOrder } from "./store-order";
+import {
+	byReason,
+	type Order,
+	payingOrder,
+	placeOrder,
+	reportOrder,
+} from "./store-order";
 import { priceWords, StorePrice } from "./store-price";
 import { GoodArt } from "./store-tile";
 
@@ -264,6 +277,7 @@ export function StoreCartDialog({
 	onRemove,
 	onRetry,
 	onShop,
+	still,
 }: {
 	authenticated: boolean;
 	buy: (itemId: string) => Promise<BuyAnswer>;
@@ -279,14 +293,19 @@ export function StoreCartDialog({
 	onRetry: (() => void) | null;
 	/** Closes the cart on the item shelves. */
 	onShop: () => void;
+	/** Whether the cart still holds a good, asked before each buy. */
+	still: (good: StoreGood) => boolean;
 }) {
 	// What is being paid, as it stood when Checkout was pressed: each buy takes
 	// its good out of the cart and its price off the purse at once, and the
-	// list on screen stays as it was until the order is done.
-	const [paying, setPaying] = useState<{
-		goods: readonly StoreGood[];
-		purse: number;
-	} | null>(null);
+	// list on screen stays as it was until the order is done. Never the order
+	// of a merc who has signed out since.
+	const underway = useSyncExternalStore(
+		payingOrder.subscribe,
+		payingOrder.get,
+		payingOrder.get
+	);
+	const paying = underway?.session === walletSession() ? underway : null;
 	const [order, setOrder] = useState<Order | null>(null);
 	// True once the merc has left this sheet. An order on its way goes on.
 	const away = useRef(false);
@@ -309,9 +328,13 @@ export function StoreCartDialog({
 			return;
 		}
 		const picked = [...goods];
-		setPaying({ goods: picked, purse });
-		const done = await placeOrder(picked, buy, walletSession);
-		setPaying(null);
+		const mine = { goods: picked, purse, session: walletSession() };
+		payingOrder.set(mine);
+		const done = await placeOrder(picked, buy, walletSession, still);
+		// The next merc may have an order of their own on its way by now.
+		if (payingOrder.get() === mine) {
+			payingOrder.set(null);
+		}
 		if (!done) {
 			return;
 		}

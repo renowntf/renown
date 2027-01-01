@@ -267,8 +267,7 @@ export function StoreView({
 	const [week] = useState(() => storeWeekOf(serverNow ?? Date.now()));
 	const theme = snapshot.seasonalTheme?.id;
 	const featured = useMemo(
-		() =>
-			featuredGoods(goodsInSeason(goods, theme), week, FRONT_WINDOW, owned),
+		() => featuredGoods(goodsInSeason(goods, theme), week, FRONT_WINDOW, owned),
 		[goods, owned, theme, week]
 	);
 
@@ -470,6 +469,7 @@ export function StoreView({
 						setCartOpen(false);
 						shop?.();
 					}}
+					still={cart.still}
 				/>
 			) : null}
 		</div>

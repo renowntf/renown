@@ -1,6 +1,8 @@
 // An order at the Mann Co. Store: each good bought in turn, and where the
 // merc reads what came of it. No markup.
 
+import { Store } from "@/lib/shared-store";
+
 import { refusedWords } from "../cosmetics/me-words";
 import type { BuyAnswer } from "../cosmetics/my-cosmetics";
 import type { StoreGood } from "./store-goods";
@@ -14,18 +16,34 @@ export interface Order {
 	unsure: readonly StoreGood[];
 }
 
+/** An order on its way, as the cart stood when Checkout was pressed. */
+export interface Paying {
+	goods: readonly StoreGood[];
+	purse: number;
+	/** Whose order it is (`walletSession`). */
+	session: number;
+}
+
+/**
+ * The order being paid, kept outside the cart's sheet: a cart that is closed
+ * and opened again meanwhile still shows it, without Remove and Pay.
+ */
+export const payingOrder = new Store<Paying | null>(null);
+
 /** Names in a toast, before it only counts. */
 const MOST_NAMES = 3;
 
 /**
- * Buys the goods one at a time: each buy is checked against the bars left.
+ * Buys the goods one at a time: each buy is checked against the bars left. A
+ * good taken out of the cart before its turn (`still`) is not bought.
  * Null when the merc signed out meanwhile: the rest is not bought from the
  * wallet of whoever signs in next, and the order is none of their business.
  */
 export async function placeOrder(
 	picked: readonly StoreGood[],
 	buy: (itemId: string) => Promise<BuyAnswer>,
-	session: () => number
+	session: () => number,
+	still: (good: StoreGood) => boolean
 ): Promise<Order | null> {
 	const mine = session();
 	const reasons = new Map<string, string>();
@@ -36,6 +54,9 @@ export async function placeOrder(
 		unsure: [] as StoreGood[],
 	};
 	for (const good of picked) {
+		if (!still(good)) {
+			continue;
+		}
 		const answer = await buy(good.id);
 		if (typeof answer === "string") {
 			order[answer].push(good);

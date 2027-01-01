@@ -41,7 +41,10 @@ function withoutServers(current: PortalSnapshot): PortalSnapshot {
 /**
  * Asks for the server list, one ask at a time and never while the page is
  * hidden. A failed one keeps the list on screen, unless there is no
- * connection at all. `signal` ends it with the page.
+ * connection at all. An ask with `changed` is for a list that just became
+ * another one: while a request is out it is kept, and asked right after. The
+ * answer on its way may be from before the change. `signal` ends it with the
+ * page.
  */
 export function serverListAsker(
 	{
@@ -50,11 +53,17 @@ export function serverListAsker(
 		setSnapshot,
 	}: Omit<ServerActivityOptions, "networkUp">,
 	signal: AbortSignal
-): () => Promise<void> {
+): (changed?: boolean) => Promise<void> {
 	let pending = false;
-	return async () => {
-		// The tab coming back fires both focus and visibilitychange.
-		if (document.visibilityState === "hidden" || pending) {
+	let again = false;
+	return async function ask(changed = false) {
+		// A hidden tab asks when it comes back, which fires both focus and
+		// visibilitychange.
+		if (document.visibilityState === "hidden") {
+			return;
+		}
+		if (pending) {
+			again ||= changed;
 			return;
 		}
 		pending = true;
@@ -91,6 +100,10 @@ export function serverListAsker(
 		} finally {
 			pending = false;
 		}
+		if (again) {
+			again = false;
+			await ask();
+		}
 	};
 }
 
@@ -112,8 +125,10 @@ export function useServerActivity({
 			{ setActivityStatus, setApiDown, setSnapshot },
 			controller.signal
 		);
-		void refreshActivity();
-		const interval = window.setInterval(refreshActivity, ACTIVITY_EVERY_MS);
+		const refresh = () => void refreshActivity();
+		const refreshChanged = () => void refreshActivity(true);
+		refresh();
+		const interval = window.setInterval(refresh, ACTIVITY_EVERY_MS);
 		// A game server came or went, changed map, or a merc joined or left.
 		let shownKey: string | null = null;
 		const unfollow = followStream({
@@ -127,25 +142,25 @@ export function useServerActivity({
 				const changed = liveServersChanged(shownKey, key);
 				shownKey = key;
 				if (changed) {
-					void refreshActivity();
+					refreshChanged();
 				}
 			},
 			// The stream could not resume: a push may be lost, ask again.
-			onReset: () => void refreshActivity(),
+			onReset: refreshChanged,
 			topics: ["live-counts"],
 		});
-		document.addEventListener("visibilitychange", refreshActivity);
+		document.addEventListener("visibilitychange", refresh);
 		// Back from TF2: a click on the browser fires focus, not always a
 		// visibility change.
-		window.addEventListener("focus", refreshActivity);
+		window.addEventListener("focus", refresh);
 		// The merc joined or left a server (presence-push.ts).
-		const stopPresence = onPresenceChange(() => void refreshActivity());
+		const stopPresence = onPresenceChange(refreshChanged);
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
 			unfollow();
-			document.removeEventListener("visibilitychange", refreshActivity);
-			window.removeEventListener("focus", refreshActivity);
+			document.removeEventListener("visibilitychange", refresh);
+			window.removeEventListener("focus", refresh);
 			stopPresence();
 		};
 	}, [networkUp, setActivityStatus, setApiDown, setSnapshot]);

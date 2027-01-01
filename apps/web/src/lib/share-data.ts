@@ -5,7 +5,8 @@
 
 import type {
 	MemberCard,
-	TimerBoard,
+	TimerIndex,
+	TimerMissionSummary,
 	TimerPlayer,
 	TimerRunDetail,
 } from "@renown/game-data";
@@ -15,7 +16,8 @@ import {
 	formatRunTime,
 	MVM_MISSIONS,
 	parseMemberCard,
-	TIMER_ALL_TIME,
+	TIMER_TRACKS,
+	timedSummaries,
 	timerInvalidWords,
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
@@ -23,7 +25,7 @@ import {
 import { ENLISTMENT_PATH, parseGateAnswer } from "@/components/parse-play-seed";
 import { timerMissionId } from "@/components/records-routes";
 import {
-	parseTimerBoard,
+	parseTimerIndex,
 	parseTimerPlayer,
 	parseTimerRun,
 } from "@/components/timer-parse";
@@ -84,17 +86,29 @@ export function loadMemberCard(steamId: string): Promise<MemberCard | null> {
 	);
 }
 
-/** The top time on a mission's all-time board, any category. */
-export function loadBoardTop(missionId: string): Promise<TimerBoard | null> {
-	const query = new URLSearchParams({
-		category: "any",
-		limit: "1",
-		missionId,
-		offset: "0",
-		period: TIMER_ALL_TIME,
-		track: "mission",
-	});
-	return readApi(`/api/renown/timer/board?${query}`, parseTimerBoard);
+/** The mission's board a share card names: the full mission's, else the first
+ *  other one with a time (Blitz, Elite Ops). Null when it has no time. */
+export function topBoard(
+	index: TimerIndex | null,
+	missionId: string
+): TimerMissionSummary | null {
+	const boards = timedSummaries(index).filter(
+		(board) => board.missionId === missionId
+	);
+	const track = TIMER_TRACKS.find((entry) =>
+		boards.some((board) => board.track === entry)
+	);
+	return boards.find((board) => board.track === track) ?? null;
+}
+
+/** The all-time top of a mission, any category. */
+export async function loadTopBoard(
+	missionId: string
+): Promise<TimerMissionSummary | null> {
+	return topBoard(
+		await readApi("/api/renown/timer", parseTimerIndex),
+		missionId
+	);
 }
 
 export interface MissionFacts {

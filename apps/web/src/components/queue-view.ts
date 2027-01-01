@@ -313,6 +313,14 @@ export function parseQueueStatus(value: unknown): QueueStatus | null {
 	return { lobby, ticket: ticket as QueueTicket | null };
 }
 
+/**
+ * Whether an answer to "do I hold a ticket?" settles it. The API in trouble
+ * (5xx) or too busy to look (429) does not: the ticket may still be there.
+ */
+export function tellsTicket(httpStatus: number): boolean {
+	return httpStatus < 500 && httpStatus !== 429;
+}
+
 /** The error text of a failed answer, if it has one. */
 export function errorText(value: unknown): string | null {
 	return isRecord(value) && typeof value.error === "string" && value.error

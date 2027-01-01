@@ -24,8 +24,14 @@ import { toast } from "sonner";
 import { limited } from "@/lib/request-limit";
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
+import { mayHaveWorked } from "./party-request";
 import { onPresenceChange, onQueueChange } from "./presence-push";
-import { errorText, parseLobby, parseQueueStatus } from "./queue-view";
+import {
+	errorText,
+	parseLobby,
+	parseQueueStatus,
+	tellsTicket,
+} from "./queue-view";
 
 const LOBBY_EVERY_MS = 15_000;
 const TICKET_EVERY_MS = 4000;
@@ -82,7 +88,8 @@ export function useQueue(authenticated: boolean): QueueHandle {
 	const [ticket, setTicket] = useState<QueueTicket | null>(null);
 	const [pending, setPending] = useState(false);
 	const [steam, setSteam] = useState<SteamFeature | null>(null);
-	// False until the API said once whether the player holds a ticket.
+	// False until the API said once whether the player holds a ticket, and
+	// again after a join or leave whose answer got lost.
 	const [synced, setSynced] = useState(false);
 	// Aborts a join or leave still in flight when the screen goes away.
 	const mutationRef = useRef<AbortController | null>(null);
@@ -160,9 +167,11 @@ export function useQueue(authenticated: boolean): QueueHandle {
 			const answer = await callQueue("/api/renown/queue", signal, {
 				method: "GET",
 			});
-			setSynced(true);
 			if (epoch !== epochRef.current) {
 				return;
+			}
+			if (tellsTicket(answer.httpStatus)) {
+				setSynced(true);
 			}
 			if (answer.steam) {
 				setSteam(answer.steam);
@@ -264,6 +273,9 @@ export function useQueue(authenticated: boolean): QueueHandle {
 			if (answer.httpStatus === 401) {
 				setTicket(null);
 			}
+			if (mayHaveWorked(answer.httpStatus)) {
+				setSynced(false);
+			}
 			toast.error(
 				answer.error ??
 					(answer.httpStatus === 401
@@ -272,6 +284,8 @@ export function useQueue(authenticated: boolean): QueueHandle {
 			);
 		} catch (error) {
 			if (!isAbort(error)) {
+				// The API may have done it all the same: ask for the ticket.
+				setSynced(false);
 				toast.error("Could not reach the queue. Try again in a moment.");
 			}
 		} finally {

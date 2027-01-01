@@ -11,7 +11,8 @@ import { idsOfServer } from "./renamed-servers";
 // counts that never meet. So:
 //
 // - The site shows, for each contract, the best count any server reports in
-//   the newest period (bestServerContracts).
+//   the newest period (bestServerContracts), while that period runs
+//   (runningContracts).
 // - A sync answer carries the counts the merc's other servers are ahead on
 //   (contractShare). The game server raises its own count to that one plus
 //   what the merc earned there since they joined (contracts_share.inc), so a
@@ -35,6 +36,9 @@ export const CONTRACT_SHARE_MAX = 128;
 /** Most server rows read for one merc. */
 const SERVER_ROWS_MAX = 32;
 
+/** Whether a reported count is taken, by its contract and named period. */
+type CountsIn = (id: string, period: number | undefined) => boolean;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
 }
@@ -46,7 +50,7 @@ function whole(value: unknown): number | null {
 }
 
 /** The contracts of one server row, the malformed ones left out. */
-function rowContracts(row: unknown): SharedContract[] {
+function rowContracts(row: unknown, countsIn: CountsIn): SharedContract[] {
 	const contracts = isRecord(row) ? row.contracts : undefined;
 	if (!Array.isArray(contracts)) {
 		return [];
@@ -56,14 +60,15 @@ function rowContracts(row: unknown): SharedContract[] {
 			return [];
 		}
 		const progress = whole(entry.progress);
-		if (progress === null) {
+		const period = whole(entry.period);
+		if (progress === null || !countsIn(entry.id, period ?? undefined)) {
 			return [];
 		}
 		return [
 			{
 				completed: entry.completed === true,
 				id: entry.id,
-				period: whole(entry.period) ?? 0,
+				period: period ?? 0,
 				progress,
 			},
 		];
@@ -73,14 +78,15 @@ function rowContracts(row: unknown): SharedContract[] {
 /**
  * Each contract's best count across a merc's server rows: the newest period
  * any server reports, and in it the highest count; done when any server in
- * that period says so.
+ * that period says so. `countsIn` leaves counts out before they are compared.
  */
 export function bestServerContracts(
-	rows: readonly unknown[]
+	rows: readonly unknown[],
+	countsIn: CountsIn = () => true
 ): SharedContract[] {
 	const best = new Map<string, SharedContract>();
 	for (const row of rows) {
-		for (const contract of rowContracts(row)) {
+		for (const contract of rowContracts(row, countsIn)) {
 			const seen = best.get(contract.id);
 			if (!seen || contract.period > seen.period) {
 				best.set(contract.id, contract);

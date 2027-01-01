@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	type AdminContractDefinition,
+	contractWeekNumbers,
 	DEFAULT_ADMIN_CONFIG,
 	ROBOT_BOUNTY_CONTRACTS,
 } from "@renown/game-data";
@@ -190,6 +191,37 @@ describe("Contract progress on the portal", () => {
 
 		// The shared bootstrap holds no player's numbers.
 		expect(withProgressField(await bootstrap())).toEqual([]);
+	});
+
+	test("last week's count is gone once the week is over", async () => {
+		const weekly = DEFAULT_ADMIN_CONFIG.contracts.find(
+			(contract) => contract.cadence === "weekly" && contract.mission
+		);
+		if (!weekly?.id) {
+			throw new Error("No weekly mission contract to test with");
+		}
+		const { id } = weekly;
+		database.seed("account", [
+			{
+				accountId: defaultPayload.steamId,
+				providerId: "steam",
+				userId: "merc-weekly",
+			},
+		]);
+		setSession({ user: { id: "merc-weekly", name: "Weekly merc" } });
+		const week = contractWeekNumbers(Date.now()).current;
+		const shown = async (period: number) => {
+			database.seed("renown_server_progress", [
+				{
+					contracts: [{ completed: true, id, period, progress: 1 }],
+					serverId: "example-01",
+					steamId: defaultPayload.steamId,
+				},
+			]);
+			return counted((await portal()).snapshot).map((contract) => contract.id);
+		};
+		expect(await shown(week)).toContain(id);
+		expect(await shown(week - 1)).toEqual([]);
 	});
 
 	test("a merc sees their robot bounty counts, a visitor none", async () => {
