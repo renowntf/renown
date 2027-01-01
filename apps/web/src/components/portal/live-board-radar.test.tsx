@@ -212,9 +212,15 @@ describe("radar pictures", () => {
 			if (!map) {
 				continue;
 			}
-			// The same shape, to a pixel of rounding.
-			const width = (overview.height * map.width) / map.height;
-			expect(Math.abs(overview.width - width)).toBeLessThanOrEqual(1);
+			// The same shape, to a pixel of rounding: both pictures at the size
+			// of the longer side, as the short side is the one that is rounded.
+			const scale =
+				Math.max(overview.height, overview.width) /
+				Math.max(map.height, map.width);
+			const width = Math.abs(overview.width - map.width * scale);
+			expect(width).toBeLessThanOrEqual(1);
+			const height = Math.abs(overview.height - map.height * scale);
+			expect(height).toBeLessThanOrEqual(1);
 			const webp = readFileSync(
 				join(PUBLIC, `assets/maps/overview/${mapId}.webp`)
 			);

@@ -17,6 +17,7 @@ import {
 	clearObjective,
 	difficultyLabel,
 	type MissionRow,
+	missionContractOf,
 	waveCount,
 } from "./contracts-view-model";
 import { MissionRobots } from "./contracts-view-robots";
@@ -33,9 +34,7 @@ export function MissionSheet({
 	snapshot: PortalSnapshot;
 }) {
 	const mission = row.entry;
-	const contract = snapshot.missionContracts.find(
-		(entry) => entry.mission === mission.id
-	);
+	const contract = missionContractOf(snapshot.missionContracts, mission.id);
 	const prizes = contract ? contractPrizes(contract) : [];
 	const ratings = useCrowdRatings("missions");
 	// The map's profile is a Records page: a link only while the map has a

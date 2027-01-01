@@ -32,7 +32,11 @@ import {
 	contractPrizes,
 	xpPrizes,
 } from "./contract-prizes";
-import { clearObjective, DIFFICULTY_ORDER } from "./contracts-view-model";
+import {
+	clearObjective,
+	DIFFICULTY_ORDER,
+	missionContractOf,
+} from "./contracts-view-model";
 
 /** A contract inside a folder: what its node and its card show. */
 export interface NestContract {
@@ -325,9 +329,7 @@ function missionNode(
 ): NestContract {
 	// The same contract the mission list under the device counts
 	// (contracts-view-missions.tsx).
-	const contract = snapshot.missionContracts.find(
-		(entry) => entry.mission === mission.id
-	);
+	const contract = missionContractOf(snapshot.missionContracts, mission.id);
 	const goal = contract?.goal ?? mission.waves;
 	const progress = authenticated ? Math.min(contract?.progress ?? 0, goal) : 0;
 	return {

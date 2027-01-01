@@ -16,6 +16,7 @@ import {
 	MISSION_SORTS,
 	type MissionFilters,
 	type MissionRow,
+	missionContractOf,
 	NO_MISSION_FILTERS,
 	passes,
 	remembered,
@@ -60,9 +61,7 @@ export function MissionContracts({
 	};
 
 	const all: MissionRow[] = snapshot.missionCatalog.map((entry, index) => {
-		const contract = snapshot.missionContracts.find(
-			(candidate) => candidate.mission === entry.id
-		);
+		const contract = missionContractOf(snapshot.missionContracts, entry.id);
 		const progress = contract?.progress ?? 0;
 		const goal = contract?.goal ?? entry.waves;
 		return {

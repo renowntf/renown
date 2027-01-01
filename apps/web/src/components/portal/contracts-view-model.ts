@@ -107,6 +107,20 @@ export function waveCount(waves: number): string {
 	return waves === 1 ? "1 wave" : `${waves} waves`;
 }
 
+/**
+ * The contract that stands for a mission on the boards: its clear. A mission
+ * can also be this week's order, whose waves say nothing about a clear.
+ */
+export function missionContractOf(
+	contracts: PortalSnapshot["missionContracts"],
+	missionId: string
+): PortalSnapshot["missionContracts"][number] | undefined {
+	const own = contracts.filter((contract) => contract.mission === missionId);
+	return (
+		own.find((contract) => contract.statKey === "missionsCompleted") ?? own[0]
+	);
+}
+
 /** What a mission clear asks, in words a merc acts on (#227). */
 export function clearObjective(waves: number): string {
 	return waves === 1 ? "Clear its wave" : `Clear all ${waves} waves`;
