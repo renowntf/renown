@@ -171,6 +171,19 @@ async function shadersReady(
 	return true;
 }
 
+/** Waits for the shaders asked for so far without holding the page up, and
+ * has each used once. False once nobody waits for them. */
+export async function warmShaders(
+	renderer: WarmRenderer,
+	stale: () => boolean,
+	turns: PageTurns = pageTurns
+): Promise<boolean> {
+	return (
+		(await shadersReady(renderer, stale, turns)) &&
+		(await inTurns(firstUses(renderer), stale, turns))
+	);
+}
+
 /**
  * Compiles the models' shaders and uploads their textures without holding the
  * page up. It never fails: what it could not ready, the first frame does, as
@@ -187,8 +200,7 @@ export async function warmUp(what: WarmUp): Promise<void> {
 		const wanted =
 			!stale() &&
 			(await inTurns(steps(what), stale, turns)) &&
-			(await shadersReady(renderer, stale, turns)) &&
-			(await inTurns(firstUses(renderer), stale, turns));
+			(await warmShaders(renderer, stale, turns));
 		if (wanted) {
 			await turns.next();
 		}

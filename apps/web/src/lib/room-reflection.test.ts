@@ -1,0 +1,83 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import * as THREE from "three";
+
+import { roomReflection } from "./room-reflection";
+
+/** A device that needs a few asks to finish its shaders. It writes down what
+ * it was told. */
+function device() {
+	const log: string[] = [];
+	const programs: { getUniforms: () => void; isReady: () => boolean }[] = [];
+	let asks = 0;
+	const named = (what: string, scene: THREE.Object3D) => {
+		const { material } = scene as THREE.Mesh;
+		log.push(`${what} ${(material as THREE.Material)?.name ?? "room"}`);
+	};
+	const renderer = {
+		autoClear: true,
+		compile: (scene: THREE.Object3D) => {
+			named("compile", scene);
+			if (programs.length === 0) {
+				programs.push({
+					getUniforms: () => log.push("use"),
+					isReady: () => {
+						asks += 1;
+						return asks > 3;
+					},
+				});
+			}
+		},
+		getActiveCubeFace: () => 0,
+		getActiveMipmapLevel: () => 0,
+		getClearColor: (color: THREE.Color) => color,
+		getContext: () => ({ isContextLost: () => false }),
+		getRenderTarget: () => null,
+		info: { programs },
+		render: (scene: THREE.Object3D) => named("draw", scene),
+		setRenderTarget: () => undefined,
+		state: { buffers: { depth: { getReversed: () => false } } },
+		toneMapping: THREE.LinearToneMapping,
+		xr: { enabled: false },
+	};
+	return { asks: () => asks, log, renderer };
+}
+
+describe("roomReflection", () => {
+	const before = globalThis.requestAnimationFrame;
+	beforeAll(() => {
+		globalThis.requestAnimationFrame = (frame) => {
+			setTimeout(frame, 0);
+			return 0;
+		};
+	});
+	afterAll(() => {
+		globalThis.requestAnimationFrame = before;
+	});
+
+	test("draws only once every shader is ready", async () => {
+		const { asks, log, renderer } = device();
+		const texture = await roomReflection(
+			THREE,
+			renderer as unknown as THREE.WebGLRenderer
+		);
+		expect(texture.isTexture).toBe(true);
+		expect(asks()).toBe(4);
+
+		const ready = log.indexOf("use");
+		const of = (what: string, entries: string[]) =>
+			entries.map((entry) => entry.replace(`${what} `, ""));
+		const compiled = of("compile", log.slice(0, ready));
+		const drawn = of("draw", log.slice(ready + 1));
+		// The same materials in the same order, so no shader comes cold.
+		expect(drawn.length).toBeGreaterThan(0);
+		expect(drawn).toEqual(compiled);
+		expect(new Set(drawn).has("PMREMGGXConvolution")).toBe(true);
+	});
+
+	test("leaves the renderer's own settings alone", async () => {
+		const { renderer } = device();
+		await roomReflection(THREE, renderer as unknown as THREE.WebGLRenderer);
+		expect(renderer.autoClear).toBe(true);
+		expect(renderer.toneMapping).toBe(THREE.LinearToneMapping);
+	});
+});
