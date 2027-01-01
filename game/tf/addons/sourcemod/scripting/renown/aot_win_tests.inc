@@ -37,6 +37,8 @@ public void RenownTest_AotAttackWin()
     RenownRotationStage savedStage = g_PlaylistRotationStage;
     int savedWave = g_Wave, savedTotal = g_TotalWaves, savedBest = g_RunBestWave, savedStart = g_RunStartWave;
     int savedStars = g_RunStars, savedDucks = g_RunDucks;
+    char savedInvalid[RENOWN_INVALID_REASON_LENGTH];
+    strcopy(savedInvalid, sizeof(savedInvalid), g_TimerInvalid);
     bool savedActive = g_RunActive, savedCompleted = g_RunCompleted, savedTimed = g_RunWaveTimed;
     float savedPlayed = g_RunPlayedSeconds, savedWaveStart = g_WaveStartedAt;
     bool savedLive = g_LiveWaveRunning;
@@ -52,7 +54,7 @@ public void RenownTest_AotAttackWin()
     int red = CreateRenownWeaponJobClient("Renown Test Merc Attack RED", TFTeam_Red, TFClass_Soldier);
     bool made = blu > 0 && red > 0;
     bool bluPaid, redPaid, bluWaveContract, redWaveContract, runGoesOn, keptAfterReset, notLost;
-    bool missionPaid, redMission, missionContract, runWon, wonAfterReset, defendPays;
+    bool missionPaid, redMission, starsPaid, redStars, missionContract, runWon, wonAfterReset, defendPays;
     if (made)
     {
         g_StateLoaded[blu] = true;
@@ -76,6 +78,7 @@ public void RenownTest_AotAttackWin()
         OpenRenownWaveCredit(wave);
         int bluWaves = g_Stats[blu][Stat_WavesCleared], redWaves = g_Stats[red][Stat_WavesCleared];
         int bluMissions = g_Stats[blu][Stat_MissionsCompleted], redMissions = g_Stats[red][Stat_MissionsCompleted];
+        int bluStarsBefore = g_Stats[blu][Stat_DucksEarned], redStarsBefore = g_Stats[red][Stat_DucksEarned];
 
         // BLU takes the objective.
         FireRenownAotWinEvent("mvm_wave_complete");
@@ -89,11 +92,15 @@ public void RenownTest_AotAttackWin()
         keptAfterReset = RenownMercClearedWave(blu, wave);
         notLost = g_RunActive && g_LiveOutcome != RENOWN_LIVE_OUTCOME_LOST;
 
-        // The last wave's second event, then the reset after the victory.
+        // The last wave's second event, then the reset after the victory. An
+        // earlier suite's cheats must not cost the run its stars.
+        g_TimerInvalid[0] = '\0';
         FireRenownAotWinEvent("mvm_mission_complete");
         missionContract = RenownMercEarnsEventCredit(blu, "mvm_mission_complete");
         missionPaid = g_Stats[blu][Stat_MissionsCompleted] == bluMissions + 1;
         redMission = g_Stats[red][Stat_MissionsCompleted] != redMissions || RenownMercCompletedRun(red);
+        starsPaid = g_RunStars > 0 && g_Stats[blu][Stat_DucksEarned] == bluStarsBefore + g_RunStars;
+        redStars = g_Stats[red][Stat_DucksEarned] != redStarsBefore;
         runWon = !g_RunActive && g_RunCompleted;
         FireRenownAotWinEvent("mvm_wave_failed");
         wonAfterReset = g_RunCompleted && g_LiveOutcome == RENOWN_LIVE_OUTCOME_WON && g_Stats[blu][Stat_WavesCleared] == bluWaves + 1;
@@ -120,6 +127,7 @@ public void RenownTest_AotAttackWin()
     g_RunBestWave = savedBest;
     g_RunStartWave = savedStart;
     g_RunStars = savedStars;
+    strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), savedInvalid);
     g_RunDucks = savedDucks;
     g_RunActive = savedActive;
     g_RunCompleted = savedCompleted;
@@ -142,6 +150,8 @@ public void RenownTest_AotAttackWin()
     AssertTrue("the last wave completes the mission for the BLU merc", missionPaid);
     AssertTrue("the BLU merc's mission contracts count", missionContract);
     AssertFalse("nobody on RED completed the mission", redMission);
+    AssertTrue("the BLU merc earns the run's stars", starsPaid);
+    AssertFalse("who did not complete it earns no stars", redStars);
     AssertTrue("the run ends as won", runWon);
     AssertTrue("the reset after the victory changes nothing", wonAfterReset);
     AssertFalse("on a Defend mission BLU earns nothing", defendPays);

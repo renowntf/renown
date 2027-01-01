@@ -106,7 +106,7 @@ void FinishRenownRun(bool completed)
     OnRenownSeatHoldRunEnded();
 }
 
-// One merc's share of a run that ends: ducks, best wave, a completed mission
+// One merc's share of a run that ends: stars, best wave, a completed mission
 // and their row on the boards, then saved and synced. FinishRenownRun calls it
 // for everyone there at the end; an Expedition, which never ends while it is
 // played (drop in, drop out), calls it for a merc who leaves mid-run.
@@ -123,11 +123,17 @@ void RecordRenownMercRun(int client, int duration, bool completed, int stars, in
         EndRenownSession(client, completed ? "run_won" : "run_end");
         return;
     }
-    AddStat(client, Stat_DucksEarned, ducks);
     if (!IsRenownRunInvalid() && g_RunBestWave > g_Stats[client][Stat_BestWave]) g_Stats[client][Stat_BestWave] = g_RunBestWave;
     // A won run counts only for a merc with every wave of its route
     // (wave_credit.inc), not for whoever is here at the end.
     bool mercCompleted = completed && RenownMercCompletedRun(client);
+    // Nor do its stars: not for a last-wave join, a spectator or an AFK merc.
+    if (!mercCompleted)
+    {
+        stars = 0;
+        ducks = 0;
+    }
+    AddStat(client, Stat_DucksEarned, ducks);
     if (mercCompleted) AddStat(client, Stat_MissionsCompleted, 1);
     else if (completed) TellRenownRunAfk(client);
     // With no lost wave and no merc death, a flawless victory (mvm_stats.inc).

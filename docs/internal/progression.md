@@ -32,7 +32,7 @@ The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squ
 
 Expeditions keep their own stars, one per 10 waves of a merc's session, since an endless wave has no par. Gauntlet stars go by depth: one per 5 waves the run cleared, at most 5. The pars are estimates from the popfiles, not measured play; run rows keep every wave's time, so the numbers can be tuned against real clears.
 
-There are no ducks for players any more: the plugin's `ducksEarned` stat and run field still count stars under their old name, so stored data stays valid. Stars pay XP, and every XP (credits, kills, assists, time, a teammate's 10% share, stars, coins, contracts) goes through `GrantRenownXp`, which fills career, season and the season pass at once.
+There are no ducks for players any more: the plugin's `ducksEarned` stat and run field still count stars under their old name, so stored data stays valid. A won run's stars go only to the mercs who completed it (`RenownMercCompletedRun`), as its star XP does. Stars pay XP, and every XP (credits, kills, assists, time, a teammate's 10% share, stars, coins, contracts) goes through `GrantRenownXp`, which fills career, season and the season pass at once.
 
 ## XP for play
 
