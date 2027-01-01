@@ -378,7 +378,7 @@ export default function RenownPortal({
 							onSelectPlaylist={nav.setPlaylistId}
 							party={party}
 							playlists={playlists}
-							recordReady={recordReady}
+							record={portalRecord(recordReady, data)}
 							selectedId={nav.playlistId}
 							snapshot={snapshot}
 							you={you}

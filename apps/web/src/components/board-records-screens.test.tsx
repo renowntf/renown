@@ -33,7 +33,8 @@ import type * as StoreModule from "./records-gate-store";
 
 // Every kind of board on the Records screens, zero rows and one row (owner,
 // 8 Dec 2026): with none, no heading, no card and no empty text; with one,
-// the board as it is, and a picker with one option gives way. Example data
+// the board as it is, and a picker with one option gives way. An answer that
+// is on its way says so. Example data
 // only. The boards that were on Stats are in board-screens.test.tsx.
 
 let store: typeof StoreModule;
@@ -123,13 +124,15 @@ describe("Records boards", () => {
 		expect(html).toContain("Latest records");
 	});
 
-	test("recent records: nothing before the first, then the feed", () => {
+	test("recent records: on their way, nothing before the first, the feed", () => {
 		answer(store.gateRead, only("timerFeed"));
-		expect(render(<Recent limit={30} mySteamId={null} now={0} />)).toBe("");
+		const recent = () => render(<Recent limit={30} mySteamId={null} now={0} />);
+		expect(recent()).toContain("Fetching the recent records");
+		timer.set("/recent", []);
+		expect(recent()).toBe("");
 		timer.set("/recent", [FEED]);
-		expect(render(<Recent limit={30} mySteamId={null} now={0} />)).toContain(
-			"Recent records"
-		);
+		expect(recent()).toContain("Recent records");
+		expect(recent()).not.toContain("Fetching");
 	});
 
 	test("ranking: nothing before the first, no season pick without a time", () => {
@@ -141,6 +144,8 @@ describe("Records boards", () => {
 				shared={SHARED}
 			/>
 		);
+		expect(render(view)).toContain("Fetching the ranking");
+		timer.set("/ranking", { ranked: 0, rows: [], you: null });
 		expect(render(view)).toBe("");
 		timer.set("/ranking", { ranked: 1, rows: [RANK_ROW], you: null });
 		const html = render(view);
@@ -235,7 +240,9 @@ describe("Records boards", () => {
 
 	test("Gauntlet: nothing with no run, the week left out when empty", () => {
 		answer(store.gateRead, only("gauntlet"));
-		expect(render(<Gauntlet mySteamId={null} now={0} />)).toBe("");
+		expect(render(<Gauntlet mySteamId={null} now={0} />)).toContain(
+			"Fetching the Gauntlet board"
+		);
 		gauntletRuns.value = { allTime: [], today: [] };
 		expect(render(<Gauntlet mySteamId={null} now={0} />)).toBe("");
 		gauntletRuns.value = { allTime: [DEEP], today: [] };
@@ -312,6 +319,28 @@ describe("Records boards", () => {
 		).replaceAll("<!-- -->", "");
 		expect(html).toContain("/records/run/srv%3Ar26");
 		expect(html).toContain("Page 2 of 2");
+	});
+
+	test("a mission's board: on its way until its picks are in, then nothing for a mission with none", () => {
+		const missionId = "mvm_mannworks_adv";
+		answer(store.gateRead, only("timer"));
+		const board = () =>
+			render(
+				<MissionBoard
+					route={{
+						category: "any",
+						kind: "board",
+						missionId,
+						page: 1,
+						period: "all",
+						track: "mission",
+					}}
+					shared={SHARED}
+				/>
+			);
+		expect(board()).toContain("Fetching this board");
+		answer(entities.boardPicksRead(missionId, "mission"), { boards: [] });
+		expect(board()).toBe("");
 	});
 
 	test("a page's blocks show together, once every answer is in", () => {

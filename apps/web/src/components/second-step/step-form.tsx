@@ -49,7 +49,7 @@ export function StepForm({
 						<p role="alert">{reading.error}</p>
 						<div className="rn-step__buttons">
 							<button className="rn-btn" onClick={load} type="button">
-								Retry
+								Try again
 							</button>
 						</div>
 					</>

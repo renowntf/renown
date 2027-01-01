@@ -7,6 +7,7 @@
 import type { CSSProperties } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 import { ClassMark } from "../class-mark";
+import { reloadCatalog } from "../cosmetics/catalog-store";
 import { KIND_LABELS, QUALITY_INK, QUALITY_WORDS } from "../cosmetics/types";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
@@ -25,6 +26,7 @@ import { ItemArt, Padlock } from "./locker-view-art";
 import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
 import { cosmeticThing } from "./new-things";
+import { RecordWait } from "./record-wait";
 import { useSlotTip } from "./slot-tip";
 import { openStore } from "./store-nav";
 
@@ -273,9 +275,10 @@ export function LockerPack({
 						</div>
 					)
 				) : (
-					<p className="lk-empty" role="status">
-						The catalog is closed right now. Try again soon.
-					</p>
+					<RecordWait
+						record={{ retry: reloadCatalog, state: "error" }}
+						what="the Mann Co. Catalog"
+					/>
 				)}
 				{tips.tip?.id === selected?.id ? null : (
 					<CosmeticTip

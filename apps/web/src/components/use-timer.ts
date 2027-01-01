@@ -6,21 +6,29 @@
 // says the records open with the first servers, and shows no made-up times.
 
 import { env } from "@renown/env/web";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-export type TimerLoad<T> =
-	| { data: null; status: "loading" }
-	| { data: T; status: "ready" }
-	/** The API answered 404: no records here (or no records at all yet). */
-	| { data: null; status: "missing" }
-	/** The answer was refused or could not be read. */
-	| { data: null; status: "error" }
-	/** The request did not get through. */
-	| { data: null; status: "offline" };
+import { type AskedLoad, loadFailed, useBackOnline } from "./use-asked";
 
-interface Settled<T> {
+/** "missing" is a 404: no records here (or no records at all yet). */
+export type TimerLoad<T> = AskedLoad<T>;
+
+export interface Settled<T> {
 	load: TimerLoad<T>;
 	path: string;
+}
+
+/** What to keep of two answers: an ask that failed does not take away the
+ *  answer the screen already has for the same path. */
+export function settleLoad<T>(
+	before: Settled<T> | null,
+	next: Settled<T>
+): Settled<T> {
+	return before?.path === next.path &&
+		before.load.status === "ready" &&
+		loadFailed(next.load.status)
+		? before
+		: next;
 }
 
 /** Asks the API once and reads the answer. Never throws. */
@@ -57,7 +65,9 @@ async function askTimer<T>(
 /**
  * One records answer, asked for again whenever `path` changes. While a new
  * path loads, the answer of the last one stays readable as `previous`, so a
- * board does not blink empty between two pages.
+ * board does not blink empty between two pages. `retry` asks the same path
+ * again after a failure, which the hook also does by itself once the
+ * connection is back.
  *
  * @param path The part after /api/renown/timer, or null to ask nothing.
  * @param first The answer to the first `path` the page came with
@@ -67,14 +77,20 @@ export function useTimerAnswer<T>(
 	path: string | null,
 	parse: (value: unknown) => T | null,
 	first: T | null = null
-): TimerLoad<T> & { previous: T | null } {
+): TimerLoad<T> & { previous: T | null; retry: () => void } {
 	const [settled, setSettled] = useState<Settled<T> | null>(() =>
 		first === null || path === null
 			? null
 			: { load: { data: first, status: "ready" }, path }
 	);
 	const [previous, setPrevious] = useState<T | null>(null);
+	const [turn, setTurn] = useState(0);
+	const retry = useCallback(() => {
+		setSettled((now) => (now && loadFailed(now.load.status) ? null : now));
+		setTurn((before) => before + 1);
+	}, []);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another turn asks again
 	useEffect(() => {
 		if (path === null) {
 			return;
@@ -88,16 +104,17 @@ export function useTimerAnswer<T>(
 				if (load.status === "ready") {
 					setPrevious(load.data);
 				}
-				setSettled({ load, path });
+				setSettled((before) => settleLoad(before, { load, path }));
 			})
 			.catch(() => {
 				// askTimer answers every failure itself.
 			});
 		return () => controller.abort();
-	}, [path, parse]);
+	}, [path, parse, turn]);
 
-	if (path === null || settled?.path !== path) {
-		return { data: null, previous, status: "loading" };
-	}
-	return { ...settled.load, previous };
+	const current = path !== null && settled?.path === path ? settled.load : null;
+	useBackOnline(current !== null && loadFailed(current.status), retry);
+	return current
+		? { ...current, previous, retry }
+		: { data: null, previous, retry, status: "loading" };
 }

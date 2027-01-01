@@ -8,6 +8,7 @@
 // lobby-record.css). A guest sees the steps to start one, a merc with no
 // games the way to a first mission (under their season level once they have
 // XP from the site), and nothing shows numbers before the record has loaded.
+// A record that did not load says so, with another try.
 
 import type { PortalSnapshot } from "@renown/game-data";
 import dynamic from "next/dynamic";
@@ -16,8 +17,10 @@ import type { ReactNode } from "react";
 
 import { useWayIn } from "../board-gate";
 import { LEADERBOARDS_ROUTE } from "../portal/portal-routes";
+import { RecordWait } from "../portal/record-wait";
 import { RecordGuest, RecordRank, RecordTally } from "../portal/service-record";
 import { hasPlayed, hasXp } from "../portal/service-record-xp";
+import { type PortalRecord, recordFailed } from "../record-state";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 
 import "../../styles/lobby-record.css";
@@ -32,7 +35,7 @@ const MyPrestige = dynamic(() =>
 const TITLE_ID = "lb-record-title";
 
 /** The panel while the record is on its way: its shape, no numbers. */
-function RecordWait() {
+function RecordLoading() {
 	return (
 		<SkelFrame className="lb-record__wait" label="Loading your service record">
 			<div className="lb-record__ghost">
@@ -79,8 +82,8 @@ export interface LobbyRecordProps {
 	closed: boolean;
 	/** Opens the mission picker. */
 	onPlay: () => void;
-	/** False until the record on screen is this visitor's own. */
-	ready: boolean;
+	/** Whether the record on screen is this visitor's own yet. */
+	record: PortalRecord;
 	snapshot: PortalSnapshot;
 }
 
@@ -90,7 +93,7 @@ export function LobbyRecordPanel({
 	closed,
 	onPlay,
 	prestige,
-	ready,
+	record,
 	snapshot,
 	statsOpen,
 }: LobbyRecordProps & {
@@ -102,8 +105,10 @@ export function LobbyRecordPanel({
 }) {
 	const progress = snapshot.progression;
 	let body: ReactNode;
-	if (!ready) {
-		body = <RecordWait />;
+	if (recordFailed(record.state)) {
+		body = <RecordWait record={record} what="your service record" />;
+	} else if (record.state === "loading") {
+		body = <RecordLoading />;
 	} else if (!authenticated) {
 		body = <RecordGuest closed={closed} snapshot={snapshot} />;
 	} else if (hasPlayed(progress)) {

@@ -36,6 +36,7 @@ import {
 	usePlayerLooks,
 	usePlayerPictures,
 } from "../cosmetics/use-cosmetics";
+import { useGateLoad } from "../records-gate-store";
 import { ShareBar } from "../share-bar";
 import {
 	boardHref,
@@ -61,6 +62,7 @@ import {
 	RunTime,
 	TrackChip,
 } from "./records-parts";
+import { firstWait, RecordsWait } from "./records-wait";
 import { Breakable, Rule } from "./shared";
 
 /** Staff only, so nobody else loads it. */
@@ -225,8 +227,7 @@ function splitsNote(run: TimerRunDetail, isRecord: boolean): string {
 		: "No record to compare";
 }
 
-/** What the time is worth: the record, the gap to it and the place, or the
- *  reason why the run does not count. */
+/** What the time is worth, or the reason why the run does not count. */
 function RunStanding({
 	isRecord,
 	run,
@@ -300,8 +301,7 @@ export function RecordsRun({
 		index.status === "ready" ? `/runs/${encodeURIComponent(runId)}` : null,
 		parseTimerRun
 	);
-	// Every stored run of the mission and track, all time: the wave records
-	// this run's waves are set against.
+	// The all-time wave records that this run's waves are set against.
 	const waveAnswer = useTimerAnswer(
 		answer.status === "ready"
 			? waveRecordsPath(
@@ -329,10 +329,9 @@ export function RecordsRun({
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : [];
 
-	// A board of one run (board-gate.tsx). A run that is not on the boards
-	// ends on the not-found page, as its address does from the server
-	// (lib/records-gate.ts); until the answer is in, or when it failed,
-	// nothing shows.
+	// A board of one run (board-gate.tsx). One that is not on the boards is
+	// not found, as its address says from the server (lib/records-gate.ts).
+	const gate = useGateLoad();
 	const shown = useBoardShown(
 		"timer",
 		answer.status === "ready" ? [answer.data] : []
@@ -340,8 +339,9 @@ export function RecordsRun({
 	if (answer.status === "missing") {
 		notFound();
 	}
-	if (index.status !== "ready" || answer.status !== "ready" || !shown) {
-		return null;
+	if (answer.status !== "ready" || !shown) {
+		const wait = firstWait(index, answer, gate);
+		return <RecordsWait load={wait} what="this run" />;
 	}
 
 	const invalid =

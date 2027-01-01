@@ -19,7 +19,7 @@ export function AccountWays({
 				<h2>Sign-in</h2>
 				<p role="alert">Could not read how your account signs in.</p>
 				<button className="rn-btn" onClick={onRetry} type="button">
-					Retry
+					Try again
 				</button>
 			</>
 		);

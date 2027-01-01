@@ -8,7 +8,7 @@ import {
 	type LeaderboardSnapshot,
 	type PlayerRegionId,
 } from "@renown/game-data";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { fetchRegionLeaderboards } from "./portal/leaderboard-entries";
 import type { BoardsStatus } from "./portal/leaderboard-words";
@@ -17,12 +17,20 @@ import type { BoardsStatus } from "./portal/leaderboard-words";
  *  board that did not answer. "failed" is one board or more without one. */
 export function useRegionLeaderboards(region: PlayerRegionId | null): {
 	boards: Partial<LeaderboardSnapshot>;
+	/** Asks for the region's boards again. */
+	retry: () => void;
 	status: BoardsStatus;
 } {
+	const [turn, setTurn] = useState(0);
 	const [held, setHeld] = useState<{
 		boards: Partial<LeaderboardSnapshot>;
 		region: PlayerRegionId;
 	} | null>(null);
+	const retry = useCallback(() => {
+		setHeld(null);
+		setTurn((last) => last + 1);
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `turn` asks again (Try again)
 	useEffect(() => {
 		if (!region) {
 			return;
@@ -36,14 +44,14 @@ export function useRegionLeaderboards(region: PlayerRegionId | null): {
 				}
 			});
 		return () => controller.abort();
-	}, [region]);
+	}, [region, turn]);
 	if (!region) {
-		return { boards: {}, status: "ready" };
+		return { boards: {}, retry, status: "ready" };
 	}
 	if (held?.region !== region) {
-		return { boards: {}, status: "loading" };
+		return { boards: {}, retry, status: "loading" };
 	}
 	const { boards } = held;
 	const whole = LEADERBOARD_SCOPES.every((scope) => boards[scope]);
-	return { boards, status: whole ? "ready" : "failed" };
+	return { boards, retry, status: whole ? "ready" : "failed" };
 }

@@ -47,6 +47,13 @@ export function goalsAnswered(parsed: CommunityGoalEntry[] | null) {
 	});
 }
 
+/** Another ask by hand after none came in: back to waiting for it. */
+export function goalsAskedAgain() {
+	if (kept.load === "offline") {
+		keep({ ...kept, load: "loading" });
+	}
+}
+
 /** One goal as the API answered a vote on it. */
 export function goalChanged(goalId: string, next: CommunityGoalEntry) {
 	keep({

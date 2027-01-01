@@ -11,7 +11,7 @@ import {
 
 // The masthead's "Checking Steam" is better-auth's session check. Through
 // the auth client's patientFetch it always ends: a fetch that never answers
-// becomes the error with Retry, and one failure before the answer still
+// becomes the error with Try again, and one failure before the answer still
 // signs the merc in.
 
 let makeAuthClient: typeof AuthClientModule.makeAuthClient;
@@ -75,7 +75,7 @@ async function checkSession(
 }
 
 describe("the masthead's session check", () => {
-	test("a fetch that never resolves ends in the error state with Retry", async () => {
+	test("a fetch that never resolves ends in the error state with Try again", async () => {
 		let calls = 0;
 		const value = await checkSession(() => {
 			calls += 1;
@@ -90,17 +90,17 @@ describe("the masthead's session check", () => {
 		);
 		expect(html).toContain('role="alert"');
 		expect(html).toContain("Could not reach Renown to check your sign-in.");
-		expect(html).toContain(">Retry</button>");
+		expect(html).toContain(">Try again</button>");
 		expect(html).not.toContain("Checking Steam");
 	});
 
-	test("as a page's body: only the words and Retry, no sign-in", () => {
+	test("as a page's body: only the words and Try again, no sign-in", () => {
 		const html = renderToStaticMarkup(
 			<SessionCheckPage label="Items" onRetry={() => undefined} />
 		);
 		expect(html).toContain('aria-label="Items"');
 		expect(html).toContain("Could not reach Renown to check your sign-in.");
-		expect(html).toContain(">Retry</button>");
+		expect(html).toContain(">Try again</button>");
 		expect(html).not.toMatch(/sign in with steam|log in/i);
 		// The masthead already raises the alert.
 		expect(html).not.toContain('role="alert"');

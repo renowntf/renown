@@ -2,8 +2,8 @@
 
 // The Ranking view of the records hub: the points ranking for all time or the
 // season, its top three on the podium, paged 50 at a time. A board
-// (board-gate.tsx): nothing while it has no rows, loads or fails; the season
-// is a choice only once it has a time, an earlier one only for a link that
+// (board-gate.tsx): nothing while it has no rows; until they come, or when
+// they do not, it says so (records-wait.tsx). The season is a choice only once it has a time, an earlier one only for a link that
 // asks for it. A picked region keeps the board, and
 // the picker, with no rows (region-filter.tsx).
 
@@ -44,6 +44,7 @@ import {
 	TierTag,
 } from "./records-parts";
 import { useRowLooks } from "./records-view-looks";
+import { firstWait, RecordsWait, waits } from "./records-wait";
 import { RegionEmpty, RegionPicker } from "./region-filter";
 import { formatNumber, Rule } from "./shared";
 
@@ -236,9 +237,10 @@ function useRankingPage(asked: number, period: string, region?: string) {
 	);
 	const loading = answer.status === "loading";
 	return lastPage === null
-		? { data: kept, loading, page: asked }
+		? { data: kept, load: answer, loading, page: asked }
 		: {
 				data: keptAnswer(last),
+				load: firstWait(answer, last) ?? last,
 				loading: loading || last.status === "loading",
 				page: loading ? asked : lastPage,
 			};
@@ -274,14 +276,15 @@ export function RankingView({
 	const period = pickShown(periods, route.period) ?? TIMER_ALL_TIME;
 	const navigate = useContext(RecordsNav);
 	const { region } = route;
-	const { data, loading, page } = useRankingPage(
+	const { data, load, loading, page } = useRankingPage(
 		route.page ?? 1,
 		period,
 		region
 	);
 	const periodWords = periodInLine(period, shared.season);
+	const wait = data === null && waits(load) ? load : null;
 	return (
-		<Board kind="timer" rows={region ? 1 : data?.rows}>
+		<Board kind="timer" rows={region || wait ? 1 : data?.rows}>
 			<section aria-label="Ranking">
 				<Rule
 					note={
@@ -308,6 +311,7 @@ export function RankingView({
 					) : null}
 					<RegionPicker />
 				</div>
+				<RecordsWait load={wait} what="the ranking" />
 				{data ? (
 					<RankingRows
 						loading={loading}

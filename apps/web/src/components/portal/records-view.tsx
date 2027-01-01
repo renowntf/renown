@@ -5,9 +5,10 @@
 // personal bests, a points ranking and a feed of new records; and what was
 // the Stats page until 12 Dec 2026: the leaderboards, the MvM stats and the
 // merc's own achievements, classes and weapons. Every number comes from the
-// API. Each view and board is a board (board-gate.tsx): with
-// no rows, still loading or not answered, it is left out whole, and a view
-// asked for that has none opens the first view that has some.
+// API. Each view and board is a board (board-gate.tsx): with no rows it is
+// left out whole, and a view asked for that has none opens the first view
+// that has some. The open view says when its answer is on its way or did not
+// come (records-wait.tsx).
 
 import {
 	openViews,
@@ -59,6 +60,7 @@ import { RecordsTotals, totalRuns } from "./records-totals";
 import { MissionsIndex } from "./records-view-missions";
 import { RankingView } from "./records-view-ranking";
 import { RecentView } from "./records-view-recent";
+import { firstWait, RecordsWait } from "./records-wait";
 import { RecordsRegion } from "./region-filter";
 import { formatNumber } from "./shared";
 import { type StatsViewId, useStatsTabs } from "./stats-tabs";
@@ -223,12 +225,12 @@ function RecordsHub({
 		(id) => !isStatsView(id) || statsTabs.open[id]
 	);
 	const view = pickShown(open, route.view);
-	// Missions and Ranking read the records index first; until it has
-	// answered there is nothing to show.
-	if (
-		view === null ||
-		(TIMED_VIEWS.includes(view) && index.status !== "ready")
-	) {
+	if (view === null) {
+		return null;
+	}
+	// Missions and Ranking read the records index first.
+	const wait = TIMED_VIEWS.includes(view) ? firstWait(index) : null;
+	if (wait?.status === "missing") {
 		return null;
 	}
 	const shownRoute = { ...route, view };
@@ -263,6 +265,7 @@ function RecordsHub({
 					summaries={index.data?.missions ?? []}
 				/>
 			) : null}
+			<RecordsWait load={wait} what={`the ${view}`} />
 			{view === "missions" && index.data ? (
 				<MissionsIndex
 					index={index.data}
@@ -272,7 +275,7 @@ function RecordsHub({
 					top={top.data}
 				/>
 			) : null}
-			{view === "ranking" ? (
+			{view === "ranking" && !wait ? (
 				<RankingView mySteamId={mySteamId} route={shownRoute} shared={shared} />
 			) : null}
 			{view === "recent" ? (

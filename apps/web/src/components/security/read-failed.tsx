@@ -25,7 +25,7 @@ export function ReadFailed({
 				</a>
 			) : (
 				<button className="rn-btn" onClick={onRetry} type="button">
-					Retry
+					Try again
 				</button>
 			)}
 		</>

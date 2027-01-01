@@ -7,7 +7,7 @@ import type * as QueueModule from "./review-queue";
 // A staff list that is read again and gets no answer: the old list stays, and
 // a line over it says so. Each test renders the real page over a made-up read.
 
-const FAILED = "Could not load this. Try again.";
+const FAILED = "Could not load this.";
 const nothing = () => undefined;
 const read: { failed: boolean; next: string | null } = {
 	failed: false,
@@ -82,7 +82,7 @@ describe("A staff list that could not be read again", () => {
 		read.failed = true;
 		for (const { html, old } of pages()) {
 			expect(html).toContain(FAILED);
-			expect(html).toContain("Retry");
+			expect(html).toContain("Try again</button>");
 			expect(html).toContain(old);
 		}
 	});

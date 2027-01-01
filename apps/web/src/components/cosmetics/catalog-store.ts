@@ -57,7 +57,19 @@ export function loadCatalog(): void {
 		})
 		.catch(() => {
 			catalogAsked = false;
+			catalogStore.set(ERROR);
 		});
+}
+
+/** Asks again for a Catalog that did not come: a shelf's "Try again". */
+export function reloadCatalog(): void {
+	const { status } = catalogStore.get();
+	if (status === "loading" || status === "ready") {
+		return;
+	}
+	catalogAsked = false;
+	catalogStore.set(LOADING);
+	loadCatalog();
 }
 
 /** A Catalog item by id, once the Catalog has answered. */

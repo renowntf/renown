@@ -15,6 +15,7 @@
 import { type ReactNode, useState } from "react";
 
 import { useClock } from "../playlist-data";
+import { RecordWait } from "../portal/record-wait";
 import { RobotHead } from "../robot-head";
 import { useSeasonTheme } from "../season-theme";
 import { siteTime } from "../site-clock";
@@ -93,11 +94,14 @@ export function CommunityView({
 	authenticated,
 	goals,
 	load,
+	onRetry,
 	vote,
 }: {
 	authenticated: boolean;
 	goals: readonly CommunityGoalEntry[];
 	load: CommunityLoad;
+	/** Asks for the goals again. */
+	onRetry: () => void;
 	vote: (goalId: string, optionId: string) => Promise<boolean>;
 }) {
 	const clock = useClock();
@@ -146,9 +150,10 @@ export function CommunityView({
 		);
 	} else if (load === "offline") {
 		body = (
-			<p className="cf-note" role="status">
-				The fight's numbers did not come in. Try again in a minute.
-			</p>
+			<RecordWait
+				record={{ retry: onRetry, state: "error" }}
+				what="the community fight"
+			/>
 		);
 	} else {
 		body = (

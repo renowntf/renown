@@ -63,6 +63,7 @@ import {
 	TrackChip,
 } from "./records-parts";
 import { Standing } from "./records-standing";
+import { firstWait, RecordsWait } from "./records-wait";
 import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
@@ -247,8 +248,7 @@ function BestRow({
 					<TrackChip track={best.track} />
 					<span>
 						{TIMER_CATEGORY_LABELS[best.category]} · {ordinal(best.place)} of{" "}
-						{formatNumber(best.finishers)} ·{" "}
-						{formatNumber(best.points)} pts
+						{formatNumber(best.finishers)} · {formatNumber(best.points)} pts
 					</span>
 				</small>
 			</span>
@@ -362,13 +362,13 @@ export function RecordsPlayer({
 	const catalog = useCosmeticCatalog();
 
 	// A merc Renown does not know has no page: it ends on the not-found page,
-	// as its address does from the server (lib/records-gate.ts). Until the
-	// answer is in, or when it failed, nothing shows.
+	// as its address does from the server (lib/records-gate.ts).
 	if (answer.status === "missing") {
 		notFound();
 	}
-	if (index.status !== "ready" || answer.status !== "ready") {
-		return null;
+	if (answer.status !== "ready") {
+		const wait = firstWait(index, answer);
+		return <RecordsWait load={wait} what="this merc's records" />;
 	}
 
 	const player = answer.data;

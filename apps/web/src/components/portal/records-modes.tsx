@@ -6,8 +6,8 @@
 // only the best run, as their clock ends every win; Expeditions, which never end,
 // keep the longest run and the most waves and robots in one. Every number
 // comes from the API (use-mode-records.ts). A mode, a span and a board show
-// only with a row (board-gate.tsx); with no row at all, or before the API
-// answers, the whole view is left out.
+// only with a row (board-gate.tsx); with no row at all the whole view is left
+// out.
 
 import {
 	formatModeRecordValue,
@@ -26,6 +26,7 @@ import { type RecordsRoute, recordsHref, timeAgo } from "../timer-view";
 import { useModeRecords } from "../use-mode-records";
 import { MapLink } from "./map-link";
 import { PlaceCoin, RecordsTab } from "./records-parts";
+import { RecordsWait, waits } from "./records-wait";
 import { Coin, Rule } from "./shared";
 import { SquadLine } from "./squad-line";
 
@@ -142,6 +143,9 @@ export function RecordsModes({
 }) {
 	const load = useModeRecords();
 	const shown = useBoardsShown();
+	if (waits(load)) {
+		return <RecordsWait load={load} what="the mode records" />;
+	}
 	const data = load.status === "ready" ? load.data : null;
 	const spans = (["all", "week"] as const).filter((each) =>
 		shown("modes", data?.[each].modes ?? [])

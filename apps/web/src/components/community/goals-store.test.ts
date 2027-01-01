@@ -10,6 +10,7 @@ import {
 	forgetGoals,
 	goalChanged,
 	goalsAnswered,
+	goalsAskedAgain,
 	readGoals,
 	readNoGoals,
 	subscribeGoals,
@@ -70,6 +71,15 @@ describe("the kept community goals", () => {
 	test("an answer after offline brings the goals back", () => {
 		goalsAnswered(null);
 		goalsAnswered([SEASON]);
+		expect(readGoals()).toEqual({ goals: [SEASON], load: "live" });
+	});
+
+	test("asked again by hand: waiting after offline, live numbers stay", () => {
+		goalsAnswered(null);
+		goalsAskedAgain();
+		expect(readGoals()).toEqual({ goals: [], load: "loading" });
+		goalsAnswered([SEASON]);
+		goalsAskedAgain();
 		expect(readGoals()).toEqual({ goals: [SEASON], load: "live" });
 	});
 

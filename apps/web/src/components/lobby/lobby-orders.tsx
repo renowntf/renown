@@ -31,6 +31,7 @@ import { AotTags } from "../portal/aot-tags";
 import { BirthdayNotice } from "../portal/birthday-notice";
 import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/duty-notice";
+import type { PortalRecord } from "../record-state";
 import { XpromoBanner } from "../xpromo";
 import { LobbyRecord } from "./lobby-record";
 import { TodaySeason } from "./today-season";
@@ -48,8 +49,8 @@ interface TodayProps {
 	onOpenTab: (tab: "contracts" | "inventory") => void;
 	/** Opens the mission picker over the lobby (the service record's first-mission button). */
 	onPickMissions: () => void;
-	/** False until the record on screen is this visitor's own. */
-	recordReady: boolean;
+	/** Whether the record on screen is this visitor's own yet. */
+	record: PortalRecord;
 	snapshot: PortalSnapshot;
 }
 
@@ -123,7 +124,7 @@ function TodayList({
 	onOpenLive,
 	onOpenTab,
 	onPickMissions,
-	recordReady,
+	record,
 	snapshot,
 }: TodayProps) {
 	const event = snapshot.featuredEvent;
@@ -169,7 +170,7 @@ function TodayList({
 				authenticated={authenticated}
 				closed={closed}
 				onPlay={onPickMissions}
-				ready={recordReady}
+				record={record}
 				snapshot={snapshot}
 			/>
 			<section className="lb-block">
@@ -184,7 +185,7 @@ function TodayList({
 					</button>
 				</h3>
 				<BoardContracts
-					authenticated={authenticated && recordReady}
+					authenticated={authenticated && record.state === "ready"}
 					limit={3}
 					live={live}
 					snapshot={snapshot}

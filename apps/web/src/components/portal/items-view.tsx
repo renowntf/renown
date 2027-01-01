@@ -261,7 +261,7 @@ export function ItemsView({
 	);
 	const meltedBars = heads.status === "ready" ? heads.backpack.meltedBars : 0;
 
-	// The sign-in check failed: show only that and Retry, not the signed-out
+	// The sign-in check failed: show only that and "Try again", not the signed-out
 	// view (the merc may well be signed in).
 	if (!authenticated && sessionCheckFailed(session)) {
 		return (
@@ -460,13 +460,13 @@ export function ItemsView({
 					{heads.status === "down" && (shown === "all" || shown === "heads") ? (
 						<p className="bp-note" role="alert">
 							Renown did not answer when reading your robot heads. They are
-							safe; retry in a moment.{" "}
+							safe.{" "}
 							<button
 								className="rn-btn rn-btn--sm"
 								onClick={heads.retry}
 								type="button"
 							>
-								Retry
+								Try again
 							</button>
 						</p>
 					) : null}

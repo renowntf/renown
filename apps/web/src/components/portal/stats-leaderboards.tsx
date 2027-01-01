@@ -318,7 +318,19 @@ function Leaderboards({
 				) : null}
 				{mine ? <MineRow row={mine} scope={scope} /> : null}
 				{words ? (
-					<EmptyState title={words.title}>{words.detail}</EmptyState>
+					<EmptyState title={words.title}>
+						{regional.status === "failed" ? (
+							<button
+								className="rn-btn rn-btn--sm"
+								onClick={regional.retry}
+								type="button"
+							>
+								Try again
+							</button>
+						) : (
+							words.detail
+						)}
+					</EmptyState>
 				) : null}
 			</div>
 		</section>

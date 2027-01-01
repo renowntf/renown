@@ -10,12 +10,14 @@ import { type CSSProperties, useEffect, useMemo, useState } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 
 import { ClassMark } from "../class-mark";
+import { reloadCatalog } from "../cosmetics/catalog-store";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { SkelLines } from "../skeleton-bars";
 import { ITEM_TIP_ROOM, StoreGoodTip } from "./item-tip";
 import { HAT_CLASSES } from "./locker-view-items";
 import { storeThing } from "./new-things";
+import { RecordWait } from "./record-wait";
 import { useSlotTip } from "./slot-tip";
 import { artZoom, type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
 import {
@@ -267,10 +269,10 @@ export function StoreItems({
 						widths={SHELF_WAIT}
 					/>
 				) : state === "ready" ? null : (
-					<p className="mc-empty" role="status">
-						The Mann Co. Catalog is not answering right now. Try again in a
-						minute.
-					</p>
+					<RecordWait
+						record={{ retry: reloadCatalog, state: "error" }}
+						what="the Mann Co. Catalog"
+					/>
 				)}
 				{state === "ready" && shown.length === 0 && (
 					<p className="mc-empty">

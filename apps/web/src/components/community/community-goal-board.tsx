@@ -20,13 +20,14 @@ export function CommunityGoalBoard({
 }: {
 	authenticated: boolean;
 }) {
-	const { goals, load, vote } = useCommunityGoals();
+	const { goals, load, retry, vote } = useCommunityGoals();
 	return (
 		<div className="cgx">
 			<CommunityView
 				authenticated={authenticated}
 				goals={goals}
 				load={load}
+				onRetry={retry}
 				vote={vote}
 			/>
 		</div>

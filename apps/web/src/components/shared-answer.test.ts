@@ -222,16 +222,41 @@ describe("sharedRead", () => {
 		stopLater();
 	});
 
-	test("a failed first read stays unanswered and publishes nothing", async () => {
+	test("a failed first read stays unanswered and says that it failed", async () => {
 		const read = rowsRead();
-		let published = 0;
+		let told = 0;
 		answerWith(null);
 		const stop = read.watch(() => {
-			published += 1;
+			told += 1;
 		});
+		expect(read.failed()).toBe(false);
 		await settle();
 		expect(read.get()).toBe(read.unanswered);
-		expect(published).toBe(0);
+		expect(read.failed()).toBe(true);
+		expect(told).toBe(1);
 		stop();
+	});
+
+	test("asked again by hand: on its way, then the answer", async () => {
+		const read = rowsRead();
+		answerWith(null);
+		const stop = read.watch(() => undefined);
+		await settle();
+		answerWith({ rows: ["a"] });
+		read.again();
+		expect(read.failed()).toBe(false);
+		await settle();
+		expect(read.get()).toEqual({ answered: true, value: ["a"] });
+		expect(read.failed()).toBe(false);
+		stop();
+	});
+
+	test("the wait of a screen: loading, failed, ready", () => {
+		const read = rowsRead();
+		const status = (answered: boolean, failed: boolean) =>
+			shared.sharedLoad(read, answered, failed).status;
+		expect(status(false, false)).toBe("loading");
+		expect(status(false, true)).toBe("error");
+		expect(status(true, false)).toBe("ready");
 	});
 });

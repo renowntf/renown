@@ -2,7 +2,7 @@
 // GET /api/auth/get-session, through patientFetch in lib/auth-client.ts)
 // gets 8 s a try and three tries; when the last one fails there is no
 // session and no guest answer either, so in place of "Checking Steam" the
-// masthead says so and offers Retry.
+// masthead says so and offers Try again.
 
 /** What the masthead needs of better-auth's session atom. */
 export interface SessionCheckState {
@@ -21,7 +21,7 @@ export function sessionCheckFailed(state: SessionCheckState): boolean {
 	return status !== 401;
 }
 
-/** A page's body when the check failed: the same words and Retry, in place
+/** A page's body when the check failed: the same words and Try again, in place
  *  of the signed-out view (which would be wrong for a signed-in merc). The
  *  masthead keeps the alert, so this one is a plain status. */
 export function SessionCheckPage({
@@ -39,7 +39,7 @@ export function SessionCheckPage({
 		>
 			<p>Could not reach Renown to check your sign-in.</p>
 			<button className="rn-btn" onClick={onRetry} type="button">
-				Retry
+				Try again
 			</button>
 		</section>
 	);
@@ -50,7 +50,7 @@ export function SessionCheckFailed({ onRetry }: { onRetry: () => void }) {
 		<div className="rn-mast__fail" data-auth-state="error" role="alert">
 			<span>Could not reach Renown to check your sign-in.</span>
 			<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
-				Retry
+				Try again
 			</button>
 		</div>
 	);

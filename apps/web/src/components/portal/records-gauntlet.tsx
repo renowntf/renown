@@ -4,7 +4,7 @@
 // Gauntlet runs of this Gauntlet week and of all time, by waves cleared.
 // Every number comes from the API (use-gauntlet-board.ts). Each is a board
 // (board-gate.tsx): the week's is left out while the week has no run, and
-// with no run at all, or before the API answers, so is the whole view.
+// with no run at all so is the whole view.
 
 import {
 	GAUNTLET_BOARD_LIMIT,
@@ -23,6 +23,7 @@ import { useGauntletBoard } from "../use-gauntlet-board";
 import type { StatLoad } from "../use-mvm-stats";
 import { MapLink } from "./map-link";
 import { PlaceCoin } from "./records-parts";
+import { RecordsWait, waits } from "./records-wait";
 import { Coin, Glyph, Rule } from "./shared";
 import { SquadLine } from "./squad-line";
 
@@ -157,6 +158,9 @@ export function RecordsGauntlet({
 }) {
 	const board = useGauntletBoard();
 	const shown = useBoardsShown();
+	if (waits(board)) {
+		return <RecordsWait load={board} what="the Gauntlet board" />;
+	}
 	const data = board.status === "ready" ? board.data : null;
 	if (
 		!(

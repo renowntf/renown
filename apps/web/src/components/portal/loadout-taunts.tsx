@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
 import type { Answer } from "../cosmetics/cosmetics-answer";
-import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { reloadMyCosmetics, useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { tauntsOwned } from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
 import {
@@ -30,6 +30,7 @@ import { type TauntOffer, tauntOffers } from "../lobby/taunt-offers";
 import { lobbyTaunt } from "../lobby/taunts";
 import { saveTauntBar, useTauntBar } from "../lobby/use-taunt-bar";
 import SteamSignInButton from "../steam-sign-in-button";
+import { RecordWait } from "./record-wait";
 import { openStore } from "./store-nav";
 import { TauntArt } from "./store-taunts";
 
@@ -48,7 +49,7 @@ export function barClosedLine(
 	}
 	return status === "loading"
 		? "Loading your taunts..."
-		: "Your taunts did not load. Reload the page to try again.";
+		: "Your taunts did not load.";
 }
 
 export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
@@ -69,6 +70,8 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 	const ids = tauntBarIds(owned, save);
 	const victory = victoryTaunt(owned, save);
 	const closed = barClosedLine(authenticated, mine.status);
+	const failed =
+		authenticated && (mine.status === "error" || mine.status === "missing");
 
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const [note, setNote] = useState<string | null>(null);
@@ -142,6 +145,12 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 					<p className="lt-bar__victory">
 						Victory pose: <b className="lt-bar__pose">{victory.name}</b>
 					</p>
+					{failed ? (
+						<RecordWait
+							record={{ retry: reloadMyCosmetics, state: "error" }}
+							what="your taunts"
+						/>
+					) : null}
 				</section>
 
 				<div className="lt-body">

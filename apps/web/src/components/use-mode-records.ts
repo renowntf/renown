@@ -12,14 +12,10 @@ import {
 	type ModeRecordsAnswer,
 	parseModeRecords,
 } from "@renown/game-data";
-import { useEffect, useState } from "react";
 
-export type ModeRecordsLoad =
-	| { data: null; status: "loading" | "missing" | "error" | "offline" }
-	| {
-			data: Readonly<Record<ModeRecordSpan, ModeRecordsAnswer>>;
-			status: "ready";
-	  };
+import { type AskedLoad, useAsked } from "./use-asked";
+
+type BothSpans = Readonly<Record<ModeRecordSpan, ModeRecordsAnswer>>;
 
 type SpanLoad =
 	| { data: null; status: "missing" | "error" | "offline" }
@@ -58,7 +54,7 @@ async function askSpan(
 
 async function askRecords(
 	signal: AbortSignal
-): Promise<ModeRecordsLoad | null> {
+): Promise<AskedLoad<BothSpans> | null> {
 	const [all, week] = await Promise.all([
 		askSpan("all", signal),
 		askSpan("week", signal),
@@ -75,24 +71,7 @@ async function askRecords(
 	return { data: { all: all.data, week: week.data }, status: "ready" };
 }
 
-/** Both spans' mode records, asked for once when the screen opens. */
-export function useModeRecords(): ModeRecordsLoad {
-	const [load, setLoad] = useState<ModeRecordsLoad>({
-		data: null,
-		status: "loading",
-	});
-	useEffect(() => {
-		const controller = new AbortController();
-		askRecords(controller.signal)
-			.then((answer) => {
-				if (answer && !controller.signal.aborted) {
-					setLoad(answer);
-				}
-			})
-			.catch(() => {
-				// askSpan answers every failure itself.
-			});
-		return () => controller.abort();
-	}, []);
-	return load;
+/** Both spans' mode records, asked for when the screen opens and on `retry`. */
+export function useModeRecords() {
+	return useAsked(askRecords);
 }

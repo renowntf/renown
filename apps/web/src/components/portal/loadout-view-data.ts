@@ -104,7 +104,7 @@ export function cosmeticsNote(state: TfLoadoutState): TfCosmeticsNote {
 		default:
 			return {
 				kind: "message",
-				text: "Your TF2 cosmetics can't be read right now. Try again later.",
+				text: "Your TF2 cosmetics can't be read right now.",
 			};
 	}
 }

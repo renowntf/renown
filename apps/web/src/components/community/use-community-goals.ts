@@ -16,6 +16,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useState,
 	useSyncExternalStore,
 } from "react";
 
@@ -24,6 +25,7 @@ import { GoalsSeed } from "./goals-seed";
 import {
 	goalChanged,
 	goalsAnswered,
+	goalsAskedAgain,
 	readGoals,
 	readNoGoals,
 	subscribeGoals,
@@ -48,6 +50,8 @@ const REFRESH_MS = 60_000;
 export function useCommunityGoals(): {
 	goals: CommunityGoalEntry[];
 	load: CommunityLoad;
+	/** Asks at once, in place of at the next minute. */
+	retry: () => void;
 	vote: (goalId: string, optionId: string) => Promise<boolean>;
 } {
 	// The last answer, kept between screens (goals-store.ts): this one starts
@@ -72,7 +76,14 @@ export function useCommunityGoals(): {
 		}
 	}, [seed]);
 
+	const [turn, setTurn] = useState(0);
+	const retry = useCallback(() => {
+		goalsAskedAgain();
+		setTurn((last) => last + 1);
+	}, []);
+
 	// Asks now and every minute while the tab shows; stops when the page goes.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `turn` asks again (Try again)
 	useEffect(
 		() =>
 			pollCommunityGoals({
@@ -83,7 +94,7 @@ export function useCommunityGoals(): {
 				skip: () => document.hidden,
 				url: new URL(PATH, env.NEXT_PUBLIC_SERVER_URL),
 			}),
-		[]
+		[turn]
 	);
 
 	const vote = useCallback(async (goalId: string, optionId: string) => {
@@ -112,5 +123,5 @@ export function useCommunityGoals(): {
 		}
 	}, []);
 
-	return { goals, load, vote };
+	return { goals, load, retry, vote };
 }

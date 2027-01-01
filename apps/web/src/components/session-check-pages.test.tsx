@@ -4,7 +4,7 @@ import type { ComponentType, ContextType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // The account and security pages when the session check got no answer: they
-// say so and offer Retry, and only a guest is asked to sign in.
+// say so and offer another try, and only a guest is asked to sign in.
 
 const NO_ANSWER = { data: null, error: { status: 503 }, isPending: false };
 const GUEST = { data: null, error: null, isPending: false };
@@ -46,7 +46,7 @@ function markup(Page: ComponentType, session: typeof given.value): string {
 }
 
 describe("a session check without an answer", () => {
-	test("the security page offers Retry, and a guest Sign in", async () => {
+	test("the security page offers Try again, and a guest Sign in", async () => {
 		const { WiredSecurity } = await import("./security/wired-security");
 		const failed = markup(WiredSecurity, NO_ANSWER);
 		expect(failed).toContain(FAILED);
@@ -56,7 +56,7 @@ describe("a session check without an answer", () => {
 		expect(guest).not.toContain(FAILED);
 	});
 
-	test("the account page offers Retry, and a guest Sign in", async () => {
+	test("the account page offers Try again, and a guest Sign in", async () => {
 		const { default: AccountPage } = await import("../app/account/page");
 		const failed = markup(AccountPage, NO_ANSWER);
 		expect(failed).toContain(FAILED);

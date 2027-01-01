@@ -30,6 +30,7 @@ import {
 } from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
 import { partyLineup } from "../squad/lineup-data";
+import type { PortalRecord } from "../record-state";
 import type { PartyState } from "../use-party";
 import * as Panels from "./lazy-panels";
 import { findArt } from "./lobby-art";
@@ -74,7 +75,7 @@ export function LobbyView({
 	onSelectPlaylist,
 	party,
 	playlists,
-	recordReady,
+	record,
 	selectedId,
 	snapshot,
 	you,
@@ -98,8 +99,8 @@ export function LobbyView({
 	onSelectPlaylist: (id: PlaylistId) => void;
 	party: PartyState;
 	playlists: readonly PlaylistState[];
-	/** False until the record on screen is this visitor's own. */
-	recordReady: boolean;
+	/** Whether the record on screen is this visitor's own yet. */
+	record: PortalRecord;
 	selectedId: PlaylistId;
 	snapshot: PortalSnapshot;
 	/** The signed-in merc; null for a guest. */
@@ -234,7 +235,7 @@ export function LobbyView({
 					onOpenTab={onOpenTab}
 					onPickMissions={openPicker}
 					open={ordersOpen}
-					recordReady={recordReady}
+					record={record}
 					snapshot={snapshot}
 				/>
 			</aside>

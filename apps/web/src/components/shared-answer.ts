@@ -24,6 +24,10 @@ export interface SharedAnswer<T> {
 }
 
 export interface SharedRead<T> {
+	/** Asks now, for a "Try again"; until it answers nothing is failed. */
+	again: () => void;
+	/** True while nothing is known because the last read got no answer. */
+	failed: () => boolean;
 	/** Forgets the answer, so the next watch asks again (tests). */
 	forget: () => void;
 	get: () => SharedAnswer<T>;
@@ -52,11 +56,15 @@ export function sharedRead<T>(
 	let retry: ReturnType<typeof setTimeout> | null = null;
 	const listeners = new Set<() => void>();
 
-	function publish(next: SharedAnswer<T>) {
-		current = next;
+	function tell() {
 		for (const listener of listeners) {
 			listener();
 		}
+	}
+
+	function publish(next: SharedAnswer<T>) {
+		current = next;
+		tell();
 	}
 
 	function ask() {
@@ -85,9 +93,7 @@ export function sharedRead<T>(
 				// while somebody still watches.
 				askedAt = null;
 				failures += 1;
-				if (current !== unanswered) {
-					publish(unanswered);
-				}
+				publish(unanswered);
 				retryLater();
 			});
 	}
@@ -115,6 +121,14 @@ export function sharedRead<T>(
 	}
 
 	return {
+		again() {
+			askedAt = null;
+			failures = 0;
+			stopRetry();
+			tell();
+			ask();
+		},
+		failed: () => failures > 0 && !current.answered,
 		forget() {
 			current = unanswered;
 			askedAt = null;
@@ -144,12 +158,33 @@ export function sharedRead<T>(
 }
 
 const NOTHING: SharedRead<null> = {
+	again: () => undefined,
+	failed: () => false,
 	forget: () => undefined,
 	get: () => NOTHING.unanswered,
 	start: () => undefined,
 	unanswered: { answered: false, value: null },
 	watch: () => () => undefined,
 };
+
+/** True while `read` has no answer because the last ask of it failed. */
+export function useSharedFailed(read: SharedRead<unknown> | null): boolean {
+	const shared = read ?? NOTHING;
+	return useSyncExternalStore(shared.watch, shared.failed, () => false);
+}
+
+/** How far a shared read is, for a screen that shows its wait. */
+export function sharedLoad(
+	read: SharedRead<unknown> | null,
+	answered: boolean,
+	failed: boolean
+): { retry: () => void; status: "error" | "loading" | "ready" } {
+	const retry = (read ?? NOTHING).again;
+	if (answered) {
+		return { retry, status: "ready" };
+	}
+	return { retry, status: failed ? "error" : "loading" };
+}
 
 /** The shared answer of `read`, or an unanswered null for no read. */
 export function useShared<T>(read: SharedRead<T>): SharedAnswer<T>;

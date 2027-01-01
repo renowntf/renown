@@ -373,7 +373,10 @@ export function DeltaChart({
 
 export interface RecordsShared {
 	authenticated: boolean;
-	index: TimerLoad<TimerIndex> & { previous: TimerIndex | null };
+	index: TimerLoad<TimerIndex> & {
+		previous: TimerIndex | null;
+		retry: () => void;
+	};
 	/** The signed-in merc's Steam id, when the site knows it. */
 	mySteamId: string | null;
 	now: number;

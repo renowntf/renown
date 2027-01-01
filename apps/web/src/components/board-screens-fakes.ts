@@ -29,6 +29,9 @@ export const gauntletRuns: {
 	value: { allTime: GauntletBoardRun[]; today: GauntletBoardRun[] } | null;
 } = { value: null };
 
+/** "Try again", which a static render never presses. */
+const retry = () => undefined;
+
 /** bun:test's mock, passed in so this file loads outside a test too. */
 interface ModuleMocker {
 	module: (path: string, factory: () => unknown) => void;
@@ -50,8 +53,8 @@ export async function fakeBoardScreens(mock: ModuleMocker): Promise<void> {
 			const key = [...timer.keys()].find((start) => path?.startsWith(start));
 			const data = key === undefined ? null : timer.get(key);
 			return data === null || data === undefined
-				? { data: null, previous: null, status: "loading" }
-				: { data, previous: data, status: "ready" };
+				? { data: null, previous: null, retry, status: "loading" }
+				: { data, previous: data, retry, status: "ready" };
 		},
 	}));
 	const realGauntlet = await import("./use-gauntlet-board");
@@ -59,8 +62,12 @@ export async function fakeBoardScreens(mock: ModuleMocker): Promise<void> {
 		...realGauntlet,
 		useGauntletBoard: () =>
 			gauntletRuns.value
-				? { data: { dayKey: "week-1", ...gauntletRuns.value }, status: "ready" }
-				: { data: null, status: "loading" },
+				? {
+						data: { dayKey: "week-1", ...gauntletRuns.value },
+						retry,
+						status: "ready",
+					}
+				: { data: null, retry, status: "loading" },
 	}));
 }
 
@@ -151,7 +158,7 @@ export const HUB = {
 
 export const SHARED = {
 	authenticated: false,
-	index: { data: TIMED, previous: TIMED, status: "ready" },
+	index: { data: TIMED, previous: TIMED, retry, status: "ready" },
 	mySteamId: null,
 	now: Date.parse("2026-12-08T01:00:00.000Z"),
 	season: SEASON,

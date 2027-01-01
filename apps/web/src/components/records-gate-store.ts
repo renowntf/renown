@@ -16,7 +16,13 @@ import {
 	RECORDS_GATE_PATH,
 } from "@renown/game-data";
 
-import { type SharedAnswer, sharedRead, useShared } from "./shared-answer";
+import {
+	type SharedAnswer,
+	sharedLoad,
+	sharedRead,
+	useShared,
+	useSharedFailed,
+} from "./shared-answer";
 
 /** The gate's one read, shared by the whole page. */
 export const gateRead = sharedRead(
@@ -28,6 +34,12 @@ export const gateRead = sharedRead(
 /** Each kind's word, and whether the API has answered yet. */
 export function useBoardKinds(): SharedAnswer<BoardKinds> {
 	return useShared(gateRead);
+}
+
+/** How far the gate is, for a page that shows nothing without it. */
+export function useGateLoad() {
+	const { answered } = useBoardKinds();
+	return sharedLoad(gateRead, answered, useSharedFailed(gateRead));
 }
 
 /** True once the API says this kind has at least one row. */

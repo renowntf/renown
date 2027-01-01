@@ -12,10 +12,7 @@ export interface BoardWords {
 }
 
 const NO_ROWS: Readonly<Record<BoardsStatus, BoardWords>> = {
-	failed: {
-		detail: "Try again in a moment.",
-		title: "The boards did not load",
-	},
+	failed: { title: "The boards did not load" },
 	loading: { title: "The boards are loading" },
 	ready: {
 		detail: "The search looks through the top 50 of each board.",

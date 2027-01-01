@@ -20,13 +20,13 @@ export function LoadWait() {
 
 export function LoadFailed({
 	onRetry,
-	text = "Could not load this. Try again.",
+	text = "Could not load this.",
 }: Readonly<{ onRetry: () => void; text?: string }>) {
 	return (
 		<div className="rn-callout rn-staff__callout" role="alert">
 			<strong>{text}</strong>
 			<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
-				Retry
+				Try again
 			</button>
 		</div>
 	);

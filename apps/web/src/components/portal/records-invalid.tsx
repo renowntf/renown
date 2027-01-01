@@ -22,6 +22,7 @@ import { type BoardRoute, invalidPath } from "./records-board-route";
 import { type BoardLooks, useBoardLooks } from "./records-board-runs";
 import { keptAnswer } from "./records-held";
 import { RecordsLink, RunTime, SquadNames } from "./records-parts";
+import { RecordsWait } from "./records-wait";
 import { formatNumber, Rule } from "./shared";
 
 /** Kept on the device, for every records board. */
@@ -144,9 +145,7 @@ export function InvalidRuns({
 	const list = keptAnswer(answer);
 	const looks = useBoardLooks(list?.rows ?? []);
 	if (!list) {
-		return answer.status === "loading" ? null : (
-			<p className="rc-hint">The invalid runs could not be loaded.</p>
-		);
+		return <RecordsWait load={answer} what="the invalid runs" />;
 	}
 	if (list.rows.length === 0) {
 		return <p className="rc-hint">No invalid runs on this board.</p>;

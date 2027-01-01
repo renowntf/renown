@@ -10,6 +10,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { PrestigeStrip as PrestigeStripType } from "../portal/prestige-strip";
+import type { RecordState } from "../record-state";
 import type { LobbyRecordPanel as LobbyRecordPanelType } from "./lobby-record";
 
 // The service record in the lobby's Today list (Jia Wei, 9 Dec: "today i shud
@@ -87,8 +88,8 @@ function render(props: {
 	authenticated: boolean;
 	closed?: boolean;
 	levels?: typeof LEVELS | null;
-	ready?: boolean;
 	snapshot?: PortalSnapshot;
+	state?: RecordState;
 	statsOpen?: boolean;
 }): string {
 	const snapshot = props.snapshot ?? PLAYED;
@@ -102,7 +103,7 @@ function render(props: {
 					<PrestigeStrip answer={props.levels} running={snapshot.season} />
 				) : null
 			}
-			ready={props.ready ?? true}
+			record={{ retry: noPlay, state: props.state ?? "ready" }}
 			snapshot={snapshot}
 			statsOpen={props.statsOpen ?? true}
 		/>
@@ -204,7 +205,7 @@ describe("the lobby's service record", () => {
 	});
 
 	test("before the record loads it shows its shape and no numbers", () => {
-		const html = render({ authenticated: true, ready: false });
+		const html = render({ authenticated: true, state: "loading" });
 		expect(html).toContain('aria-busy="true"');
 		expect(html).toContain("Loading your service record");
 		// The shared skeleton: a badge, three lines and three tallies.
@@ -212,5 +213,18 @@ describe("the lobby's service record", () => {
 		expect(html).not.toContain("pl-tally");
 		expect(html).not.toContain("No missions yet");
 		expect(html).not.toContain(" XP");
+	});
+
+	test("a record that did not load says so, with another try", () => {
+		for (const [state, title] of [
+			["error", "Could not load your service record"],
+			["offline", "No connection"],
+		] as const) {
+			const html = render({ authenticated: true, state });
+			expect(html).toContain(title);
+			expect(html).toContain("Try again</button>");
+			expect(html).not.toContain("aria-busy");
+			expect(html).not.toContain("No missions yet");
+		}
 	});
 });

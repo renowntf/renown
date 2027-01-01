@@ -10,15 +10,12 @@ import {
 	type GauntletBoardAnswer,
 	parseGauntletBoard,
 } from "@renown/game-data";
-import { useEffect, useState } from "react";
 
-export type GauntletBoardLoad =
-	| { data: null; status: "loading" | "missing" | "error" | "offline" }
-	| { data: GauntletBoardAnswer; status: "ready" };
+import { type AskedLoad, useAsked } from "./use-asked";
 
 async function askBoard(
 	signal: AbortSignal
-): Promise<GauntletBoardLoad | null> {
+): Promise<AskedLoad<GauntletBoardAnswer> | null> {
 	let response: Response;
 	try {
 		response = await fetch(
@@ -47,24 +44,7 @@ async function askBoard(
 	return data ? { data, status: "ready" } : { data: null, status: "error" };
 }
 
-/** The Gauntlet board, asked for once when the screen opens. */
-export function useGauntletBoard(): GauntletBoardLoad {
-	const [load, setLoad] = useState<GauntletBoardLoad>({
-		data: null,
-		status: "loading",
-	});
-	useEffect(() => {
-		const controller = new AbortController();
-		askBoard(controller.signal)
-			.then((answer) => {
-				if (answer && !controller.signal.aborted) {
-					setLoad(answer);
-				}
-			})
-			.catch(() => {
-				// askBoard answers every failure itself.
-			});
-		return () => controller.abort();
-	}, []);
-	return load;
+/** The Gauntlet board, asked for when the screen opens and on `retry`. */
+export function useGauntletBoard() {
+	return useAsked(askBoard);
 }

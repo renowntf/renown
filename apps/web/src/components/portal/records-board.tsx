@@ -21,7 +21,7 @@ import {
 } from "@renown/game-data";
 import { boardPicksRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
-import { useShared } from "../shared-answer";
+import { sharedLoad, useShared, useSharedFailed } from "../shared-answer";
 import {
 	BOARD_PAGE_SIZE,
 	parseTimerBoard,
@@ -47,12 +47,19 @@ import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
 import { HeldBlocks, keptAnswer } from "./records-held";
 import { InvalidRuns, InvalidSwitch, useShowInvalid } from "./records-invalid";
 import { type RecordsShared, RecordsTab } from "./records-parts";
+import {
+	firstWait,
+	RecordsWait,
+	retryFailed,
+	type WaitLoad,
+	waits,
+} from "./records-wait";
 import { WaveRecordsBoard, WaveSplits } from "./records-waves";
 import { RegionEmpty, RegionPicker } from "./region-filter";
 import { formatNumber, Rule } from "./shared";
 
-/** A board page: nothing until the mission's times and picks are known
- *  (closed until proven), then the board on choices that hold a time. */
+/** A board page: the wait for the mission's times and picks, then the board
+ *  on choices that hold a time; nothing for a mission that has none. */
 export function RecordsBoard({
 	route: asked,
 	shared,
@@ -62,20 +69,27 @@ export function RecordsBoard({
 }) {
 	const timed = timedSummaries(shared.index.data);
 	const track = boardTrack(asked, timed);
-	const picks = useShared(
-		track
-			? boardPicksRead(
-					asked.missionId,
-					track,
-					pastSeasonOf(asked.period, shared.seasonId)
-				)
-			: null
-	);
+	const read = track
+		? boardPicksRead(
+				asked.missionId,
+				track,
+				pastSeasonOf(asked.period, shared.seasonId)
+			)
+		: null;
+	const picks = useShared(read);
+	const failed = useSharedFailed(read);
 	const choices =
 		track && picks.answered && picks.value
 			? boardChoices({ ...asked, track }, timed, picks.value, shared.seasonId)
 			: null;
-	return choices ? <BoardScreen choices={choices} shared={shared} /> : null;
+	if (choices) {
+		return <BoardScreen choices={choices} shared={shared} />;
+	}
+	const wait = firstWait(
+		shared.index,
+		sharedLoad(read, picks.answered || !track, failed)
+	);
+	return <RecordsWait load={wait} what="this board" />;
 }
 
 function BoardScreen({
@@ -88,7 +102,7 @@ function BoardScreen({
 	const { route } = choices;
 	const { index, seasonId } = shared;
 	// While another page or filter loads, the last one stays, dimmed.
-	const { loading, page, shown } = useBoardPage(route);
+	const { load, loading, page, shown } = useBoardPage(route);
 	// The world record and the season record stay everyone's.
 	const world = { ...route, region: undefined };
 	const record = useTimerAnswer(
@@ -131,6 +145,14 @@ function BoardScreen({
 	const title = summary?.title ?? fallbackTitle(route.missionId);
 	const you = shared.mySteamId;
 	const yourRun = shown?.you ?? null;
+	// With no list on screen, one "Try again" asks for all that failed.
+	const wait: WaitLoad | null =
+		shown === null && waits(load)
+			? {
+					retry: retryFailed([load, record, season, ...waves.loads]),
+					status: load.status,
+				}
+			: null;
 
 	return (
 		<>
@@ -158,7 +180,7 @@ function BoardScreen({
 				/>
 
 				{/* A picked region keeps its board, and the picker, with no rows. */}
-				<Board kind="timer" rows={route.region ? 1 : shown?.rows}>
+				<Board kind="timer" rows={route.region || wait ? 1 : shown?.rows}>
 					<section aria-label="Leaderboard">
 						<Rule
 							note={
@@ -170,6 +192,7 @@ function BoardScreen({
 							Leaderboard
 						</Rule>
 						<BoardPickers choices={choices} season={shared.season} />
+						<RecordsWait load={wait} what="the leaderboard" />
 						{shown ? (
 							<BoardRows
 								board={shown}
@@ -207,6 +230,7 @@ function BoardScreen({
 
 /** The page of the board the route asks for; past the end, the last page. */
 function useBoardPage(route: BoardRoute): {
+	load: WaitLoad;
 	loading: boolean;
 	page: number;
 	shown: TimerBoard | null;
@@ -227,9 +251,10 @@ function useBoardPage(route: BoardRoute): {
 	);
 	const loading = asked.status === "loading";
 	if (lastPage === null) {
-		return { loading, page: route.page, shown: askedShown };
+		return { load: asked, loading, page: route.page, shown: askedShown };
 	}
 	return {
+		load: firstWait(asked, last) ?? last,
 		loading: loading || last.status === "loading",
 		page: loading ? route.page : lastPage,
 		shown: keptAnswer(last),
@@ -255,6 +280,7 @@ function periodRecordOf(
 function useBoardWaves(route: BoardRoute): {
 	allTimeSumMs: number | null;
 	loading: boolean;
+	loads: readonly WaitLoad[];
 	waveRecords: TimerWaveRecords | null;
 } {
 	const allTime = route.period === TIMER_ALL_TIME;
@@ -282,6 +308,7 @@ function useBoardWaves(route: BoardRoute): {
 	return {
 		allTimeSumMs: keptAnswer(allTimeWaves)?.sumOfBestMs ?? null,
 		loading: allTimeWaves.status === "loading" || waves.status === "loading",
+		loads: [allTimeWaves, periodWaves],
 		waveRecords: waves.data,
 	};
 }

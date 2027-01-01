@@ -120,7 +120,7 @@ export function AccountHistoryView({
 				<div className="ah-none" role="alert">
 					<p>{failed.error}</p>
 					<button className="rn-btn rn-btn--sm" onClick={reload} type="button">
-						Retry
+						Try again
 					</button>
 				</div>
 			) : null}

@@ -2,7 +2,8 @@
 
 // The Recent records view of the records hub, and the short feed beside the
 // mission boards: new records, season records and first clears. A board
-// (board-gate.tsx): with no entry, still loading or not answered, nothing.
+// (board-gate.tsx): with no entry, nothing. The view says when its entries
+// are on their way or did not come (records-wait.tsx).
 
 import type { TimerFeedEntry } from "@renown/game-data";
 import { formatTimeDelta, TIMER_CATEGORY_LABELS } from "@renown/game-data";
@@ -12,6 +13,7 @@ import { parseTimerFeed, recordsHref, timeAgo } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
 import { RecordsLink, RunTime, SquadNames, TrackChip } from "./records-parts";
 import { holderLine } from "./records-view-helpers";
+import { RecordsWait, waits } from "./records-wait";
 import { Breakable, Rule } from "./shared";
 
 const KIND_LABELS: Readonly<Record<TimerFeedEntry["kind"], string>> = {
@@ -87,9 +89,12 @@ function FeedRow({
 	);
 }
 
+const useFeed = (limit: number) =>
+	useTimerAnswer(`/recent?limit=${limit}`, parseTimerFeed);
+
 /** The newest entries of the feed; empty until the API answers with some. */
 export function useRecentFeed(limit: number): readonly TimerFeedEntry[] {
-	return useTimerAnswer(`/recent?limit=${limit}`, parseTimerFeed).data ?? [];
+	return useFeed(limit).data ?? [];
 }
 
 /** The feed's rows: a board (board-gate.tsx), nothing while it has none. */
@@ -132,11 +137,13 @@ export function RecentView({
 	mySteamId: string | null;
 	now: number;
 }) {
-	const entries = useRecentFeed(limit);
+	const load = useFeed(limit);
+	const entries = load.data ?? [];
 	return (
-		<Board kind="timerFeed" rows={entries}>
+		<Board kind="timerFeed" rows={waits(load) ? 1 : entries}>
 			<section aria-label="Recent records">
 				<Rule>Recent records</Rule>
+				<RecordsWait load={load} what="the recent records" />
 				<RecentRows entries={entries} mySteamId={mySteamId} now={now} />
 			</section>
 		</Board>
