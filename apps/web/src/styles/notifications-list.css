@@ -46,6 +46,13 @@
 	z-index: 47;
 }
 
+/* Off the Play screen the cards lie over the whole page (notifications.css,
+ * 70). News goes under the open list; a card that needs an answer in time
+ * stays on top. */
+body:has(.nt-sheet[data-mode="panel"]) .nt-stack:not([data-urgent]) {
+	z-index: 46;
+}
+
 /* In the drawer the plate keeps its look; the list is the part that
  * scrolls, under the head and the chips. */
 .nt-sheet[data-mode="drawer"] {
