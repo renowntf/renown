@@ -36,6 +36,7 @@ import { earlySessionScript } from "@/lib/early-session";
 import { earlyTapScript } from "@/lib/early-tap";
 import { lowPerfBootScript } from "@/lib/low-perf/boot-script";
 import { mercBootScript } from "@/lib/merc-mark";
+import { quietAnimationsScript } from "@/lib/quiet-animations";
 import { seasonBootScript } from "@/lib/season-boot-script";
 import {
 	SITE_DESCRIPTION,
@@ -137,6 +138,12 @@ export default function RootLayout({
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
 					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}
+				/>
+				{/* Snow and other endless animations run without waking the page's
+				    main thread (src/lib/quiet-animations.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, a fixed name
+					dangerouslySetInnerHTML={{ __html: quietAnimationsScript() }}
 				/>
 				{/* A button pressed before the site's code is in lights up and is
 				    pressed once the page wakes (src/lib/early-tap.ts). */}
