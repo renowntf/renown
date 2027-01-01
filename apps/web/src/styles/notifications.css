@@ -103,6 +103,16 @@
 	visibility: hidden;
 }
 
+/* On a phone a notice is as wide as the page and lies on its last rows. The
+ * page scrolls on past it, so what stands there can be read and pressed. */
+@media (max-width: 760px) {
+	.rn-frame:has(.nt-stack:not([data-waits]) .nt-card) .rn-page__scroll::after {
+		display: block;
+		height: 160px;
+		content: "";
+	}
+}
+
 /* A store sheet dims the whole page (.mc-back, 50): news lies under it like
  * the rest. A card that needs an answer in time stays on top. */
 body:has(.mc-back:not([hidden])) .nt-stack:not([data-urgent]) {

@@ -218,6 +218,11 @@
 	text-transform: uppercase;
 }
 
+.rn-mast__fail .rn-btn {
+	flex: none;
+	white-space: nowrap;
+}
+
 /* A phone's masthead has room for a small Try again only: the words stay for
    screen readers, and the page's body (SessionCheckPage) shows them. */
 @media (max-width: 760px) {
