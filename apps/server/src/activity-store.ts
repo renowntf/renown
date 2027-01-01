@@ -13,13 +13,15 @@ import { privateServers } from "./server-access-store";
 import { liveServerType, runUnderway } from "./server-pool";
 import { isAsleep } from "./server-sleep";
 import { Database } from "./services/database";
-import { readSummaries } from "./steam-friends";
+import { readBoardSummaries } from "./steam-friends";
 
 // The live game servers the portal lists, from their heartbeats and the
 // progress their players reported.
 
 /** A server or player counts as online for this long after its last report. */
 export const ONLINE_WINDOW_MS = 180_000;
+/** The list waits this long for the Steam names it does not know yet. */
+const NAMES_WAIT_MS = 1000;
 
 function serverOfHeartbeat(
 	heartbeat: StoredServerHeartbeat,
@@ -196,6 +198,7 @@ export const readActivityServers = Effect.gen(function* () {
 	const rows = progress.filter(
 		(row) => typeof row.serverId !== "string" || !unlisted.has(row.serverId)
 	);
+	// A known name never waits for Steam: every open page asks for this list.
 	// A Steam failure keeps the stand-in names, never the list.
 	const steamIds = [
 		...new Set(
@@ -208,7 +211,7 @@ export const readActivityServers = Effect.gen(function* () {
 		steamIds.length === 0
 			? new Map<string, { displayName: string }>()
 			: yield* Effect.promise(() =>
-					readSummaries(steamIds, now).catch(
+					readBoardSummaries(steamIds, now, NAMES_WAIT_MS).catch(
 						() => new Map<string, { displayName: string }>()
 					)
 				);

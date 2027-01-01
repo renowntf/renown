@@ -24,9 +24,10 @@ import { withRenownSheens } from "../weapon-sheens-store";
 // The merc's real TF2 loadout, for the Loadout screen (see
 // tf-loadout-store.ts). The answer is a TfLoadout of game-data tf-loadout.ts
 // with `source` ("steam", or "game" when a game server's report stands in
-// for a private backpack), `lastRun` (the last run's upgrades per class) and
-// `asOf` (how old the newest read in it is). Views answer from the copy kept
-// in Mongo; when Steam is asked is steam-loadout-cache.ts's business.
+// for a private backpack), `seenInGame` (the classes a game server saw after
+// the last Steam read, and when), `lastRun` (the last run's upgrades per
+// class) and `asOf` (how old the newest read in it is). Views answer from the
+// copy kept in Mongo; when Steam is asked is steam-loadout-cache.ts's business.
 // `?refresh=1` on the merc's own loadout reads Steam again, at most once a
 // minute and ten times a day.
 

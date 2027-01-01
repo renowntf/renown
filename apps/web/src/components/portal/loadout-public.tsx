@@ -28,7 +28,7 @@ import {
 } from "./loadout-parts";
 import { ownItems } from "./loadout-sheen-rules";
 import type { LastRun } from "./loadout-upgrades";
-import { classPortrait } from "./loadout-view-data";
+import { classPortrait, tfReadOf } from "./loadout-view-data";
 import { MercStage } from "./merc-stage";
 import { usePaintKits } from "./use-paint-kits";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
@@ -86,6 +86,7 @@ export function PublicLoadout({
 		state.kind === "ready" ? (state.loadout.classes[merc.id] ?? []) : null;
 	// The merc in 3D wears the Renown sheens; the cards show TF2's own items.
 	const own = worn && ownItems(worn);
+	const read = state.kind === "ready" ? tfReadOf(state, merc.id) : null;
 	const run = lastRun?.[merc.id];
 	const note: TfCosmeticsNote =
 		state.kind === "ready"
@@ -161,12 +162,11 @@ export function PublicLoadout({
 						zoomable
 					/>
 					<p className="ld-stage__note">
-						{state.kind === "ready" ? (
+						{read ? (
 							<>
 								<span className="ld-stage__tag">TF2 loadout</span>
 								<span>
-									{state.source === "game" ? "Seen in game" : "From Steam"},{" "}
-									{agoText(state.loadout.fetchedAt)}
+									{read.from}, {agoText(read.at)}
 								</span>
 							</>
 						) : state.kind === "private" ? (

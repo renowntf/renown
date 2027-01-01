@@ -280,6 +280,7 @@ export function LoadoutView({
 							/>
 							<TfLoadoutNote
 								check={tfCheck}
+								classId={merc.id}
 								onRefresh={refreshTf}
 								state={tfLoadout}
 							/>

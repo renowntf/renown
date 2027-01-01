@@ -301,6 +301,28 @@ test("the Steam account keeps its own profile and takes one it lacks", async () 
 	]);
 });
 
+test("the showcase moves to a Steam account with an empty one, and never over a filled one", async () => {
+	const showcase = (_id: string, slots: string[], steamId: string | null) => ({
+		_id,
+		slots,
+		steamId,
+		updatedAt: LATE,
+	});
+	const moved = showcase(join.intoUserId, ["grade:1"], join.steamId);
+	const own = showcase(join.intoUserId, ["coin:first:1"], join.steamId);
+	const from = showcase(join.fromUserId, ["grade:1"], null);
+	for (const [before, after] of [
+		[[from], moved],
+		[[showcase(join.intoUserId, [], join.steamId), from], moved],
+		[[own, from], own],
+	] as const) {
+		database.seed("renown_showcases", before);
+		await joinAccountData(db, join, NOW);
+		await joinAccountData(db, join, NOW);
+		expect(database.documents("renown_showcases")).toEqual([after]);
+	}
+});
+
 test("read and dismissed announcements follow the merc to the Steam ID", async () => {
 	const mark = {
 		announcementId: "a1",

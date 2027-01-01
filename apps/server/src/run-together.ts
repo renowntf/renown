@@ -16,6 +16,13 @@ const SHARED_MS = 15_000;
 /** Longer than anyone plays one personal run. */
 const LONGEST_RUN_SECONDS = 86_400;
 
+/**
+ * Most rows read to find the squad in. Every merc who joins, or joins again,
+ * while the run is under way has a row, and the order they come in says
+ * nothing of who played along the longest.
+ */
+const NEAR_ROWS = 1000;
+
 /** One merc's own run, from its start to the last report of it. */
 export interface PersonalRun {
 	endedAt: number;
@@ -54,7 +61,8 @@ const endOf = (row: TogetherRow) =>
 
 /**
  * The rows of the personal runs played together with this merc's, the one
- * that shared the most time first. The merc's own row leads when there is one.
+ * that shared the most time first, at most `limit`. The merc's own row leads
+ * when there is one.
  */
 export async function readPersonalSquad<Row extends TogetherRow>(
 	db: Db,
@@ -82,7 +90,7 @@ export async function readPersonalSquad<Row extends TogetherRow>(
 			serverId,
 			syncedAt: { $gte: new Date(mine.startedAt + SHARED_MS) },
 		})
-		.limit(limit)
+		.limit(NEAR_ROWS)
 		.toArray()) as unknown as Row[];
 	const mates = near
 		.flatMap((row) => {
@@ -92,5 +100,5 @@ export async function readPersonalSquad<Row extends TogetherRow>(
 		})
 		.sort((one, other) => other.shared - one.shared)
 		.map(({ row }) => row);
-	return own ? [own, ...mates] : mates;
+	return (own ? [own, ...mates] : mates).slice(0, limit);
 }

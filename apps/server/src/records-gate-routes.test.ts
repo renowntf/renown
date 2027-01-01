@@ -203,6 +203,19 @@ describe("GET /api/renown/records/open", () => {
 		expect(body.kinds?.modes).toBe(false);
 	});
 
+	test("a run a cheat was used in opens no Gauntlet board and no mode records", async () => {
+		const runs = (["gauntlet", "modes"] as const).flatMap(
+			(kind) => rowOf(kind)[1]
+		);
+		database.seed(
+			"renown_run_sessions",
+			runs.map((run) => ({ ...run, invalid: true }))
+		);
+		const { body } = await read("/api/renown/records/open");
+		expect(body.kinds?.gauntlet).toBe(false);
+		expect(body.kinds?.modes).toBe(false);
+	});
+
 	test("a kind whose rows cannot be read stays closed", async () => {
 		for (const kind of BOARD_KIND_IDS) {
 			database.seed(...rowOf(kind));
@@ -255,6 +268,14 @@ describe("GET /api/renown/records/mercs", () => {
 		database.seed("renown_enlistments", [
 			{ _id: "user-1", name: "Merc", steamId: MERC },
 			{ _id: "user-2", name: "Mail only", steamId: null },
+		]);
+		expect((await read(both)).body).toEqual({ mercs: [MERC] });
+	});
+
+	test("a Steam sign-in alone opens the merc's page, and no other sign-in does", async () => {
+		database.seed("account", [
+			{ accountId: MERC, providerId: "steam", userId: "user-1" },
+			{ accountId: OTHER, providerId: "github", userId: "user-2" },
 		]);
 		expect((await read(both)).body).toEqual({ mercs: [MERC] });
 	});

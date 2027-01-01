@@ -96,6 +96,29 @@ describe("Earned items", () => {
 		expect(database.documents(WALLETS)[0]?.owned).toEqual(granted);
 	});
 
+	test("the level 150 item is paid to a career already in tier 2", async () => {
+		const item = COSMETIC_CATALOG.find((one) => {
+			const rule = cosmeticEarnRule(one);
+			return rule?.type === "careerLevel" && rule.level === 150;
+		});
+		const look = async (career: number) => {
+			database.clear();
+			database.seed("renown_server_progress", [
+				{
+					seasonNumber: 0,
+					serverId: "teufort-01",
+					steamId: MERC,
+					xp: { career, season: 0 },
+				},
+			]);
+			return await grantEarnedCosmetics(database as unknown as Db, MERC, NOW);
+		};
+		const id = item?.id ?? "";
+		expect(id).not.toBe("");
+		expect(await look(455_499)).not.toContain(id);
+		expect(await look(455_501)).toContain(id);
+	});
+
 	test("a source that fails grants nothing, and the next look does", async () => {
 		const { db } = databaseWith(CLASS_MASTERY_RANKS, () =>
 			Promise.reject(new Error("database away"))

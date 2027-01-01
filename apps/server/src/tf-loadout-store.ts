@@ -295,6 +295,9 @@ export async function readLoadoutRecord(
 export type LoadoutAnswer = TfLoadout & {
 	asOf: string;
 	lastRun: LastRun;
+	/** With a public backpack: the classes shown as a game server saw them
+	 * after the last Steam read, and when. Left out when there are none. */
+	seenInGame?: Partial<Record<TfClassId, string>>;
 	source: "game" | "steam";
 };
 
@@ -326,6 +329,7 @@ export function loadoutAnswer(
 	if (steam && !steam.private) {
 		const read = steam.readAt.getTime();
 		const classes: TfLoadout["classes"] = { ...steam.classes };
+		const seenInGame: NonNullable<LoadoutAnswer["seenInGame"]> = {};
 		let newest = read;
 		for (const [classId, worn] of Object.entries(game)) {
 			if (worn && worn.at.getTime() > read) {
@@ -334,6 +338,7 @@ export function loadoutAnswer(
 					classId as TfClassId,
 					steam.classes
 				);
+				seenInGame[classId as TfClassId] = worn.at.toISOString();
 				newest = Math.max(newest, worn.at.getTime());
 			}
 		}
@@ -343,6 +348,7 @@ export function loadoutAnswer(
 			fetchedAt: steam.readAt.toISOString(),
 			lastRun,
 			private: false,
+			...(newest > read ? { seenInGame } : {}),
 			source: "steam",
 		};
 	}

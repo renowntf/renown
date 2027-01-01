@@ -7,7 +7,10 @@ import {
 	test,
 } from "bun:test";
 
-import type { askTfLoadout as askTfLoadoutType } from "./use-tf-loadout";
+import type {
+	askTfLoadout as askTfLoadoutType,
+	parseSeenInGame as parseSeenInGameType,
+} from "./use-tf-loadout";
 import type { tfLoadoutOf as tfLoadoutOfType } from "./use-tf-loadouts";
 
 // Refresh on the Loadout brings the merc's TF2 taunts too: those come with
@@ -17,6 +20,7 @@ import type { tfLoadoutOf as tfLoadoutOfType } from "./use-tf-loadouts";
 const MINE = "/api/renown/cosmetics/me";
 const realFetch = globalThis.fetch;
 let askTfLoadout: typeof askTfLoadoutType;
+let parseSeenInGame: typeof parseSeenInGameType;
 let tfLoadoutOf: typeof tfLoadoutOfType;
 let asked: string[] = [];
 let up = true;
@@ -36,7 +40,7 @@ beforeAll(async () => {
 				: Response.json({}, { status: 503 })
 		);
 	}) as unknown as typeof fetch;
-	({ askTfLoadout } = await import("./use-tf-loadout"));
+	({ askTfLoadout, parseSeenInGame } = await import("./use-tf-loadout"));
 	({ tfLoadoutOf } = await import("./use-tf-loadouts"));
 	const { reloadMyCosmetics } = await import("../cosmetics/my-cosmetics");
 	// The merc's cosmetics were asked for a moment ago.
@@ -69,6 +73,18 @@ describe("asking for a loadout", () => {
 		expect(asked).not.toContain(MINE);
 		expect(asked).toHaveLength(3);
 	});
+});
+
+test("the classes seen in game are read, and nothing malformed", () => {
+	const at = "2026-01-01T12:00:00.000Z";
+	expect(
+		parseSeenInGame({
+			seenInGame: { heavy: "soon", nobody: at, scout: 5, soldier: at },
+		})
+	).toEqual({ soldier: at });
+	for (const answer of [null, {}, { seenInGame: null }, { seenInGame: "x" }]) {
+		expect(parseSeenInGame(answer)).toEqual({});
+	}
 });
 
 describe("the squad's gear on the other screens", () => {

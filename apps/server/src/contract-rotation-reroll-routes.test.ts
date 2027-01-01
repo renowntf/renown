@@ -6,6 +6,7 @@ import {
 	boardOn,
 	dayWhere,
 	expectSiteShape,
+	payouts,
 	rerollsHeld,
 	seedRerolls,
 } from "./contract-rotation-fixtures";
@@ -134,6 +135,42 @@ describe("Rerolls", () => {
 		expect(refused.status).toBe(409);
 		expect(refused.body.error).toContain("already complete");
 		expect((await rotation()).daily.freeReroll).toBe(true);
+	});
+
+	test("an order that a sync finishes right before the swap stays, paid, and costs no reroll", async () => {
+		setClock(
+			dayWhere((orders) => orders.some((order) => order.scope === "any"))
+		);
+		const order = boardOn("daily", clock).find(
+			(entry) => entry.scope === "any"
+		);
+		if (!order) {
+			throw new Error("No order for anywhere");
+		}
+		await accepted({ stats: { [order.statKey]: 0 } });
+		// The board's writes: the board itself, then the swap.
+		const overtaken = interruptedDb(
+			database,
+			"renown_contract_rotation",
+			2,
+			() => accepted({ stats: { [order.statKey]: order.goal } })
+		);
+		const refused = await rerollRotationContract(
+			overtaken,
+			merc.steamId,
+			order.id,
+			new Date(clock)
+		);
+		expect(refused).toMatchObject({ status: 409 });
+		setSession({ user: merc });
+		const { daily } = await rotation();
+		expect(daily.freeReroll).toBe(true);
+		expect(
+			daily.contracts.find((entry) => entry.id === order.id)?.completedAt
+		).toBeDefined();
+		expect(
+			payouts().filter((payout) => payout.contractId === order.id)
+		).toHaveLength(1);
 	});
 
 	test("a weekly operation takes a Contract Reroll, never the free one", async () => {

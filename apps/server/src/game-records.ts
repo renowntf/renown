@@ -26,6 +26,9 @@ type BoardReadKind = "levels" | "servers" | "weapons";
 /** The kinds whose every stored row is a row of their boards. */
 type StoredRowKind = Exclude<BoardKindId, BoardReadKind>;
 
+/** Not the runs a cheat was used in (#485): no board ranks them. */
+const COUNTS = { invalid: { $ne: true } };
+
 /** Where each kind's rows are, as its boards read them. */
 export function kindSources(kind: StoredRowKind): readonly RowSource[] {
 	const sources: Record<StoredRowKind, readonly RowSource[]> = {
@@ -33,14 +36,14 @@ export function kindSources(kind: StoredRowKind): readonly RowSource[] {
 		gauntlet: [
 			{
 				collection: RUN_SESSIONS,
-				filter: { depth: { $gt: 0 }, playlistId: "gauntlet" },
+				filter: { ...COUNTS, depth: { $gt: 0 }, playlistId: "gauntlet" },
 			},
 		],
 		leaderboards: [{ collection: "renown_leaderboard_entries", filter: {} }],
 		// The rows some mode record board keeps (mode-records-store.ts).
 		modes: modeRecordSources().map((filter) => ({
 			collection: RUN_SESSIONS,
-			filter,
+			filter: { ...filter, ...COUNTS },
 		})),
 		mvmStats: [{ collection: STAT_TOTALS, filter: {} }],
 		runs: [{ collection: RUN_SESSIONS, filter: {} }],

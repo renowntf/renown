@@ -30,7 +30,7 @@ import { matchQuerySchema } from "../schemas";
 import { privateServers } from "../server-access-store";
 import { Database } from "../services/database";
 import { steamAvatar } from "../steam-avatar";
-import { readSummaries } from "../steam-friends";
+import { readBoardSummaries, readSummaries } from "../steam-friends";
 import { findLatestServerProgress, findSteamIdForUser } from "../store";
 import { PRIVATE } from "./portal-headers";
 
@@ -177,8 +177,12 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 						.run((db) => readSquadRows(db, query.runId, row.serverId, steamId))
 						.pipe(Effect.orElseSucceed((): SquadRow[] => []));
 					const nowMs = yield* Clock.currentTimeMillis;
+					// A known name does not wait for Steam. The names of a private
+					// run are on no public page, so they are not kept.
+					const readNames =
+						row.private === true ? readSummaries : readBoardSummaries;
 					const summaries = yield* Effect.promise(() =>
-						readSummaries(squadSteamIds(mates), nowMs)
+						readNames(squadSteamIds(mates), nowMs)
 					);
 					const squad = matchSquad(
 						mates,

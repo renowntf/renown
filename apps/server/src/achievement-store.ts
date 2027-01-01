@@ -7,11 +7,11 @@ import {
 	achievementProgress,
 	achievementStrike,
 	achievementTierXp,
+	bestCasualLevel,
 	coinsToStrike,
 	compareCoins,
 	EMPTY_ACHIEVEMENT_NUMBERS,
 	effectiveTunables,
-	getCasualProgression,
 	isAchievementCoin,
 	type LoggedRobot,
 	levelCoinNumbers,
@@ -191,8 +191,8 @@ export async function readAchievementNumbers(
 	]);
 	const spells = new Set<string>();
 	const completed = new Set<string>();
-	// One level from all their XP (progress-reads.ts), 0 before any.
-	const careerLevel = progress ? getCasualProgression(careerXp).level : 0;
+	// The best level from all their XP (progress-reads.ts), 0 before any.
+	const careerLevel = progress ? bestCasualLevel(careerXp) : 0;
 	for (const row of rows) {
 		for (const spell of inventoryFromProgress(row).spellTokens) {
 			spells.add(spell);

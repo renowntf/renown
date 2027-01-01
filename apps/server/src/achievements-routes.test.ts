@@ -228,6 +228,17 @@ describe("Striking coins on a sync", () => {
 		]);
 	});
 
+	test("a career that went from level 149 into tier 2 has reached level 150", async () => {
+		await sync({ xp: syncXp(455_499) });
+		await sync({ xp: syncXp(455_499) });
+		expect(coinRow(ada.steamId, "career-merc", 2)).toBeDefined();
+		expect(coinRow(ada.steamId, "career-merc", 3)).toBeUndefined();
+		// The level itself is 1 again here.
+		await sync({ xp: syncXp(455_600) });
+		expect(coinRow(ada.steamId, "career-merc", 3)).toBeDefined();
+		expect(entry(await progressOf(ada.steamId), "career-merc").value).toBe(150);
+	});
+
 	test("a cleared stock mission counts for the tour, the stamps and the robots", async () => {
 		const run = (missionId: string, runId: string) => ({
 			completed: true,

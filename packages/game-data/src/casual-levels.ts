@@ -110,3 +110,12 @@ export function getCasualProgression(totalXp: number): CasualProgression {
 		xpToNext,
 	};
 }
+
+/**
+ * The highest career level ever reached. The level starts at 1 again in every
+ * tier, so from the second tier on it is 150. Goals for a level read this.
+ */
+export function bestCasualLevel(totalXp: number): number {
+	const { level, tier } = getCasualProgression(totalXp);
+	return tier > 1 ? CASUAL_LEVEL_COUNT : level;
+}

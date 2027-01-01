@@ -1,8 +1,13 @@
 // The Loadout's pure data: the nine class tiles, the tokens held for a slot,
-// the quality ink a slot wears, and the TF2 cosmetics panel's words for each
-// state of the Steam backpack read.
+// the quality ink a slot wears, the TF2 cosmetics panel's words for each state
+// of the Steam backpack read, and where a class's gear was read.
 
-import type { TfClassLoadout, TokenKind, TokenTier } from "@renown/game-data";
+import type {
+	TfClassId,
+	TfClassLoadout,
+	TokenKind,
+	TokenTier,
+} from "@renown/game-data";
 import { TOKEN_TIERS } from "@renown/game-data";
 import type { CSSProperties } from "react";
 
@@ -107,4 +112,16 @@ export function cosmeticsNote(state: TfLoadoutState): TfCosmeticsNote {
 				text: "Your TF2 cosmetics can't be read right now.",
 			};
 	}
+}
+
+/** Where the gear shown for a class was read, and when. */
+export function tfReadOf(
+	state: Extract<TfLoadoutState, { kind: "ready" }>,
+	classId: TfClassId
+): { at: string; from: string } {
+	const seen = state.seenInGame?.[classId];
+	return {
+		at: seen ?? state.loadout.fetchedAt,
+		from: seen || state.source === "game" ? "Seen in game" : "From Steam",
+	};
 }

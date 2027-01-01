@@ -1,9 +1,9 @@
 import {
+	bestCasualLevel,
 	COSMETIC_CATALOG,
 	type CosmeticEarnRule,
 	type CosmeticItem,
 	cosmeticEarnRule,
-	getCasualProgression,
 	isCatalogStatKey,
 	weaponRankKey,
 } from "@renown/game-data";
@@ -187,11 +187,10 @@ class EarnFacts {
 		);
 	}
 
+	/** The best career level reached: it starts at 1 again in every tier. */
 	async careerLevel(): Promise<number> {
 		const progress = await this.total();
-		return progress
-			? getCasualProgression(whole(progress.xp?.career)).level
-			: 0;
+		return progress ? bestCasualLevel(whole(progress.xp?.career)) : 0;
 	}
 
 	/** The level of one season, or the best of any. */

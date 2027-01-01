@@ -189,4 +189,38 @@ describe("Renown server sync payload", () => {
 			);
 		}
 	});
+
+	test("past the eighth tier a career stays at level 150", () => {
+		const check = (level: Partial<typeof validPayload.xp>) =>
+			validateRenownSyncSemantics(
+				renownSyncPayloadSchema.parse({
+					...validPayload,
+					xp: {
+						...validPayload.xp,
+						career: 8 * 455_500 + 1,
+						careerTier: 8,
+						...level,
+					},
+				})
+			);
+		expect(
+			check({
+				careerGrade: "Elite",
+				careerLevel: 150,
+				careerRank: 1200,
+				careerXpForLevel: 455_500,
+				careerXpToNext: 455_500,
+			})
+		).toBeUndefined();
+		// Starting again at level 1 is refused, so the game must not do it.
+		expect(
+			check({
+				careerGrade: "Civilian",
+				careerLevel: 1,
+				careerRank: 1051,
+				careerXpForLevel: 0,
+				careerXpToNext: 750,
+			})
+		).toBe("Career level data does not match the Casual XP curve");
+	});
 });

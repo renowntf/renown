@@ -32,13 +32,16 @@ import { readRenownConfig } from "./store";
 import { TIMER_PBS } from "./timer-store";
 import { WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
 
-/** Where a merc's Renown account and play are kept: an enlistment that
- *  signed in with Steam, and a game server's report of the merc. */
+/** Where a merc's Renown account and play are kept: the Steam sign-in of the
+ *  account (Better Auth's), an enlistment that signed in with Steam, and a
+ *  game server's report of the merc. */
+const ACCOUNTS = "account";
 const ENLISTMENTS = "renown_enlistments";
 const SERVER_PROGRESS = "renown_server_progress";
 
 /** The mercs among `steamIds` with a /records/player page: every merc with a
- *  Renown account, enlisted with Steam or reported by a game server, every
+ *  Renown account, signed in or enlisted with Steam or reported by a game
+ *  server (signing in enlists nobody while play is open), every
  *  merc on a class or weapon level board, and every merc with a timed run (12 Dec 2026: one page for a merc, their own and the
  *  public one, so it no longer waits for a timed run). MvM stat sheets alone
  *  open nothing: a merc who has them was reported by a game server anyway. */
@@ -50,15 +53,19 @@ export const readMercPages = Effect.fn("readMercPages")(
 		const database = yield* Database;
 		const filter = { steamId: { $in: [...steamIds] } };
 		const found = yield* database.run(async (db) => {
-			const lists = await Promise.all(
-				[
+			const lists = await Promise.all([
+				db.collection(ACCOUNTS).distinct("accountId", {
+					accountId: { $in: [...steamIds] },
+					providerId: "steam",
+				}),
+				...[
 					TIMER_PBS,
 					ENLISTMENTS,
 					SERVER_PROGRESS,
 					LEVELS_COLLECTION,
 					WEAPON_MASTERY_COLLECTION,
-				].map((name) => db.collection(name).distinct("steamId", filter))
-			);
+				].map((name) => db.collection(name).distinct("steamId", filter)),
+			]);
 			return new Set<unknown>(lists.flat());
 		});
 		return steamIds.filter((id) => found.has(id));

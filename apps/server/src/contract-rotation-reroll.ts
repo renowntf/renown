@@ -203,6 +203,8 @@ export async function rerollRotationContract(
 			{
 				_id: stored._id,
 				rerolls: stored.rerolls ?? 0,
+				// A sync may have finished and paid it since the board was read.
+				[`progress.${contractId}`]: stored.progress?.[contractId] ?? null,
 				...(free ? { freeRerollUsed: false } : { [`holds.${attempt}`]: null }),
 			},
 			{

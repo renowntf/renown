@@ -146,8 +146,9 @@ describe("Timer ranking and players", () => {
 		useSeason(NEXT_SEASON);
 		await run(520_000, squadOf(ben));
 
+		// Nobody Renown knows: no account, no play.
 		expect(
-			(await request(`/api/renown/timer/players/${eve.steamId}`)).status
+			(await request("/api/renown/timer/players/76561198000000099")).status
 		).toBe(404);
 		expect((await request("/api/renown/timer/players/nope")).status).toBe(400);
 
@@ -249,6 +250,17 @@ describe("Timer ranking and players", () => {
 			any: [3, 4],
 			solo: [2, 2],
 			stock: [3, 4],
+		});
+	});
+
+	test("a merc who only signed in with Steam has a page too", async () => {
+		// Eve has a Steam sign-in, no enlistment and no play.
+		expect(
+			await getJson<TimerPlayer>(`/api/renown/timer/players/${eve.steamId}`)
+		).toMatchObject({
+			personalBests: [],
+			ranking: null,
+			steamId: eve.steamId,
 		});
 	});
 

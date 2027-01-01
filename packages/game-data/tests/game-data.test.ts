@@ -5,6 +5,7 @@ import {
 	AOT_ROUTE_CONTRACTS,
 	AOT_ROUTES,
 	BOT_TIERS,
+	bestCasualLevel,
 	botTierById,
 	CASUAL_BADGE_LEVELS,
 	CASUAL_LEVEL_XP,
@@ -227,6 +228,19 @@ describe("Renown XP and token economy", () => {
 			rank: 151,
 			tier: 2,
 		});
+		expect(getCasualProgression(8 * 455_500 + 1)).toMatchObject({
+			level: 150,
+			rank: 1200,
+			tier: 8,
+		});
+	});
+
+	test("the best career level stays 150 once a tier is full", () => {
+		expect(bestCasualLevel(0)).toBe(1);
+		expect(bestCasualLevel(18_750)).toBe(26);
+		expect(bestCasualLevel(455_499)).toBe(149);
+		expect(bestCasualLevel(455_500)).toBe(150);
+		expect(bestCasualLevel(455_501)).toBe(150);
 	});
 
 	test("paid items contain no combat token, upgrade, or XP reward", () => {

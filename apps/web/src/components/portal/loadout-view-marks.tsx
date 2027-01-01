@@ -4,13 +4,19 @@
 // mastery rank, a weapon box's Renown token line, and the note under the merc
 // that says whose loadout it wears.
 
+import type { TfClassId } from "@renown/game-data";
 import type { CSSProperties } from "react";
 
 import { withThe } from "@/lib/with-the";
 
 import type { TokenInventory } from "./items-view";
 import { agoText, type WeaponBox } from "./loadout-parts";
-import { bestTier, type TierCount, tokenCounts } from "./loadout-view-data";
+import {
+	bestTier,
+	type TierCount,
+	tfReadOf,
+	tokenCounts,
+} from "./loadout-view-data";
 import { formatNumber } from "./shared";
 import { useNow } from "./use-now";
 import { usePressWord } from "./use-press-word";
@@ -96,13 +102,16 @@ function Ago({ at }: { at: string }) {
 	return agoText(at, now);
 }
 
-/** Under the merc: whose loadout it wears, and when Steam was last read. */
+/** Under the merc: whose loadout it wears, and where and when the gear of the
+ * class shown was read. */
 export function TfLoadoutNote({
 	check,
+	classId,
 	onRefresh,
 	state,
 }: {
 	check: TfLoadoutCheck;
+	classId: TfClassId;
 	onRefresh: () => void;
 	state: TfLoadoutState;
 }) {
@@ -124,11 +133,11 @@ export function TfLoadoutNote({
 		);
 	}
 	if (state.kind === "ready") {
+		const read = tfReadOf(state, classId);
 		return (
 			<p className="ld-stage__note">
 				<span>
-					{state.source === "game" ? "Seen in game" : "From Steam"},{" "}
-					<Ago at={state.loadout.fetchedAt} />
+					{read.from}, <Ago at={read.at} />
 				</span>
 				<button className="ld-stage__refresh" onClick={onRefresh} type="button">
 					Refresh

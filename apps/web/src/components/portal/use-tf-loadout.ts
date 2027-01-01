@@ -34,6 +34,10 @@ import { type PaintKits, warPaintName } from "./use-paint-kits";
  * (the plugin's fallback for a private backpack). */
 export type TfLoadoutSource = "game" | "steam";
 
+/** The classes of a public backpack that a game server saw after the last
+ * Steam read, and when. */
+export type SeenInGame = Partial<Record<TfClassId, string>>;
+
 export type TfLoadoutState =
 	| { kind: "signed-out" }
 	| { kind: "loading" }
@@ -48,6 +52,7 @@ export type TfLoadoutState =
 			/** Null while the API sends no last run. */
 			lastRun: LastRun | null;
 			loadout: TfLoadout;
+			seenInGame?: SeenInGame;
 			source: TfLoadoutSource;
 	  };
 
@@ -90,6 +95,22 @@ const CLASSES = new Set([
 	"soldier",
 	"spy",
 ]);
+
+/** `seenInGame` of the answer: known classes with a real time only. */
+export function parseSeenInGame(value: unknown): SeenInGame {
+	const raw = (value as { seenInGame?: unknown } | null)?.seenInGame;
+	const seen: SeenInGame = {};
+	for (const [classId, at] of Object.entries(raw ?? {})) {
+		if (
+			CLASSES.has(classId) &&
+			typeof at === "string" &&
+			Number.isFinite(Date.parse(at))
+		) {
+			seen[classId as TfClassId] = at;
+		}
+	}
+	return seen;
+}
 
 function whole(value: unknown): number | undefined {
 	return typeof value === "number" && Number.isInteger(value) && value >= 0
@@ -279,6 +300,7 @@ export function useTfLoadout(
 						kind: "ready",
 						lastRun,
 						loadout,
+						seenInGame: parseSeenInGame(answer),
 						source: parseTfSource(answer),
 					});
 				}

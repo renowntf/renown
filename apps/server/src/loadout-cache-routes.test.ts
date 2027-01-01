@@ -260,8 +260,13 @@ describe("Game reports and Steam, per class", () => {
 			private: false,
 			source: "steam",
 		});
+		// Only the Soldier is from the game; the Heavy is still Steam's.
+		const seenInGame = { soldier: iso(START + HOUR) };
+		expect(own.body.seenInGame).toEqual(seenInGame);
 		// The backpack is public, so others see the same.
-		expect((await player(merc.steamId)).body.classes).toEqual(classes);
+		const seen = await player(merc.steamId);
+		expect(seen.body.classes).toEqual(classes);
+		expect(seen.body.seenInGame).toEqual(seenInGame);
 
 		// A newer Steam read wins the class back.
 		setClock(START + 2 * HOUR);
@@ -270,6 +275,7 @@ describe("Game reports and Steam, per class", () => {
 			(refreshed.body.classes as Classes).soldier?.map((item) => item.defindex)
 		).toEqual([205, 378]);
 		expect(refreshed.body.asOf).toBe(iso(START + 2 * HOUR));
+		expect(refreshed.body).not.toHaveProperty("seenInGame");
 	});
 
 	test("a backpack that turns private shows the game loadout to the merc only", async () => {

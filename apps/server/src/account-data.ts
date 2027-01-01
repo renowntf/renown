@@ -15,6 +15,7 @@ import {
 	type StoredRecruitDrive,
 } from "./recruit-drive-model";
 import { joinRecruitPayout } from "./recruit-payout-join";
+import type { StoredShowcase } from "./showcase-store";
 import { carryStaffBan } from "./staff-bans";
 import { joinTickets } from "./tickets/ticket-join";
 
@@ -25,6 +26,7 @@ import { joinTickets } from "./tickets/ticket-join";
 // again after a join that stopped half way.
 
 const PROFILES = "renown_profiles";
+const SHOWCASES = "renown_showcases";
 
 type Join = { fromUserId: string; intoUserId: string; steamId: string };
 
@@ -142,6 +144,31 @@ async function joinProfiles(db: Db, join: Join): Promise<void> {
 }
 
 /**
+ * The staying account keeps its own showcase; with an empty shelf or none it
+ * takes the other's. A read shows only what the merc owns (showcase-store.ts).
+ */
+async function joinShowcases(db: Db, join: Join): Promise<void> {
+	const showcases = db.collection<StoredShowcase>(SHOWCASES);
+	const from = await showcases.findOne({ _id: join.fromUserId });
+	if (!from) {
+		return;
+	}
+	const into = await showcases.findOne({ _id: join.intoUserId });
+	if (!into?.slots.length && from.slots.length > 0) {
+		await showcases.replaceOne(
+			{ _id: join.intoUserId },
+			{
+				slots: from.slots,
+				steamId: join.steamId,
+				updatedAt: from.updatedAt,
+			},
+			{ upsert: true }
+		);
+	}
+	await showcases.deleteOne({ _id: join.fromUserId });
+}
+
+/**
  * An account without Steam keeps what it read or dismissed under `user:<id>`;
  * with Steam it is kept under the Steam ID. The marks move, so an announcement
  * that was dismissed stays dismissed.
@@ -177,6 +204,7 @@ export async function joinAccountData(
 	await joinRecruitDrives(db, join, now);
 	await joinRecruitPayout(db, join, now);
 	await joinProfiles(db, join);
+	await joinShowcases(db, join);
 	await moveAnnouncementMarks(db, join.fromUserId, join.steamId);
 	await joinTickets(db, join);
 	await joinPlayerMissions(db, join);
