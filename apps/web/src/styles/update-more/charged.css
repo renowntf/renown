@@ -387,6 +387,11 @@
 		padding: 0.7rem 0.75rem;
 	}
 
+	/* "Regenerating" keeps inside half of a phone. */
+	.s0-charged__traits dt {
+		font-size: 1rem;
+	}
+
 	.s0-charged__traits dd {
 		font-size: 0.8rem;
 	}
