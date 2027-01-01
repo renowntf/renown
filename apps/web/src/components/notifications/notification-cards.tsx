@@ -314,6 +314,7 @@ export function NotificationCards({
 		<section
 			aria-label="New notifications"
 			className="nt-stack"
+			data-urgent={urgent ? "true" : undefined}
 			data-waits={behindToast ? "true" : undefined}
 			style={{ "--nt-lift": `${lift}px` } as CSSProperties}
 		>

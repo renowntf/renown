@@ -84,8 +84,26 @@
 }
 
 .pl-sheet.is-compact .pl-sheet__photo {
+	container: sheet-photo / size;
 	height: clamp(84px, 17vh, 176px);
 	aspect-ratio: auto;
+}
+
+/* A low photograph has room for the map's name and the countdown slip, not
+ * for a stamp too: the stamp lay over the name. The first fact under it says
+ * the same in words. The name keeps clear of the slip, on two lines if it
+ * must. */
+@container sheet-photo (max-height: 112px) {
+	.pl-sheet.is-compact :is(.cm-before--sheet, .pl-clear--sheet) {
+		display: none;
+	}
+
+	.pl-sheet.is-compact .pl-sheet__site {
+		bottom: 8px;
+		max-width: calc(100% - 132px);
+		padding: 6px 12px 3px;
+		font-size: 18px;
+	}
 }
 
 .pl-sheet.is-compact .pl-sheet__mission {

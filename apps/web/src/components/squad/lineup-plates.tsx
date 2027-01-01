@@ -19,6 +19,7 @@ import {
 	DropDrawerContent,
 	DropDrawerItem,
 	DropDrawerTrigger,
+	useDropDrawerMode,
 } from "@renown/ui/components/drop-drawer";
 import { type CSSProperties, useRef, useState } from "react";
 
@@ -41,6 +42,18 @@ import "../../styles/squad-ready-plate.css";
 /** A plate that stands a little to the side of its column. */
 function nudgeStyle(nudge: number): CSSProperties | undefined {
 	return nudge === 0 ? undefined : ({ "--sq-nx": nudge } as CSSProperties);
+}
+
+/** Whose menu it is, over its lines. In a crowd the slip lies over another
+ * merc's tag, and "Kick from party" must not look like theirs. The phone's
+ * drawer has the name as its title already, and a screen reader hears it as
+ * the menu's own name. */
+function MenuOwner({ name }: { name: string }) {
+	return useDropDrawerMode() === "menu" ? (
+		<div aria-hidden="true" className="sq-menu__owner">
+			{name}
+		</div>
+	) : null;
 }
 
 /** The see-through button over a plate (or a name tag, lineup-tags.tsx)
@@ -92,6 +105,7 @@ export function useMenu(
 					side="top"
 					sideOffset={8}
 				>
+					<MenuOwner name={title} />
 					{actions.map((action) => (
 						<DropDrawerItem
 							className={action.danger ? "is-danger" : undefined}

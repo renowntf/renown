@@ -25,6 +25,7 @@ import {
 import { FundingLine } from "../funding-line";
 import { HostServerButton } from "../host-server-button";
 import { PartySheet, SheetHead } from "../portal/party-parts";
+import { useSeasonTheme } from "../season-theme";
 import { SnowToggle } from "../seasonal-effects";
 import { XpromoFooterLink } from "../xpromo";
 import { BuildLine } from "./build-line";
@@ -72,6 +73,12 @@ function useFullscreen(): { on: boolean; toggle: () => void } | null {
 			}
 		},
 	};
+}
+
+/** The words beside the snowflake, as sound and low performance have them. */
+function SnowLine() {
+	const { snowOff } = useSeasonTheme();
+	return <span>{snowOff ? "Snow is off" : "Snow is on"}</span>;
 }
 
 export function SystemMenu({
@@ -124,7 +131,7 @@ export function SystemMenu({
 				{/* Draws nothing outside winter, so its row is only there with it. */}
 				<div className="sm__switch">
 					<SnowToggle theme={seasonTheme} />
-					<span>Snow</span>
+					<SnowLine />
 				</div>
 				<LowPerfSetting />
 				<a className="rn-btn" href={DOCS_HREF}>

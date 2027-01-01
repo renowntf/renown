@@ -103,6 +103,12 @@
 	visibility: hidden;
 }
 
+/* A store sheet dims the whole page (.mc-back, 50): news lies under it like
+ * the rest. A card that needs an answer in time stays on top. */
+body:has(.mc-back:not([hidden])) .nt-stack:not([data-urgent]) {
+	z-index: 49;
+}
+
 /* The way to the rest, in the bell's list. */
 .nt-stack__more {
 	position: relative;

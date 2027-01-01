@@ -93,9 +93,29 @@ a.sq-name:focus-visible {
 	box-shadow: var(--rn-drop);
 }
 
+/* Whose menu it is: the dark strip of the merc's own tag, across the top. */
+.sq-menu__owner {
+	max-width: 240px;
+	padding: 8px 12px 6px;
+	margin: -4px -4px 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	white-space: nowrap;
+	background: var(--rn-ink);
+	border-radius: var(--rn-r-control) var(--rn-r-control) 0 0;
+}
+
 /* A crowded lineup (lineup-plates.tsx useMenu) has a smaller slip. */
 .sq-menu--small {
 	min-width: 156px;
+}
+
+.sq-menu--small .sq-menu__owner {
+	font-size: 14px;
 }
 
 .sq-menu--small button {
