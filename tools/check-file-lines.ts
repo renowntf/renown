@@ -6,6 +6,10 @@
 //                                          the limit (for the split sweep)
 //   bun tools/check-file-lines.ts --paths <file...>
 //                                          checks only these files (working tree)
+//   bun tools/check-file-lines.ts --commit <base> <commit>
+//                                          checks what <commit> changed since
+//                                          <base>, as it is in <commit>: for a
+//                                          push of commits no hook has seen
 //
 // Lockfiles, vendored code and generated game data are skipped (SKIP below):
 // nobody edits them by hand, so splitting them would only break their tools.
@@ -111,6 +115,12 @@ function readStaged(path: string): Buffer {
 	return git(["show", `:${path}`]);
 }
 
+function changedFiles(base: string, commit: string): string[] {
+	return splitNul(
+		git(["diff", "--name-only", "--diff-filter=ACMR", "-z", base, commit])
+	);
+}
+
 function readWorking(path: string): Buffer | null {
 	try {
 		return readFileSync(path);
@@ -125,12 +135,35 @@ const all = process.argv.includes("--all");
 const pathsAt = process.argv.indexOf("--paths");
 const given = pathsAt === -1 ? null : process.argv.slice(pathsAt + 1);
 const working = all || given !== null;
-const files = (given ?? (all ? allFiles() : stagedFiles())).filter(
-	(path) => !isSkipped(path)
-);
+const commitAt = process.argv.indexOf("--commit");
+const [base, commit] =
+	commitAt === -1 ? [] : process.argv.slice(commitAt + 1, commitAt + 3);
+if (commitAt !== -1 && !(base && commit)) {
+	console.error("--commit needs two commits: <base> <commit>");
+	process.exit(2);
+}
+
+function filesToCheck(): string[] {
+	if (given) {
+		return given;
+	}
+	if (base && commit) {
+		return changedFiles(base, commit);
+	}
+	return all ? allFiles() : stagedFiles();
+}
+
+function read(path: string): Buffer | null {
+	if (working) {
+		return readWorking(path);
+	}
+	return commit ? git(["show", `${commit}:${path}`]) : readStaged(path);
+}
+
+const files = filesToCheck().filter((path) => !isSkipped(path));
 const over: { path: string; lines: number }[] = [];
 for (const path of files) {
-	const content = working ? readWorking(path) : readStaged(path);
+	const content = read(path);
 	if (content === null) {
 		continue;
 	}
@@ -150,7 +183,7 @@ if (over.length === 0) {
 
 const heading = working
 	? `${over.length} files have ${MAX_LINES} lines or more:`
-	: `Commit refused: ${over.length} staged file(s) have ${MAX_LINES} lines or more. Split them into smaller modules.`;
+	: `${commit ? "Push" : "Commit"} refused: ${over.length} file(s) have ${MAX_LINES} lines or more. Split them into smaller modules.`;
 console.error(heading);
 for (const { path, lines } of over) {
 	console.error(`  ${String(lines).padStart(6)}  ${path}`);
