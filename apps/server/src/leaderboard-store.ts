@@ -75,6 +75,9 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 		// their fastest clear of any of its missions.
 		const stored = scope === "map" ? "mission" : scope;
 		const limit = options.limit ?? LEADERBOARD_SIZE;
+		// A level board is ranked by the level and XP each merc has now, so its
+		// places are cut after that: the stored rows cannot say who is on it.
+		const levels = scope === "career" || scope === "season" ? scope : null;
 		// A Mission record is a clear time, so the fastest one leads. Every
 		// other scope ranks the highest value first. The older record wins a tie.
 		const sortDirection = stored === "mission" ? 1 : -1;
@@ -112,7 +115,7 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 						...onlyFilter(options),
 					})
 					.sort({ value: sortDirection, updatedAt: 1 })
-					.limit(scope === "map" ? BOARD_SCAN_LIMIT : limit)
+					.limit(scope === "map" || levels ? BOARD_SCAN_LIMIT : limit)
 					.toArray()
 			)
 			.pipe(
@@ -133,10 +136,9 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 			// A country view, a map board or a Nations read shows no stand-ins.
 			return options.only || options.limit ? [] : defaultBoard(scope);
 		}
-		const levels = scope === "career" || scope === "season" ? scope : null;
 		const ranked =
 			levels && !options.limit
-				? yield* withLevelsNow(entries, levels, season)
+				? (yield* withLevelsNow(entries, levels, season)).slice(0, limit)
 				: entries;
 		// The places stand now; what is shown beside them is read side by side.
 		const [named, classed, placed] = yield* Effect.all(

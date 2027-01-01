@@ -1,5 +1,6 @@
 import {
 	afterAll,
+	afterEach,
 	beforeEach,
 	describe,
 	expect,
@@ -23,9 +24,11 @@ import {
 	downCollections,
 	makePayload,
 	postJson,
+	realFetch,
 	request,
 	resetRouteInvariants,
 	syncToken,
+	testEnv,
 	useRenownRoutes,
 } from "./renown-routes-harness";
 import { seasonInForce } from "./tunables-store";
@@ -45,6 +48,7 @@ const BEN = "76561198000000072";
 const CAL = "76561198000000073";
 const DAN = "76561198000000074";
 const EVE = "76561198000000075";
+const FAY = "76561198000000076";
 
 // The schedule as the route reads it with no stored config: the defaults,
 // with the season's community maps (config-store.ts readRenownConfig).
@@ -68,6 +72,7 @@ const missions = entries.filter(
 	(entry) => entryPlaylistId(entry.id) === "missions" && entry.popfile
 );
 
+const keptKey = testEnv.STEAM_API_KEY;
 let runs = 0;
 
 /** A stored run row that clears this entry (an Expedition by a star). */
@@ -106,6 +111,11 @@ describe("Completionists board", () => {
 		resetRouteInvariants();
 		forgetCompletionists();
 		setSystemTime(new Date(NOW));
+	});
+
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+		testEnv.STEAM_API_KEY = keptKey;
 	});
 
 	afterAll(() => {
@@ -185,6 +195,21 @@ describe("Completionists board", () => {
 		expect(answer.rows.map((row) => [row.steamId, row.cleared])).toEqual([
 			[EVE, 1],
 		]);
+	});
+
+	test("a merc shows by their Steam name, not the reported number (#1094)", async () => {
+		const [entry] = missions as [PlaylistEntry];
+		testEnv.STEAM_API_KEY = "0123456789abcdef0123456789abcdef";
+		globalThis.fetch = (() =>
+			Promise.resolve(
+				Response.json({
+					response: { players: [{ personaname: "Fay", steamid: FAY }] },
+				})
+			)) as unknown as typeof fetch;
+		database.seed("renown_run_sessions", [
+			clearRow(FAY, entry, LATEST + 1000, { displayName: "Steam 000076" }),
+		]);
+		expect((await board()).rows.map((row) => row.displayName)).toEqual(["Fay"]);
 	});
 
 	test("the board is kept for 30 seconds", async () => {

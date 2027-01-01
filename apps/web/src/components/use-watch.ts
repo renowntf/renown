@@ -46,7 +46,8 @@ async function readJson(path: string, signal: AbortSignal): Promise<unknown> {
 	return await response.json();
 }
 
-/** Calls `refresh` whenever the public list changed, and on a stream reset. */
+/** Calls `refresh` whenever the public list changed, and when a change may
+ * have been missed: before the tab's first stream opened, or on a reset. */
 function followListChanges(
 	refresh: (serverId: string | null) => void
 ): () => void {
@@ -57,6 +58,9 @@ function followListChanges(
 			}
 			const data = event.data as { serverId?: unknown } | null;
 			refresh(typeof data?.serverId === "string" ? data.serverId : null);
+		},
+		onReady() {
+			refresh(null);
 		},
 		onReset() {
 			refresh(null);

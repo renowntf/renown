@@ -75,6 +75,17 @@ export const MATCH_REDIRECTS: OldAddress[] = [
 	},
 ];
 
+// /m/<run> is the short address of a run's report. The game writes it in chat
+// for a merc whose MOTD window is off (renown/end_screen.inc,
+// FormatRenownEndScreenChatLink), so it must open the same report.
+export const RUN_LINK_REDIRECTS: OldAddress[] = [
+	{
+		destination: "/match?runId=:run",
+		permanent: false,
+		source: "/m/:run",
+	},
+];
+
 // /pick is the Gauntlet perk pick, which only the game's MOTD window can use:
 // every MOTD sign-in lands on /pick?ingame=1 (packages/auth
 // steam-openid-verify.ts, MOTD_FLAG), and the window's user agent says

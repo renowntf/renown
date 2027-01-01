@@ -266,6 +266,56 @@ describe("XP from the site in the level (#133)", () => {
 		]);
 	});
 
+	test("the top 50 is cut by the XP of now, not by the stored level (#1094)", async () => {
+		// 50 mercs without XP had their row first; the last two rows belong to
+		// a merc with XP on the first level and one the site took a level up.
+		const idOf = (index: number) =>
+			`${76_561_198_000_000_000n + BigInt(index)}`;
+		const mercs = Array.from({ length: 52 }, (_, index) => ({
+			career: index === 50 ? 100 : 0,
+			steamId: idOf(index),
+		}));
+		database.seed(
+			"renown_leaderboard_entries",
+			mercs.map(({ steamId }, index) => ({
+				displayName: steamId,
+				mapId: "global",
+				mode: "global",
+				scope: "career",
+				steamId,
+				unit: "level",
+				updatedAt: new Date(clock - (100 - index) * 60_000),
+				value: 1,
+			}))
+		);
+		database.seed(
+			"renown_server_progress",
+			mercs.map(({ career, steamId }) => ({
+				serverId: "teufort-01",
+				steamId,
+				syncedAt: new Date(clock),
+				xp: { career, season: 0 },
+			}))
+		);
+		database.seed("renown_xp_grants", [
+			grant("community-goal:1", 20_000, idOf(51)),
+		]);
+		expect(getCasualProgression(100).level).toBe(1);
+		const response = await request("/api/renown/leaderboards?scope=career");
+		const { entries } = (await response.json()) as {
+			entries: { rank: number; steamId: string; value: number }[];
+		};
+		expect(entries).toHaveLength(50);
+		expect(
+			entries.slice(0, 3).map(({ rank, steamId }) => [rank, steamId])
+		).toEqual([
+			[1, idOf(51)],
+			[2, idOf(50)],
+			[3, idOf(0)],
+		]);
+		expect(entries[0]?.value).toBe(getCasualProgression(20_000).level);
+	});
+
 	test("the recruitment drive counts from the first visit, once", async () => {
 		// The Steam sign-in keeps the account's id as an ObjectId, and every
 		// other collection as its text.

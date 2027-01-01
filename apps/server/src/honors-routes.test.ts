@@ -1,5 +1,6 @@
 import {
 	afterAll,
+	afterEach,
 	beforeEach,
 	describe,
 	expect,
@@ -14,9 +15,11 @@ import {
 	downCollections,
 	makePayload,
 	postJson,
+	realFetch,
 	request,
 	resetRouteInvariants,
 	syncToken,
+	testEnv,
 	useRenownRoutes,
 } from "./renown-routes-harness";
 
@@ -35,6 +38,7 @@ const NEXT = Date.parse("2026-11-20T00:10:00.000Z");
 const DAY_MS = 86_400_000;
 const merc = (index: number) => `7656119800000010${index}`;
 const db = database as unknown as Db;
+const keptKey = testEnv.STEAM_API_KEY;
 
 let runs = 0;
 function run(index: number, extra: Record<string, unknown> = {}) {
@@ -108,6 +112,11 @@ describe("Daily honours", () => {
 		setSystemTime(new Date(NEXT));
 	});
 
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+		testEnv.STEAM_API_KEY = keptKey;
+	});
+
 	afterAll(() => {
 		setSystemTime();
 	});
@@ -137,6 +146,23 @@ describe("Daily honours", () => {
 			"scrap-king": merc(5),
 			"warlord-eu-central": merc(5),
 		});
+	});
+
+	test("a holder shows by their Steam name, not the reported number (#1094)", async () => {
+		testEnv.STEAM_API_KEY = "0123456789abcdef0123456789abcdef";
+		globalThis.fetch = (() =>
+			Promise.resolve(
+				Response.json({
+					response: { players: [{ personaname: "Fay", steamid: merc(5) }] },
+				})
+			)) as unknown as typeof fetch;
+		database.seed("renown_run_sessions", [
+			...[0, 1, 2, 3, 4].map((index) => run(index)),
+			run(5, { displayName: "Steam 000105" }),
+		]);
+		expect(
+			(await honors()).holders.map((holder) => holder.displayName)
+		).toEqual(["Fay"]);
 	});
 
 	test("a server without a location names a Warlord by its honour region", async () => {

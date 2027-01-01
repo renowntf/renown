@@ -31,7 +31,18 @@ const LINK_STATE = "link:";
 /** Starts the state in the address of such a trip, so it is still known once
  *  the stored state is gone. It only picks the words of a late answer. */
 const LINK_TRIP = "link-";
-const startSteamQuerySchema = z.object({ link: z.literal("1").optional() });
+/** The state of a sign-in that started on a run's report. */
+const RUN_STATE = "run:";
+const startSteamQuerySchema = z.object({
+	link: z.literal("1").optional(),
+	// A run id as the game writes it, and nothing else: it picks the page the
+	// sign-in comes back to. Any other value signs in as if none was sent.
+	run: z
+		.string()
+		.regex(/^[a-z0-9_-]{1,64}$/)
+		.optional()
+		.catch(undefined),
+});
 
 function webURL(path: string): string {
 	return new URL(path, env.RENOWN_WEB_URL).toString();
@@ -131,6 +142,10 @@ async function finishSteamSignIn(ctx: SteamCallbackContext): Promise<never> {
 	}
 
 	await signInSteamUser(ctx, steamId);
+	if (stateVerification.value.startsWith(RUN_STATE)) {
+		const run = stateVerification.value.slice(RUN_STATE.length);
+		throw ctx.redirect(webURL(`/match?runId=${run}`));
+	}
 	throw ctx.redirect(webURL("/?steam=connected"));
 }
 
@@ -181,7 +196,10 @@ export function steamOpenId() {
 					// `?link=1` connects Steam to the account that is signed in.
 					// The state remembers which account asked, so the answer
 					// from Steam can only ever land on that one.
-					let value = "pending";
+					// `?run=` comes back to that run's report.
+					let value = ctx.query.run
+						? `${RUN_STATE}${ctx.query.run}`
+						: "pending";
 					if (ctx.query.link) {
 						const session = await getSessionFromCtx(ctx);
 						if (!session) {

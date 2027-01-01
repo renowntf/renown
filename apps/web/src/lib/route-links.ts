@@ -30,6 +30,7 @@ import {
 	MATCH_REDIRECTS,
 	PICK_REDIRECTS,
 	PLAY_REDIRECTS,
+	RUN_LINK_REDIRECTS,
 } from "./old-addresses";
 import {
 	BRAND_HREF,
@@ -115,6 +116,7 @@ export const REDIRECT_SOURCES: readonly string[] = [
 	...MATCH_REDIRECTS,
 	...PICK_REDIRECTS,
 	...PLAY_REDIRECTS,
+	...RUN_LINK_REDIRECTS,
 	...STORE_REDIRECTS,
 ].map((rule) => rule.source);
 

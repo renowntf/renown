@@ -4,6 +4,7 @@ import type { SecondStepAsk, SecondStepMethods } from "@renown/game-data";
 import {
 	goConnectSteam,
 	steamLinkUrl,
+	steamSignInUrl,
 } from "@/components/steam-sign-in-button";
 
 import { confirmConnectSteam } from "./connect-steam";
@@ -51,6 +52,15 @@ describe("before the browser goes to Steam to connect it", () => {
 		const read = () => Promise.reject(new Error("offline"));
 		expect(await confirmConnectSteam({ prompt, read })).toBe(true);
 		expect(asks).toEqual([]);
+	});
+});
+
+describe("signing in from a run's report", () => {
+	test("the way to Steam names the run to come back to", () => {
+		const url = new URL(steamSignInUrl("mvm_decoy-1796000000"));
+		expect(url.pathname).toBe("/api/auth/steam");
+		expect(url.searchParams.get("run")).toBe("mvm_decoy-1796000000");
+		expect(new URL(steamSignInUrl()).search).toBe("");
 	});
 });
 

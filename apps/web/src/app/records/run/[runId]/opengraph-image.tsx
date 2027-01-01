@@ -2,7 +2,7 @@ import { formatRunTime } from "@renown/game-data";
 
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard, ogOrdinal } from "@/lib/og";
 import { countStat } from "@/lib/og-words";
-import { loadRun, mapLabel } from "@/lib/share-data";
+import { loadRun, mapLabel, recordHolders } from "@/lib/share-data";
 import { mapPhoto } from "@/lib/site";
 
 export const alt = "A Renown run report";
@@ -35,7 +35,7 @@ export default async function Image({
 	return ogCard({
 		art: mapPhoto(run.mapId),
 		kicker: `Run report${map ? ` · ${map}` : ""}`,
-		lines: [run.squad.map((member) => member.displayName).join(", ")],
+		lines: [recordHolders(run.squad)],
 		stamp: run.invalid ? "Invalid" : isRecord ? "World record" : undefined,
 		stats: [
 			{ label: "Time", value: formatRunTime(run.timeMs) },

@@ -37,9 +37,9 @@ import { steamAvatar } from "../steam-avatar";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import {
 	forgetRadar,
+	keepRadar,
 	noteWatchList,
 	radarOf,
-	radarWatched,
 	setRadarPublic,
 } from "./live-radar";
 
@@ -417,10 +417,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 
 				// `radar`: somebody watches the match, so the server sends where
 				// its mercs stand (live-radar.ts).
-				return c.json(
-					{ accepted: true, radar: radarWatched(report.serverId) },
-					202
-				);
+				return c.json({ accepted: true, radar: keepRadar(report, now) }, 202);
 			})
 		)
 	);

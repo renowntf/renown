@@ -45,9 +45,13 @@ afterEach(() => {
 	database.verification.length = 0;
 });
 
-async function completeSteamCallback(steamId: string, cookie?: string) {
+async function completeSteamCallback(
+	steamId: string,
+	cookie?: string,
+	query = ""
+) {
 	const start = await auth.handler(
-		new Request("http://renown.test/api/auth/steam")
+		new Request(`http://renown.test/api/auth/steam${query}`)
 	);
 	const location = start.headers.get("location");
 	const stateCookie = start.headers.get("set-cookie")?.split(";", 1)[0];
@@ -184,6 +188,28 @@ test("completes a Steam callback and establishes a Better Auth session", async (
 
 	expect(sessionResponse.status).toBe(200);
 	expect(session).toMatchObject({ user: { name: "Steam 000000" } });
+});
+
+test("a sign-in from a run's report comes back to that report", async () => {
+	mockSteamRequests();
+	const landsOn = async (query: string) => {
+		const { callbackResponse, sessionCookie } = await completeSteamCallback(
+			"76561198000000000",
+			undefined,
+			query
+		);
+		expect(sessionCookie).toBeTruthy();
+		return callbackResponse.headers.get("location");
+	};
+	expect(await landsOn("?run=mvm_decoy-1796000000")).toBe(
+		"http://web.test/match?runId=mvm_decoy-1796000000"
+	);
+	// Anything but a run id still signs in, and is never followed.
+	for (const bad of ["https://evil.test", "//evil.test", "a&next=b", ""]) {
+		expect(await landsOn(`?run=${encodeURIComponent(bad)}`)).toBe(
+			"http://web.test/?steam=connected"
+		);
+	}
 });
 
 test("refreshes a fallback Steam profile on a later sign-in", async () => {

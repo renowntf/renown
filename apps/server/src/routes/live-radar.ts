@@ -21,7 +21,11 @@ import {
 	requireJson,
 	route,
 } from "../http";
-import { type LiveRadarReport, liveRadarReportSchema } from "../schemas";
+import {
+	type LiveMatchReport,
+	type LiveRadarReport,
+	liveRadarReportSchema,
+} from "../schemas";
 import {
 	clearRadarObjectives,
 	forgetRadarObjective,
@@ -91,6 +95,24 @@ export function radarWatched(serverId: string): boolean {
 		? bus.listeners(watchRadarTopic(serverId))
 		: 0;
 	return live + watching > 0;
+}
+
+/**
+ * What a live match report is told: whether to send the radar. While somebody
+ * watches, the server sends no radar only when nothing moved, so its last one
+ * still holds and stays for the next viewer. An empty server has nobody to
+ * show: told so, it sends its once-a-map parts (the hatch, the track) again
+ * for the next match.
+ */
+export function keepRadar(report: LiveMatchReport, now: number): boolean {
+	const watched =
+		report.players.some((player) => !player.bot) &&
+		radarWatched(report.serverId);
+	const last = kept.get(report.serverId);
+	if (watched && last && now - last.at <= RADAR_KEEP_MS) {
+		last.at = now;
+	}
+	return watched;
 }
 
 /** The last radar of a server's match on a map, while it is current. */

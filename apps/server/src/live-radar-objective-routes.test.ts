@@ -1,16 +1,29 @@
-import { beforeEach, describe, expect, test } from "bun:test";
-import { LIVE_RADAR_EVENT, parseLiveRadar } from "@renown/game-data";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
+import {
+	LIVE_RADAR_EVENT,
+	MVM_MISSIONS,
+	parseLiveRadar,
+	watchMatchApiPath,
+} from "@renown/game-data";
 
 import { type BusEvent, eventBus } from "./events";
 import {
 	database,
 	downCollections,
 	postJson,
+	request,
 	setSession,
 	syncToken,
 	useRenownRoutes,
 } from "./renown-routes-harness";
-import { clearRadars, radarOf } from "./routes/live-radar";
+import { clearRadars, RADAR_KEEP_MS, radarOf } from "./routes/live-radar";
 
 useRenownRoutes();
 
@@ -229,5 +242,128 @@ describe("Live radar objective", () => {
 			headers
 		);
 		expect(answer.status).toBe(200);
+	});
+});
+
+// A game server sends its radar only when something moved, and its live
+// report every few seconds. Example data only.
+
+describe("Live radar of a match where nobody moves", () => {
+	const headers = { authorization: `Bearer ${syncToken}` };
+	const serverId = "expeditions-01";
+	const mapId = MVM_MISSIONS[0]?.mapId ?? "mvm_mannworks";
+	const start = Date.now();
+
+	/** The live report some seconds in. Says whether to send the radar. */
+	async function report(seconds: number, players = 1): Promise<boolean> {
+		const now = start + seconds * 1000;
+		setSystemTime(new Date(now));
+		const merc = {
+			alive: true,
+			bot: false,
+			classId: "medic",
+			credits: 0,
+			damage: 0,
+			healing: 0,
+			name: "Merc 3",
+			steamId: "76561198000000041",
+			support: 0,
+			tankDamage: 0,
+			uid: 3,
+		};
+		const answer = await postJson(
+			"/api/renown/server-live",
+			{
+				connectAddress: "203.0.113.10:27015",
+				ducksEarned: 0,
+				label: "Expeditions 01",
+				map: mapId,
+				maxPlayers: 6,
+				missionId: MVM_MISSIONS[0]?.id ?? "",
+				mode: "rift",
+				phase: "setup",
+				players: players > 0 ? [merc] : [],
+				runId: "run-1",
+				serverId,
+				startedAt: new Date(start - 60_000).toISOString(),
+				syncedAt: new Date(now).toISOString(),
+				wave: 1,
+				waveStars: [],
+			},
+			headers
+		);
+		expect(answer.status).toBe(202);
+		return ((await answer.json()) as { radar: boolean }).radar;
+	}
+
+	async function sendRadar(): Promise<void> {
+		const answer = await postJson(
+			"/api/renown/server-live/radar",
+			{
+				hatch: { x: -900, y: 1200 },
+				map: mapId,
+				players: [
+					{ alive: true, classId: "medic", uid: 3, x: 512, y: 40, yaw: 0 },
+				],
+				serverId,
+			},
+			headers
+		);
+		expect(answer.status).toBe(200);
+	}
+
+	/** The radar somebody gets who opens the watch page now. */
+	async function firstView() {
+		const answer = await request(watchMatchApiPath(serverId));
+		const body = (await answer.json()) as { match: { radar?: unknown } | null };
+		expect(body.match).not.toBeNull();
+		return parseLiveRadar(body.match?.radar);
+	}
+
+	const watch = () =>
+		eventBus().subscribe([`watch:${serverId}`], () => undefined);
+
+	beforeEach(() => {
+		database.clear();
+		downCollections.clear();
+		setSession(null);
+		clearRadars();
+	});
+
+	afterEach(() => {
+		setSystemTime();
+	});
+
+	test("a new viewer still gets the last radar while somebody watches", async () => {
+		const keep = RADAR_KEEP_MS / 1000;
+		await report(0);
+		const viewer = watch();
+		try {
+			expect(await report(5)).toBe(true);
+			await sendRadar();
+			for (const seconds of [keep / 2, keep, keep * 1.5, keep * 2]) {
+				// biome-ignore lint/performance/noAwaitInLoops: each report follows the last
+				expect(await report(seconds)).toBe(true);
+			}
+			expect((await firstView())?.players[0]?.x).toBe(512);
+		} finally {
+			viewer.unsubscribe();
+		}
+		// Nobody watches: the server sends no moves, so the radar grows old.
+		expect(await report(keep * 2.5)).toBe(false);
+		expect(await report(keep * 3 + 1)).toBe(false);
+		expect(await firstView()).toBeNull();
+	});
+
+	test("an empty server is told to start its radar over, even while watched", async () => {
+		await report(0);
+		const viewer = watch();
+		try {
+			expect(await report(5)).toBe(true);
+			expect(await report(10, 0)).toBe(false);
+			expect(await report(15)).toBe(true);
+		} finally {
+			viewer.unsubscribe();
+		}
 	});
 });

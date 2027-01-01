@@ -15,6 +15,7 @@ import {
 	MATCH_REDIRECTS,
 	PICK_REDIRECTS,
 	PLAY_REDIRECTS,
+	RUN_LINK_REDIRECTS,
 } from "./src/lib/old-addresses";
 import {
 	PICTURE_CACHE_SECONDS,
@@ -154,6 +155,8 @@ const nextConfig: NextConfig = {
 			...PLAY_REDIRECTS,
 			// /match with no run named, to Records.
 			...MATCH_REDIRECTS,
+			// /m/<run>, the link the game writes in chat, to the run's report.
+			...RUN_LINK_REDIRECTS,
 			// /pick outside the game's window, to the Gauntlet's Play page.
 			...PICK_REDIRECTS,
 		];

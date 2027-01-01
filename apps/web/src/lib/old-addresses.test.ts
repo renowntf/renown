@@ -7,8 +7,10 @@ import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-de
 
 import {
 	MATCH_REDIRECTS,
+	type OldAddress,
 	PICK_REDIRECTS,
 	PLAY_REDIRECTS,
+	RUN_LINK_REDIRECTS,
 } from "./old-addresses";
 
 const APP = join(import.meta.dir, "..", "app");
@@ -23,9 +25,12 @@ const PORTAL_ROUTES = join(
 
 /** Where the server sends `address` under these rules, built by Next's own
  * redirect code (store-addresses.test.ts does the same). */
-function serverRedirect(address: string): string | null {
+function serverRedirect(
+	address: string,
+	rules: readonly OldAddress[] = PLAY_REDIRECTS
+): string | null {
 	const url = new URL(address, "https://renown.tf");
-	for (const rule of PLAY_REDIRECTS) {
+	for (const rule of rules) {
 		const params = getPathMatch(rule.source, {
 			removeUnnamedParams: true,
 			strict: true,
@@ -93,6 +98,24 @@ describe("a run report with no run", () => {
 
 	test("next.config.ts serves the rule", () => {
 		expect(readFileSync(NEXT_CONFIG, "utf8")).toContain("...MATCH_REDIRECTS,");
+	});
+});
+
+describe("the run link the game writes in chat", () => {
+	test("/m/<run> opens that run's report", () => {
+		for (const run of ["mvm_decoy-1796000000", "cp_outpost-s1796000123"]) {
+			expect(serverRedirect(`/m/${run}`, RUN_LINK_REDIRECTS)).toBe(
+				`/match?runId=${run}`
+			);
+		}
+		expect(serverRedirect("/m", RUN_LINK_REDIRECTS)).toBeNull();
+		expect(serverRedirect("/match", RUN_LINK_REDIRECTS)).toBeNull();
+	});
+
+	test("next.config.ts serves the rule", () => {
+		expect(readFileSync(NEXT_CONFIG, "utf8")).toContain(
+			"...RUN_LINK_REDIRECTS,"
+		);
 	});
 });
 

@@ -22,3 +22,13 @@ test("every page without the site's share picture has its own", () => {
 	);
 	expect(bare).toEqual([]);
 });
+
+// The stamp says "World record", so the names under it are the mercs whose
+// time it is, as on the run's page: not one who joined late.
+test("a run's picture names only the mercs whose time it is", () => {
+	const picture = readFileSync(
+		join(import.meta.dir, "records", "run", "[runId]", "opengraph-image.tsx"),
+		"utf8"
+	);
+	expect(picture).toContain("lines: [recordHolders(run.squad)]");
+});

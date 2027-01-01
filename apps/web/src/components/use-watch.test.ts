@@ -7,21 +7,25 @@ import {
 	spyOn,
 	test,
 } from "bun:test";
+import { EVENT_READY } from "@renown/game-data";
 
+import type * as StreamModule from "./chat/event-stream";
 import type * as WatchModule from "./use-watch";
 
 // #472: a game server that crashed says no change, so the list of live
 // matches is asked for on a timer too while the page is in view.
 
+let stream: typeof StreamModule;
 let watch: typeof WatchModule;
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	stream = await import("./chat/event-stream");
 	watch = await import("./use-watch");
 }, 30_000);
 
 const page = globalThis as unknown as Record<string, unknown>;
-const before = ["document", "fetch", "window"].map(
+const before = ["document", "EventSource", "fetch", "window"].map(
 	(name) => [name, Object.getOwnPropertyDescriptor(page, name)] as const
 );
 
@@ -132,6 +136,45 @@ describe("the list of live matches", () => {
 		expect(state.followed).toBe(false);
 		tab.turn("visible");
 		expect(state.asked).toBe(1);
+	});
+});
+
+describe("a stream that opens late", () => {
+	test("the list is asked for again, as a change before it was never said", async () => {
+		const opened: FakeSource[] = [];
+		class FakeSource {
+			onmessage: ((message: { data: string }) => void) | null = null;
+			constructor() {
+				opened.push(this);
+			}
+			close() {
+				this.onmessage = null;
+			}
+		}
+		Object.defineProperty(page, "EventSource", {
+			configurable: true,
+			value: FakeSource,
+		});
+		stream.forgetStream();
+		let asked = 0;
+		const stop = watch.keepListFresh(() => {
+			asked += 1;
+		});
+		await new Promise((done) => setImmediate(done));
+		expect(asked).toBe(1);
+		const ready = {
+			at: "2026-12-12T14:00:00.000Z",
+			data: { lastId: "1764590400000001" },
+			id: "",
+			topic: "stream",
+			type: EVENT_READY,
+		};
+		opened[0]?.onmessage?.({ data: JSON.stringify(ready) });
+		expect(fire()).toBeLessThanOrEqual(2000);
+		expect(asked).toBe(2);
+		stop();
+		await new Promise((done) => setImmediate(done));
+		stream.forgetStream();
 	});
 });
 

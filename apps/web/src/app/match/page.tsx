@@ -133,7 +133,9 @@ export default function MatchPage() {
 					<h1>No report</h1>
 					<p>{NO_REPORT[problem]}</p>
 					{/* A report behind sign-in gets the sign-in button. */}
-					{problem === "sign-in" ? <SteamSignInButton /> : null}
+					{problem === "sign-in" ? (
+						<SteamSignInButton run={shownRunId ?? undefined} />
+					) : null}
 					{problem === "failed" || problem === "missing" ? (
 						<button
 							className="rn-btn"

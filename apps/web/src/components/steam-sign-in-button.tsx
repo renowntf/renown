@@ -7,8 +7,14 @@ import { Gamepad2 } from "lucide-react";
 
 import { confirmConnectSteam } from "@/lib/connect-steam";
 
-export function steamSignInUrl(): string {
-	return new URL("/api/auth/steam", env.NEXT_PUBLIC_SERVER_URL).toString();
+/** Signs in with Steam. With a run named, the API sends the merc back to that
+ *  run's report instead of home. */
+export function steamSignInUrl(run?: string): string {
+	const url = new URL("/api/auth/steam", env.NEXT_PUBLIC_SERVER_URL);
+	if (run) {
+		url.searchParams.set("run", run);
+	}
+	return url.toString();
 }
 
 /**
@@ -45,11 +51,14 @@ export default function SteamSignInButton({
 	className,
 	label = "SIGN IN WITH STEAM",
 	link = false,
+	run,
 }: {
 	className?: string;
 	label?: string;
 	/** Connect Steam to the signed-in account rather than sign in with it. */
 	link?: boolean;
+	/** The run whose report the sign-in comes back to. */
+	run?: string;
 }) {
 	return (
 		<Button
@@ -57,7 +66,7 @@ export default function SteamSignInButton({
 			className={`steam-auth-button ${className ?? ""}`}
 			data-testid={link ? "steam-connect" : "steam-sign-in"}
 			onClick={() =>
-				link ? goConnectSteam() : window.location.assign(steamSignInUrl())
+				link ? goConnectSteam() : window.location.assign(steamSignInUrl(run))
 			}
 			type="button"
 		>

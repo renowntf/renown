@@ -11,6 +11,7 @@ import { readCompletionists } from "../completionists-store";
 import { type AppEnv, orUnavailable, route } from "../http";
 import { TtlCache } from "../run-stats";
 import { Database } from "../services/database";
+import { withSteamNames } from "../steam-names";
 import { readRenownConfig } from "../store";
 
 // The Completionists board on Records: GET /api/renown/stats/completionists,
@@ -37,9 +38,7 @@ export function registerCompletionistsRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("GET /api/renown/stats/completionists")(function* (c) {
 				const now = yield* Clock.currentTimeMillis;
-				const config = yield* readRenownConfig.pipe(
-					orUnavailable(UNAVAILABLE)
-				);
+				const config = yield* readRenownConfig.pipe(orUnavailable(UNAVAILABLE));
 				// Every playlist's current missions, as the party's Only
 				// uncompleted reads them (services/party-reads.ts).
 				const states = getPlaylistStates(new Date(now), config);
@@ -53,9 +52,14 @@ export function registerCompletionistsRoutes(app: Hono<AppEnv>): void {
 					return c.json(kept, 200, PUBLIC);
 				}
 				const database = yield* Database;
-				const answer = yield* database
+				const board = yield* database
 					.run((db) => readCompletionists(db, entries, starts, new Date(now)))
 					.pipe(orUnavailable(UNAVAILABLE));
+				// A run row names its merc "Steam 123456" (steam-names.ts).
+				const answer: CompletionistsAnswer = {
+					...board,
+					rows: yield* withSteamNames(board.rows),
+				};
 				boardCache.set(key, answer, now);
 				return c.json(answer, 200, PUBLIC);
 			})
