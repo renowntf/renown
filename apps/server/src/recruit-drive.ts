@@ -391,6 +391,11 @@ export const ensureRecruitIndexes = Effect.gen(function* () {
 			database.run((db) =>
 				db.collection(ENLISTMENTS).createIndex({ referredBy: 1 })
 			),
+			// A merc's first day and page are looked up by Steam ID, also on a
+			// game server's sync (service-store.ts, board-picks-store.ts).
+			database.run((db) =>
+				db.collection(ENLISTMENTS).createIndex({ steamId: 1 })
+			),
 			// The level reads look a merc's drive up by Steam ID (site-xp.ts).
 			database.run((db) =>
 				db.collection(RECRUIT_PAYOUTS).createIndex({ steamId: 1 })

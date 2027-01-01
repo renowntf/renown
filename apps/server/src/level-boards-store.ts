@@ -40,8 +40,9 @@ import {
 // so it applies to these boards the same way; see the note in
 // readLevelBoard for where it goes.
 
-/** Most merc documents one board reads. */
-export const LEVEL_BOARD_READ_LIMIT = 5000;
+/** Most merc documents one board reads. Past it the board leaves out mercs
+ * it never looked at, so it stays far above the number of players. */
+export const LEVEL_BOARD_READ_LIMIT = 50_000;
 
 const STEAM_ID = /^[0-9]{17}$/;
 

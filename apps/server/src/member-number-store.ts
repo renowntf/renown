@@ -85,9 +85,14 @@ async function waitingMembers(db: Db): Promise<NewMember[]> {
 				accountId?: unknown;
 				userId?: string | ObjectId;
 			}>("account")
-			.find({ providerId: "steam" })
+			.find(
+				{ providerId: "steam" },
+				{ projection: { accountId: 1, userId: 1 } }
+			)
 			.toArray(),
-		numbersOf(db).find({}).toArray(),
+		numbersOf(db)
+			.find({}, { projection: { _id: 1 } })
+			.toArray(),
 	]);
 	const done = new Set(given.map((row) => row._id));
 	const steamIds = new Map<string, string>();
@@ -103,7 +108,9 @@ async function waitingMembers(db: Db): Promise<NewMember[]> {
 		const users = await db
 			.collection<{ _id: string | ObjectId; createdAt?: unknown }>("user")
 			.find({
-				_id: { $in: ids.slice(start, start + USER_BATCH).flatMap(storedUserIds) },
+				_id: {
+					$in: ids.slice(start, start + USER_BATCH).flatMap(storedUserIds),
+				},
 			})
 			.toArray();
 		for (const user of users) {
