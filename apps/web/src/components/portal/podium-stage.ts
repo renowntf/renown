@@ -19,6 +19,7 @@ import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
 
 import { createMercRenderer, freeMeshes, type MercKit } from "./merc-stage-kit";
 import { lightStage } from "./merc-stage-look";
+import { firstThenRest } from "./podium-order";
 import {
 	type Built,
 	createFigureMaker,
@@ -239,6 +240,7 @@ export function createPodiumStage({
 		if (disposed) {
 			return;
 		}
+		const coming: (() => Promise<void>)[] = [];
 		slots.forEach((slot, place) => {
 			const figure = figures.find((entry) => entry.place === place);
 			const wanted = figure ? podiumFigureKey(figure) : "";
@@ -258,9 +260,9 @@ export function createPodiumStage({
 				return;
 			}
 			const current = () => !disposed && slot.token === mine;
-			maker
-				.build(figure, current)
-				.then(async (built) => {
+			coming.push(async () => {
+				try {
+					const built = current() ? await maker.build(figure, current) : null;
 					if (!built) {
 						return;
 					}
@@ -286,11 +288,12 @@ export function createPodiumStage({
 					draw();
 					onDrawn(drawnPlaces());
 					updateLoop();
-				})
-				.catch(() => {
+				} catch {
 					// That merc keeps the flat art.
-				});
+				}
+			});
 		});
+		firstThenRest(coming, (stand) => stand());
 	}
 
 	frame();

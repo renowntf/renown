@@ -16,7 +16,14 @@ import { hasWebGL, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
 
-import { loadMercKit, lowPowerDevice, mercModelUrl } from "./merc-stage-kit";
+import { fetchPart } from "../shell/warm-later";
+import {
+	kitFiles,
+	loadMercKit,
+	lowPowerDevice,
+	mercModelUrl,
+} from "./merc-stage-kit";
+import { firstThenRest } from "./podium-order";
 import { type PodiumPlace, podiumClassOf } from "./podium-places";
 import type { PodiumFigure, PodiumStage } from "./podium-stage";
 import { useTfLoadouts } from "./use-tf-loadouts";
@@ -24,6 +31,20 @@ import { useTfLoadouts } from "./use-tf-loadouts";
 /** True where the merc's outline should stand in for the 3D mercs. */
 function wantsFlat(): boolean {
 	return lowPowerDevice() || !hasWebGL();
+}
+
+/** The files of the stage's own code and three.js. */
+const stageFiles = () => Promise.all([import("./podium-stage"), kitFiles()]);
+
+/** Fetches the 3D code of a podium whose names are still on their way, so the
+ * mercs do not wait for it after them. Fetched only: running it holds the
+ * page (#322). */
+export function usePodiumCodeAhead(): void {
+	useEffect(() => {
+		if (!wantsFlat()) {
+			fetchPart(stageFiles).catch(() => undefined);
+		}
+	}, []);
 }
 
 const NOTHING_DRAWN: ReadonlySet<number> = new Set();
@@ -180,9 +201,15 @@ export function usePodiumStage(
 			return;
 		}
 		const files = new AbortController();
-		for (const figure of figures) {
-			startMercFiles(mercModelUrl(figure.classId), figure, files.signal);
-		}
+		firstThenRest(figures, async (figure) => {
+			if (!files.signal.aborted) {
+				await startMercFiles(
+					mercModelUrl(figure.classId),
+					figure,
+					files.signal
+				);
+			}
+		});
 		return () => files.abort();
 	}, [live, figures]);
 

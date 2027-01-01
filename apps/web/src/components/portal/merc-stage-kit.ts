@@ -33,6 +33,19 @@ export function loadMercKit(): Promise<MercKit> {
 	return loadStageKit();
 }
 
+/** The files of the kit, for fetchPart (shell/warm-later.ts): lib/tf-stage/
+ * kit.ts asks for the same ones. */
+export const kitFiles = () =>
+	Promise.all([
+		import("three"),
+		import("three/examples/jsm/loaders/GLTFLoader.js"),
+		import("three/examples/jsm/libs/meshopt_decoder.module.js"),
+		import("three/examples/jsm/utils/SkeletonUtils.js"),
+		import("three/examples/jsm/environments/RoomEnvironment.js"),
+		import("three/examples/jsm/effects/OutlineEffect.js"),
+		import("three/examples/jsm/controls/OrbitControls.js"),
+	]);
+
 /**
  * True where the flat drawing should stand in for 3D: low performance mode
  * (lib/low-perf), which a weak device turns on by itself (little memory, two

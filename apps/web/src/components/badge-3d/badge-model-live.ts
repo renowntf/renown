@@ -8,7 +8,7 @@ import type * as Three from "three";
 
 import { letContextGo } from "@/lib/gpu-queue";
 import { type Watch3D, watch3d } from "@/lib/lost-3d";
-import { modelFiles } from "@/lib/model-files";
+import { modelFiles, startModelFile } from "@/lib/model-files";
 import { warmUp } from "@/lib/stage-warm-up";
 import { loadStageKit } from "@/lib/tf-stage/kit";
 
@@ -68,6 +68,7 @@ export function showModel(
 		return () => undefined;
 	}
 	const canvas = document.createElement("canvas");
+	const early = new AbortController();
 	let live: Live | null = null;
 	let watch: Watch3D | null = null;
 	let asked = false;
@@ -131,6 +132,8 @@ export function showModel(
 	}
 	async function start() {
 		asked = true;
+		// The model comes beside the 3D code, not after it.
+		startModelFile(file, early.signal);
 		try {
 			const kit = await loadStageKit();
 			const model = await loadModel(kit, file, modelFiles);
@@ -203,6 +206,7 @@ export function showModel(
 	sizer.observe(host);
 	return () => {
 		stopped = true;
+		early.abort();
 		sight.disconnect();
 		sizer.disconnect();
 		cancelAnimationFrame(frame);

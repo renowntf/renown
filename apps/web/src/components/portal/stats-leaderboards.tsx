@@ -43,6 +43,7 @@ import { RecordsRegion, RegionEmpty, RegionPicker } from "./region-filter";
 import { EmptyState, formatDuration, formatNumber, Rule } from "./shared";
 import { usePickRow } from "./stats-pick-row";
 import { StatsSide } from "./stats-side";
+import { usePodiumCodeAhead } from "./use-podium-stage";
 
 import "../../styles/stats-screen.css";
 
@@ -137,6 +138,7 @@ export function StatsBoards({
 	mySteamId: string | null;
 	snapshot: PortalSnapshot;
 }) {
+	usePodiumCodeAhead();
 	return (
 		<div className="sv-cols sv-fixed">
 			<Leaderboards mySteamId={mySteamId} snapshot={snapshot} />

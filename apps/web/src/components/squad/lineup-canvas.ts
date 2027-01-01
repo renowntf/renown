@@ -16,7 +16,7 @@ import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
 
-import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
+import { kitFiles, loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
 import { fetchPart } from "../shell/warm-later";
 import type { Column } from "./lineup-columns";
 import { whenPhoneFree } from "./lineup-later";
@@ -34,18 +34,8 @@ import { poseFile } from "./poses";
 const loadStageCode = () =>
 	Promise.all([import("./lineup-stage"), loadMercKit()]);
 
-/** The files of that code: lib/tf-stage/kit.ts asks for the same ones. */
-const stageFiles = () =>
-	Promise.all([
-		import("./lineup-stage"),
-		import("three"),
-		import("three/examples/jsm/loaders/GLTFLoader.js"),
-		import("three/examples/jsm/libs/meshopt_decoder.module.js"),
-		import("three/examples/jsm/utils/SkeletonUtils.js"),
-		import("three/examples/jsm/environments/RoomEnvironment.js"),
-		import("three/examples/jsm/effects/OutlineEffect.js"),
-		import("three/examples/jsm/controls/OrbitControls.js"),
-	]);
+/** The files of that code. */
+const stageFiles = () => Promise.all([import("./lineup-stage"), kitFiles()]);
 
 export const NO_COLUMNS: ReadonlySet<number> = new Set();
 const NO_KEYS: readonly string[] = [];

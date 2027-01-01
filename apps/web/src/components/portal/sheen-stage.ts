@@ -13,7 +13,7 @@ import type * as Three from "three";
 
 import { letContextGo } from "@/lib/gpu-queue";
 import { hasWebGL } from "@/lib/low-perf/store";
-import { modelFiles } from "@/lib/model-files";
+import { modelFiles, startModelFile } from "@/lib/model-files";
 import { readyReflection } from "@/lib/room-reflection";
 import { createLighting } from "@/lib/tf-stage/lighting";
 import { loadMercKit, lowPowerDevice } from "./merc-stage-kit";
@@ -347,6 +347,11 @@ export function mountSheen(
 	byCanvas.set(canvas, tile);
 	watcher?.observe(canvas);
 
+	// The gun's file comes beside the 3D code and the light, not after them.
+	const file = new AbortController();
+	if (hasWebGL() && !lowPowerDevice()) {
+		startModelFile(options.weapon, file.signal);
+	}
 	rig ??= buildRig().catch(() => null);
 	const mine = rig;
 	mine.then(async (stage) => {
@@ -380,6 +385,7 @@ export function mountSheen(
 
 	return {
 		dispose() {
+			file.abort();
 			tiles.delete(tile);
 			byCanvas.delete(canvas);
 			watcher?.unobserve(canvas);
