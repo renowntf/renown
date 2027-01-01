@@ -39,7 +39,7 @@ public void RenownTest_RunRestart()
     char savedInvalid[RENOWN_INVALID_REASON_LENGTH];
     strcopy(savedInvalid, sizeof(savedInvalid), g_TimerInvalid);
     int savedInvalidWave = g_TimerInvalidWave;
-    bool savedActive = g_RunActive, savedCompleted = g_RunCompleted, savedPending = g_RenownBannerPending;
+    bool savedActive = g_RunActive, savedCompleted = g_RunCompleted;
     int savedBest = g_RunBestWave, savedStars = g_RunStars, savedDucks = g_RunDucks;
     float savedRunStart = g_RunStartedAt, savedWaveStart = g_WaveStartedAt, savedPlayed = g_RunPlayedSeconds;
     bool savedTimed = g_RunWaveTimed, savedWaveStarted = g_RunWaveStarted;
@@ -60,7 +60,6 @@ public void RenownTest_RunRestart()
     strcopy(g_RunId, sizeof(g_RunId), "renown-test-restart-1");
     strcopy(g_RenownMatchRunId, sizeof(g_RenownMatchRunId), "renown-test-restart-1");
     strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), "cheats");
-    g_RenownBannerPending = false;
     g_RunActive = false;
     g_RunCompleted = true;
     g_RunBestWave = 3;
@@ -94,7 +93,6 @@ public void RenownTest_RunRestart()
     g_TimerInvalidWave = savedInvalidWave;
     g_RunActive = savedActive;
     g_RunCompleted = savedCompleted;
-    g_RenownBannerPending = savedPending;
     g_RunBestWave = savedBest;
     g_RunStars = savedStars;
     g_RunDucks = savedDucks;

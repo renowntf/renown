@@ -53,11 +53,12 @@ void ClearRenownModifiers()
 
 // ---- Big Squad ----------------------------------------------------------------
 //
-// Ten mercs only ever come from the Big Squad modifier (Jia Wei, 13 Dec
-// 2026). Every server, playlist or not, Missions or Expeditions, takes TF2's
-// stock 6 mercs on RED (fewer if its config asks for fewer). A window with
-// Big Squad takes 10. The queue holds the same line: a party of 7 to 10 only
-// goes to a Big Squad window.
+// Ten mercs only ever come from the Big Squad modifier. A server takes TF2's
+// stock 6 mercs on RED (fewer if its config asks for fewer), and a window
+// with Big Squad takes 10. The queue holds the same line: a party of 7 to 10
+// only goes to a Big Squad window.
+// A plain Expedition is the one exception (#62, #1104): it is drop-in, so it
+// takes every merc it has a place for, up to renown_expedition_max_mercs (32).
 
 int RenownPlaylistSquadCap(int mercs, bool bigSquad)
 {
@@ -73,6 +74,20 @@ int RenownPlaylistSquadCap(int mercs, bool bigSquad)
 int LimitRenownPlaylistSquad(int mercs)
 {
     return RenownPlaylistSquadCap(mercs, RenownModifierActive(Modifier_BigSquad));
+}
+
+// The Expeditions playlist, or an Expedition server with no playlist, and no
+// objective. A Raid, an Escort and the others are missions for one squad, also
+// when their map could not hold the objective.
+bool IsRenownOpenExpedition(int playlist, RenownObjective objective)
+{
+    return objective == RenownObjective_None && (playlist < 0 || StrEqual(g_RenownPlaylistIds[playlist], "expeditions"));
+}
+
+int LimitRenownExpeditionSquad(int mercs)
+{
+    int playlist = g_PlaylistActive ? g_Playlist.playlist : GetConfiguredRenownPlaylist();
+    return IsRenownOpenExpedition(playlist, GetRenownConfiguredObjective()) ? mercs : LimitRenownPlaylistSquad(mercs);
 }
 
 void ApplyRenownLowGravity()

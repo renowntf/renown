@@ -14,7 +14,8 @@ import { whole } from "./lib/stored-values";
 // answers built from it, and the pure rules for missed days and star days.
 
 export const DAILY_DUTY = "renown_daily_duty";
-/** One planted Squad Banner per mission, keyed serverId:runId. */
+/** The Squad Banners that flew, keyed serverId:runId:steamId. A plugin that
+ *  does not say what it raised has one per mission, keyed serverId:runId. */
 export const SQUAD_BANNERS = "renown_squad_banners";
 
 /** A boost of more than this is not believed (two 48 hour stars at most). */
@@ -28,6 +29,8 @@ export interface StoredDailyDuty {
 	banners: number;
 	/** A banner planted on the site, waiting for the merc's next mission. */
 	bannerArmed?: boolean;
+	/** The key (SQUAD_BANNERS) of the last banner a game server raised. */
+	bannerFlew?: string;
 	best: number;
 	/** When the running double XP ends, or null. */
 	boostUntil: Date | null;
@@ -69,8 +72,8 @@ export interface DutyPunch {
 export interface DutySyncNews {
 	/** When the daily duty double XP ends, in Unix seconds, or 0. */
 	boostUntil: number;
-	/** True when this sync hands the game server the merc's planted Squad
-	 *  Banner: everybody in the mission earns more XP. */
+	/** True when the merc's planted Squad Banner can fly in this mission:
+	 *  everybody in it earns more XP. */
 	banner: boolean;
 	/** Set when this sync punched today's card. */
 	punched: { day: number; reward: string | null } | null;

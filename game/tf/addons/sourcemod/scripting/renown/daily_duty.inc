@@ -15,8 +15,9 @@
 //   both are double XP, so only one counts at a time.
 // - The 14-day star gives a Squad Banner. Planted on the site, it reaches the
 //   game in the merc's next sync with a mission ("banner": true): everybody
-//   in that mission earns +10% XP until it ends. The API sends one banner per
-//   mission; one that comes between missions flies in the next one.
+//   in that mission earns +10% XP until it ends. One banner flies per
+//   mission. It stays planted until the API hears that it went up, so one
+//   that cannot fly, or whose answer is lost, comes again.
 //
 // Nothing here touches combat.
 
@@ -29,9 +30,10 @@
 int g_RenownDutyBoostUntil[MAXPLAYERS + 1];
 // The run the Squad Banner flies in, or empty.
 char g_RenownBannerRunId[64];
-// A banner that came between missions waits for the next one.
-bool g_RenownBannerPending;
-char g_RenownBannerBy[MAX_NAME_LENGTH];
+// The last banner raised here: whose it was and the run it went up in. That
+// merc's syncs say so until another goes up (SetRenownBannerHeaders).
+char g_RenownBannerSteamId[32];
+char g_RenownBannerRaisedRun[64];
 // Hundredths of XP the banner owes a merc, so small pickups add up.
 int g_RenownBannerRemainder[MAXPLAYERS + 1];
 
@@ -51,25 +53,40 @@ bool IsRenownSquadBannerUp()
     return g_RunActive && g_RenownBannerRunId[0] != '\0' && StrEqual(g_RenownBannerRunId, g_RunId);
 }
 
-void RaiseRenownSquadBanner(const char[] by)
+// A mission runs and no banner flies over it.
+bool CanRenownSquadBannerFly()
 {
-    g_RenownBannerPending = false;
+    return g_RunActive && g_RunId[0] != '\0' && !IsRenownSquadBannerUp();
+}
+
+void PutUpRenownSquadBanner(const char[] steamId)
+{
+    strcopy(g_RenownBannerSteamId, sizeof(g_RenownBannerSteamId), steamId);
+    strcopy(g_RenownBannerRaisedRun, sizeof(g_RenownBannerRaisedRun), g_RunId);
     strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), g_RunId);
     for (int client = 1; client <= MaxClients; client++)
     {
         g_RenownBannerRemainder[client] = 0;
     }
-    RenownChatAll("{value}%s{reset}'s Squad Banner: {xp}+%d%% XP{reset} for all", by, RENOWN_SQUAD_BANNER_PERCENT);
 }
 
-// StartRenownRun: a banner that came between missions flies now.
+// The run this merc's banner went up in. False when the last one raised here
+// was not theirs.
+bool GetRenownRaisedBanner(const char[] steamId, char[] run, int maxlen)
+{
+    run[0] = '\0';
+    if (steamId[0] == '\0' || !StrEqual(g_RenownBannerSteamId, steamId))
+    {
+        return false;
+    }
+    strcopy(run, maxlen, g_RenownBannerRaisedRun);
+    return run[0] != '\0';
+}
+
+// StartRenownRun: the last mission's banner is down.
 void OnRenownDutyRunStarted()
 {
     g_RenownBannerRunId[0] = '\0';
-    if (g_RenownBannerPending)
-    {
-        RaiseRenownSquadBanner(g_RenownBannerBy);
-    }
 }
 
 // RestartRenownRun: the match goes on, so a banner that flies stays up.
@@ -138,6 +155,21 @@ stock int GetRenownContractBoost(int client, int xp, char[] words, int maxlen)
 }
 
 #if defined _ripext_included_
+// Tells the API whether this merc's planted banner can go up here, and which
+// one of theirs did. `ready` is false for a last report: nobody raises a
+// banner from its answer. An older API ignores both headers.
+void SetRenownBannerHeaders(HTTPRequest request, const char[] steamId, bool ready)
+{
+    char state[8];
+    strcopy(state, sizeof(state), ready ? "ready" : "full");
+    request.SetHeader("X-Renown-Squad-Banner", "%s", state);
+    char run[sizeof(g_RenownBannerRaisedRun)];
+    if (GetRenownRaisedBanner(steamId, run, sizeof(run)))
+    {
+        request.SetHeader("X-Renown-Squad-Banner-Raised", "%s", run);
+    }
+}
+
 // Reads the "dailyDuty" object of a sync answer.
 void ApplyRenownDutyNews(int client, HTTPResponse response)
 {
@@ -164,22 +196,15 @@ void ApplyRenownDutyNews(int client, HTTPResponse response)
         RenownChat(client, "Daily duty: {xp}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
     }
 
-    if (GetRenownJsonBool(duty, "banner"))
+    // One that cannot go up now stays planted, and comes with a later answer.
+    char steamId[32];
+    if (GetRenownJsonBool(duty, "banner") && CanRenownSquadBannerFly() && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
         char name[MAX_NAME_LENGTH];
         GetClientName(client, name, sizeof(name));
         CleanRenownChatText(name, sizeof(name));
-        if (g_RunActive && !IsRenownSquadBannerUp())
-        {
-            RaiseRenownSquadBanner(name);
-        }
-        else
-        {
-            // Between missions, or one is up already: it flies next mission.
-            g_RenownBannerPending = true;
-            strcopy(g_RenownBannerBy, sizeof(g_RenownBannerBy), name);
-            RenownChat(client, "Your Squad Banner flies next mission");
-        }
+        PutUpRenownSquadBanner(steamId);
+        RenownChatAll("{value}%s{reset}'s Squad Banner: {xp}+%d%% XP{reset} for all", name, RENOWN_SQUAD_BANNER_PERCENT);
     }
 
     JSONObject punched = GetRenownJsonObject(duty, "punched");

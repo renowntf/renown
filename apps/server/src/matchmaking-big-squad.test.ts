@@ -272,7 +272,28 @@ describe("fitSelection", () => {
 		});
 	});
 
-	test("an 11th merc fits nowhere", () => {
+	test("Expeditions take a party of up to 32, with or without Big Squad", () => {
+		const open = [getPlaylistState("expeditions", at), ...states];
+		const wanted = {
+			entryIds: [],
+			playlistIds: ["expeditions", "blitz"] as const,
+		};
+		for (const size of [7, 12, 32]) {
+			expect(fitSelection(wanted, open, size)).toEqual({
+				entryIds: [],
+				ok: true,
+				playlistIds: ["expeditions"],
+			});
+		}
+		expect(
+			fitSelection({ entryIds: [], playlistIds: ["expeditions"] }, open, 33)
+		).toEqual({
+			ok: false,
+			reason: "Expeditions: up to 32 mercs; your party has 33.",
+		});
+	});
+
+	test("an 11th merc fits no other playlist", () => {
 		const fitted = fitSelection(
 			{ entryIds: [], playlistIds: ["missions"] },
 			states,

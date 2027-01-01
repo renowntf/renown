@@ -27,7 +27,7 @@ float g_RenownEndlessWaitBefore = -1.0;
 
 void CreateRenownExpeditionConVars()
 {
-    g_CvarExpMaxMercs = CreateConVar("renown_expedition_max_mercs", "10", "Most mercs on an Expedition server (6 unless the window runs Big Squad)", FCVAR_NOTIFY, true, 1.0, true, 100.0);
+    g_CvarExpMaxMercs = CreateConVar("renown_expedition_max_mercs", "32", "Most mercs on an Expedition server, fewer when the player slots cannot hold them and the robots. A Raid, an Escort and the other objectives take 6, or 10 with Big Squad", FCVAR_NOTIFY, true, 1.0, true, 100.0);
     CreateRenownExpeditionPublicConVars();
     // Steady money (exp_cash.inc).
     CreateRenownExpeditionCashConVars();

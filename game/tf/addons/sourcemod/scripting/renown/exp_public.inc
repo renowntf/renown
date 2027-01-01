@@ -137,8 +137,8 @@ void ApplyRenownExpeditionLimits()
     int wanted = g_CvarExpMaxMercs.IntValue;
     // A Gauntlet squad is a party of one to six (gauntlet_squad.inc).
     wanted = LimitRenownGauntletSquad(wanted);
-    // A playlist window without Big Squad: a stock team of 6 (playlist_modifiers.inc).
-    wanted = LimitRenownPlaylistSquad(wanted);
+    // A mission for one squad: 6, or 10 with Big Squad (playlist_modifiers.inc).
+    wanted = LimitRenownExpeditionSquad(wanted);
     int mercs = RenownExpeditionMercCap(wanted, GetRenownTf2RobotLimit(), MaxClients);
     if (g_CvarMvmDefenders != null)
     {

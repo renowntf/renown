@@ -50,6 +50,21 @@ describe("A weapon report cut off half way", () => {
 		expect((await postReport(body)).data).toEqual(retry.data);
 	});
 
+	test("a retry without the mercs who left still names their ranks", async () => {
+		const body = twoMercs();
+		setTotalsDown(ben.steamId);
+		expect((await postReport(body)).status).toBe(503);
+		setTotalsDown(false);
+
+		// Everybody left: the game server only asks what the report gave.
+		const asked = { ...body, players: [] };
+		const retry = await postReport(asked);
+		expect(retry.status).toBe(200);
+		expect(keysFor(retry.data.news, ada.steamId)).toEqual([RANK_ONE]);
+		expect((await postReport(asked)).data).toEqual(retry.data);
+		expect(killsOf(ada.steamId)).toBe(200);
+	});
+
 	test("a restart half way: the retry waits a minute, then counts the rest", async () => {
 		const body = twoMercs();
 		// What the API leaves behind when it stops after the first merc.

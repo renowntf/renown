@@ -6,7 +6,12 @@ import {
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
-import { raiseSquadBanner } from "./daily-duty-banners";
+import {
+	offerSquadBanner,
+	raiseSquadBanner,
+	type SquadBannerReport,
+	spendRaisedBanner,
+} from "./daily-duty-banners";
 import {
 	BOOST_HOURS_MAX,
 	DAILY_DUTY,
@@ -133,23 +138,41 @@ export async function addDutyRerolls(
 export async function dutySyncNews(
 	db: Db,
 	merc: {
+		/** What the game server says about Squad Banners, if it does. */
+		banner?: SquadBannerReport | null;
 		clearedWave: boolean;
 		/** The mission this sync reports, when it reports one. */
 		run: { runId: string; serverId: string } | null;
+		serverId: string;
 		steamId: string;
 	},
 	now: Date,
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<DutySyncNews> {
+	// Also from a sync that holds: that banner flew.
+	if (merc.banner?.raisedIn) {
+		await spendRaisedBanner(
+			db,
+			{
+				runId: merc.banner.raisedIn,
+				serverId: merc.serverId,
+				steamId: merc.steamId,
+			},
+			now
+		);
+	}
 	const punch = merc.clearedWave
 		? await punchDailyDuty(db, merc.steamId, "game", now, values)
 		: null;
 	const duties = db.collection<StoredDailyDuty>(DAILY_DUTY);
 	let stored = await duties.findOne({ _id: merc.steamId });
-	const banner =
-		stored?.bannerArmed === true && merc.run
-			? await raiseSquadBanner(db, { ...merc.run, steamId: merc.steamId }, now)
-			: false;
+	let banner = false;
+	if (stored?.bannerArmed === true && merc.run) {
+		const mission = { ...merc.run, steamId: merc.steamId };
+		banner = merc.banner
+			? merc.banner.ready && (await offerSquadBanner(db, mission))
+			: await raiseSquadBanner(db, mission, now);
+	}
 	const pending = whole(stored?.pendingBoostHours);
 	if (stored && merc.run && pending > 0) {
 		const running = validDate(stored.boostUntil);

@@ -4,11 +4,11 @@ import type {
 	QueueSelection,
 	ResolvedSelection,
 } from "@renown/game-data";
-import { entryPlaylistId, partyFit } from "@renown/game-data";
+import { entryPlaylistId, windowFit } from "@renown/game-data";
 
 // Big Squad: which playlists a party of this size can queue for today. A
 // party of 7 to 10 fits only a window that runs Big Squad (6 seats without
-// it, Blitz never more than 6). The site greys the others out; this is the
+// it, Blitz never more than 6). Drop-in Expeditions take up to 32. The site greys the others out; this is the
 // API's own check, so a party never waits for seats it cannot get.
 
 export type FittedSelection =
@@ -50,15 +50,7 @@ export function fitSelection(
 		if (!state) {
 			return false;
 		}
-		const fit = partyFit(
-			{
-				label: state.playlist.label,
-				maxPlayers: state.playlist.maxPlayers,
-				minPlayers: state.playlist.minPlayers,
-				modifiers: state.current.modifiers,
-			},
-			partySize
-		);
+		const fit = windowFit(state, partySize);
 		// "Blitz: up to 6 mercs; your party has 7."
 		reason ??= fit.reason
 			? `${state.playlist.label}: ${fit.reason.charAt(0).toLowerCase()}${fit.reason.slice(1)}.`

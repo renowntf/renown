@@ -6,6 +6,7 @@ import {
 	settleCommunityGoalsSometimes,
 	tallyCommunitySync,
 } from "../community-goals-store";
+import type { SquadBannerReport } from "../daily-duty-banners";
 import { type DutySyncNews, dutySyncNews } from "../daily-duty-store";
 import {
 	honorDayLine,
@@ -42,13 +43,15 @@ import { type SyncContext, syncStep } from "./game-server-shared";
 /**
  * The calendar news of one sync. `contractsCompleted` is how many contracts
  * this sync completed, which community goals count. `hold`: nobody pays from
- * this answer. `grantReport` is what the plugin says about owed XP.
+ * this answer. `grantReport` is what the plugin says about owed XP, `banner`
+ * what it says about Squad Banners.
  */
 export function syncCalendarNews(
 	context: SyncContext,
 	contractsCompleted: number,
 	hold: boolean,
-	grantReport: XpGrantReport | null
+	grantReport: XpGrantReport | null,
+	banner: SquadBannerReport | null
 ) {
 	const { config, now, previousStats, sync, times, values } = context;
 	const step = syncStep(context);
@@ -62,6 +65,7 @@ export function syncCalendarNews(
 				dutySyncNews(
 					db,
 					{
+						banner,
 						// A wave this merc was there for from start to clear.
 						clearedWave:
 							sync.run !== undefined &&
@@ -71,6 +75,7 @@ export function syncCalendarNews(
 							sync.run && !hold
 								? { runId: sync.run.runId, serverId: sync.serverId }
 								: null,
+						serverId: sync.serverId,
 						steamId: sync.steamId,
 					},
 					new Date(now),

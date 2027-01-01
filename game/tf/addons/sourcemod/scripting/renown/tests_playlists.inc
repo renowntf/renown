@@ -155,24 +155,50 @@ public void RenownTest_Modifiers()
     // Big Squad: a playlist window without it is a stock team of 6.
     AssertEq("big_squad parses", ParseRenownModifierCsv("x10,big_squad"), (1 << 6) | (1 << view_as<int>(Modifier_BigSquad)));
     AssertEq("without Big Squad a config of 10 is cut to 6", RenownPlaylistSquadCap(10, false), RENOWN_STOCK_SQUAD);
-    AssertEq("an Expedition config of 30 is cut to 6", RenownPlaylistSquadCap(30, false), RENOWN_STOCK_SQUAD);
+    AssertEq("a config of 30 is cut to 6", RenownPlaylistSquadCap(30, false), RENOWN_STOCK_SQUAD);
     AssertEq("a smaller config stays", RenownPlaylistSquadCap(4, false), 4);
     AssertEq("the stock config of 6 stays 6", RenownPlaylistSquadCap(6, false), RENOWN_STOCK_SQUAD);
     AssertEq("Big Squad raises a config of 6 to 10", RenownPlaylistSquadCap(6, true), RENOWN_BIG_SQUAD);
-    AssertEq("Big Squad cuts an Expedition config of 30 to 10", RenownPlaylistSquadCap(30, true), RENOWN_BIG_SQUAD);
+    AssertEq("Big Squad cuts a config of 30 to 10", RenownPlaylistSquadCap(30, true), RENOWN_BIG_SQUAD);
+
+    // A plain Expedition takes all its mercs; an objective is for one squad.
+    int expeditions = FindRenownPlaylist("expeditions");
+    int raid = FindRenownPlaylist("raid");
+    AssertTrue("open: the Expeditions playlist", IsRenownOpenExpedition(expeditions, RenownObjective_None));
+    AssertTrue("open: an Expedition without a playlist", IsRenownOpenExpedition(-1, RenownObjective_None));
+    AssertFalse("open: not a Raid", IsRenownOpenExpedition(raid, RenownObjective_Raid));
+    AssertFalse("open: not a Raid whose map has no objective", IsRenownOpenExpedition(raid, RenownObjective_None));
+    AssertFalse("open: not an Expedition set to the Escort", IsRenownOpenExpedition(expeditions, RenownObjective_Escort));
+
     bool savedActive = g_PlaylistActive;
     int savedBits = g_RenownModifierBits;
+    RenownPlaylistSnapshot savedPlaylist;
+    savedPlaylist = g_Playlist;
     g_PlaylistActive = true;
     g_RenownModifierBits = 0;
     int stockTeam = LimitRenownPlaylistSquad(10);
     g_RenownModifierBits = 1 << view_as<int>(Modifier_BigSquad);
     int big = LimitRenownPlaylistSquad(10);
     int bigFromStock = LimitRenownPlaylistSquad(6);
+    g_Playlist.playlist = raid;
+    g_Playlist.objective = view_as<int>(RenownObjective_Raid);
+    int raidBig = LimitRenownExpeditionSquad(32);
+    g_RenownModifierBits = 0;
+    int raidStock = LimitRenownExpeditionSquad(32);
+    g_Playlist.playlist = expeditions;
+    g_Playlist.objective = view_as<int>(RenownObjective_None);
+    bool plain = GetRenownConfiguredObjective() == RenownObjective_None;
+    int expedition = LimitRenownExpeditionSquad(32);
+    g_Playlist = savedPlaylist;
     g_PlaylistActive = savedActive;
     g_RenownModifierBits = savedBits;
     AssertEq("live: no Big Squad caps RED at 6", stockTeam, RENOWN_STOCK_SQUAD);
     AssertEq("live: Big Squad keeps 10", big, 10);
     AssertEq("live: Big Squad lifts the stock config to 10", bigFromStock, RENOWN_BIG_SQUAD);
+    AssertEq("live: a Raid takes 6", raidStock, RENOWN_STOCK_SQUAD);
+    AssertEq("live: a Raid with Big Squad takes 10", raidBig, RENOWN_BIG_SQUAD);
+    // renown_objective can hold this server to an objective.
+    AssertEq("live: an Expedition takes 32", expedition, plain ? 32 : RENOWN_STOCK_SQUAD);
 }
 
 // Fixture: every modifier game-data knows, id to label. The plugin must know

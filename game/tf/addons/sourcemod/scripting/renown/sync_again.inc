@@ -112,6 +112,9 @@ void PostRenownSync(int client, HTTPRequest request, JSONObject payload)
     GetRenownPaidIds(client, g_CookiePaidXpGrants, grants);
     bool held = AreRenownPayoutsHeld(client);
     SetRenownPayoutHeaders(request, payouts, grants, held);
+    char steamId[32];
+    GetRenownJsonString(payload, "steamId", steamId, sizeof(steamId));
+    SetRenownBannerHeaders(request, steamId, !held && CanRenownSquadBannerFly());
     // The answer can name achievements this merc just reached. It is matched
     // to the merc by user ID, because the slot can change hands meanwhile.
     int caller = GetRenownSyncCaller(client);
@@ -187,6 +190,7 @@ public Action Timer_RenownSyncAgain(Handle timer, any caller)
     }
     HTTPRequest request = NewRenownServerRequest(url, token);
     SetRenownPayoutHeaders(request, g_RenownSyncAgain[slot].payouts, g_RenownSyncAgain[slot].grants, g_RenownSyncAgain[slot].held);
+    SetRenownBannerHeaders(request, g_RenownSyncAgain[slot].steamId, false);
     request.Post(g_RenownSyncAgain[slot].payload, OnRenownSyncResponse, caller);
     LogMessage("Renown sends the last report of %s again (try %d)", g_RenownSyncAgain[slot].steamId, g_RenownSyncAgain[slot].tries + 1);
     return Plugin_Stop;

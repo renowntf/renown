@@ -361,8 +361,9 @@ export async function recordWeaponReport(
 		throw error;
 	}
 	const news: WeaponReportNews[] = [];
-	for (const steamId of mercs.keys()) {
-		const strikes = parts.get(steamId) ?? [];
+	// Every merc this report ever counted: one who left before the retry is
+	// not in it any more, and their rank is paid from this answer all the same.
+	for (const [steamId, strikes] of parts) {
 		if (strikes.length > 0) {
 			news.push({ steamId, strikes });
 		}

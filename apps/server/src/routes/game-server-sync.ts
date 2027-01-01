@@ -8,6 +8,7 @@ import type { Hono } from "hono";
 
 import { recordSyncChanges } from "../account-history/sync-changes";
 import { cosmeticsSyncNews } from "../cosmetics-store";
+import { squadBannerReport } from "../daily-duty-banners";
 import { serverContractDefinition } from "../domain";
 import {
 	type AppEnv,
@@ -245,7 +246,11 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						context,
 						rewards.contractsCompleted,
 						hand.hold,
-						grantReport
+						grantReport,
+						squadBannerReport(
+							c.req.header("X-Renown-Squad-Banner"),
+							c.req.header("X-Renown-Squad-Banner-Raised")
+						)
 					);
 
 				// The news above on the merc's bell on the site, and their unread

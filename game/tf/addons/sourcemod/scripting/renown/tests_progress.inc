@@ -81,7 +81,11 @@ public void RenownTest_SquadBanner()
     strcopy(savedRun, sizeof(savedRun), g_RunId);
     char savedBanner[64];
     strcopy(savedBanner, sizeof(savedBanner), g_RenownBannerRunId);
-    int savedRemainder = g_RenownBannerRemainder[1];
+    char savedOwner[sizeof(g_RenownBannerSteamId)], savedRaised[sizeof(g_RenownBannerRaisedRun)];
+    strcopy(savedOwner, sizeof(savedOwner), g_RenownBannerSteamId);
+    strcopy(savedRaised, sizeof(savedRaised), g_RenownBannerRaisedRun);
+    int savedRemainders[MAXPLAYERS + 1];
+    savedRemainders = g_RenownBannerRemainder;
     int savedDuty = g_RenownDutyBoostUntil[1];
     g_RenownDutyBoostUntil[1] = 0;
     g_RenownBannerRemainder[1] = 0;
@@ -104,10 +108,30 @@ public void RenownTest_SquadBanner()
     strcopy(g_RunId, sizeof(g_RunId), "test_map-1");
     int noRun = GetRenownSquadBannerBonus(1, 100);
 
+    // One goes up, the mission starts over, and the next one starts.
+    char run[64];
+    g_RenownBannerRunId[0] = '\0';
+    bool noMission = CanRenownSquadBannerFly();
+    g_RunActive = true;
+    bool free = CanRenownSquadBannerFly();
+    PutUpRenownSquadBanner("steam-a");
+    bool taken = !CanRenownSquadBannerFly();
+    strcopy(g_RunId, sizeof(g_RunId), "test_map-2");
+    OnRenownDutyRunRestarted(true);
+    bool stillTaken = !CanRenownSquadBannerFly();
+    bool owner = GetRenownRaisedBanner("steam-a", run, sizeof(run)) && StrEqual(run, "test_map-1");
+    bool mate = GetRenownRaisedBanner("steam-b", run, sizeof(run));
+    strcopy(g_RunId, sizeof(g_RunId), "test_map-3");
+    OnRenownDutyRunStarted();
+    bool freeAgain = CanRenownSquadBannerFly();
+    bool stillSaid = GetRenownRaisedBanner("steam-a", run, sizeof(run)) && StrEqual(run, "test_map-1");
+
+    g_RenownBannerRemainder = savedRemainders;
+    strcopy(g_RenownBannerSteamId, sizeof(g_RenownBannerSteamId), savedOwner);
+    strcopy(g_RenownBannerRaisedRun, sizeof(g_RenownBannerRaisedRun), savedRaised);
     g_RunActive = savedActive;
     strcopy(g_RunId, sizeof(g_RunId), savedRun);
     strcopy(g_RenownBannerRunId, sizeof(g_RenownBannerRunId), savedBanner);
-    g_RenownBannerRemainder[1] = savedRemainder;
     g_RenownDutyBoostUntil[1] = savedDuty;
 
     AssertEq("a banner adds 10%: 100 credits add 10 XP", hundred, 10);
@@ -116,6 +140,14 @@ public void RenownTest_SquadBanner()
     AssertEq("the banner is part of the daily duty bonus", viaDuty, 10);
     AssertEq("the banner is gone in the next run", nextRun, 0);
     AssertEq("no banner XP outside a run", noRun, 0);
+    AssertFalse("no banner goes up between missions", noMission);
+    AssertTrue("one can go up in a mission", free);
+    AssertTrue("a second one cannot", taken);
+    AssertTrue("nor after the mission started over", stillTaken);
+    AssertTrue("its merc's syncs name the run it went up in", owner);
+    AssertFalse("a squadmate's do not", mate);
+    AssertTrue("the next mission can have one", freeAgain);
+    AssertTrue("and the last one is still named", stillSaid);
 }
 
 public void RenownTest_PlayedSeconds()

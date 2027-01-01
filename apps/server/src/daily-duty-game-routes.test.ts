@@ -25,6 +25,12 @@ useDailyDutyRoutes();
 /** The headers of a merc's last sync on a server: nobody pays its answer. */
 const HOLDING = { "X-Renown-Payouts": "none", "X-Renown-Payouts-Hold": "1" };
 
+/** What a game server says about Squad Banners: see squadBannerReport. */
+const READY = { "X-Renown-Squad-Banner": "ready" };
+const FULL = { "X-Renown-Squad-Banner": "full" };
+const raised = (runId: string) => ({ "X-Renown-Squad-Banner-Raised": runId });
+const raisedIn = (runId: string) => ({ ...FULL, ...raised(runId) });
+
 describe("In game", () => {
 	test("a sync with a cleared wave punches the day; one without does not", async () => {
 		expect((await sync("none")).dailyDuty.punched).toBeNull();
@@ -176,6 +182,57 @@ describe("Squad Banner", () => {
 		expect(
 			(await syncFor(mate.steamId, "run-b", "expeditions-01")).dailyDuty.banner
 		).toBe(true);
+	});
+
+	test("a lost answer is given again until the server says the banner is up", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(44);
+		await plant();
+		const sent = (runId: string, headers: Record<string, string>) =>
+			syncFor(merc.steamId, runId, "teufort-01", headers);
+		expect((await sent("run-a", READY)).dailyDuty.banner).toBe(true);
+		// That answer never arrived.
+		expect((await sent("run-a", READY)).dailyDuty.banner).toBe(true);
+		expect((await card()).bannerPlanted).toBe(true);
+
+		expect((await sent("run-a", raisedIn("run-a"))).dailyDuty.banner).toBe(
+			false
+		);
+		expect(await card()).toMatchObject({ bannerPlanted: false, banners: 1 });
+
+		// The server goes on saying so; the next banner is not spent by it.
+		expect((await plant()).status).toBe(200);
+		await sent("run-a", raisedIn("run-a"));
+		await sent("run-a", { ...HOLDING, ...raisedIn("run-a") });
+		expect((await card()).bannerPlanted).toBe(true);
+		// Not twice in one mission, also when the plugin was loaded again.
+		expect((await sent("run-a", READY)).dailyDuty.banner).toBe(false);
+		const next = await sent("run-b", { ...READY, ...raised("run-a") });
+		expect(next.dailyDuty.banner).toBe(true);
+	});
+
+	test("a merc's last sync on a server still says that their banner flew", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(14);
+		await plant();
+		await syncFor(merc.steamId, "run-a", "teufort-01", READY);
+		const last = { ...HOLDING, ...raisedIn("run-a") };
+		await syncFor(merc.steamId, "run-a", "teufort-01", last);
+		expect((await card()).bannerPlanted).toBe(false);
+	});
+
+	test("a banner the server has no place for stays planted", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(14);
+		await plant();
+		// A squadmate's banner flies there: this one did not go up.
+		const full = await syncFor(merc.steamId, "run-a", "teufort-01", FULL);
+		expect(full.dailyDuty.banner).toBe(false);
+		// A run ID that cannot be one spends nothing.
+		await syncFor(merc.steamId, "run-a", "teufort-01", raisedIn("Run A!"));
+		expect((await card()).bannerPlanted).toBe(true);
+		const next = await syncFor(merc.steamId, "run-b", "teufort-01", READY);
+		expect(next.dailyDuty.banner).toBe(true);
 	});
 
 	test("banners are capped at three held", async () => {
