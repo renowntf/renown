@@ -24,23 +24,40 @@ export function adminUrl(path: string): URL {
 }
 
 /** Who is at the door: staff, staff whose second step is missing (not
- * passed on this session yet, or not set up), or nobody it opens for. */
-export type StaffDoorAnswer = { me: StaffMe } | { step: "needed" | "setup" };
+ * passed on this session yet, or not set up), or not known, because the API
+ * did not answer. */
+export type StaffDoorAnswer =
+	| { me: StaffMe }
+	| { step: "needed" | "setup" }
+	| { unknown: true };
+
+/** Too many requests, or a server error: no word about who is asking. */
+function saysNothing(status: number): boolean {
+	return status === 429 || status >= 500;
+}
 
 /**
  * The staff session: the role and the areas it opens, or null for anyone
- * the API does not answer with 200 and a staff answer.
+ * the API answers without a staff answer. No answer at all is not a refusal.
  */
 export async function readStaffMe(
 	fetchMe: AdminFetch = browserFetch,
 	signal?: AbortSignal
 ): Promise<StaffDoorAnswer | null> {
+	let response: Response;
 	try {
-		const response = await fetchMe(adminUrl("/api/renown/admin/me"), {
+		response = await fetchMe(adminUrl("/api/renown/admin/me"), {
 			cache: "no-store",
 			credentials: "include",
 			signal,
 		});
+	} catch {
+		return { unknown: true };
+	}
+	if (saysNothing(response.status)) {
+		return { unknown: true };
+	}
+	try {
 		const body: unknown = await response.json();
 		if (response.status === 200) {
 			const me = parseStaffMe(body);

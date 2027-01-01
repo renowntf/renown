@@ -89,9 +89,9 @@ describe("The admin portal gate", () => {
 		expect(calls[0]?.init.credentials).toBe("include");
 	});
 
-	test("shows the not-found view on any status but 200", async () => {
+	test("shows the not-found view when the API says no", async () => {
 		const states = await Promise.all(
-			[401, 403, 404, 500, 204].map((status) =>
+			[401, 403, 404, 204].map((status) =>
 				gate.readAdminGate(
 					answering(
 						async () =>
@@ -110,9 +110,38 @@ describe("The admin portal gate", () => {
 		}
 	});
 
-	test("shows the not-found view on a network error, a bad body or a non-staff role", async () => {
+	test("says the page did not load when the API does not answer", async () => {
 		const answers = [
 			answering(() => Promise.reject(new TypeError("Failed to fetch"))),
+			...[429, 500, 502, 503].map((status) =>
+				answering(async () => new Response("<html>", { status }))
+			),
+		];
+		const states = await Promise.all(
+			answers.map(({ fetchMe }) => gate.readAdminGate(fetchMe))
+		);
+		for (const state of states) {
+			expect(state).toEqual({ status: "unanswered" });
+			const { markup } = render(state);
+			expect(markup).toContain("This page did not load");
+			expect(markup).toContain("Try again");
+			expect(markup).not.toContain("<i>page</i>");
+			expect(markup).not.toContain("frame:");
+		}
+	});
+
+	test("a read without an answer leaves an open portal open", () => {
+		const open: GateModule.AdminGateState = { me: MOD, status: "open" };
+		const unanswered: GateModule.AdminGateState = { status: "unanswered" };
+		expect(gate.nextGate(open, unanswered)).toBe(open);
+		expect(gate.nextGate({ status: "pending" }, unanswered)).toBe(unanswered);
+		const refused: GateModule.AdminGateState = { status: "refused" };
+		expect(gate.nextGate(open, refused)).toBe(refused);
+		expect(gate.nextGate(unanswered, open)).toBe(open);
+	});
+
+	test("shows the not-found view on a bad body or a non-staff role", async () => {
+		const answers = [
 			answering(async () => new Response("<html>", { status: 200 })),
 			answering(async () => Response.json({ ...MOD, role: "user" })),
 		];
