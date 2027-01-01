@@ -15,7 +15,40 @@ html[data-season="winter"] .xm-hide {
 	z-index: 45;
 	width: 100vw;
 	height: 100vh;
+	overflow: hidden;
 	pointer-events: none;
+}
+
+/* A flake (snowfall.tsx). Cream, not paper white: the site's own off-white, so
+   the snow sits in the painting instead of on the glass. Only `translate` and
+   `transform` move: the browser animates those without the main thread. The
+   times, the delays and --sway are the flake's own. */
+.xm-snow > i {
+	position: absolute;
+	top: 0;
+	border-radius: 50%;
+	background: var(--xm-snow);
+	animation:
+		xm-snow-fall 30s linear infinite,
+		xm-snow-sway 2.6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+}
+
+@keyframes xm-snow-fall {
+	from {
+		translate: 0 -10px;
+	}
+	to {
+		translate: 0 calc(100vh + 10px);
+	}
+}
+
+@keyframes xm-snow-sway {
+	from {
+		transform: translateX(calc(-1 * var(--sway)));
+	}
+	to {
+		transform: translateX(var(--sway));
+	}
 }
 
 .xm-snow-toggle .xm-snow-toggle__off {
