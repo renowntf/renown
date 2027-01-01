@@ -18,6 +18,7 @@ import {
 	type EnlistRegion,
 	recruitNumber,
 	rememberCallUp,
+	saveProblem,
 	useEnlistment,
 } from "@/components/enlistment";
 import { LinkSteamPanel } from "@/components/link-steam-panel";
@@ -25,6 +26,10 @@ import { useOnline } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { RecruitDriveBoard } from "@/components/recruit-drive";
 import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
+import {
+	SessionCheckPage,
+	sessionCheckFailed,
+} from "@/components/shell/session-check";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
@@ -101,7 +106,7 @@ function GuestCard({ open }: { open: boolean }) {
 export default function EnlistPage() {
 	const zone = useTimeZone();
 	const sessionCheck = useSession();
-	const { data: session, isPending } = sessionCheck;
+	const { data: session, isPending, refetch } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
 	const online = useOnline();
 	const userId = session?.user?.id ?? null;
@@ -146,14 +151,15 @@ export default function EnlistPage() {
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
+		const address = notify && email.trim() ? email.trim() : null;
 		const saved = await gate.save({
-			email: notify && email.trim() ? email.trim() : null,
+			email: address,
 			region: region || null,
 		});
 		if (saved) {
 			toast.success("Enlistment saved");
 		} else {
-			toast.error("Could not save. Check the email address and try again.");
+			toast.error(saveProblem(navigator.onLine, address));
 		}
 	}
 
@@ -164,6 +170,9 @@ export default function EnlistPage() {
 				Checking the list.
 			</p>
 		);
+	} else if (sessionCheckFailed(sessionCheck)) {
+		// The check got no answer: the merc may well be signed in.
+		body = <SessionCheckPage label="Enlistment" onRetry={() => refetch()} />;
 	} else if (!userId) {
 		body = <GuestCard open={gate.open} />;
 	} else if (me) {

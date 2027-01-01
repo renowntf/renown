@@ -3,9 +3,9 @@
 // The system menu, the one a game opens on Escape: back to the game,
 // matchmaking settings, full screen, sound and music levels, snow, low
 // performance mode, the manual, Host a Renown
-// server, Report a problem, Admin (staff only), Account, Sign out, the pages
-// no tab opens, the keys, how Renown is paid for, the small print and the
-// build.
+// server, Report a problem, Sign in for a guest, or Admin (staff only),
+// Account and Sign out, the pages no tab opens, the keys, how Renown is paid
+// for, the small print and the build.
 // What a website keeps in a footer lives here, so no screen ends in one.
 
 import { staffRoleOf } from "@renown/game-data";
@@ -13,6 +13,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { keepReturnPath } from "../../lib/return-path";
 import { useSession } from "../../lib/use-session";
 import {
 	BRAND_HREF,
@@ -30,6 +31,7 @@ import { SnowToggle } from "../seasonal-effects";
 import { XpromoFooterLink } from "../xpromo";
 import { BuildLine } from "./build-line";
 import { LowPerfSetting } from "./low-perf-setting";
+import { sessionCheckFailed } from "./session-check";
 import { SoundSettingsPanel } from "./sound-settings-panel";
 import { menuTabs } from "./tabs";
 import { useBoardTabs } from "./use-board-tabs";
@@ -81,6 +83,21 @@ function SnowLine() {
 	return <span>{snowOff ? "Snow is off" : "Snow is on"}</span>;
 }
 
+/** A guest's way to the sign-in page, which has every way to sign in and the
+ * form for a new account. It comes back to the page on show. */
+export function MenuSignIn() {
+	return (
+		<a
+			className="rn-btn"
+			data-testid="menu-sign-in"
+			href="/login"
+			onClick={keepReturnPath}
+		>
+			Sign in
+		</a>
+	);
+}
+
 export function SystemMenu({
 	onClose,
 	onMatchmakingSettings = null,
@@ -98,8 +115,16 @@ export function SystemMenu({
 	const fullscreen = useFullscreen();
 	const keyRows = menuKeyRows(menuTabs(useSeasonTab(), useBoardTabs()));
 	// Staff only: the API decides again on every admin call.
+	const session = useSession();
 	const staff = staffRoleOf(
-		(useSession().data?.user as { role?: unknown } | undefined)?.role
+		(session.data?.user as { role?: unknown } | undefined)?.role
+	);
+	// A check without an answer is not a guest: the masthead offers Try again.
+	const guest = !(
+		onSignOut ||
+		session.isPending ||
+		session.data ||
+		sessionCheckFailed(session)
 	);
 	return (
 		<PartySheet className="sm" label="Menu" onClose={onClose}>
@@ -158,6 +183,7 @@ export function SystemMenu({
 						Admin
 					</a>
 				) : null}
+				{guest ? <MenuSignIn /> : null}
 				{onSignOut ? (
 					<a className="rn-btn" data-testid="menu-account" href="/account">
 						Account

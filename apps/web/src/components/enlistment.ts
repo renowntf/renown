@@ -8,6 +8,8 @@
 import { env } from "@renown/env/web";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { OFFLINE } from "../lib/offline";
+
 import { ENLISTMENT_PATH, parseGateAnswer } from "./parse-play-seed";
 import { PlaySeed } from "./play-seed";
 
@@ -138,6 +140,17 @@ async function ask(changes?: EnlistChanges, signal?: AbortSignal) {
 		}
 	);
 	return response.ok ? parseAnswer(await response.json()) : null;
+}
+
+/** What to say when the save of a region or a notice address failed. Only an
+ * address on the form can be at fault, and only when Renown was reached. */
+export function saveProblem(online: boolean, email: string | null): string {
+	if (!online) {
+		return OFFLINE;
+	}
+	return email
+		? "Could not save. Check the email address, or try again in a minute."
+		: "Could not save. Try again in a minute.";
 }
 
 /** "No. 0042": the place on the list, the way a form prints it. */

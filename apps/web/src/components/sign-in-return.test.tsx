@@ -3,6 +3,7 @@ import { Children, isValidElement, type ReactNode } from "react";
 
 import type * as ReturnModule from "../lib/return-path";
 import type * as PrivateModule from "./private-server/private-server-screen";
+import type * as MenuModule from "./shell/system-menu";
 import type * as SupportModule from "./support/support-parts";
 import type * as PlayModule from "./workshop/mission-play";
 
@@ -10,6 +11,7 @@ import type * as PlayModule from "./workshop/mission-play";
 // (lib/return-path.ts): the link to /login, or a part around it, notes the
 // page on a click.
 
+let menu: typeof MenuModule;
 let keepReturnPath: typeof ReturnModule.keepReturnPath;
 let play: typeof PlayModule;
 let server: typeof PrivateModule;
@@ -22,6 +24,7 @@ beforeAll(async () => {
 	server = await import("./private-server/private-server-screen");
 	support = await import("./support/support-parts");
 	play = await import("./workshop/mission-play");
+	menu = await import("./shell/system-menu");
 }, 30_000);
 
 interface Props {
@@ -49,11 +52,12 @@ function notes(node: ReactNode, href: string, noted = false): boolean[] {
 	});
 }
 
-test("signing in for support, a private server or a mission comes back", () => {
+test("signing in for support, a private server, a mission or from the menu comes back", () => {
 	const pages = [
 		support.SupportSignIn({ why: "Sign in first." }),
 		server.PrivateServerSignIn(),
 		play.MissionPlaySignIn(),
+		menu.MenuSignIn(),
 	];
 	for (const page of pages) {
 		expect(notes(page, "/login")).toEqual([true]);

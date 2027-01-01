@@ -3,13 +3,14 @@ import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared
 import type { ComponentType, ContextType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// The account and security pages when the session check got no answer: they
-// say so and offer another try, and only a guest is asked to sign in.
+// The account, security and enlistment pages when the session check got no
+// answer: they say so and offer another try, and only a guest is asked to sign in.
 
 const NO_ANSWER = { data: null, error: { status: 503 }, isPending: false };
 const GUEST = { data: null, error: null, isPending: false };
 const FAILED = "Could not reach Renown to check your sign-in.";
 const LOGIN_LINK = 'href="/login"';
+const STEAM_BUTTON = 'data-testid="steam-sign-in"';
 
 const given: { value: typeof GUEST | typeof NO_ANSWER | null } = {
 	value: null,
@@ -63,6 +64,16 @@ describe("a session check without an answer", () => {
 		expect(failed).not.toContain(LOGIN_LINK);
 		const guest = markup(AccountPage, GUEST);
 		expect(guest).toContain(LOGIN_LINK);
+		expect(guest).not.toContain(FAILED);
+	});
+
+	test("the enlistment page offers Try again, and a guest the Steam button", async () => {
+		const { default: EnlistPage } = await import("../app/enlist/page");
+		const failed = markup(EnlistPage, NO_ANSWER);
+		expect(failed).toContain(FAILED);
+		expect(failed).not.toContain(STEAM_BUTTON);
+		const guest = markup(EnlistPage, GUEST);
+		expect(guest).toContain(STEAM_BUTTON);
 		expect(guest).not.toContain(FAILED);
 	});
 });

@@ -45,6 +45,8 @@ const NO_REPORT = {
 	missing:
 		"There is no report of this run for you. If the run has just ended, try again in a moment.",
 	"sign-in": "Sign in with Steam to read this report.",
+	steam:
+		"Runs are kept with your Steam account. Connect Steam to read this report.",
 } as const;
 
 export default function MatchPage() {
@@ -135,6 +137,9 @@ export default function MatchPage() {
 					{/* A report behind sign-in gets the sign-in button. */}
 					{problem === "sign-in" ? (
 						<SteamSignInButton run={shownRunId ?? undefined} />
+					) : null}
+					{problem === "steam" ? (
+						<SteamSignInButton label="Connect Steam" link />
 					) : null}
 					{problem === "failed" || problem === "missing" ? (
 						<button

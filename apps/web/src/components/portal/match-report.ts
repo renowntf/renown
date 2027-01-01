@@ -2,11 +2,15 @@
 // page opens as the run ends, so a run that is not there yet is asked for
 // again, and so is an answer that failed or got lost on the way.
 
+import { STEAM_REQUIRED_STATUS } from "@renown/game-data";
+
 /** What came of it: the report's raw answer, or why there is none. */
 export type MatchReport =
 	| { answer: unknown; kind: "ready" }
 	/** Only its signed-in merc may read it. */
 	| { kind: "sign-in" }
+	/** The account has no Steam connected, and runs are kept by Steam account. */
+	| { kind: "steam" }
 	/** The API has no such run for this merc. */
 	| { kind: "missing" }
 	/** The API could not be reached, or could not answer. */
@@ -30,6 +34,9 @@ async function ask(
 		}
 		if (response.status === 401) {
 			return { again: false, report: { kind: "sign-in" } };
+		}
+		if (response.status === STEAM_REQUIRED_STATUS) {
+			return { again: false, report: { kind: "steam" } };
 		}
 		if (response.status === 404) {
 			return { again: true, report: { kind: "missing" } };

@@ -7,6 +7,8 @@
 // their own body: the stale-code guard sends their text to the page as an
 // inline script, which runs before any of the site's code.
 
+import { PLAY_PATH } from "@renown/game-data";
+
 /** The part of sessionStorage the guards use. */
 export type ReloadMarks = Pick<Storage, "getItem" | "setItem">;
 
@@ -101,6 +103,14 @@ export function deployedBuild(answer: unknown): string | null {
 	return typeof build === "string" && build.length > 0 && build.length < 200
 		? build
 		: null;
+}
+
+/** Whether two addresses are one screen. The lobby has an address for each
+ * playlist and changes it in place while a mission is picked. */
+export function sameScreen(from: string, to: string): boolean {
+	const lobby = (path: string) =>
+		path === PLAY_PATH || path.startsWith(`${PLAY_PATH}/`);
+	return from === to || (lobby(from) && lobby(to));
 }
 
 /** What the page is doing when a reload is waiting. */

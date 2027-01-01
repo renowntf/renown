@@ -28,6 +28,7 @@ import {
 import { type BuyAnswer, walletSession } from "../cosmetics/my-cosmetics";
 import type { CosmeticsMe } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
+import { goConnectSteam, goSignInWithSteam } from "../steam-sign-in-button";
 import { KIND_ONE } from "./locker-view-items";
 import { cartTotal } from "./store-cart";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
@@ -193,6 +194,21 @@ export function EmptyCartActs({
 			)}
 		</div>
 	);
+}
+
+/** The way out of a checkout that waits for Steam, in the place of the pay
+ * button: sign in, or connect Steam to the account. Null when Steam is not
+ * what is missing. */
+export function cartSteamStep(
+	authenticated: boolean,
+	meState: MeState
+): { go: () => void; label: string } | null {
+	if (!authenticated) {
+		return { go: () => goSignInWithSteam(), label: "Sign in with Steam" };
+	}
+	return meState === "steam"
+		? { go: () => void goConnectSteam(), label: "Connect Steam" }
+		: null;
 }
 
 /** The order's buttons: back to the shelves, and to the Loadout when
@@ -374,23 +390,35 @@ export function StoreCartDialog({
 		);
 	}
 
+	const steam = paying ? null : cartSteamStep(authenticated, meState);
 	const cartActs =
 		goods.length === 0 ? (
 			<EmptyCartActs hold={hold} onRetry={onRetry} onShop={onShop} />
 		) : (
 			<div className="mc-cart__acts">
 				<StoreClose className="mc-btn">Keep shopping</StoreClose>
-				<button
-					aria-describedby={refusal ? "mc-cart-why" : undefined}
-					className="mc-btn mc-btn--go"
-					data-sound="none"
-					data-testid="store-checkout"
-					disabled={paying !== null || refusal !== null}
-					onClick={(event) => checkout(event.currentTarget)}
-					type="button"
-				>
-					{paying ? "Paying" : "Pay in bars"}
-				</button>
+				{steam ? (
+					<button
+						className="mc-btn mc-btn--go"
+						data-testid="store-steam"
+						onClick={steam.go}
+						type="button"
+					>
+						{steam.label}
+					</button>
+				) : (
+					<button
+						aria-describedby={refusal ? "mc-cart-why" : undefined}
+						className="mc-btn mc-btn--go"
+						data-sound="none"
+						data-testid="store-checkout"
+						disabled={paying !== null || refusal !== null}
+						onClick={(event) => checkout(event.currentTarget)}
+						type="button"
+					>
+						{paying ? "Paying" : "Pay in bars"}
+					</button>
+				)}
 			</div>
 		);
 	return (

@@ -4,6 +4,8 @@
 
 import type { MouseEvent } from "react";
 
+import { keepPageForSteam } from "@/lib/return-path";
+
 import { SkelLines } from "../skeleton-bars";
 import {
 	goConnectSteam,
@@ -41,7 +43,7 @@ export function FightSignIn({
 		<a
 			className="rn-btn rn-btn--go rn-btn--xl cf-signin"
 			href={connect ? steamLinkUrl() : steamSignInUrl()}
-			onClick={connect ? connectInPlace : undefined}
+			onClick={connect ? connectInPlace : keepPageForSteam}
 		>
 			{connect ? "Connect Steam" : "Sign in with Steam"}
 		</a>

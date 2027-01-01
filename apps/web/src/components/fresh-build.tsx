@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { BUILD_ID } from "@/lib/build-id";
 import { type BuildWatch, watchBuild } from "@/lib/build-watch";
-import { isEditable } from "@/lib/fresh-build";
+import { isEditable, sameScreen } from "@/lib/fresh-build";
 import { type Field, trackUnsavedInput } from "@/lib/unsaved-input";
 
 // Keeps an open page on the deployed build: connects the build check
@@ -124,11 +124,11 @@ export function FreshBuild() {
 
 	// Another screen: the new build loads it in full instead of in place.
 	useEffect(() => {
-		if (lastPath.current === pathname) {
-			return;
-		}
+		const from = lastPath.current;
 		lastPath.current = pathname;
-		watch.current?.navigated();
+		if (!sameScreen(from, pathname)) {
+			watch.current?.navigated();
+		}
 	}, [pathname]);
 
 	return null;

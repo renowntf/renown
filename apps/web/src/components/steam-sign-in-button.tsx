@@ -6,6 +6,7 @@ import { leavingPage } from "@renown/ui/lib/drawer-stack";
 import { Gamepad2 } from "lucide-react";
 
 import { confirmConnectSteam } from "@/lib/connect-steam";
+import { keepPageForSteam } from "@/lib/return-path";
 
 /** Signs in with Steam. With a run named, the API sends the merc back to that
  *  run's report instead of home. */
@@ -15,6 +16,15 @@ export function steamSignInUrl(run?: string): string {
 		url.searchParams.set("run", run);
 	}
 	return url.toString();
+}
+
+/** Goes to Steam to sign in, and comes back to the page on show: a run's
+ *  report by the API, every other page by the one kept in this tab. */
+export function goSignInWithSteam(run?: string): void {
+	if (!run) {
+		keepPageForSteam();
+	}
+	window.location.assign(steamSignInUrl(run));
 }
 
 /**
@@ -65,9 +75,7 @@ export default function SteamSignInButton({
 			aria-label={label}
 			className={`steam-auth-button ${className ?? ""}`}
 			data-testid={link ? "steam-connect" : "steam-sign-in"}
-			onClick={() =>
-				link ? goConnectSteam() : window.location.assign(steamSignInUrl(run))
-			}
+			onClick={() => (link ? goConnectSteam() : goSignInWithSteam(run))}
 			type="button"
 		>
 			<Gamepad2 aria-hidden="true" />

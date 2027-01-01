@@ -52,11 +52,14 @@ describe("reading a run report", () => {
 		expect(lost.calls).toBe(8);
 	});
 
-	test("signed out or refused is asked once", async () => {
+	test("signed out, refused or without Steam is asked once", async () => {
 		const out = answers(401);
 		expect(await read()).toEqual({ kind: "sign-in" });
 		expect(out.calls).toBe(1);
-		const refused = answers(409);
+		const noSteam = answers(409);
+		expect(await read()).toEqual({ kind: "steam" });
+		expect(noSteam.calls).toBe(1);
+		const refused = answers(400);
 		expect(await read()).toEqual({ kind: "missing" });
 		expect(refused.calls).toBe(1);
 	});

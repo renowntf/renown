@@ -6,6 +6,7 @@ import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
 import { OFFLINE } from "@/lib/offline";
+import { takeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
 
 import Loader from "./loader";
@@ -36,8 +37,9 @@ export default function SignUpForm({
 						toast.error(error.error.message || error.error.statusText);
 					},
 					onSuccess: () => {
-						// The enlistment form puts a new account on the list.
-						router.push("/enlist");
+						// Back to the page that asked for an account. Without one,
+						// the enlistment form puts the account on the list.
+						router.push(takeReturnPath() ?? "/enlist");
 						toast.success("Account created");
 					},
 				}

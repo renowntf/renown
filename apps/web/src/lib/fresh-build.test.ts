@@ -8,6 +8,7 @@ import {
 	isStaleCodeError,
 	nextReload,
 	type ReloadMarks,
+	sameScreen,
 	shouldReloadNow,
 } from "./fresh-build";
 import { memoryMarks } from "./test-marks";
@@ -199,5 +200,19 @@ describe("isEditable", () => {
 		expect(isEditable({ isContentEditable: false, tagName: "BODY" })).toBe(
 			false
 		);
+	});
+});
+
+describe("sameScreen", () => {
+	test("another playlist of the lobby is no other screen", () => {
+		expect(sameScreen("/play", "/play/expeditions")).toBe(true);
+		expect(sameScreen("/play/drop-in", "/play/expeditions")).toBe(true);
+		expect(sameScreen("/store", "/store")).toBe(true);
+	});
+
+	test("another tab or page is", () => {
+		expect(sameScreen("/play/expeditions", "/loadout")).toBe(false);
+		expect(sameScreen("/", "/store")).toBe(false);
+		expect(sameScreen("/play", "/player")).toBe(false);
 	});
 });
