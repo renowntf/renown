@@ -7,10 +7,11 @@ import { heldCrew } from "./matchmaking";
 import type { StoredQueueTicket } from "./matchmaking-model";
 import { PRIVATE_SERVERS, type ServerReport } from "./private-server-store";
 import {
+	holdServerAccess,
 	readOwnedAccess,
+	readServerAccess,
 	releaseServerAccess,
 	type ServerAccess,
-	writeServerAccess,
 } from "./server-access-store";
 import { Database } from "./services/database";
 import type { WorkshopReport } from "./workshop-report-schema";
@@ -302,21 +303,27 @@ function heardFields(
 	return fields;
 }
 
-const sameList = (a: readonly string[], b: readonly string[]): boolean =>
-	a.length === b.length && a.every((entry, index) => entry === b[index]);
-
 /** The server's access record says the party's list. */
 async function keepAccess(
 	db: Db,
 	run: WorkshopRun,
 	now: Date
 ): Promise<ServerAccess> {
-	const wanted = workshopAccess(run);
-	const { access, owner } = await readOwnedAccess(db, run._id);
-	if (owner !== workshopOwner(run) || !sameList(access.allow, wanted.allow)) {
-		await writeServerAccess(db, run._id, wanted, now, workshopOwner(run));
+	const owner = workshopOwner(run);
+	const before = await readOwnedAccess(db, run._id);
+	if (before.owner !== owner) {
+		// Staff may have taken the server back since this heartbeat read the run.
+		const { order } = run;
+		const goesOn = await workshopRuns(db).findOne({
+			_id: run._id,
+			open: true,
+			order,
+		});
+		if (!goesOn) {
+			return await readServerAccess(db, run._id);
+		}
 	}
-	return wanted;
+	return await holdServerAccess(db, before, run.mercs, owner, now);
 }
 
 /** Whether a run that is over has to wait for its server to leave it. */

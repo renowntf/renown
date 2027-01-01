@@ -200,7 +200,8 @@ export async function recordStatTotals(
 	const totals = db.collection<StoredStatTotals>(STAT_TOTALS);
 	const existing = await totals.findOne({ _id: report.steamId });
 	// A best only rises: the career keeps the highest, the season the
-	// highest reached while it ran.
+	// highest reached while it ran. $max below keeps a higher one that another
+	// server's report wrote since this read.
 	const bests: Record<string, number> = {};
 	for (const key of BEST_KEYS) {
 		const value = safeCount(report.stats[key]);
@@ -227,7 +228,8 @@ export async function recordStatTotals(
 		{ _id: report.steamId },
 		{
 			$inc: increments,
-			$set: { ...bests, steamId: report.steamId, updatedAt: report.now },
+			$max: bests,
+			$set: { steamId: report.steamId, updatedAt: report.now },
 		},
 		{ upsert: true }
 	);

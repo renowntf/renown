@@ -61,10 +61,8 @@ const gameBanSchema = z
 			.string()
 			.max(STAFF_NAME_MAX * 4)
 			.optional(),
-		reason: z
-			.string()
-			.max(STAFF_REASON_MAX * 2)
-			.optional(),
+		// A server sends as much as it keeps; banReason cuts it.
+		reason: z.string().max(1024).optional(),
 		server: z.string().min(1).max(64).optional(),
 		/** StAC made the ban on its own. */
 		stac: z.boolean().optional(),

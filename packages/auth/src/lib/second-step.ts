@@ -64,6 +64,9 @@ function secondStep(site: PasskeySite): BetterAuthPlugin {
 						returned: false,
 						type: "string",
 					},
+					// Made by the game's own window (steam-motd.ts), not by Steam's
+					// sign-in page: it adds no way to sign in.
+					inGame: { input: false, required: false, type: "boolean" },
 					// When this session last passed the second step.
 					secondStepAt: { input: false, required: false, type: "date" },
 				},

@@ -106,6 +106,24 @@ test("the first authenticator or passkey needs a sign-in from the last hour", as
 	expect(database.twoFactor).toHaveLength(0);
 });
 
+test("a sign-in from the game's window sets up no way to sign in", async () => {
+	const mine = (await steamTrip(STEAM_ID)).sessionCookie ?? "";
+	expect(await statusOf(mine)).toMatchObject({ signInAgain: false });
+	Object.assign(database.session[0] ?? {}, { inGame: true });
+
+	expect(await statusOf(mine)).toMatchObject({ signInAgain: true });
+	const passkey = await get("/passkey/generate-register-options", mine);
+	expect(passkey.status).toBe(403);
+	expect(await passkey.json()).toMatchObject({ code: "sign_in_again" });
+	const email = await post(
+		"/renown/add-email",
+		{ email: "merc@example.com", password: PASSWORD },
+		mine
+	);
+	expect(email.status).toBe(403);
+	expect(database.account).toHaveLength(1);
+});
+
 test("a password alone no longer signs in, and a code counts once", async () => {
 	const app = await addApp(await signUp("merc@example.com"));
 	const used = codeNow(app.secret);

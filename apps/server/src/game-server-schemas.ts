@@ -21,8 +21,13 @@ import { workshopHeartbeatFields } from "./workshop-report-schema";
 // What game servers send: the MOTD ticket ask, the player config ask, the
 // playlist server ask, the heartbeat and the live match report.
 
-/** The address players join by, empty while the server has none. */
-const connectAddressSchema = z.string().regex(/^[A-Za-z0-9._:-]{0,128}$/);
+/** The address players join by, empty while the server has none. One that is
+ * set wrong counts as none: the rest of the report still holds. */
+const connectAddressSchema = z
+	.string()
+	.trim()
+	.regex(/^[A-Za-z0-9._:-]{0,128}$/)
+	.catch("");
 
 export const motdTicketRequestSchema = z
 	.object({

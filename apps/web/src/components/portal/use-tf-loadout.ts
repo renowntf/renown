@@ -27,6 +27,7 @@ import { type ClassCatalog, tfCatalog } from "@/lib/tf-stage-renown/catalog";
 
 import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
 import { type LastRun, parseLastRun } from "./loadout-upgrades";
+import { keptTfLoadouts } from "./tf-loadout-cache";
 import { type PaintKits, warPaintName } from "./use-paint-kits";
 
 /** Where the loadout was read: the Steam backpack, or the game server
@@ -190,7 +191,8 @@ export function parseTfLoadout(value: unknown): TfLoadout | null {
 /**
  * Asks the API for a loadout: the signed-in merc's, or a merc's by Steam id.
  * With `refresh` Steam is read again. The merc's own TF2 taunts come from that
- * read too, with their cosmetics, so those are asked for again after it.
+ * read too, with their cosmetics, so those are asked for again after it, and
+ * the squad on the other screens takes the new gear.
  */
 export async function askTfLoadout(
 	steamId: string | undefined,
@@ -210,6 +212,7 @@ export async function askTfLoadout(
 		signal,
 	});
 	if (refresh && !steamId && response.ok) {
+		keptTfLoadouts.clear();
 		reloadMyCosmetics();
 	}
 	return response;

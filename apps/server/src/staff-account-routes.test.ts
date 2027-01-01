@@ -271,6 +271,25 @@ describe("Staff: a ban and the account's sessions", () => {
 		expect(sessions()).toHaveLength(3);
 	});
 
+	test("a ban typed in game with a long reason is kept, the reason cut", async () => {
+		seedSessions();
+		const { response } = await send(
+			"POST",
+			"/api/game/staff/bans",
+			{
+				action: "ban",
+				minutes: 0,
+				reason: "Example ".repeat(31),
+				server: "teufort-01",
+				steamId64: ben.steamId,
+			},
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(response.status).toBe(200);
+		const [row] = database.documents("renown_staff_bans");
+		expect(row?.reason).toBe("Example ".repeat(15));
+	});
+
 	test("a ban typed in game, or made by StAC, does the same", async () => {
 		for (const stac of [false, true]) {
 			seedSessions();

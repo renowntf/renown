@@ -1,5 +1,11 @@
 import { ObjectId } from "mongodb";
 
+import {
+	applyUpdate,
+	isRecord,
+	readPath,
+	readRecord,
+} from "./fake-mongo-fields";
 import { compareValues, sameValue } from "./fake-mongo-values";
 
 export type FakeMongoDocument = Record<string, unknown>;
@@ -63,53 +69,6 @@ export type FakeMongoClient = {
 	documents(name: string): readonly FakeMongoDocument[];
 	seed(name: string, documents: readonly FakeMongoDocument[]): void;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readRecord(
-	value: unknown,
-	key: string
-): Record<string, unknown> | undefined {
-	if (!isRecord(value)) {
-		return;
-	}
-	const nested = value[key];
-	return isRecord(nested) ? nested : undefined;
-}
-
-function readPath(value: FakeMongoDocument, path: string): unknown {
-	let current: unknown = value;
-	for (const segment of path.split(".")) {
-		if (!isRecord(current)) {
-			return;
-		}
-		current = current[segment];
-	}
-	return current;
-}
-
-function writePath(
-	value: FakeMongoDocument,
-	path: string,
-	next: unknown
-): void {
-	const segments = path.split(".");
-	const leaf = segments.pop();
-	if (!leaf) {
-		return;
-	}
-	let current = value;
-	for (const segment of segments) {
-		const child = current[segment];
-		if (!isRecord(child)) {
-			current[segment] = {};
-		}
-		current = current[segment] as Record<string, unknown>;
-	}
-	current[leaf] = next;
-}
 
 function matches(
 	document: FakeMongoDocument,
@@ -186,80 +145,6 @@ function matches(
 
 function cloneDocument(document: FakeMongoDocument): FakeMongoDocument {
 	return { ...document };
-}
-
-function applyFields(
-	document: FakeMongoDocument,
-	fields: Record<string, unknown> | undefined
-): void {
-	if (!fields) {
-		return;
-	}
-	for (const [key, value] of Object.entries(fields)) {
-		writePath(document, key, value);
-	}
-}
-
-function incrementFields(
-	document: FakeMongoDocument,
-	fields: Record<string, unknown> | undefined
-): void {
-	if (!fields) {
-		return;
-	}
-	for (const [key, value] of Object.entries(fields)) {
-		if (typeof value !== "number") {
-			continue;
-		}
-		const current = readPath(document, key);
-		writePath(
-			document,
-			key,
-			(typeof current === "number" ? current : 0) + value
-		);
-	}
-}
-
-function addToSetFields(
-	document: FakeMongoDocument,
-	fields: Record<string, unknown> | undefined
-): void {
-	if (!fields) {
-		return;
-	}
-	for (const [key, value] of Object.entries(fields)) {
-		const current = readPath(document, key);
-		const values = Array.isArray(current) ? [...current] : [];
-		const each = isRecord(value) && Array.isArray(value.$each);
-		for (const added of each ? (value.$each as unknown[]) : [value]) {
-			if (!values.some((entry) => sameValue(entry, added))) {
-				values.push(added);
-			}
-		}
-		writePath(document, key, values);
-	}
-}
-
-/** $pull of one plain value, or of `$in` values, from an array field. */
-function pullFields(
-	document: FakeMongoDocument,
-	fields: Record<string, unknown> | undefined
-): void {
-	if (!fields) {
-		return;
-	}
-	for (const [key, value] of Object.entries(fields)) {
-		const current = readPath(document, key);
-		if (Array.isArray(current)) {
-			const listed = isRecord(value) && Array.isArray(value.$in);
-			const gone = listed ? (value.$in as unknown[]) : [value];
-			writePath(
-				document,
-				key,
-				current.filter((entry) => !gone.some((one) => sameValue(entry, one)))
-			);
-		}
-	}
 }
 
 function createCursor(
@@ -432,13 +317,7 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 				return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
 			}
 
-			applyFields(target, readRecord(update, "$set"));
-			if (shouldInsert) {
-				applyFields(target, readRecord(update, "$setOnInsert"));
-			}
-			incrementFields(target, readRecord(update, "$inc"));
-			addToSetFields(target, readRecord(update, "$addToSet"));
-			pullFields(target, readRecord(update, "$pull"));
+			applyUpdate(target, update, shouldInsert);
 			return {
 				matchedCount: shouldInsert ? 0 : 1,
 				modifiedCount: 1,

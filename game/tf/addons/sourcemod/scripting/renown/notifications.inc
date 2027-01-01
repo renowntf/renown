@@ -23,13 +23,20 @@
 
 #define RENOWN_NOTICE_MAX 8
 #define RENOWN_NOTICE_ID_LENGTH 40
-#define RENOWN_NOTICE_TITLE_LENGTH 96
+// An announcement's title has up to 80 characters (game-data
+// NOTIFICATION_TITLE_MAX), at most 3 UTF-8 bytes for each.
+#define RENOWN_NOTICE_TITLE_LENGTH 241
+// The title on the HUD card, in bytes: one game message carries it with the
+// icon's name.
+#define RENOWN_NOTICE_HUD_BYTES 95
 // An announcement's text has up to 600 characters (game-data
 // ANNOUNCEMENT_BODY_MAX), at most 3 UTF-8 bytes for each.
 #define RENOWN_NOTICE_BODY_LENGTH 1801
 // The words one chat message carries, in bytes: it holds about 250, and the
 // colours and the ": " after the title take 12.
 #define RENOWN_NOTICE_CHAT_BYTES 228
+// A title that leaves less room than this for the text has its own line.
+#define RENOWN_NOTICE_FIRST_ROOM 60
 // Seconds after joining before a player is shown the live announcements, so
 // the notice is not lost behind the loading screen or the MOTD.
 #define RENOWN_NOTICE_JOIN_DELAY 20.0
@@ -131,6 +138,14 @@ bool TakeRenownNoticePiece(const char[] body, int &start, int room, char[] piece
     return true;
 }
 
+// The room for text in the chat line of a title this long, in bytes. 0: the
+// title has the line to itself.
+int RenownNoticeFirstRoom(int titleBytes)
+{
+    int room = RENOWN_NOTICE_CHAT_BYTES - titleBytes;
+    return room < RENOWN_NOTICE_FIRST_ROOM ? 0 : room;
+}
+
 // Shows the player each live announcement they have not seen on this map.
 void ShowRenownNoticesTo(int client)
 {
@@ -138,7 +153,7 @@ void ShowRenownNoticesTo(int client)
     {
         return;
     }
-    char icon[40], piece[RENOWN_NOTICE_CHAT_BYTES + 1];
+    char icon[40], card[RENOWN_NOTICE_HUD_BYTES + 1], piece[RENOWN_NOTICE_CHAT_BYTES + 1];
     for (int index = 0; index < g_RenownNoticeCount; index++)
     {
         if (g_RenownNoticeSeen[client][index])
@@ -147,15 +162,18 @@ void ShowRenownNoticesTo(int client)
         }
         g_RenownNoticeSeen[client][index] = true;
         GetRenownNoticeIcon(g_RenownNoticeSeverities[index], icon, sizeof(icon));
-        TF2_ShowHudNotificationToClient(client, icon, TFTeam_Unassigned, "%s", g_RenownNoticeTitles[index]);
+        CopyRenownGlobalChatName(g_RenownNoticeTitles[index], card, sizeof(card), RENOWN_NOTICE_HUD_BYTES);
+        TF2_ShowHudNotificationToClient(client, icon, TFTeam_Unassigned, "%s", card);
         int start = 0;
-        int room = RENOWN_NOTICE_CHAT_BYTES - strlen(g_RenownNoticeTitles[index]);
-        if (!TakeRenownNoticePiece(g_RenownNoticeBodies[index], start, room, piece, sizeof(piece)))
+        int room = RenownNoticeFirstRoom(strlen(g_RenownNoticeTitles[index]));
+        if (room > 0 && TakeRenownNoticePiece(g_RenownNoticeBodies[index], start, room, piece, sizeof(piece)))
+        {
+            RenownChat(client, "{value}%s{reset}: %s", g_RenownNoticeTitles[index], piece);
+        }
+        else
         {
             RenownChat(client, "{value}%s", g_RenownNoticeTitles[index]);
-            continue;
         }
-        RenownChat(client, "{value}%s{reset}: %s", g_RenownNoticeTitles[index], piece);
         // A chat message cuts what does not fit: the rest gets its own lines.
         while (TakeRenownNoticePiece(g_RenownNoticeBodies[index], start, RENOWN_NOTICE_CHAT_BYTES, piece, sizeof(piece)))
         {
@@ -186,8 +204,8 @@ void ApplyRenownNotificationAnnouncements(JSONObject root)
         return;
     }
     char ids[RENOWN_NOTICE_MAX][RENOWN_NOTICE_ID_LENGTH];
-    char titles[RENOWN_NOTICE_MAX][RENOWN_NOTICE_TITLE_LENGTH];
     // Static: too large for the plugin's stack.
+    static char titles[RENOWN_NOTICE_MAX][RENOWN_NOTICE_TITLE_LENGTH];
     static char bodies[RENOWN_NOTICE_MAX][RENOWN_NOTICE_BODY_LENGTH];
     char severities[RENOWN_NOTICE_MAX][16];
     int count = 0;

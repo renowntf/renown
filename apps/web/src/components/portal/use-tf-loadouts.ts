@@ -10,30 +10,39 @@ import { env } from "@renown/env/web";
 import type { TfLoadout } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
+import { keptTfLoadouts } from "./tf-loadout-cache";
 import { parseTfLoadout } from "./use-tf-loadout";
 
-const cache = new Map<string, Promise<TfLoadout | null>>();
-
-/** One merc's loadout, fetched once a page; null when there is none to show. */
-export function tfLoadoutOf(steamId: string): Promise<TfLoadout | null> {
-	let hit = cache.get(steamId);
-	if (!hit) {
-		hit = fetch(
-			new URL(
-				`/api/renown/loadout/player/${encodeURIComponent(steamId)}`,
-				env.NEXT_PUBLIC_SERVER_URL
-			),
-			{ credentials: "include" }
-		)
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => {
-				const loadout = parseTfLoadout(answer);
-				return loadout && !loadout.private ? loadout : null;
-			})
-			.catch(() => null);
-		cache.set(steamId, hit);
+async function askLoadoutOf(steamId: string): Promise<TfLoadout | null> {
+	const response = await fetch(
+		new URL(
+			`/api/renown/loadout/player/${encodeURIComponent(steamId)}`,
+			env.NEXT_PUBLIC_SERVER_URL
+		),
+		{ credentials: "include" }
+	);
+	if (!response.ok) {
+		throw new Error(`The loadout answered ${response.status}`);
 	}
-	return hit;
+	const loadout = parseTfLoadout(await response.json());
+	return loadout && !loadout.private ? loadout : null;
+}
+
+/** One merc's loadout, fetched once a page; null when there is none to show.
+ * A look that failed is not kept, so the next screen asks again. */
+export function tfLoadoutOf(steamId: string): Promise<TfLoadout | null> {
+	const kept = keptTfLoadouts.get(steamId);
+	if (kept) {
+		return kept;
+	}
+	const asked: Promise<TfLoadout | null> = askLoadoutOf(steamId).catch(() => {
+		if (keptTfLoadouts.get(steamId) === asked) {
+			keptTfLoadouts.delete(steamId);
+		}
+		return null;
+	});
+	keptTfLoadouts.set(steamId, asked);
+	return asked;
 }
 
 /**

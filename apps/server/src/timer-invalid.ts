@@ -38,6 +38,8 @@ export const TIMER_MOD_LOG = "renown_timer_mod_log";
 const LIST_LIMIT = 50;
 /** Most runs of one mission and track a read looks at. */
 const RUN_SCAN_LIMIT = 20_000;
+/** Times the bests are worked out again when a run came in meanwhile. */
+const REBUILD_TRIES = 3;
 
 export interface StoredTimerMark {
 	_id: string;
@@ -168,6 +170,37 @@ async function rebuildBest(
 	);
 }
 
+/**
+ * Works out again what a run's mercs hold, from the runs that count, and
+ * answers those. A run that is saved meanwhile may have written its best just
+ * before the older one: then it is done again with that run in it.
+ */
+async function rebuildBests(
+	db: Db,
+	run: StoredTimedRun,
+	now: Date
+): Promise<StoredTimedRun[]> {
+	const runs = db.collection<StoredTimedRun>(TIMED_RUNS);
+	const ranked = { invalid: null, missionId: run.missionId, track: run.track };
+	let counted: StoredTimedRun[] = [];
+	for (let tries = 0; tries < REBUILD_TRIES; tries += 1) {
+		const read = await runs.find(ranked).limit(RUN_SCAN_LIMIT).toArray();
+		await Promise.all(
+			boardsOfRun(run).flatMap((board) =>
+				timedRunFinishers(run).map((merc) =>
+					rebuildBest(db, board, merc.steamId, read, now)
+				)
+			)
+		);
+		counted = read;
+		const saved = await runs.countDocuments(ranked, { limit: RUN_SCAN_LIMIT });
+		if (saved === read.length) {
+			break;
+		}
+	}
+	return counted;
+}
+
 /** Puts the records a run set back on the feed, as they stood that day. */
 async function restoreFeed(
 	db: Db,
@@ -227,17 +260,7 @@ export async function markTimedRun(
 		});
 	}
 	const run = (await runs.findOne({ _id: runId })) ?? known;
-	const counted = await runs
-		.find({ invalid: null, missionId: run.missionId, track: run.track })
-		.limit(RUN_SCAN_LIMIT)
-		.toArray();
-	await Promise.all(
-		boardsOfRun(run).flatMap((board) =>
-			timedRunFinishers(run).map((merc) =>
-				rebuildBest(db, board, merc.steamId, counted, now)
-			)
-		)
-	);
+	const counted = await rebuildBests(db, run, now);
 	if (run.invalid) {
 		await db.collection<StoredTimerFeed>(TIMER_FEED).deleteMany({ runId });
 	} else {

@@ -7,7 +7,6 @@
 
 import {
 	confirmActions,
-	FRESH_SIGN_IN_MS,
 	hasSecondStep,
 	SECOND_STEP_CODES,
 } from "@renown/game-data";
@@ -28,6 +27,7 @@ import {
 	claimAppCode,
 	clearMarks,
 	isAppOn,
+	isFreshSignIn,
 	isLocked,
 	markPassed,
 	readApp,
@@ -116,8 +116,7 @@ async function gateMethods(ctx: Context): Promise<void> {
 		await needConfirmation(ctx, session.id, confirmActions.methods);
 		return;
 	}
-	const age = Date.now() - new Date(session.createdAt).getTime();
-	if (age > FRESH_SIGN_IN_MS) {
+	if (!isFreshSignIn(session, Date.now())) {
 		refuse("FORBIDDEN", "Sign in again to set this up", {
 			code: SECOND_STEP_CODES.signInAgain,
 		});

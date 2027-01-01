@@ -4,7 +4,6 @@
 
 import {
 	CONFIRM_ACTION_PATTERN,
-	FRESH_SIGN_IN_MS,
 	hasSecondStep,
 	type SecondStepStatus,
 } from "@renown/game-data";
@@ -30,6 +29,7 @@ import {
 	claimAppCode,
 	clearTries,
 	isAppOn,
+	isFreshSignIn,
 	markPassed,
 	type PasskeyRow,
 	readApp,
@@ -87,7 +87,6 @@ export const secondStepStatus = createAuthEndpoint(
 		]);
 		const isOn = isAppOn(app);
 		const methods = { app: isOn, passkeys: passkeys.length };
-		const age = Date.now() - new Date(session.createdAt).getTime();
 		const status: SecondStepStatus = {
 			codesLeft: isOn ? (await readRecoveryCodes(ctx, app)).length : null,
 			hasPassword: accounts.some(
@@ -95,7 +94,9 @@ export const secondStepStatus = createAuthEndpoint(
 			),
 			methods,
 			passed: !!(session as { secondStepAt?: unknown }).secondStepAt,
-			signInAgain: !hasSecondStep(methods) && age > FRESH_SIGN_IN_MS,
+			signInAgain: !(
+				hasSecondStep(methods) || isFreshSignIn(session, Date.now())
+			),
 		};
 		return ctx.json(status);
 	}

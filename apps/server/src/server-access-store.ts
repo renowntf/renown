@@ -2,6 +2,8 @@ import { PRIVATE_SERVER_ALLOW_MAX } from "@renown/game-data";
 import type { Db } from "mongodb";
 import { z } from "zod";
 
+import { isDuplicateKey } from "./lib/mongo-once";
+
 // Private servers, off by default. A private game server has an allow-list of
 // SteamID64s. The heartbeat answer carries the flag and the list to the game
 // server, which turns away everyone else and leaves the server browser. A
@@ -57,17 +59,29 @@ export async function readServerAccess(
 	return (await readOwnedAccess(db, serverId)).access;
 }
 
+/** A server's access as it was read, and the write it was read from. */
+export interface OwnedAccess {
+	access: ServerAccess;
+	owner: string | null;
+	serverId: string;
+	updatedAt: Date | undefined;
+}
+
 /** The same, with the Pass holder it is private for, if one opened it. */
 export async function readOwnedAccess(
 	db: Db,
 	serverId: string
-): Promise<{ access: ServerAccess; owner: string | null }> {
+): Promise<OwnedAccess> {
 	const stored = await db
 		.collection<StoredServerAccess>(SERVER_ACCESS)
 		.findOne({ _id: serverId });
-	const owner = stored?.owner ?? null;
+	const read = {
+		owner: stored?.owner ?? null,
+		serverId,
+		updatedAt: stored?.updatedAt,
+	};
 	if (stored?.private !== true) {
-		return { access: PUBLIC_SERVER_ACCESS, owner };
+		return { ...read, access: PUBLIC_SERVER_ACCESS };
 	}
 	const allow = Array.isArray(stored.allow)
 		? stored.allow.filter(
@@ -76,11 +90,11 @@ export async function readOwnedAccess(
 			)
 		: [];
 	return {
+		...read,
 		access: {
 			allow: [...new Set(allow)].slice(0, SERVER_ACCESS_ALLOW_MAX),
 			private: true,
 		},
-		owner,
 	};
 }
 
@@ -152,4 +166,45 @@ export async function writeServerAccess(
 		);
 	await flagRow(db, serverId, saved.private);
 	return saved;
+}
+
+export const sameList = (a: readonly string[], b: readonly string[]): boolean =>
+	a.length === b.length && a.every((entry, index) => entry === b[index]);
+
+/**
+ * Keeps a server private for `owner` and this list, in the heartbeat that
+ * read `before`. A change made since that read stays, such as the one of an
+ * admin who took the server back. Answers the access in force.
+ */
+export async function holdServerAccess(
+	db: Db,
+	before: OwnedAccess,
+	list: readonly string[],
+	owner: string,
+	now: Date
+): Promise<ServerAccess> {
+	const { serverId, updatedAt } = before;
+	const access: ServerAccess = { allow: [...new Set(list)], private: true };
+	if (before.owner === owner && sameList(before.access.allow, access.allow)) {
+		return access;
+	}
+	try {
+		const written = await db
+			.collection<StoredServerAccess>(SERVER_ACCESS)
+			.updateOne(
+				{ _id: serverId, updatedAt: updatedAt ?? { $exists: false } },
+				{ $set: { ...access, owner, updatedAt: now } },
+				{ upsert: updatedAt === undefined }
+			);
+		if (written.matchedCount + written.upsertedCount > 0) {
+			await flagRow(db, serverId, true);
+			return access;
+		}
+	} catch (error) {
+		// Another request made the server's first record meanwhile.
+		if (!isDuplicateKey(error)) {
+			throw error;
+		}
+	}
+	return await readServerAccess(db, serverId);
 }

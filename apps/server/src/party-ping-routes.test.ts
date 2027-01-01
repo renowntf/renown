@@ -217,13 +217,27 @@ describe("Pings", () => {
 		).toBe(202);
 		const stored = database.documents("renown_server_heartbeats")[0];
 		expect(stored).toMatchObject({ location: "fsn1", pingUrl: PING_URL });
-		expect(
-			(await serverReports({ pingUrl: "http://ping.example.test/" })).status
-		).toBe(403);
-		expect((await serverReports({ pingUrl: `${PING_URL}?x=1` })).status).toBe(
-			403
-		);
 		// An older plugin sends neither.
 		expect((await serverReports({})).status).toBe(202);
+	});
+
+	test("an address set wrong costs the server only that address", async () => {
+		const storedAs = async (fields: FakeMongoDocument) => {
+			expect((await serverReports(fields)).status).toBe(202);
+			return database.documents("renown_server_heartbeats")[0];
+		};
+		for (const pingUrl of ["http://ping.example.test/", `${PING_URL}?x=1`]) {
+			expect(await storedAs({ location: "fsn1", pingUrl })).toMatchObject({
+				location: "fsn1",
+				pingUrl: null,
+			});
+		}
+		const address = "203.0.113.5:27015";
+		expect(await storedAs({ connectAddress: ` ${address} ` })).toMatchObject({
+			connectAddress: address,
+		});
+		expect(
+			await storedAs({ connectAddress: `steam://connect/${address}` })
+		).toMatchObject({ connectAddress: null });
 	});
 });

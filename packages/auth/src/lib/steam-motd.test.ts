@@ -13,6 +13,7 @@ mock.module("@renown/env/server", () => ({
 const { betterAuth } = await import("better-auth");
 const { memoryAdapter } = await import("better-auth/adapters/memory");
 const { admin } = await import("better-auth/plugins");
+const { secondStepPlugins } = await import("./second-step");
 const { hashMotdTicket, steamMotdEndpoints } = await import("./steam-motd");
 
 // The MOTD sign-in, end to end through Better Auth: a ticket minted the way
@@ -22,7 +23,9 @@ const { hashMotdTicket, steamMotdEndpoints } = await import("./steam-motd");
 const STEAM_ID = "76561190000001214";
 const database: Record<string, Record<string, unknown>[]> = {
 	account: [],
+	passkey: [],
 	session: [],
+	twoFactor: [],
 	user: [],
 	verification: [],
 };
@@ -33,6 +36,7 @@ const auth = betterAuth({
 	database: memoryAdapter(database),
 	plugins: [
 		admin(),
+		...secondStepPlugins("http://web.test"),
 		{
 			endpoints: steamMotdEndpoints(async (ticket) => {
 				const hash = hashMotdTicket(ticket);
@@ -151,6 +155,7 @@ test("a fresh ticket signs a new merc in once, as its own Steam account", async 
 	expect(cookie).toBeTruthy();
 	expect(database.user).toHaveLength(1);
 	expect(database.user[0]?.email).toBe(`steam-${STEAM_ID}@renown.tf`);
+	expect(database.session[0]?.inGame).toBe(true);
 	expect(await sessionUser(cookie)).toMatchObject({ name: "Steam 001214" });
 
 	// The same ticket again signs nobody in.

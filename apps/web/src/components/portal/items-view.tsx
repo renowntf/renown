@@ -25,11 +25,14 @@ import {
 	useMarks,
 } from "../shell/new-marks";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
-import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
 import { waitingTrades } from "../trade-state";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
-import { type TradeBoardState, tradingOpen } from "../use-trades";
+import {
+	type TradeBoardState,
+	tradingOpen,
+	useOffersTaken,
+} from "../use-trades";
 import { GIFTS_HASH, GiftsPage } from "./birthday-view";
 import { buildCollectorBook, CollectorBook } from "./collector-book";
 import { dropHeadsHash, HEADS_HASH, putItemsHash } from "./items-address";
@@ -53,7 +56,6 @@ import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 import { TokenClaim } from "./token-claim";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
-import { useOffersTaken } from "./trading-hooks";
 
 import "../../styles/trade.css";
 import "../../styles/tf2-backpack.css";
@@ -159,12 +161,11 @@ export function ItemsView({
 	const openOffers = waitingTrades(trades.board);
 	const robotLog = useRobotLog(authenticated);
 	const heads = useRobotHeads(authenticated);
-	/** A swap is made, here or by the other merc: read the backpack again. */
 	function onTraded() {
-		reloadMyCosmetics();
+		trades.traded();
 		heads.retry();
 	}
-	useOffersTaken(trades.board, onTraded);
+	useOffersTaken(trades.board, heads.retry);
 	// The same session atom the masthead reads its failed check from.
 	const session = useSession();
 	// Until the sign-in check ends the bar is drawn whole, so the grid below it

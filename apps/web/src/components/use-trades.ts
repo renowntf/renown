@@ -18,12 +18,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isRecord } from "@/lib/api-read";
 
+import { reloadMyCosmetics } from "./cosmetics/my-cosmetics";
 import type * as TradeAnswers from "./trade-answers";
 import {
 	type BoardAnswer,
 	keepBoard,
 	type KeptBoard,
 	NO_BOARD,
+	offersTaken,
 	otherSideMoved,
 	shownBoard,
 	type TradeBoardStatus,
@@ -58,6 +60,8 @@ export interface TradeBoardState {
 	board: TradeBoard | null;
 	refresh: () => void;
 	status: TradeBoardStatus;
+	/** A swap was made: what you hold is read again. */
+	traded: () => void;
 }
 
 /** The request failed in a way the player should read about. */
@@ -101,22 +105,50 @@ async function call(
 	return record;
 }
 
+/** The other merc accepted an offer you sent: the board tells of it, and what
+ * you hold is read again. */
+export function useOffersTaken(board: TradeBoard | null, onTaken: () => void) {
+	const before = useRef<TradeBoard | null>(null);
+	const taken = useRef(onTaken);
+	taken.current = onTaken;
+	useEffect(() => {
+		if (!board) {
+			return;
+		}
+		const news = offersTaken(before.current, board);
+		before.current = board;
+		if (news.length > 0) {
+			taken.current();
+		}
+	}, [board]);
+}
+
 /**
  * The trade board of the merc on screen (`playerId`). While `online` is false
  * it sends nothing and the last board stays, so an offer being written and a
  * live trade are still there when the network is back. The next merc in this
  * browser starts from nothing. `open` is true while the trading post is on
- * screen.
+ * screen. `readRecord` reads the merc's record, which has their tokens, again
+ * after a swap, on whatever screen they hear of it.
  */
 export function useTradeBoard(
 	playerId: string | null,
 	online: boolean,
-	open: boolean
+	open: boolean,
+	readRecord: () => void
 ): TradeBoardState {
 	const [kept, setKept] = useState<KeptBoard>(NO_BOARD);
 	const [tick, setTick] = useState(0);
 	const refresh = useCallback(() => setTick((value) => value + 1), []);
 	const askedFor = TRADING_LIVE && online ? playerId : null;
+	const record = useRef(readRecord);
+	record.current = readRecord;
+	const traded = useCallback(() => {
+		reloadMyCosmetics();
+		record.current();
+	}, []);
+	const shown = shownBoard(kept, playerId);
+	useOffersTaken(shown.board, traded);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: tick asks again
 	useEffect(() => {
@@ -164,9 +196,9 @@ export function useTradeBoard(
 	}, [askedFor, open, tick]);
 
 	if (!TRADING_LIVE) {
-		return { board: null, refresh, status: "closed" };
+		return { board: null, refresh, status: "closed", traded };
 	}
-	return { ...shownBoard(kept, playerId), refresh };
+	return { ...shown, refresh, traded };
 }
 
 export async function findTradePartners(

@@ -88,7 +88,7 @@ async function spendTicket(
 		return null;
 	}
 	try {
-		await signInSteamUser(ctx, record.steamId);
+		await signInSteamUser(ctx, record.steamId, "game");
 	} catch (error) {
 		if (steamFailureOutcome(error) !== "banned") {
 			throw error;

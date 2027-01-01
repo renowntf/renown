@@ -231,7 +231,8 @@ export default function RenownPortal({
 	const trades = useTradeBoard(
 		signedInPlayer?.id ?? null,
 		online && sessionUserId !== null,
-		tab === "inventory" && tradePostOpen
+		tab === "inventory" && tradePostOpen,
+		data.retry
 	);
 	const tradesWaiting = waitingTrades(trades.board);
 

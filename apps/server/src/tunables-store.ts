@@ -192,7 +192,8 @@ export const readStoredTunables = Effect.gen(function* () {
 
 /**
  * Saves tunables and the boss layer (each only when given) and adds what
- * changed to the history, keeping the last TUNABLES_HISTORY_MAX entries.
+ * changed to the history, keeping the last TUNABLES_HISTORY_MAX entries. Two
+ * saves at once both stay in it.
  */
 export const saveTunables = Effect.fn("saveTunables")(function* (
 	next: Pick<RenownAdminConfig, "bossOverrides" | "tunables">,
@@ -209,11 +210,7 @@ export const saveTunables = Effect.fn("saveTunables")(function* (
 	if (next.bossOverrides !== undefined) {
 		set.bossOverrides = next.bossOverrides;
 	}
-	if (entries.length > 0) {
-		set.tunablesHistory = [...before.history, ...entries].slice(
-			-TUNABLES_HISTORY_MAX
-		);
-	}
+	const history = { $each: entries, $slice: -TUNABLES_HISTORY_MAX };
 	// With no config saved yet, the rest of it starts as the defaults, so
 	// saving a tunable alone changes nothing else.
 	const { tunables: _t, bossOverrides: _b, ...defaults } = DEFAULT_ADMIN_CONFIG;
@@ -222,7 +219,13 @@ export const saveTunables = Effect.fn("saveTunables")(function* (
 			.collection<StoredRenownConfig>(CONFIG)
 			.updateOne(
 				{ _id: "current" },
-				{ $set: set, $setOnInsert: defaults },
+				{
+					$set: set,
+					$setOnInsert: defaults,
+					...(entries.length > 0
+						? { $push: { tunablesHistory: history } }
+						: {}),
+				},
 				{ upsert: true }
 			)
 	);

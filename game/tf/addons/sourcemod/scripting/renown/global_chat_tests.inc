@@ -84,8 +84,8 @@ public void RenownTest_GlobalChat()
     }
     notice[sizeof(notice) - 1] = '\0';
     int noticeAt = 0, noticeLines = 0, noticeLetters = 0;
-    // The first line shares its room with the longest title.
-    while (TakeRenownNoticePiece(notice, noticeAt, noticeLines == 0 ? RENOWN_NOTICE_CHAT_BYTES - RENOWN_NOTICE_TITLE_LENGTH + 1 : RENOWN_NOTICE_CHAT_BYTES, noticePiece, sizeof(noticePiece)))
+    // The first line shares its room with a long title.
+    while (TakeRenownNoticePiece(notice, noticeAt, noticeLines == 0 ? RenownNoticeFirstRoom(95) : RENOWN_NOTICE_CHAT_BYTES, noticePiece, sizeof(noticePiece)))
     {
         noticeLines++;
         for (int index = 0; noticePiece[index] != '\0'; index++)
@@ -95,6 +95,8 @@ public void RenownTest_GlobalChat()
     }
     AssertEq("no letter of a long announcement is lost", noticeLetters, 515);
     AssertEq("a long announcement takes four lines", noticeLines, 4);
+    AssertEq("a short title leaves room for text", RenownNoticeFirstRoom(20), 208);
+    AssertEq("the longest title has its own line", RenownNoticeFirstRoom(RENOWN_NOTICE_TITLE_LENGTH - 1), 0);
     noticeAt = 0;
     AssertFalse("an announcement without text has no piece", TakeRenownNoticePiece("", noticeAt, RENOWN_NOTICE_CHAT_BYTES, noticePiece, sizeof(noticePiece)));
 

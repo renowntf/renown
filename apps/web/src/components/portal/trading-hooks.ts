@@ -4,7 +4,6 @@
 // address: the mercs to trade with, a trade link in the address, and copying
 // your own link. The clock the offers count down on is use-now.ts.
 
-import type { TradeBoard } from "@renown/game-data";
 import {
 	type Dispatch,
 	type SetStateAction,
@@ -16,7 +15,6 @@ import {
 import { toast } from "sonner";
 
 import { counterAsked, takeCounter, watchCounter } from "../trade-door";
-import { offersTaken } from "../trade-state";
 import {
 	findTradePartners,
 	loadTradeInventory,
@@ -144,24 +142,6 @@ export function useTradeLink(
 			});
 		return () => controller.abort();
 	}, [ready, ownId, setDesk]);
-}
-
-/** The other merc accepted an offer you sent: the board tells of it, and the
- * backpack and the purse are read again. */
-export function useOffersTaken(board: TradeBoard | null, onTaken: () => void) {
-	const before = useRef<TradeBoard | null>(null);
-	const taken = useRef(onTaken);
-	taken.current = onTaken;
-	useEffect(() => {
-		if (!board) {
-			return;
-		}
-		const news = offersTaken(before.current, board);
-		before.current = board;
-		if (news.length > 0) {
-			taken.current();
-		}
-	}, [board]);
 }
 
 /** Accept on an invite's card opens the counter of that live trade. */

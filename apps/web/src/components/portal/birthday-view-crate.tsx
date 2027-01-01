@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
 import { playSound } from "../sound";
 import { type UnboxItem, UnboxReveal } from "../unbox/unbox-reveal";
 import type { BirthdayState } from "../use-birthday";
@@ -84,6 +85,8 @@ export function GiftCrate({
 		setUnboxing({ holding: true, items: gifts.map(giftItem) });
 		const ok = await birthday.open();
 		if (ok) {
+			// The gifts are in the backpack now, and the bars in the purse.
+			reloadMyCosmetics();
 			setUnboxing((current) =>
 				current ? { ...current, holding: false } : current
 			);

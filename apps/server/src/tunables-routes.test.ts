@@ -198,6 +198,14 @@ describe("Tunables API", () => {
 				});
 			}
 		}
+		// Nor one that the game servers' plugins have built in.
+		const plugin = await postJson("/api/renown/admin/tunables", {
+			tunables: { plugin: { afkMinutes: 9 }, smissmas: { hatPassLevel: 7 } },
+		});
+		expect(await plugin.json()).toEqual({
+			error:
+				"Not saved. The game does not use these settings yet: plugin.afkMinutes, smissmas.hatPassLevel",
+		});
 		expect(database.documents("renown_game_config")).toHaveLength(0);
 	});
 
@@ -264,7 +272,7 @@ describe("Tunables API", () => {
 		});
 		expect(saved.status).toBe(202);
 		const again = await postJson("/api/renown/admin/tunables", {
-			tunables: { dailyDuty: { punchXp: 300 }, plugin: { extractionEvery: 4 } },
+			tunables: { dailyDuty: { punchXp: 300 }, playXp: { robotKill: 2 } },
 		});
 		expect(again.status).toBe(202);
 		const read = await request("/api/renown/admin/tunables");
@@ -284,12 +292,12 @@ describe("Tunables API", () => {
 		};
 		expect(body.current.dailyDuty.punchXp).toBe(300);
 		expect(body.defaults.dailyDuty.punchXp).toBe(100);
-		expect(body.set).toEqual(["dailyDuty.punchXp", "plugin.extractionEvery"]);
+		expect(body.set).toEqual(["playXp.robotKill", "dailyDuty.punchXp"]);
 		expect(
 			body.history.map((entry) => [entry.key, entry.old, entry.new])
 		).toEqual([
-			["plugin.extractionEvery", 3, 4],
 			["dailyDuty.punchXp", 250, 300],
+			["playXp.robotKill", DEFAULT_TUNABLES.playXp.robotKill, 2],
 			["dailyDuty.punchXp", 100, 250],
 		]);
 		expect(body.history[0]?.by).toEqual({ id: ADMIN.id, name: ADMIN.name });
@@ -388,8 +396,8 @@ describe("Tunables API", () => {
 		authSession = { user: ADMIN };
 		await postJson("/api/renown/admin/tunables", {
 			tunables: {
-				plugin: { advertsInterval: 600 },
-				robotTiers: { perMilleStart: 120 },
+				party: { expeditionsMaxPlayers: 9 },
+				playXp: { robotKill: 2 },
 			},
 		});
 		const response = await request(
@@ -405,9 +413,9 @@ describe("Tunables API", () => {
 		expect(Object.keys(body.tunables).sort()).toEqual([
 			...PLUGIN_TUNABLE_FIELDS,
 		]);
-		expect(body.tunables.advertsInterval).toBe(600);
-		expect(body.tunables.tierPerMilleStart).toBe(120);
-		expect(body.tunables.set).toEqual(["advertsInterval", "tierPerMilleStart"]);
+		const set = { expeditionsMaxPlayers: 9, playXpRobotKill: 2 };
+		expect(body.tunables).toMatchObject(set);
+		expect(body.tunables.set).toEqual(Object.keys(set));
 	});
 });
 

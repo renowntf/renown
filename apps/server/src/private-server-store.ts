@@ -15,11 +15,13 @@ import {
 } from "./matchmaking-model";
 import { PASSES, passUntil } from "./pass-store";
 import {
+	holdServerAccess,
 	PUBLIC_SERVER_ACCESS,
 	readOwnedAccess,
 	readServerAccess,
 	releaseServerAccess,
 	type ServerAccess,
+	sameList,
 	writeServerAccess,
 } from "./server-access-store";
 import { SERVER_ORDERS } from "./server-orders";
@@ -220,9 +222,6 @@ async function settleClaim(
 	return quietMs > PRIVATE_IDLE_MS ? release(db, current, now) : current;
 }
 
-const sameList = (a: readonly string[], b: readonly string[]): boolean =>
-	a.length === b.length && a.every((entry, index) => entry === b[index]);
-
 /**
  * The access a heartbeat is answered with, after the rules ran on the claim
  * of that server. `claimed` keeps the fleet from putting it to sleep.
@@ -235,7 +234,8 @@ export async function settleHeartbeat(
 ): Promise<{ access: ServerAccess; claimed: boolean }> {
 	// The access first: an owner read before a missing claim is a claim that
 	// is really gone, not one that is being opened.
-	const { access, owner } = await readOwnedAccess(db, serverId);
+	const before = await readOwnedAccess(db, serverId);
+	const { access, owner } = before;
 	const found = await claims(db).findOne({ serverId });
 	if (!found) {
 		if (owner === null) {
@@ -248,11 +248,10 @@ export async function settleHeartbeat(
 	if (!claim) {
 		return { access: await readServerAccess(db, serverId), claimed: false };
 	}
-	const wanted: ServerAccess = { allow: claim.allow, private: true };
-	if (owner !== claim._id || !sameList(access.allow, claim.allow)) {
-		await writeServerAccess(db, serverId, wanted, now, claim._id);
-	}
-	return { access: wanted, claimed: true };
+	return {
+		access: await holdServerAccess(db, before, claim.allow, claim._id, now),
+		claimed: true,
+	};
 }
 
 /** The server's last report, however old it is. */

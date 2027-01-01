@@ -119,21 +119,23 @@ export async function refreshSteamProfile(
  * first sign-in. Only a new account waits for Steam, which gives its name. An
  * account that is there signs in with the name and picture it has, and gets
  * the ones of today behind the answer. If that fails, or the API stops before
- * it is done, the next sign-in does it.
+ * it is done, the next sign-in does it. `from` "game": the game's own window.
  */
 export async function signInSteamUser(
 	ctx: GenericEndpointContext,
-	steamId: string
+	steamId: string,
+	from?: "game"
 ): Promise<void> {
 	const existing = await findSteamOwner(ctx, steamId);
 	if (!existing) {
 		await startSession(
 			ctx,
-			await createSteamUser(ctx.context.internalAdapter, steamId)
+			await createSteamUser(ctx.context.internalAdapter, steamId),
+			from
 		);
 		return;
 	}
-	await startSession(ctx, existing);
+	await startSession(ctx, existing, from);
 	refreshSteamProfile(ctx, existing, steamId).catch(() => {
 		ctx.context.logger.warn("A Steam profile was not refreshed at sign-in");
 	});
@@ -292,9 +294,14 @@ async function takeOverStandInUser(
 /** Signs the browser in as this account. */
 export async function startSession(
 	ctx: GenericEndpointContext,
-	user: SteamUser
+	user: SteamUser,
+	from?: "game"
 ): Promise<void> {
-	const session = await ctx.context.internalAdapter.createSession(user.id);
+	const session = await ctx.context.internalAdapter.createSession(
+		user.id,
+		false,
+		from === "game" ? { inGame: true } : undefined
+	);
 	if (!session) {
 		throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {
 			message: "Could not create a session",

@@ -40,6 +40,9 @@ export const addEmail = createAuthEndpoint(
 	{ body: addEmailBodySchema, method: "POST", use: [sessionMiddleware] },
 	async (ctx) => {
 		const current = ctx.context.session.user;
+		if ((ctx.context.session.session as { inGame?: unknown }).inGame) {
+			refuse("FORBIDDEN", "Open renown.tf in your browser to add an email");
+		}
 		const email = ctx.body.email.trim().toLowerCase();
 		const { password } = ctx.body;
 		const { maxPasswordLength, minPasswordLength } =

@@ -5,7 +5,11 @@
 
 import type { GenericEndpointContext } from "better-auth";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import { CONFIRM_ONCE_MS, type SecondStepMethods } from "@renown/game-data";
+import {
+	CONFIRM_ONCE_MS,
+	FRESH_SIGN_IN_MS,
+	type SecondStepMethods,
+} from "@renown/game-data";
 
 import { matchingStep } from "./second-step-totp";
 
@@ -69,6 +73,18 @@ export async function readMethods(
 		readPasskeys(ctx, userId),
 	]);
 	return { app: isAppOn(app), passkeys: passkeys.length };
+}
+
+/** When a session was signed in, for the rule that a new way to sign in needs
+ *  a sign-in of today. One from the game's window never counts as new. */
+export function isFreshSignIn(
+	session: { createdAt: Date | string; inGame?: unknown },
+	now: number
+): boolean {
+	return (
+		session.inGame !== true &&
+		now - new Date(session.createdAt).getTime() <= FRESH_SIGN_IN_MS
+	);
 }
 
 export function isLocked(row: AppRow, now: number): boolean {

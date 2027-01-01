@@ -13,12 +13,14 @@ export const serverPlaceFields = {
 		.string()
 		.regex(/^[a-z0-9-]{1,16}$/)
 		.optional(),
-	// An HTTPS URL on the game host that answers 204, to time a ping.
+	// An HTTPS URL on the game host that answers 204, to time a ping. One that
+	// is set wrong costs the server its ping, not its whole report.
 	pingUrl: z
 		.string()
 		.max(256)
 		.regex(
 			/^https:\/\/[A-Za-z0-9.-]{1,200}(?::[0-9]{1,5})?\/[A-Za-z0-9._~/-]*$/
 		)
-		.optional(),
+		.optional()
+		.catch(undefined),
 };

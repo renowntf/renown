@@ -9,6 +9,7 @@ import {
 	type TimerWaveRecords,
 } from "@renown/game-data";
 
+import { interruptedDb } from "./test-helpers/interrupted-db";
 import { forgetWaveRecords } from "./timer-wave-records";
 import {
 	ada,
@@ -33,6 +34,9 @@ import {
 // marking a saved run. Example data only: the mercs and runs are made up.
 
 useTimerRoutes();
+
+// After the harness, which mocks what these load.
+const { markTimedRun } = await import("./timer-invalid");
 
 const CASH = { reason: "cash", wave: 3 };
 const BOARD = `/api/renown/timer/board?missionId=${MISSION}&track=mission`;
@@ -248,6 +252,26 @@ describe("Staff marking a saved run", () => {
 		await mark(cheated.runId, { reason: "Example mistake", valid: true });
 		expect(await times()).toEqual([FAST]);
 		expect((await detail(cheated.runId)).place).toBe(1);
+	});
+
+	test("keeps a faster run that is saved while the bests are rebuilt", async () => {
+		await run(SLOW, squadOf(ada));
+		const cheated = await run(SLOW - 60_000, squadOf(ada));
+		const between = interruptedDb(
+			database,
+			"renown_timer_pbs",
+			1,
+			() => run(FAST, squadOf(ada)),
+			"replaceOne"
+		);
+		await markTimedRun(
+			between,
+			cheated.runId,
+			{ reason: "Example reason", valid: false },
+			{ id: "timer-mod", name: "Example mod", role: "mod" },
+			new Date()
+		);
+		expect(await times()).toEqual([FAST]);
 	});
 
 	test("every change is in the staff log once, with who and why", async () => {
