@@ -6,7 +6,12 @@ import { inTurn } from "../lib/in-turn";
 import { addGuideReply, handOverToStaff } from "./guide-messages";
 import type { StoredTicket, StoredTicketMessage } from "./ticket-model";
 import { listOwnTickets, type TicketOwner } from "./ticket-reads";
-import { addPlayerMessage, createTicket, readMessages } from "./ticket-store";
+import {
+	readMessages,
+	storePlayerMessage,
+	storeTicket,
+	tellStaff,
+} from "./ticket-store";
 
 // "Chat with support" is a ticket shown live, never a second store. A
 // player's chat is their newest site ticket of the category "chat": the first
@@ -17,6 +22,7 @@ import { addPlayerMessage, createTicket, readMessages } from "./ticket-store";
 //
 // The player guide answers a new chat first (guide/guide-answer.ts), and goes
 // on until it finds nothing, staff write, or the player asks for a person.
+// Staff are told of a chat only once it is theirs to answer.
 
 const REOPEN_MS = 7 * 24 * 60 * 60_000;
 
@@ -70,28 +76,35 @@ export async function sendChatMessage(
 	// One send at a time, so two quick first messages open one chat.
 	await inTurn(chatTurn(userId), async () => {
 		const chat = await currentChat(db, owner, now);
-		if (chat) {
-			await addPlayerMessage(db, chat, message.text, [], now, message.id);
-		}
+		const { id, text } = message;
+		const stored =
+			chat && (await storePlayerMessage(db, chat, text, [], now, id));
 		const ticket =
 			chat ??
-			(await createTicket(
+			(await storeTicket(
 				db,
 				{
 					category: SUPPORT_CHAT_CATEGORY,
-					messageId: message.id,
+					messageId: id,
 					reporterName: name,
 					source: "site",
 					steamId: owner.steamId,
-					text: message.text,
+					text,
 					userId,
 				},
 				[],
 				now
 			));
-		if (!message.person && (chat === null || chat.assistant)) {
-			const reply = guideReply(message.text);
-			await addGuideReply(db, ticket, reply, message.id, now);
+		// Staff have not had this chat yet.
+		const isFirst = chat === null || Boolean(chat.assistant);
+		let isForStaff = true;
+		if (!message.person && isFirst) {
+			const reply = guideReply(text);
+			await addGuideReply(db, ticket, reply, id, now);
+			isForStaff = !reply.stays;
+		}
+		if (isForStaff && stored?.isNew !== false) {
+			await tellStaff(db, ticket, isFirst ? "new" : "message", now);
 		}
 	});
 	return await readChat(db, owner, now);
@@ -107,6 +120,7 @@ export async function askForPerson(
 		const chat = await currentChat(db, owner, now);
 		if (chat?.assistant) {
 			await handOverToStaff(db, chat, now);
+			await tellStaff(db, chat, "new", now);
 		}
 	});
 	return await readChat(db, owner, now);

@@ -180,6 +180,14 @@ export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 	return admins.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The owners and admins, one Steam ID each: who hears what staff must know. */
+export async function staffToTell(db: Db): Promise<string[]> {
+	const admins = (await allAdmins(db)).filter(
+		(admin) => admin.role === "owner" || admin.role === "admin"
+	);
+	return [...new Set(admins.map((admin) => admin.steamId))];
+}
+
 /** True for an owner, on the list or not. No ban holds for one. */
 export async function isStaffOwner(db: Db, steamId: string): Promise<boolean> {
 	return (await allAdmins(db)).some(

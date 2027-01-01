@@ -203,6 +203,24 @@ export function pushSoon(
 	});
 }
 
+/** The batch on its way to the browsers now; done when nothing is sent. */
+let batchSent: Promise<void> = Promise.resolve();
+let isEnding = false;
+
+/**
+ * For the API's stop: no new batch begins, and the one on its way is done
+ * once this resolves. The next API goes on after it.
+ */
+export async function endAnnouncementPushes(): Promise<void> {
+	isEnding = true;
+	await batchSent;
+}
+
+/** For the tests only: as before endAnnouncementPushes. */
+export function allowAnnouncementPushes(): void {
+	isEnding = false;
+}
+
 /**
  * Sends one announcement from where `claim` says. The place is saved before
  * each batch goes out: a stop in the middle of a batch leaves some of its
@@ -216,6 +234,17 @@ async function pushAnnouncement(
 ): Promise<void> {
 	const { id } = announcement;
 	const notice = announcementNotice(announcement);
+	const sendBatch = async (
+		from: AnnouncementPush,
+		last: string,
+		browsers: readonly StoredPushSubscription[]
+	) => {
+		const next = await moveAnnouncementPush(db, id, from, last, new Date());
+		if (next) {
+			await deliver(db, config, browsers, notice);
+		}
+		return next;
+	};
 	let held: AnnouncementPush | null = claim;
 	while (held) {
 		const browsers = await readSubscriptionsAfter(db, held.after, BATCH);
@@ -225,10 +254,16 @@ async function pushAnnouncement(
 			return;
 		}
 		const ready = await browsersFor(db, browsers, notice.category);
-		held = await moveAnnouncementPush(db, id, held, last, new Date());
-		if (held) {
-			await deliver(db, config, ready, notice);
+		if (isEnding) {
+			return;
 		}
+		// Set before the place is saved, so a stop waits for both.
+		const batch = sendBatch(held, last, ready);
+		batchSent = batch.then(
+			() => undefined,
+			() => undefined
+		);
+		held = await batch;
 	}
 }
 

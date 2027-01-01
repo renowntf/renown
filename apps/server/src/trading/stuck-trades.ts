@@ -1,7 +1,7 @@
 import type { Db } from "mongodb";
 
 import { notifyDb } from "../notification-store";
-import { allAdmins } from "../staff-store";
+import { staffToTell } from "../staff-store";
 import { tradesOf } from "./trade-model";
 
 // A swap takes a moment. One that is still being made after five minutes,
@@ -36,11 +36,7 @@ export async function alertStuckTrades(
 	if (ids.length === 0) {
 		return;
 	}
-	const staff = new Set(
-		(await allAdmins(db))
-			.filter((admin) => admin.role === "owner" || admin.role === "admin")
-			.map((admin) => admin.steamId)
-	);
+	const staff = await staffToTell(db);
 	for (const id of ids) {
 		for (const steamId of staff) {
 			await notifyDb(

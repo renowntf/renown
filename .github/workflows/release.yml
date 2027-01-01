@@ -6,13 +6,15 @@
 #   server-test  runs the plugin's unit tests in a TF2 dedicated server
 #   publish      makes the GitHub Release (a zip, the .smx files, what
 #                changed) and puts the build on GitHub Pages as stable
+#   failed       something above failed: an issue says so
 #
 # scripting/renown_updater.sp on each server reads stable.txt there and
 # installs the build once nobody is on. Nothing here reaches a server,
 # and no step has a secret.
 #
-# To go back: Run workflow with the release to run again. Servers take
-# it once nobody is on, and the next push to master moves them on.
+# To go back: Run workflow with the release to run again. It stops every
+# release that was running or waiting. Servers take the older one once nobody
+# is on, and the next push to master moves them on.
 # Actions are pinned to commit SHAs.
 name: Release
 
@@ -42,8 +44,9 @@ permissions:
   contents: read
 
 concurrency:
-  # One at a time; of the pushes that wait, only the newest runs.
-  group: release
+  # One at a time; of the pushes that wait, only the newest runs. Going back
+  # has its own line: the next push would take its place.
+  group: release${{ inputs.rollback_to != '' && '-back' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -204,6 +207,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
+      actions: write
       contents: read
       id-token: write
       pages: write
@@ -224,8 +228,64 @@ jobs:
           sed '0,/^{/s//{\n\t"rollback" "1"/' stable.txt > site/stable.txt
           head -n 8 site/stable.txt
           grep -q '"rollback" "1"' site/stable.txt
+      # One of them would put its newer build over this one minutes later.
+      - name: Stop the releases on their way
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          before() {
+            gh run list --workflow release.yml --limit 50 --json databaseId,status --jq \
+              ".[] | select(.status != \"completed\" and .databaseId < $GITHUB_RUN_ID) | .databaseId"
+          }
+          for attempt in $(seq 1 18); do
+            runs=$(before)
+            [ -n "$runs" ] || exit 0
+            for run in $runs; do
+              if [ "$attempt" -lt 12 ]; then
+                gh run cancel "$run" || true
+              else
+                gh api -X POST "repos/$GH_REPO/actions/runs/$run/force-cancel" || true
+              fi
+            done
+            sleep 10
+          done
+          echo "::error::a release is still running: stop it by hand, then run this again"
+          exit 1
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: site
       - id: pages
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  failed:
+    needs: [build, server-test, publish, rollback]
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Say that no release came out
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BACK_TO: ${{ inputs.rollback_to }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: A release for the game servers failed
+        run: |
+          what="The release of ${GITHUB_SHA:0:9}"
+          [ -z "$BACK_TO" ] || what="Going back to $BACK_TO"
+          {
+            echo "$what [failed]($RUN). Game servers stay on the build they have."
+            echo
+            echo "Close this issue once a release is out again."
+          } > issue.md
+          open=$(gh issue list --state open --limit 200 --json number,title |
+            jq -r --arg title "$TITLE" '[.[] | select(.title == $title)][0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file issue.md
+          else
+            gh issue create --title "$TITLE" --body-file issue.md \
+              --label type:bug,priority:high,area:plugins,area:game-server
+          fi

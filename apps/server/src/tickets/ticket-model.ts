@@ -63,6 +63,9 @@ export interface StoredTicket {
 	sentId?: string;
 	server: string | null;
 	source: TicketSource;
+	/** When staff were told that the player waits (ticket-staff.ts). Null or
+	 * missing: not since the last staff answer. */
+	staffToldAt?: Date | null;
 	status: TicketStatus;
 	steamId: string | null;
 	subject: string;

@@ -107,8 +107,9 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
-	// Each game server asks every 60 seconds. The asking also runs the
-	// Flash Rush watch and the reminders, so they need no timer of their own.
+	// Each game server asks every 60 seconds. The asking also runs the Flash
+	// Rush watch, so it needs no timer of its own, and the reminders, which
+	// have one for the time no server asks (surge-notices.ts).
 	app.get(
 		"/api/renown/surges/server",
 		route(

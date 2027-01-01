@@ -10,7 +10,8 @@
 #          site and the full server package wait for before they ship
 #   hold   something failed: the pin stays, and an issue says which checks.
 #          That release is tried again once the issue is closed. A newer
-#          release is tried as usual.
+#          release is tried as usual. A pin that moved while release.yml did
+#          not start gets an issue too: run the pin job again.
 #
 # A run started by hand only tests the latest release: it never moves the pin
 # and opens no issue. While AOT issue BLOCKER below is open, the other
@@ -156,28 +157,50 @@ jobs:
     permissions:
       contents: write
       actions: write
+    outputs:
+      moved: ${{ steps.move.outputs.moved }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: master
       - name: Move the pin and start the release
+        id: move
         env:
           COMMIT: ${{ needs.check.outputs.commit }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          start() {
+            for attempt in 1 2 3; do
+              gh workflow run "$1" --ref master && return
+              sleep 10
+            done
+            echo "::error::$1 did not start"
+            return 1
+          }
+          # A push by a workflow starts no other workflow.
+          release() {
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            started=yes
+            start release.yml || started=
+            start ci.yml || started=
+            [ -n "$started" ]
+          }
           for attempt in 1 2 3; do
             git fetch -q origin master && git reset -q --hard origin/master
             bash tools/move-aot-pin.sh "$COMMIT"
-            git diff --quiet && { echo "the pin is there already"; exit 0; }
+            if git diff --quiet; then
+              # Run again after a release that did not start.
+              echo "the pin is there already"
+              release
+              exit
+            fi
             git commit -q -m "AOT $VERSION: the pin follows the release" -- \
               tools/aot.lock.json packages/game-data/src/aot-robots.generated.ts
             if git push -q origin HEAD:master; then
-              # A push by a workflow starts no other workflow.
-              gh workflow run release.yml --ref master
-              gh workflow run ci.yml --ref master
-              exit 0
+              release
+              exit
             fi
             echo "master moved, try $attempt"
           done
@@ -202,8 +225,15 @@ jobs:
           COMMIT: ${{ needs.check.outputs.commit }}
           VERSION: ${{ needs.check.outputs.version }}
           TITLE: ${{ needs.check.outputs.title }}
+          MOVED: ${{ needs.pin.outputs.moved }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          if [ "$MOVED" = yes ]; then
+            echo "Renown is set to Attack on Teufort $VERSION, but [its release did not start]($RUN). Run that run's failed jobs again, then close this issue." > issue.md
+            gh issue create --title "AOT $VERSION: its release did not start" --body-file issue.md \
+              --label type:bug,priority:high,area:plugins,area:game-server
+            exit 0
+          fi
           last=report/second.txt
           [ -f "$last" ] || last=report/first.txt
           {

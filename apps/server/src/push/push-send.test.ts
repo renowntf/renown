@@ -18,7 +18,12 @@ import {
 import { crash, interruptedDb } from "../test-helpers/interrupted-db";
 import type { PushDelivery, PushPayload, PushResult } from "./web-push";
 
-const { pushAnnouncements, pushTuning } = await import("./push-send");
+const {
+	allowAnnouncementPushes,
+	endAnnouncementPushes,
+	pushAnnouncements,
+	pushTuning,
+} = await import("./push-send");
 const { savePushSettings, savePushSubscription } = await import("./push-store");
 
 useNotificationRoutes();
@@ -41,6 +46,7 @@ beforeEach(() => {
 	testEnv.WEB_PUSH_ENABLED = "true";
 	sent = [];
 	answer = () => Promise.resolve("sent");
+	allowAnnouncementPushes();
 	// No test talks to a push service.
 	pushTuning.send = (target, payload, delivery) => {
 		sent.push({ delivery, endpoint: target.endpoint, payload });
@@ -49,6 +55,7 @@ beforeEach(() => {
 });
 
 afterAll(() => {
+	allowAnnouncementPushes();
 	pushTuning.send = realSend;
 	testEnv.WEB_PUSH_ENABLED = undefined;
 });
@@ -324,6 +331,33 @@ describe("an announcement in the browsers", () => {
 			advance(LEASE_OVER_MS);
 			await pushAnnouncements(db(), now());
 			expect(sent).toHaveLength(BROWSERS);
+		});
+
+		test("a stop waits for the batch on its way, the next API sends the rest", async () => {
+			let arrive: () => void = () => undefined;
+			const arrived = new Promise<void>((done) => {
+				arrive = done;
+			});
+			answer = () => arrived.then(() => "sent" as const);
+			const round = pushAnnouncements(db(), now());
+			while (sent.length < 100) {
+				await settle();
+			}
+			let isEnded = false;
+			const ended = endAnnouncementPushes().then(() => {
+				isEnded = true;
+			});
+			await settle();
+			expect(isEnded).toBe(false);
+			arrive();
+			await Promise.all([ended, round]);
+			expect(sent).toHaveLength(100);
+
+			allowAnnouncementPushes();
+			advance(LEASE_OVER_MS);
+			await pushAnnouncements(db(), now());
+			expect(sent).toHaveLength(BROWSERS);
+			expect(reached()).toBe(BROWSERS);
 		});
 
 		test("goes on after its first hour, not after a day", async () => {

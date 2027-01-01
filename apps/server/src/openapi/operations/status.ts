@@ -22,6 +22,19 @@ export const statusOperations = tagged("Status", [
 	{
 		access: "public",
 		description:
+			"Answers as `/health` does, once the database answered a small read. For a monitor that must know whether the API can serve.",
+		errors: { 503: "The database did not answer within 2 seconds." },
+		method: "get",
+		path: "/health/ready",
+		response: {
+			description: "The API is up and its database answers.",
+			json: "HealthAnswer",
+		},
+		summary: "Readiness check",
+	},
+	{
+		access: "public",
+		description:
 			"This document: the OpenAPI 3.1 description of the status, queue and party routes, built from the API's own route definitions. Cached for five minutes.",
 		method: "get",
 		path: SPEC_PATH,

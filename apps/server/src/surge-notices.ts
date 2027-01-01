@@ -5,11 +5,14 @@ import {
 	SURGE_NOTICE_MINUTES,
 	surgeTimeline,
 } from "@renown/game-data";
+import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { insertOnce } from "./lib/mongo-once";
 import { closeNotifications, notifyDb } from "./notification-store";
+import { Database } from "./services/database";
 import {
+	readSurgeSetup,
 	type StoredReminder,
 	SURGE_NOTICES,
 	SURGE_REMINDERS,
@@ -20,6 +23,8 @@ import {
 // that back when the event is cancelled.
 
 const MINUTE = 60_000;
+/** How often the API looks for an event that is due. */
+const ROUND_EVERY = "1 minute";
 
 /** Mercs told about one event at most; the rest are not told. */
 const REMINDER_FANOUT_MAX = 5000;
@@ -238,3 +243,21 @@ export async function noticeSurgeStarting(
 	}
 	return told;
 }
+
+/** One round: reads the plan and tells of what is due. */
+export async function remindOfSurges(db: Db, now: Date): Promise<number> {
+	return await noticeSurgeStarting(db, await readSurgeSetup(db, now), now);
+}
+
+/** The rounds, forked at start: a merc hears of an event also while no game
+ * server asks for the plan, which runs the same telling (routes/surges.ts). */
+export const surgeReminderRounds = Effect.forever(
+	Database.use((database) =>
+		database.run((db) => remindOfSurges(db, new Date()))
+	).pipe(
+		Effect.catchCause((cause) =>
+			Effect.logWarning("The surge reminder round failed", cause)
+		),
+		Effect.andThen(Effect.sleep(ROUND_EVERY))
+	)
+);

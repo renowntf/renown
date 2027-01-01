@@ -4273,6 +4273,39 @@
 					"Status"
 				]
 			}
+		},
+		"/health/ready": {
+			"get": {
+				"description": "Answers as `/health` does, once the database answered a small read. For a monitor that must know whether the API can serve.",
+				"operationId": "getHealthReady",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HealthAnswer"
+								}
+							}
+						},
+						"description": "The API is up and its database answers."
+					},
+					"503": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorAnswer"
+								}
+							}
+						},
+						"description": "The database did not answer within 2 seconds."
+					}
+				},
+				"security": [],
+				"summary": "Readiness check",
+				"tags": [
+					"Status"
+				]
+			}
 		}
 	},
 	"servers": [

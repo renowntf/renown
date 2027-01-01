@@ -208,6 +208,7 @@ export async function setTicketStatus(
 			$set: {
 				assistant: false,
 				closedAt: isClosing ? at : null,
+				staffToldAt: null,
 				status: change.status,
 				updatedAt: at,
 			},

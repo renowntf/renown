@@ -25,6 +25,7 @@ import {
 } from "./ticket-model";
 import { TICKET_OUTBOX } from "./ticket-outbox";
 import { latestPlaceOf } from "./ticket-place";
+import { notifyStaffOfTicket, type TicketNews } from "./ticket-staff";
 
 // The ticket store: numbered tickets, their messages, and the counter that
 // numbers them. A ticket's messages are their own documents, so a reply is
@@ -38,6 +39,9 @@ export const TICKET_MESSAGES = "renown_ticket_messages";
 /** /report's kept Discord files until the form is sent (discord/report-port.ts). */
 export const TICKET_DRAFTS = "renown_ticket_drafts";
 const COUNTERS = "renown_ticket_counter";
+
+/** Staff hear of one ticket once in this time, until they answer it. */
+const STAFF_TOLD_MS = 60 * 60_000;
 
 /** Messages one thread shows: the newest ones. */
 export const THREAD_MAX = 500;
@@ -90,8 +94,49 @@ async function nextNumber(db: Db): Promise<number> {
 	return FIRST_TICKET + (counter?.seq ?? 1);
 }
 
-/** Opens a ticket with the report as its first message. */
+/**
+ * Tells staff that a player waits for them, once an hour for each ticket. It
+ * never fails what the player did.
+ */
+export async function tellStaff(
+	db: Db,
+	ticket: StoredTicket,
+	news: TicketNews,
+	now: number
+): Promise<void> {
+	try {
+		const isTold = await db.collection<StoredTicket>(TICKETS).updateOne(
+			{
+				$or: [
+					{ staffToldAt: null },
+					{ staffToldAt: { $lt: new Date(now - STAFF_TOLD_MS) } },
+				],
+				_id: ticket._id,
+			},
+			{ $set: { staffToldAt: new Date(now) } }
+		);
+		if (isTold.matchedCount === 1) {
+			await notifyStaffOfTicket(db, ticket, news, new Date(now));
+		}
+	} catch (error) {
+		console.warn(`Renown could not tell staff of #${ticket._id}`, error);
+	}
+}
+
+/** Opens a ticket with the report as its first message, and tells staff. */
 export async function createTicket(
+	db: Db,
+	input: TicketInput,
+	files: readonly (IncomingFile & { type: string })[],
+	now: number
+): Promise<StoredTicket> {
+	const ticket = await storeTicket(db, input, files, now);
+	await tellStaff(db, ticket, "new", now);
+	return ticket;
+}
+
+/** Opens a ticket. Staff are not told: the guide may answer it. */
+export async function storeTicket(
 	db: Db,
 	input: TicketInput,
 	files: readonly (IncomingFile & { type: string })[],
@@ -235,6 +280,8 @@ export async function countMessage(
 				$set: {
 					assistant,
 					closedAt: status === "closed" ? at : null,
+					// Staff answered: they hear of the player's next message.
+					...(status === "open" ? {} : { staffToldAt: null }),
 					status,
 					updatedAt: at,
 				},
@@ -264,7 +311,7 @@ export async function readMessages(
 	return newest.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
-/** A player's reply: the ticket opens again for staff. */
+/** A player's reply: the ticket opens again, and staff are told. */
 export async function addPlayerMessage(
 	db: Db,
 	ticket: StoredTicket,
@@ -273,6 +320,29 @@ export async function addPlayerMessage(
 	now: number,
 	id?: string
 ): Promise<StoredTicketMessage> {
+	const { isNew, message } = await storePlayerMessage(
+		db,
+		ticket,
+		text,
+		files,
+		now,
+		id
+	);
+	if (isNew) {
+		await tellStaff(db, ticket, "message", now);
+	}
+	return message;
+}
+
+/** A player's reply, `isNew` unless it is a retry. Staff are not told. */
+export async function storePlayerMessage(
+	db: Db,
+	ticket: StoredTicket,
+	text: string,
+	files: readonly TicketFileRef[],
+	now: number,
+	id?: string
+): Promise<{ isNew: boolean; message: StoredTicketMessage }> {
 	const saved = await insertMessage(db, ticket._id, {
 		at: new Date(now),
 		author: "player",
@@ -280,8 +350,9 @@ export async function addPlayerMessage(
 		id,
 		text,
 	});
-	if (await countMessage(db, ticket, saved, "open")) {
+	const isNew = await countMessage(db, ticket, saved, "open");
+	if (isNew) {
 		publishTicket(ticket);
 	}
-	return saved.message;
+	return { isNew, message: saved.message };
 }

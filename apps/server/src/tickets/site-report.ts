@@ -5,7 +5,12 @@ import { inTurn } from "../lib/in-turn";
 import { isDuplicateKey } from "../lib/mongo-once";
 import { publishTicket } from "./ticket-events";
 import { body, type StoredTicket } from "./ticket-model";
-import { addPlayerMessage, insertMessage, TICKETS } from "./ticket-store";
+import {
+	addPlayerMessage,
+	insertMessage,
+	tellStaff,
+	TICKETS,
+} from "./ticket-store";
 
 // A report from the site's form has the sender's own id, one for each draft.
 // Sent again after a lost answer, it is the same report and the same ticket.
@@ -39,6 +44,7 @@ async function storedReport(
 	});
 	if (!first.isRepeat) {
 		publishTicket(ticket);
+		await tellStaff(db, ticket, "new", now);
 	} else if (first.message.text !== body(text)) {
 		const words = createHash("sha256").update(body(text)).digest("hex");
 		const again = `${id}-${words.slice(0, 16)}`;

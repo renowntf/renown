@@ -24,7 +24,10 @@ import { linkRounds } from "./link-sync";
 import { monthlyMailRounds } from "./mail/monthly-mail";
 import { memberNumberRounds } from "./member-number-store";
 import { ownSiteChangesOnly } from "./own-site";
-import { announcementPushRounds } from "./push/push-send";
+import {
+	announcementPushRounds,
+	endAnnouncementPushes,
+} from "./push/push-send";
 import {
 	foldRenamedStatsAtStart,
 	foldRenamedStatsLater,
@@ -119,12 +122,11 @@ import { secondStepNews } from "./second-step-news";
 import { keepFinishedAppsAtStart } from "./second-step-tidy";
 import { readRequestSession } from "./services/auth";
 import { BootstrapCache } from "./services/bootstrap-cache";
-import { Database } from "./services/database";
-import { GameServers } from "./services/game-servers";
 import { PostMatch } from "./services/post-match";
-import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
+import { staffAlertRounds } from "./staff-alert";
 import { STARTUP_INDEXES } from "./startup-indexes";
 import { setSteamNameStore, steamNameStore } from "./steam-name-store";
+import { surgeReminderRounds } from "./surge-notices";
 import { lateRunRounds } from "./timer-late-runs";
 import { createIdentifyUser } from "./trace/request-user";
 import { LOG_REDACT } from "./trace/secret-patterns";
@@ -365,24 +367,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(lateRunRounds);
 	runtime.runFork(announcementPushRounds);
 	runtime.runFork(monthlyMailRounds);
-	// Staff sync: owners and admins hear when a game server stops fetching
-	// its admins and bans (staff-alert.ts). A failed look changes nothing.
-	runtime.runFork(
-		Effect.forever(
-			Effect.gen(function* () {
-				const gameServers = yield* GameServers;
-				const database = yield* Database;
-				yield* database.run((db) =>
-					alertStaleStaffSync(db, gameServers.ids(), new Date())
-				);
-			}).pipe(
-				Effect.catchCause((cause) =>
-					Effect.logWarning("The staff sync check failed", cause)
-				),
-				Effect.andThen(Effect.sleep(STAFF_ALERT_EVERY))
-			)
-		)
-	);
+	runtime.runFork(surgeReminderRounds);
+	// Owners and admins hear when a game server stops fetching its admins
+	// and bans, or sends no report (staff-alert.ts).
+	runtime.runFork(staffAlertRounds);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),
@@ -394,7 +382,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 				.then(() => runtime.dispose())
 				.finally(() => process.exit(0));
 		endHeldRequests();
-		server.close(stop);
+		const pushesEnded = endAnnouncementPushes();
+		server.close(() => pushesEnded.finally(stop));
 		// A request that hangs must not hold the deploy: stop anyway.
 		setTimeout(stop, SHUTDOWN_GRACE_MS).unref();
 	};
