@@ -176,14 +176,14 @@ body:has(.mc-back:not([hidden])) .nt-stack:not([data-urgent]) {
 @keyframes nt-in {
 	from {
 		opacity: 0;
-		transform: translateX(115%);
+		transform: translateX(var(--nt-from, 115%));
 	}
 }
 
 @keyframes nt-out {
 	to {
 		opacity: 0;
-		transform: translateX(115%);
+		transform: translateX(var(--nt-from, 115%));
 	}
 }
 

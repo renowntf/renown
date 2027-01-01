@@ -64,6 +64,13 @@
 		right: auto;
 		bottom: max(calc(var(--rn-strip) + 10px), calc(var(--nt-lift, 0px) + 10px));
 		left: 12px;
+		--nt-from: -115%;
+	}
+
+	/* A card that waits for no answer lies on the news line at the foot, where
+	   nothing can be pressed: the squad's names stay free. */
+	.rn-frame:has(.lb) .rn-stage__notices .nt-stack:not([data-urgent]) {
+		bottom: max(4px, env(safe-area-inset-bottom, 0px));
 	}
 
 	/* A short message stands there too, clear of Join and the order sheet. A
@@ -81,6 +88,22 @@
 		left: calc(100% + 4px);
 		padding-inline: 8px;
 		white-space: nowrap;
+	}
+
+	/* On the news line the label hides the words under it. */
+	.rn-frame:has(.lb) .rn-stage__notices
+		.nt-stack:not([data-urgent])
+		.nt-stack__more {
+		left: 100%;
+		padding: 9px 14px 7px;
+		border-radius: 0;
+	}
+
+	.rn-frame:has(.lb)
+		.rn-stage__notices
+		.nt-stack:not([data-urgent])
+		.nt-stack__more:not(:hover, :focus-visible) {
+		background: #14110f;
 	}
 }
 
@@ -109,6 +132,35 @@
 	:root:has(.lb[data-sheet="false"]) .rn-stage__notices .nt-stack {
 		right: calc(46% + 14px);
 		bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+		--nt-from: -115%;
+	}
+
+	/* A card that waits for no answer lies on the logo: under it every place
+	   has a button. The bell beside it counts the rest. */
+	:root:has(.lb[data-sheet="false"])
+		.rn-stage__notices
+		.nt-stack:not([data-urgent]) {
+		top: calc(4px + env(safe-area-inset-top, 0px));
+		bottom: auto;
+	}
+
+	:root:has(.lb[data-sheet="false"])
+		.rn-stage__notices
+		.nt-stack:not([data-urgent])
+		.nt-stack__more {
+		display: none;
+	}
+
+	/* The match bar or a question leaves no room for every card over the big
+	   button: the contract's bar steps aside, with both the update does too. */
+	.rn-app:has(.rn-stage__notices > :is(.rn-qbar, .pt-notices)) .lb__strips
+		.gc--strip,
+	.rn-app:has(.rn-stage__notices > .rn-qbar):has(
+			.rn-stage__notices > .pt-notices
+		)
+		.lb__strips
+		.lb-season--strip {
+		display: none;
 	}
 
 	/* No room for a short message under or over the card: for its few seconds
