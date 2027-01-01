@@ -19,6 +19,9 @@
 	min-width: 0;
 	margin-right: var(--ch-dock-w, 0px);
 	overflow: hidden;
+}
+
+.rn-wire__window:not([data-fade]) {
 	-webkit-mask-image: linear-gradient(
 		90deg,
 		transparent,
@@ -36,17 +39,17 @@
 }
 
 /* A wire that stands still (low performance mode, or less motion asked for)
- * starts with a whole word and is moved by hand; its second copy, there for
- * the loop, goes. */
+ * starts with a whole word and is moved by hand, with the soft edge
+ * every scroll area has (lib/scroll-fade.ts); its second copy, there for the
+ * loop, goes. */
 html[data-low-perf] .rn-wire__window {
 	overflow-x: auto;
 	scrollbar-width: none;
-	-webkit-mask-image: linear-gradient(
-		90deg,
-		#000 calc(100% - 48px),
-		transparent
-	);
-	mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+}
+
+html[data-low-perf] .rn-wire__window:not([data-fade]) {
+	-webkit-mask-image: none;
+	mask-image: none;
 }
 
 html[data-low-perf] .rn-wire__track ul[aria-hidden] {
@@ -57,12 +60,11 @@ html[data-low-perf] .rn-wire__track ul[aria-hidden] {
 	.rn-wire__window {
 		overflow-x: auto;
 		scrollbar-width: none;
-		-webkit-mask-image: linear-gradient(
-			90deg,
-			#000 calc(100% - 48px),
-			transparent
-		);
-		mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
+	}
+
+	.rn-wire__window:not([data-fade]) {
+		-webkit-mask-image: none;
+		mask-image: none;
 	}
 
 	.rn-wire__track ul[aria-hidden] {

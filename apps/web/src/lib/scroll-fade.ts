@@ -92,6 +92,9 @@ export const SCROLL_FADE_AREAS = [
 	".cf-sheet__tabs",
 	".lk-kinds",
 	".rn-tabs",
+	// The news line, where it stands still and is moved by hand.
+	".rn-wire__window",
+	"html[data-low-perf] .rn-wire__window",
 	".mc-tabs",
 	".s0-nav ol",
 	".mv-thumbs",
