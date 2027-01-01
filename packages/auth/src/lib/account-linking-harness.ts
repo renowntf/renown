@@ -20,7 +20,7 @@ const { admin } = await import("better-auth/plugins");
 const { setAccountDataHandler } = await import("./account-join");
 const { secondStepPlugins } = await import("./second-step");
 const { steamOpenId } = await import("./steam-openid");
-const { USER_FIELDS } = await import("./user-fields");
+const { accountFields, USER_FIELDS } = await import("./user-fields");
 
 export { setAccountDataHandler };
 
@@ -53,7 +53,12 @@ const auth = betterAuth({
 				Promise.resolve(hash === `test-hash:${password}`),
 		},
 	},
-	plugins: [admin(), steamOpenId(), ...secondStepPlugins("http://web.test")],
+	plugins: [
+		admin(),
+		accountFields(),
+		steamOpenId(),
+		...secondStepPlugins("http://web.test"),
+	],
 	secret: "renown-test-secret-012345678901234567890123",
 	session: { freshAge: 0 },
 	trustedOrigins: ["http://web.test"],

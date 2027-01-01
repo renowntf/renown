@@ -5,7 +5,8 @@ import { whole } from "../lib/stored-values";
 import { latestProgressOf, XP_FIELDS } from "../progress-reads";
 import { storedUserIds } from "../steam-account";
 import { type StoredUser, userName } from "../staff-users";
-import { readBoardSummaries, steamAvatar } from "../steam-friends";
+import { steamAvatar } from "../steam-avatar";
+import { readBoardSummaries } from "../steam-friends";
 import { onlineAmong } from "./presence";
 
 // Mercs as the trading post shows them. The board asks every few seconds, so

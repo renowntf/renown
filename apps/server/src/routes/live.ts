@@ -33,6 +33,7 @@ import { readServerAccess } from "../server-access-store";
 import { Database } from "../services/database";
 import { Queue } from "../services/queue";
 import { LIVE_EXPIRE_MS, pushWaveChange } from "../services/queue-wave";
+import { steamAvatar } from "../steam-avatar";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import {
 	forgetRadar,
@@ -168,13 +169,6 @@ function storedPlayer(known: ReadonlySet<string>) {
 				}
 			: player;
 	};
-}
-
-/** A Steam avatar URL the page may show, or null. */
-function avatar(image: unknown): string | null {
-	return typeof image === "string" && image.startsWith("https://")
-		? image
-		: null;
 }
 
 /** The match a merc is in now, by their Steam ID, or null. */
@@ -472,7 +466,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						...liveMatchFor(
 							stored,
 							steamId,
-							avatar(session.user.image),
+							steamAvatar(session.user.image),
 							liveAvatars(stored.steamIds, now)
 						),
 						location: where?.location ?? null,

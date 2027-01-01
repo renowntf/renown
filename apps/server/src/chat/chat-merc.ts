@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { achievementContractRules } from "../achievement-store";
 import type { AppContext } from "../http";
 import { Auth } from "../services/auth";
-import { steamAvatar } from "../steam-friends";
+import { steamAvatar } from "../steam-avatar";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import type { BadgeRules } from "./chat-badges";
 import { chatRoleOf } from "./chat-staff";

@@ -1,3 +1,4 @@
+import { accountNameProblem } from "@renown/game-data";
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -49,7 +50,12 @@ export default function SignUpForm({
 		validators: {
 			onSubmit: z.object({
 				email: z.email("That is not an email address"),
-				name: z.string().min(2, "A name has at least 2 characters"),
+				name: z.string().superRefine((name, check) => {
+					const message = accountNameProblem(name);
+					if (message) {
+						check.addIssue({ code: "custom", message });
+					}
+				}),
 				password: z.string().min(8, "A password has at least 8 characters"),
 			}),
 		},

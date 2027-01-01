@@ -16,7 +16,7 @@ import {
 	reportingRow,
 } from "./private-server-store";
 import { accountPeople } from "./steam-account";
-import { steamAvatar } from "./steam-friends";
+import { steamAvatar } from "./steam-avatar";
 
 /** The most private servers of others one answer lists. */
 const INVITES_MAX = 10;

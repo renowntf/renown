@@ -64,6 +64,14 @@ export function linkProviders(
 	};
 }
 
+/** Where a link ends that came back too late to know where it started: the
+ *  account page, which has words for it. Better Auth adds `error`. */
+export function linkFailedURL(
+	env: Pick<LinkProviderEnv, "RENOWN_WEB_URL">
+): string {
+	return `${env.RENOWN_WEB_URL.replace(/\/+$/, "")}/account?linked=github`;
+}
+
 /** Which Link buttons can start now, for the account page. Discord never
  *  starts here: the bot's /link links it. */
 export function linkableProviders(

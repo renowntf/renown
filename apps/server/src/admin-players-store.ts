@@ -13,6 +13,7 @@ import { passUntil } from "./pass-store";
 import { latestServerProgress } from "./progress-reads";
 import { type StoredBan, staffBanOf } from "./staff-ban-store";
 import { storedUserIds } from "./steam-account";
+import { steamAvatar } from "./steam-avatar";
 
 // The player lookup of the admin portal (routes/admin-portal.ts): a merc by
 // Steam ID or by part of their name, with the ways into the account, the
@@ -148,7 +149,7 @@ async function playerOf(
 	return {
 		...bannedBy(isBannedNow(user, now), ban),
 		chatMute: await muteOf(db, steamId, now),
-		image: typeof user.image === "string" ? user.image : null,
+		image: steamAvatar(user.image),
 		joinedAt: isoOf(user.createdAt),
 		lastGame: await lastGameOf(db, steamId),
 		links: PLAYER_LINKS.filter((link) => linked.has(link)),

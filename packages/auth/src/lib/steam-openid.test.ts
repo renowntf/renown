@@ -337,3 +337,20 @@ test("Steam not answering goes back to the account page", async () => {
 		"http://web.test/account?steam=unreachable"
 	);
 });
+
+test("an answer without Steam's sign-in fields goes back to the account page", async () => {
+	for (const query of [
+		"",
+		"?openid.mode=cancel",
+		`?state=${"s".repeat(16)}&openid.mode=cancel&openid.ns=http%3A%2F%2Fspecs.openid.net%2Fauth%2F2.0`,
+	]) {
+		const answer = await auth.handler(
+			new Request(`http://renown.test/api/auth/steam/callback${query}`)
+		);
+		expect(answer.status).toBe(302);
+		expect(answer.headers.get("location")).toBe(
+			"http://web.test/account?steam=failed"
+		);
+	}
+	expect(database.session).toHaveLength(0);
+});

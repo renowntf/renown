@@ -76,6 +76,15 @@ type SteamCallbackContext = GenericEndpointContext & {
 	query: z.infer<typeof steamQuerySchema>;
 };
 
+/** The callback with Steam's answer in it. Steam leaves its fields out when
+ *  the merc cancels there: that ends on the account page too. */
+function withSteamAnswer(ctx: GenericEndpointContext): SteamCallbackContext {
+	if (!steamQuerySchema.safeParse(ctx.query).success) {
+		throw ctx.redirect(webURL("/account?steam=failed"));
+	}
+	return ctx as SteamCallbackContext;
+}
+
 async function finishSteamSignIn(ctx: SteamCallbackContext): Promise<never> {
 	const stateVerification = await steamState(ctx);
 	const expectedCallback = new URL(
@@ -219,11 +228,9 @@ export function steamOpenId() {
 			),
 			steamCallback: createAuthEndpoint(
 				"/steam/callback",
-				{
-					method: "GET",
-					query: steamQuerySchema,
-				},
-				async (ctx) => {
+				{ method: "GET" },
+				async (request) => {
+					const ctx = withSteamAnswer(request);
 					try {
 						return await finishSteamSignIn(ctx);
 					} catch (error) {

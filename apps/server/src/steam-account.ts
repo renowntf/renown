@@ -3,6 +3,7 @@ import { type Db, ObjectId } from "mongodb";
 
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
+import { steamAvatar } from "./steam-avatar";
 
 // The Steam account Better Auth linked to a site account.
 
@@ -153,7 +154,7 @@ export async function accountPeople(
 		const steamId = steamIdOfUser.get(String(user._id));
 		if (steamId) {
 			people.set(steamId, {
-				image: typeof user.image === "string" ? user.image : null,
+				image: steamAvatar(user.image),
 				name:
 					typeof user.name === "string" && user.name.trim() !== ""
 						? user.name

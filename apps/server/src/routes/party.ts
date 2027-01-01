@@ -29,7 +29,7 @@ import {
 import { mayPlay } from "../play-gate";
 import { Parties, type PartyPlayer } from "../services/party";
 import { Queue } from "../services/queue";
-import { steamAvatar } from "../steam-friends";
+import { steamAvatar } from "../steam-avatar";
 import { requireSteamId } from "../steam-required";
 import { requireOwnSite } from "./queue";
 

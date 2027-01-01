@@ -7,6 +7,7 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 
 import {
 	linkableProviders,
+	linkFailedURL,
 	linkProviders,
 	SIGN_IN_REFUSED,
 	STEAM_FIRST,
@@ -67,6 +68,7 @@ const auth = betterAuth({
 				Promise.resolve(hash === `test-hash:${password}`),
 		},
 	},
+	onAPIError: { errorURL: linkFailedURL(ENV) },
 	plugins: [socialLinksOnly()],
 	secret: "renown-test-secret-012345678901234567890123",
 	socialProviders: linkProviders(ENV),
@@ -166,5 +168,22 @@ describe("linking, never signing in", () => {
 			`${WEB}/api/auth/callback/github`
 		);
 		expect(url.searchParams.get("client_id")).toBe(ENV.GITHUB_CLIENT_ID);
+	});
+
+	test("an answer from GitHub whose link is gone ends on the account page", async () => {
+		for (const query of [
+			"error=access_denied&state=gone",
+			"code=example&state=gone",
+			"",
+		]) {
+			const answer = await auth.handler(
+				new Request(`${API}/callback/github?${query}`)
+			);
+			expect(answer.status).toBe(302);
+			const end = new URL(answer.headers.get("location") ?? "", API);
+			expect(`${end.origin}${end.pathname}`).toBe(`${WEB}/account`);
+			expect(end.searchParams.get("linked")).toBe("github");
+			expect(end.searchParams.get("error")).toBeTruthy();
+		}
 	});
 });

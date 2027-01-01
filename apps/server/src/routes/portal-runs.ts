@@ -29,7 +29,8 @@ import {
 import { matchQuerySchema } from "../schemas";
 import { privateServers } from "../server-access-store";
 import { Database } from "../services/database";
-import { readSummaries, steamAvatar } from "../steam-friends";
+import { steamAvatar } from "../steam-avatar";
+import { readSummaries } from "../steam-friends";
 import { findLatestServerProgress, findSteamIdForUser } from "../store";
 import { PRIVATE } from "./portal-headers";
 

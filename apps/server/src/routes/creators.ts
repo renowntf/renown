@@ -26,7 +26,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { steamAvatar } from "../steam-friends";
+import { steamAvatar } from "../steam-avatar";
 import { requireSteamId } from "../steam-required";
 import { requireOwnSite } from "./queue";
 

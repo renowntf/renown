@@ -26,6 +26,7 @@ import { countWaitingSubmissions } from "./creators/submission-store";
 import { readPassMarks } from "./pass-store";
 import { clearSecondStep, readMethods } from "./second-step-store";
 import { storedUserIds } from "./steam-account";
+import { steamAvatar } from "./steam-avatar";
 import { readTimerMarks } from "./timer-invalid";
 import { readReportMarks } from "./trading/trade-reports";
 
@@ -124,7 +125,7 @@ export async function readTeam(db: Db): Promise<TeamAnswer> {
 		return role
 			? [
 					{
-						image: typeof user.image === "string" ? user.image : null,
+						image: steamAvatar(user.image),
 						name: nameOf(user),
 						role,
 						steamId: steamIdOf.get(userId) ?? null,

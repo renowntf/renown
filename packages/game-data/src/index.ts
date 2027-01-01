@@ -4,6 +4,7 @@
 // and playlist builders, admin-config-resolve.ts) are not exported.
 
 export * from "./account-history";
+export * from "./account-name";
 export * from "./achievement-progress";
 export * from "./achievements";
 export * from "./activity";

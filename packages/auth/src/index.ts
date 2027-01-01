@@ -10,9 +10,13 @@ import { admin } from "better-auth/plugins";
 import { accountMails } from "./lib/account-mails";
 import { polarClient } from "./lib/payments";
 import { secondStepPlugins } from "./lib/second-step";
-import { linkProviders, socialLinksOnly } from "./lib/social-links";
+import {
+	linkFailedURL,
+	linkProviders,
+	socialLinksOnly,
+} from "./lib/social-links";
 import { steamOpenId } from "./lib/steam-openid";
-import { USER_FIELDS } from "./lib/user-fields";
+import { accountFields, USER_FIELDS } from "./lib/user-fields";
 
 export function createAuth() {
 	// Null while USESEND_API_KEY or EMAIL_FROM is missing: no mail, no error.
@@ -58,6 +62,7 @@ export function createAuth() {
 			...mails?.emailAndPassword,
 		},
 		emailVerification: mails?.emailVerification,
+		onAPIError: { errorURL: linkFailedURL(env) },
 		plugins: [
 			polar({
 				client: polarClient,
@@ -106,6 +111,7 @@ export function createAuth() {
 					: [portal()],
 			}),
 			admin(),
+			accountFields(),
 			steamOpenId(),
 			socialLinksOnly(),
 			...secondStepPlugins(env.RENOWN_WEB_URL),

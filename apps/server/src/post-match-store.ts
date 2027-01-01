@@ -24,7 +24,7 @@ import { keepPlaying } from "./party-presence";
 import { PARTIES, pruneParty, type StoredParty } from "./party-rules";
 import { playIsOpen } from "./play-gate";
 import { storedUserIds } from "./steam-account";
-import { steamAvatar } from "./steam-friends";
+import { steamAvatar } from "./steam-avatar";
 
 // The reads and writes of post-match: its own two collections, and what it
 // looks up elsewhere (the merc's account, party, queue ticket and the game

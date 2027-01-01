@@ -16,7 +16,7 @@ import {
 import { mayPlay, serversClosed } from "../play-gate";
 import type { PartyPlayer } from "../services/party";
 import { PostMatch } from "../services/post-match";
-import { steamAvatar } from "../steam-friends";
+import { steamAvatar } from "../steam-avatar";
 import { requireSteamId } from "../steam-required";
 import { requireOwnSite } from "./queue";
 
