@@ -6,7 +6,7 @@ set -u
 [ "${THROWAWAY:-}" = 1 ] || { echo "This overwrites /etc/nginx. Set THROWAWAY=1 on a throwaway machine."; exit 2; }
 W=$(cd "$(dirname "$0")/.." && pwd)
 S=$(mktemp -d)
-trap 'kill "${STUB:-0}" 2> /dev/null; rm -rf "$S"' EXIT
+trap 'kill "${STUB:-0}" 2> /dev/null; nginx -s stop 2> /dev/null; rm -rf "$S"' EXIT
 fail=0; pass=0
 is() { # is <what> <expected> <got>
 	if [ "$2" = "$3" ]; then pass=$((pass + 1)); echo "PASS $1"; else fail=$((fail + 1)); echo "FAIL $1: expected $2, got $3"; fi
@@ -47,7 +47,8 @@ echo private > /srv/hype-assets/tf/models/notes.txt
 chmod -R a+rX /srv/hype-assets /srv/renown-assets
 
 nginx -t || { echo "FAIL the files do not load"; exit 1; }
-systemctl restart nginx || { echo "FAIL nginx did not start"; exit 1; }
+systemctl stop nginx apache2 2> /dev/null
+nginx || { echo "FAIL nginx did not start"; ss -ltnp | grep -E ":(80|443) "; exit 1; }
 for _ in $(seq 20); do curl -s -o /dev/null http://127.0.0.1:8080/ && break; sleep 0.5; done
 
 # get <scheme> <host> <path> [curl options]: the status code; the body is in $S/out.
