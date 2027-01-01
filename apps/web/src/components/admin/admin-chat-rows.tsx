@@ -136,7 +136,7 @@ export function MuteRow({
 					disabled={busy}
 					onClick={() =>
 						run(
-							() => liftChatMute(mute.steamId),
+							() => liftChatMute(mute.steamId, mute.at),
 							`${mute.name} can write in chat again.`
 						)
 					}

@@ -5,13 +5,15 @@
 // the admin role on every one.
 
 import {
+	parseBanRefusal,
 	parseStaffAnswer,
 	type StaffAdminRequest,
 	type StaffAnswer,
 	type StaffBanRequest,
+	type StaffBanStanding,
 } from "@renown/game-data";
 
-import { type ChatResult, ask } from "../chat/chat-api";
+import { type ChatResult, ask, askOver, liftQuery } from "../chat/chat-api";
 
 const UNAVAILABLE = "Staff lists are not available right now";
 
@@ -48,32 +50,42 @@ export function removeStaffAdmin(
 	);
 }
 
-export function banStaffTarget(
-	ban: StaffBanRequest
-): Promise<ChatResult<StaffAnswer>> {
-	return ask(
+/** Bans. Refused while a longer or wider ban is in force: `standing` is that
+ * one, and a second call with its time as `over` replaces it. */
+export function banStaffTarget(ban: StaffBanRequest): Promise<{
+	result: ChatResult<StaffAnswer>;
+	standing: StaffBanStanding | null;
+}> {
+	return askOver(
 		"/api/renown/admin/staff/bans",
-		{ body: ban, method: "POST" },
+		ban,
 		parseStaffAnswer,
-		"The ban was not saved"
+		"The ban was not saved",
+		parseBanRefusal
 	);
 }
 
-/** Lifts an IP ban by its id, so no address is in a request's path. */
-export function liftStaffIpBan(id: string): Promise<ChatResult<StaffAnswer>> {
+/** Lifts the IP ban made `at`, by its id, so no address is in a request's
+ * path. */
+export function liftStaffIpBan(
+	id: string,
+	at: string | undefined
+): Promise<ChatResult<StaffAnswer>> {
 	return ask(
-		`/api/renown/admin/staff/ip-bans/${encodeURIComponent(id)}`,
+		`/api/renown/admin/staff/ip-bans/${encodeURIComponent(id)}${liftQuery(at)}`,
 		{ method: "DELETE" },
 		parseStaffAnswer,
 		"The ban was not lifted"
 	);
 }
 
+/** Lifts the ban made `at`. */
 export function liftStaffBan(
-	steamId: string
+	steamId: string,
+	at: string | undefined
 ): Promise<ChatResult<StaffAnswer>> {
 	return ask(
-		`/api/renown/admin/staff/bans/${encodeURIComponent(steamId)}`,
+		`/api/renown/admin/staff/bans/${encodeURIComponent(steamId)}${liftQuery(at)}`,
 		{ method: "DELETE" },
 		parseStaffAnswer,
 		"The ban was not lifted"

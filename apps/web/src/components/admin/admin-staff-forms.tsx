@@ -123,6 +123,13 @@ export function ServerChoice({
 	);
 }
 
+/** What the Immunity box says, or null when it is no level. An empty one is
+ * none: not 0. */
+export function immunityLevel(typed: string): number | null {
+	const level = typed.trim() ? Number(typed) : Number.NaN;
+	return Number.isInteger(level) && level >= 0 && level <= 100 ? level : null;
+}
+
 export function StaffAdminForm({
 	admin,
 	note = "",
@@ -186,7 +193,7 @@ export function StaffAdminForm({
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const id = steamId.trim();
-		const level = Number(immunity);
+		const level = immunityLevel(immunity);
 		if (!STAFF_STEAM_ID.test(id)) {
 			setMessage(STEAM_ID_HELP);
 			return;
@@ -199,7 +206,7 @@ export function StaffAdminForm({
 			setMessage("Tick at least one flag.");
 			return;
 		}
-		if (!Number.isInteger(level) || level < 0 || level > 100) {
+		if (level === null) {
 			setMessage("Immunity is a whole number from 0 to 100.");
 			return;
 		}

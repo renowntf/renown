@@ -13,6 +13,7 @@ import { CHAT_PRIVATE, CHAT_UNAVAILABLE } from "../chat/chat-merc";
 import {
 	closeChatReport,
 	deleteChatLine,
+	isAnotherMute,
 	liftChatMute,
 	readChatMod,
 	setChatMute,
@@ -189,6 +190,7 @@ export function registerChatModerationRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
+	// A lift names the mute the page showed by its `at`: a newer one stays.
 	app.delete(
 		"/api/renown/chat/mod/mutes/:steamId",
 		route(
@@ -203,8 +205,19 @@ export function registerChatModerationRoutes(app: Hono<AppEnv>): void {
 				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const lifted = yield* database
-					.run((db) => liftChatMute(db, steamId, staff, now))
+					.run(async (db) =>
+						(await isAnotherMute(db, steamId, c.req.query("at")))
+							? "another"
+							: liftChatMute(db, steamId, staff, now)
+					)
 					.pipe(orUnavailable(CHAT_UNAVAILABLE));
+				if (lifted === "another") {
+					return yield* refuse(
+						409,
+						"Somebody made another mute or ban after you opened this page. Nothing was lifted. Look at it first.",
+						CHAT_PRIVATE
+					);
+				}
 				if (!lifted) {
 					return yield* refuse(404, "No such mute", CHAT_PRIVATE);
 				}

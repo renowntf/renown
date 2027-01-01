@@ -208,6 +208,7 @@ export * from "./smissmas-maps";
 export * from "./spells";
 export * from "./squad";
 export * from "./staff";
+export * from "./staff-ban-over";
 export * from "./staff-ip";
 export * from "./steam-required";
 export * from "./stock-map-labels";

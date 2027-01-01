@@ -117,6 +117,30 @@ export async function ask<T>(
 	return resultOf(await call(path, init), parse, fallback);
 }
 
+/** Sends a mute or ban. One weaker than what is in force is refused with a
+ * 409 and that one: `standing`. Sent again with its time as `over`, it
+ * replaces it. */
+export async function askOver<T, Standing>(
+	path: string,
+	body: unknown,
+	parse: (body: unknown) => T | null,
+	fallback: string,
+	standingOf: (body: unknown) => Standing | null
+): Promise<{ result: ChatResult<T>; standing: Standing | null }> {
+	const answer = await call(path, { body, method: "POST" });
+	return {
+		result: resultOf(answer, parse, fallback),
+		standing:
+			typeof answer !== "string" && answer.status === 409
+				? standingOf(answer.body)
+				: null,
+	};
+}
+
+/** `?at=`: the mute or ban a lift means, so a newer one stays. */
+export const liftQuery = (at: string | undefined) =>
+	at === undefined ? "" : `?at=${encodeURIComponent(at)}`;
+
 const done = (body: unknown) => (isRecord(body) ? true : null);
 
 /** The newest lines, or the page before the line `before`. */
@@ -210,28 +234,26 @@ export function deleteChatLine(
 /** Mutes for `minutes`, or bans from chat with null. Refused for a merc whose
  * mute or ban lasts longer: `standing` is that one, and a second call with
  * its time as `over` replaces it. */
-export async function muteChatMerc(mute: ChatMuteRequest): Promise<{
+export function muteChatMerc(mute: ChatMuteRequest): Promise<{
 	result: ChatResult<ChatModAnswer>;
 	standing: ChatStanding | null;
 }> {
-	const answer = await call("/api/renown/chat/mod/mutes", {
-		body: mute,
-		method: "POST",
-	});
-	return {
-		result: resultOf(answer, parseChatModAnswer, "The mute was not saved"),
-		standing:
-			typeof answer !== "string" && answer.status === 409
-				? parseMuteRefusal(answer.body)
-				: null,
-	};
+	return askOver(
+		"/api/renown/chat/mod/mutes",
+		mute,
+		parseChatModAnswer,
+		"The mute was not saved",
+		parseMuteRefusal
+	);
 }
 
+/** Lifts the mute or ban made `at`. */
 export function liftChatMute(
-	steamId: string
+	steamId: string,
+	at: string | undefined
 ): Promise<ChatResult<ChatModAnswer>> {
 	return ask(
-		`/api/renown/chat/mod/mutes/${encodeURIComponent(steamId)}`,
+		`/api/renown/chat/mod/mutes/${encodeURIComponent(steamId)}${liftQuery(at)}`,
 		{ method: "DELETE" },
 		parseChatModAnswer,
 		"The mute was not lifted"

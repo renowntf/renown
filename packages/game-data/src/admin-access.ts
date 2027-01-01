@@ -191,7 +191,13 @@ export interface AdminPlayer {
 	/** The game servers of a ban that is not on all of them. */
 	bannedOn?: string[];
 	/** A mute or chat ban in force; until null is a ban. */
-	chatMute: { by: string; reason: string; until: string | null } | null;
+	chatMute: {
+		/** When it was made: a lift names it. */
+		at?: string;
+		by: string;
+		reason: string;
+		until: string | null;
+	} | null;
 	image: string | null;
 	/** ISO time the site account was made; null without one. */
 	joinedAt: string | null;
@@ -215,6 +221,7 @@ export interface AdminPlayersAnswer {
 function parseMute(value: unknown): AdminPlayer["chatMute"] {
 	return isRecord(value)
 		? {
+				...(typeof value.at === "string" ? { at: value.at } : {}),
 				by: playerNameText(value.by) ?? "",
 				reason: str(value.reason) ?? "",
 				until: str(value.until),

@@ -10,12 +10,15 @@ import {
 	STAFF_REASON_MAX,
 	STAFF_STEAM_ID,
 	type StaffAnswer,
+	type StaffBanStanding,
 	type StaffServer,
 	staffIp,
 } from "@renown/game-data";
 import { type FormEvent, useState } from "react";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { ChatFormNote } from "../chat/chat-mute-form";
+import { banStandingWords } from "./admin-staff-ban-rows";
 import {
 	Choice,
 	type Option,
@@ -93,6 +96,11 @@ export function StaffBanForm({
 	const [reason, setReason] = useState("");
 	const [chosen, setChosen] = useState<string[]>([STAFF_ALL_SERVERS]);
 	const [message, setMessage] = useState("");
+	/** The longer or wider ban the API refused to replace. */
+	const [stronger, setStronger] = useState<StaffBanStanding | null>(null);
+	const zone = useTimeZone();
+	const labelOf = (id: string) =>
+		servers.find((server) => server.id === id)?.label ?? id;
 
 	async function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -109,9 +117,10 @@ export function StaffBanForm({
 			return;
 		}
 		onSaving(true);
-		const answer = await banStaffTarget({
+		const { result: answer, standing } = await banStaffTarget({
 			minutes: length === FOREVER ? null : Number(length),
 			...(name.trim() ? { name: name.trim() } : {}),
+			...(stronger ? { over: stronger.at } : {}),
 			reason: reason.trim(),
 			servers: chosen,
 			...(target === "ip" ? {} : { steamId: id }),
@@ -122,7 +131,12 @@ export function StaffBanForm({
 		if (answer.ok) {
 			onDone(answer.data, target === "ip" ? address : id);
 		} else {
-			setMessage(answer.error);
+			setStronger(standing);
+			setMessage(
+				standing
+					? `${answer.error} ${banStandingWords(standing, labelOf, zone)}`
+					: answer.error
+			);
 		}
 	}
 
@@ -137,6 +151,7 @@ export function StaffBanForm({
 				legend="Ban"
 				onChange={(next) => {
 					setTarget(next);
+					setStronger(null);
 					setMessage("");
 				}}
 				options={TARGETS}
@@ -149,7 +164,10 @@ export function StaffBanForm({
 						<input
 							inputMode="numeric"
 							maxLength={17}
-							onChange={(event) => setSteamId(event.target.value)}
+							onChange={(event) => {
+								setSteamId(event.target.value);
+								setStronger(null);
+							}}
 							placeholder="76561198000000000"
 							type="text"
 							value={steamId}
@@ -164,7 +182,10 @@ export function StaffBanForm({
 						<input
 							autoComplete="off"
 							maxLength={15}
-							onChange={(event) => setIp(event.target.value)}
+							onChange={(event) => {
+								setIp(event.target.value);
+								setStronger(null);
+							}}
 							placeholder="203.0.113.9"
 							type="text"
 							value={ip}
@@ -212,7 +233,7 @@ export function StaffBanForm({
 					disabled={saving}
 					type="submit"
 				>
-					Ban
+					{stronger ? "Replace it" : "Ban"}
 				</button>
 				<button
 					className="rn-btn rn-btn--sm"

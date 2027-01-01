@@ -278,7 +278,11 @@ describe("Staff: a ban on every server becomes a ban on one", () => {
 		await ban({ steamId: ben.steamId });
 		expect(siteBan()).toEqual({ banned: true, reason: "Cheating" });
 		advance(1000);
-		await ban({ servers: ["teufort-01"], steamId: ben.steamId });
+		await ban({
+			over: new Date(START).toISOString(),
+			servers: ["teufort-01"],
+			steamId: ben.steamId,
+		});
 		expect(siteBan()).toEqual({ banned: false, reason: null });
 		expect((await staffView()).bans).toEqual([
 			expect.objectContaining({
@@ -303,7 +307,11 @@ describe("Staff: a ban on every server becomes a ban on one", () => {
 						: user
 				)
 		);
-		await ban({ servers: ["teufort-01"], steamId: ben.steamId });
+		await ban({
+			over: new Date(START).toISOString(),
+			servers: ["teufort-01"],
+			steamId: ben.steamId,
+		});
 		expect(siteBan()).toEqual({ banned: true, reason: "Chargeback" });
 	});
 });

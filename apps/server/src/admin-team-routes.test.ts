@@ -202,6 +202,7 @@ describe("Admin portal: the player lookup", () => {
 		expect(found).toEqual({
 			banned: false,
 			chatMute: {
+				at: new Date(START).toISOString(),
 				by: admin.name,
 				reason: "Spamming the chat",
 				until: new Date(START + 600_000).toISOString(),

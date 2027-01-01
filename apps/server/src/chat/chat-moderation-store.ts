@@ -218,6 +218,20 @@ export async function setChatMute(
 	return mute;
 }
 
+/** Whether another mute or ban stands now than the one a page showed, made
+ * `at`. */
+export async function isAnotherMute(
+	db: Db,
+	steamId: string,
+	at: string | undefined
+): Promise<boolean> {
+	if (at === undefined) {
+		return false;
+	}
+	const doc = await mutes(db).findOne({ _id: steamId });
+	return doc ? doc.at.toISOString() !== at : false;
+}
+
 /** Lifts a mute or ban. False when the merc had none. */
 export async function liftChatMute(
 	db: Db,

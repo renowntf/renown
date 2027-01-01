@@ -267,6 +267,8 @@ export interface StaffBanRequest {
 	minutes: number | null;
 	/** Optional: the account's or an admin's name is used when it has one. */
 	name?: string;
+	/** The `at` of the longer or wider ban this one replaces. */
+	over?: string;
 	reason: string;
 	servers: string[];
 	steamId?: string;

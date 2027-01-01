@@ -43,6 +43,7 @@ import {
 	staffViewerOf,
 } from "../staff-store";
 import { requestedWait, waitForStaffChange } from "../staff-push";
+import { ANOTHER_BAN, isAnotherBan, staffBanRefusal } from "../staff-ban-over";
 import { banStaff, unbanStaff, unbanStaffIpById } from "../staff-bans";
 import { removeStaffAdmin, saveStaffAdmin } from "../staff-writes";
 import { requireOwnSite } from "./queue";
@@ -103,6 +104,7 @@ const banSchema = z
 			.string()
 			.max(STAFF_NAME_MAX * 2)
 			.optional(),
+		over: z.string().max(40).optional(),
 		reason: oneLine(STAFF_REASON_MAX),
 		servers: z.array(serverIdSchema).min(1).max(20),
 		steamId: steamIdSchema.optional(),
@@ -294,6 +296,8 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
+	// A ban weaker than the one in force is refused with that one, until the
+	// request names it (staff-ban-over.ts).
 	app.post(
 		"/api/renown/admin/staff/bans",
 		route(
@@ -321,31 +325,33 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(403, "Only an owner bans a site admin", PRIVATE);
 				}
 				const now = new Date(yield* Clock.currentTimeMillis);
-				yield* database
-					.run((db) =>
-						banStaff(
-							db,
-							{
-								expiresAt:
-									ban.minutes === null
-										? null
-										: new Date(now.getTime() + ban.minutes * 60_000),
-								ip: ban.ip ?? null,
-								name: ban.name,
-								reason: ban.reason,
-								servers: ban.servers,
-								steamId: ban.steamId ?? null,
-								withIp: ban.withIp,
-							},
-							{ actor: { id: staff.id, name: staff.name }, from: "web", now }
-						)
-					)
+				const asked = {
+					...ban,
+					expiresAt:
+						ban.minutes === null
+							? null
+							: new Date(now.getTime() + ban.minutes * 60_000),
+					ip: ban.ip ?? null,
+					steamId: ban.steamId ?? null,
+				};
+				const refusal = yield* database
+					.run(async (db) => {
+						const refused = await staffBanRefusal(db, asked, staff.you, now);
+						if (!refused) {
+							const actor = { id: staff.id, name: staff.name };
+							await banStaff(db, asked, { actor, from: "web", now });
+						}
+						return refused;
+					})
 					.pipe(orUnavailable(UNAVAILABLE));
-				return yield* staffAnswer(c, staff, now);
+				return refusal
+					? c.json(refusal.body, refusal.status, PRIVATE)
+					: yield* staffAnswer(c, staff, now);
 			})
 		)
 	);
 
+	// A lift names the ban the page showed by its `at`: a newer one stays.
 	app.delete(
 		"/api/renown/admin/staff/bans/:steamId",
 		route(
@@ -360,14 +366,19 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const lifted = yield* database
-					.run((db) =>
-						unbanStaff(db, steamId, {
-							actor: { id: staff.id, name: staff.name },
-							from: "web",
-							now,
-						})
+					.run(async (db) =>
+						(await isAnotherBan(db, { steamId }, c.req.query("at")))
+							? "another"
+							: unbanStaff(db, steamId, {
+									actor: { id: staff.id, name: staff.name },
+									from: "web",
+									now,
+								})
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
+				if (lifted === "another") {
+					return yield* refuse(409, ANOTHER_BAN, PRIVATE);
+				}
 				if (!lifted) {
 					return yield* refuse(404, "No such ban", PRIVATE);
 				}
@@ -392,14 +403,19 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const lifted = yield* database
-					.run((db) =>
-						unbanStaffIpById(db, id, {
-							actor: { id: staff.id, name: staff.name },
-							from: "web",
-							now,
-						})
+					.run(async (db) =>
+						(await isAnotherBan(db, { id }, c.req.query("at")))
+							? "another"
+							: unbanStaffIpById(db, id, {
+									actor: { id: staff.id, name: staff.name },
+									from: "web",
+									now,
+								})
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
+				if (lifted === "another") {
+					return yield* refuse(409, ANOTHER_BAN, PRIVATE);
+				}
 				if (!lifted) {
 					return yield* refuse(404, "No such ban", PRIVATE);
 				}

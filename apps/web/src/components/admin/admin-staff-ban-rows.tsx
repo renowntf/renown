@@ -7,6 +7,7 @@
 import {
 	type StaffBan,
 	type StaffBanSource,
+	type StaffBanStanding,
 	type StaffIpBan,
 	type StaffViewer,
 	staffMay,
@@ -40,6 +41,21 @@ function banLength(expiresAt: string | null, now: number): string {
 	const hours = Math.ceil(minutes / 60);
 	return hours < 48 ? `${hours} h left` : `${Math.ceil(hours / 24)} days left`;
 }
+
+/** The ban in force that a new one would make weaker, in words. */
+export function banStandingWords(
+	{ by, expiresAt, reason, servers }: StaffBanStanding,
+	labelOf: (id: string) => string,
+	zone: string
+): string {
+	const length =
+		expiresAt === null ? "Permanent" : `Until ${shortWhen(expiresAt, zone)}`;
+	return `In force now: ${length}. ${staffServersWords(servers, labelOf)}. By ${by}. Reason: ${reason}`;
+}
+
+/** When the ban on show was made. A ban on the site account does not say. */
+const madeAt = (ban: StaffBan | StaffIpBan) =>
+	ban.source === "site" ? undefined : ban.at;
 
 interface RowProps<Ban> {
 	ban: Ban;
@@ -117,7 +133,10 @@ export function BanRow({
 			{...rest}
 			ban={ban}
 			onLift={() =>
-				run(() => liftStaffBan(ban.steamId), `${ban.name} is unbanned.`)
+				run(
+					() => liftStaffBan(ban.steamId, madeAt(ban)),
+					`${ban.name} is unbanned.`
+				)
 			}
 			title={ban.name}
 		>
@@ -133,7 +152,9 @@ export function IpBanRow({ ban, run, ...rest }: RowProps<StaffIpBan>) {
 		<BanFacts
 			{...rest}
 			ban={ban}
-			onLift={() => run(() => liftStaffIpBan(ban.id), `${ban.ip} is unbanned.`)}
+			onLift={() =>
+				run(() => liftStaffIpBan(ban.id, madeAt(ban)), `${ban.ip} is unbanned.`)
+			}
 			title={ban.name || ban.ip}
 		>
 			<span>{ban.name ? `IP ${ban.ip}` : "IP address"}</span>

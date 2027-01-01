@@ -5,8 +5,9 @@
 
 import type { TradeStack } from "@renown/game-data";
 import { TRADE_READY_LOCK_MS } from "@renown/game-data";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
+import { oneAtATime } from "@/lib/one-at-a-time";
 import { playSound } from "../sound";
 import { tryUntilDone } from "../trade-state";
 import {
@@ -73,16 +74,23 @@ export function useLiveDesk(
 	const theirKey = trade ? sideKey(trade.them.items) : null;
 	const theyAreReady = trade?.them.ready === true;
 
+	const putItems = useMemo(
+		() =>
+			oneAtATime((items: readonly TradeStack[]) =>
+				act({ items, kind: "items" })
+			),
+		[act]
+	);
 	useEffect(() => {
 		if (!pending) {
 			return;
 		}
 		const timer = window.setTimeout(async () => {
-			await act({ items: pending, kind: "items" });
+			await putItems(pending);
 			setPending((current) => (current === pending ? null : current));
 		}, 160);
 		return () => window.clearTimeout(timer);
-	}, [pending, act]);
+	}, [pending, putItems]);
 
 	// The other side changed: it flashes, and Ready is locked for a moment.
 	useEffect(() => {

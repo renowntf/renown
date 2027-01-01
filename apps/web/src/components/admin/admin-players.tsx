@@ -194,7 +194,7 @@ export function AdminPlayersPage() {
 		reread();
 	};
 	const lift = (player: AdminPlayer, steamId: string) =>
-		void press(() => liftChatMute(steamId), {
+		void press(() => liftChatMute(steamId, player.chatMute?.at), {
 			done: `${player.name} can write in chat again.`,
 			read: () => {
 				setLifted(search);

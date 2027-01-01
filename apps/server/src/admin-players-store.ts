@@ -95,6 +95,7 @@ async function muteOf(
 		return null;
 	}
 	return {
+		at: mute.at.toISOString(),
 		by: mute.by.name,
 		reason: mute.reason,
 		until: mute.until ? mute.until.toISOString() : null,
