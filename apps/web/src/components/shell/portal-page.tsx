@@ -88,3 +88,19 @@ export function PortalPage({
 		</div>
 	);
 }
+
+/** The top of the lobby's stage: its heading for screen readers, and the
+ * string lights it wears in winter, one box for each of the bulbs' three
+ * frames (styles/smissmas/chrome.css). */
+export function StageTop({ heading }: { heading?: string }) {
+	return (
+		<>
+			<h1 className="sr-only">{heading ?? "Renown lobby"}</h1>
+			<span aria-hidden="true" className="rn-lights">
+				<i />
+				<i />
+				<i />
+			</span>
+		</>
+	);
+}

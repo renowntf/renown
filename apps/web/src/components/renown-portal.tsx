@@ -44,7 +44,7 @@ import * as Lazy from "./shell/lazy-overlays";
 import { LoadingScreen } from "./shell/loading-screen";
 import { NewsWire, portalWireLines, useTfBirthday } from "./shell/news-wire";
 import { PortalMast } from "./shell/portal-mast";
-import { PortalPage } from "./shell/portal-page";
+import { PortalPage, StageTop } from "./shell/portal-page";
 import { Dock, type PortalTab, TABS } from "./shell/shell-tabs";
 import { SystemMenuButton } from "./shell/system-menu-button";
 import { TabMarks } from "./shell/tab-marks-watch";
@@ -359,7 +359,7 @@ export default function RenownPortal({
 
 			{lobby ? (
 				<div className="rn-stage" data-turn={turn}>
-					<h1 className="sr-only">{pageHeading ?? "Renown lobby"}</h1>
+					<StageTop heading={pageHeading} />
 					<div className="rn-stage__notices">
 						{statusBar("live")}
 						{notices}

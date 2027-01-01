@@ -18,6 +18,7 @@
 
 import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
+import { stageLoop } from "@/lib/stage-loop";
 import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 
@@ -274,11 +275,11 @@ export async function createLineupStage(
 			draw();
 		});
 	}
-	function loop() {
+	const drawing = stageLoop(() => {
 		// Breathing is slow: 30 frames a second is plenty and halves the work.
 		gathered += Math.min(clock.getDelta(), 0.1);
 		if (gathered < 1 / 30 || !pace.free()) {
-			return;
+			return false;
 		}
 		const now = clock.elapsedTime;
 		looks.release(live);
@@ -294,14 +295,15 @@ export async function createLineupStage(
 		looks.turn(columns, gathered);
 		gathered = 0;
 		draw();
-	}
+		return true;
+	});
 	function updateLoop() {
 		const run = visible && !document.hidden && animating() && !disposed;
 		if (run) {
 			clock.getDelta();
-			renderer.setAnimationLoop(loop);
+			drawing.start();
 		} else {
-			renderer.setAnimationLoop(null);
+			drawing.stop();
 			if (visible && !disposed) {
 				requestDraw();
 			}
@@ -437,7 +439,7 @@ export async function createLineupStage(
 		dispose() {
 			disposed = true;
 			token += 1;
-			renderer.setAnimationLoop(null);
+			drawing.stop();
 			if (queued) {
 				cancelAnimationFrame(queued);
 			}

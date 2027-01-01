@@ -3,21 +3,58 @@
 /* String lights strung under the top bar, across the lobby: TF2's
    Festivizer lights (--xm-lights-* in smissmas.css). The bulbs step through
    the material's three frames once a second and glow on its one second
-   sine. Every string of lights on the site uses these two animations. */
-html[data-season="winter"] .rn-stage::before {
+   sine. Each frame is a box of its own (StageTop, portal-page.tsx) and
+   they take turns by opacity: a browser does that without the page's main
+   thread, which a moving background-image woke on every frame (#322). */
+.rn-lights {
+	display: none;
+}
+
+html[data-season="winter"] .rn-lights {
+	display: block;
 	position: absolute;
 	inset: 0 0 auto;
 	z-index: 1;
 	height: 34px;
 	pointer-events: none;
-	content: "";
-	background: var(--xm-lights-1) 0 0 / 132px 34px repeat-x;
 	filter: var(--rn-lift-soft) brightness(1.08);
-	animation:
-		xm-twinkle 3s steps(1) infinite,
-		xm-glow 0.5s ease-in-out infinite alternate;
+	animation: xm-glow 0.5s ease-in-out infinite alternate;
 }
 
+.rn-lights > i {
+	position: absolute;
+	inset: 0;
+	background: var(--xm-lights-1) 0 0 / 132px 34px repeat-x;
+	opacity: 0;
+	animation: xm-turns 3s steps(1) infinite;
+}
+
+/* The one that hangs there when nothing moves (low-perf.css). */
+.rn-lights > i:first-child {
+	opacity: 1;
+}
+
+.rn-lights > i:nth-child(2) {
+	background-image: var(--xm-lights-2);
+	animation-delay: -2s;
+}
+
+.rn-lights > i:nth-child(3) {
+	background-image: var(--xm-lights-3);
+	animation-delay: -1s;
+}
+
+@keyframes xm-turns {
+	0% {
+		opacity: 1;
+	}
+	33.333%,
+	100% {
+		opacity: 0;
+	}
+}
+
+/* The other strings of lights on the site step through the frames here. */
 @keyframes xm-twinkle {
 	0% {
 		background-image: var(--xm-lights-1);
@@ -80,8 +117,11 @@ html[data-season="winter"] .rn-wire li:nth-child(3n)::after {
 }
 
 @media (max-width: 760px) {
-	html[data-season="winter"] .rn-stage::before {
+	html[data-season="winter"] .rn-lights {
 		height: 30px;
+	}
+
+	.rn-lights > i {
 		background-size: 116px 30px;
 	}
 }
