@@ -4,10 +4,13 @@
 // server error is tried again after a wait that grows each time, with some
 // jitter so a page of stages does not ask again all at once. A stage that
 // goes away aborts its download: that is not a failure, so it is neither
-// tried again nor logged. Nothing is cached here, so a stage built again
-// (the page opened again, the "Load 3D" button) downloads afresh.
+// tried again nor logged. Given a store (model-store.ts), a file is downloaded
+// once a page; one that failed is not kept, so the "Load 3D" button downloads it
+// afresh.
 // The browser side of reporting is model-files.ts; this part is plain, so it
 // is tested without a browser (model-load.test.ts).
+
+import type { ModelStore } from "./model-store";
 
 /** Downloads per file before the stage gives up on it. */
 export const MODEL_TRIES = 3;
@@ -143,6 +146,19 @@ class HttpError extends Error {
 	}
 }
 
+/** The file's bytes, in one try. */
+export async function downloadFile(
+	url: string,
+	signal?: AbortSignal,
+	fetchFile: typeof fetch = fetch
+): Promise<ArrayBuffer> {
+	const answer = await fetchFile(url, { signal });
+	if (!answer.ok) {
+		throw new HttpError(answer.status, answer.statusText);
+	}
+	return answer.arrayBuffer();
+}
+
 export interface ModelLoadOptions {
 	/** For tests: the download, the wait and the jitter. */
 	fetchFile?: typeof fetch;
@@ -152,6 +168,8 @@ export interface ModelLoadOptions {
 	report?: (failure: ModelFailure) => void;
 	/** Fires when the stage goes away: the download stops, unlogged. */
 	signal?: AbortSignal;
+	/** Files kept for the page: asked first, in place of `fetchFile`. */
+	store?: ModelStore;
 	tries?: number;
 	wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
@@ -173,6 +191,7 @@ export async function loadModelFile<T>(
 		random = Math.random,
 		report,
 		signal,
+		store,
 		tries = MODEL_TRIES,
 		wait = abortableWait,
 	} = options;
@@ -185,15 +204,16 @@ export async function loadModelFile<T>(
 		let retry = true;
 		try {
 			// biome-ignore lint/performance/noAwaitInLoops: each try waits on the last.
-			const answer = await fetchFile(url, { signal });
-			if (!answer.ok) {
-				throw new HttpError(answer.status, answer.statusText);
-			}
-			return await parse(await answer.arrayBuffer());
+			const bytes = await (store
+				? store.get(url, signal)
+				: downloadFile(url, signal, fetchFile));
+			return await parse(bytes);
 		} catch (error) {
 			if (isAbort(error) || signal?.aborted) {
 				throw abortError();
 			}
+			// A file cut short does not parse: the next try downloads it again.
+			store?.drop(url);
 			reason = reasonOf(error);
 			retry = !(error instanceof HttpError) || error.retry;
 		}

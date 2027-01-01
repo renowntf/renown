@@ -13,6 +13,9 @@ import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
+
+import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
 import type { Column } from "./lineup-columns";
 import { whenPhoneFree } from "./lineup-later";
 import { wantsFlat } from "./lineup-parts";
@@ -62,6 +65,8 @@ export function useLineupCanvas({
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<LineupStage | null>(null);
 	const [mode, setMode] = useState<"wait" | "3d" | "flat">("wait");
+	// The mercs' files may come down: on a phone before the stage does.
+	const [filesWanted, setFilesWanted] = useState(false);
 	const [stageVersion, setStageVersion] = useState(0);
 	const [drawn, setDrawn] = useState<ReadonlySet<number>>(NO_COLUMNS);
 	const lowPerf = useLowPerf().on;
@@ -74,6 +79,7 @@ export function useLineupCanvas({
 			return;
 		}
 		if (lowPerf || wantsFlat()) {
+			setFilesWanted(false);
 			setMode("flat");
 			return;
 		}
@@ -83,8 +89,12 @@ export function useLineupCanvas({
 				if (entries.some((entry) => entry.isIntersecting)) {
 					watch.disconnect();
 					if (later) {
-						stopWaiting = whenPhoneFree(() => setMode("3d"));
+						stopWaiting = whenPhoneFree(
+							() => setMode("3d"),
+							() => setFilesWanted(true)
+						);
 					} else {
+						setFilesWanted(true);
 						setMode("3d");
 					}
 				}
@@ -117,8 +127,10 @@ export function useLineupCanvas({
 		);
 		const reducedMotion = prefersReducedMotion();
 		// The stage's own code comes now too, not with the page.
-		import("./lineup-stage")
-			.then(({ createLineupStage }) => createLineupStage(canvas, reducedMotion))
+		Promise.all([import("./lineup-stage"), loadMercKit()])
+			.then(([{ createLineupStage }]) =>
+				createLineupStage(canvas, reducedMotion)
+			)
 			.then((stage) => {
 				if (cancelled) {
 					stage.dispose();
@@ -139,6 +151,18 @@ export function useLineupCanvas({
 			stageRef.current = null;
 		};
 	}, [mode, watch]);
+
+	// The mercs' files start while the stage itself is still on its way.
+	useEffect(() => {
+		if (!(filesWanted && loadoutsSettled)) {
+			return;
+		}
+		const files = new AbortController();
+		for (const figure of JSON.parse(figuresKey) as StageFigure[]) {
+			startMercFiles(mercModelUrl(figure.classId), figure, files.signal);
+		}
+		return () => files.abort();
+	}, [filesWanted, figuresKey, loadoutsSettled]);
 
 	useEffect(() => {
 		const stage = stageRef.current;

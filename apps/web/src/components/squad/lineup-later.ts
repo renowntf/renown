@@ -6,7 +6,9 @@
 // seconds have passed; the first view comes up and answers first. Until
 // then each merc stands as their class's traced outline (class-shape.tsx
 // ClassShape), never an empty place, as they do on a wider screen for the
-// moment the models load. Wider screens start at once.
+// moment the models load. Their files come down while it waits (`loaded`):
+// that costs the page nothing, and the mercs stand sooner once it is over.
+// Wider screens start at once.
 
 /** The width the lobby lays out for a phone (styles/lobby/phone.css). */
 const PHONE_QUERY = "(max-width: 760px)";
@@ -22,9 +24,11 @@ function phoneLayout(): boolean {
 
 /** Calls `go` at once on a wider screen; on a phone once the page has
  * loaded and then been used or left quiet for QUIET_MS, in an idle moment.
+ * `loaded` runs before it, as soon as the page has loaded or been used.
  * The returned function stops the wait. */
-export function whenPhoneFree(go: () => void): () => void {
+export function whenPhoneFree(go: () => void, loaded: () => void): () => void {
 	if (!phoneLayout()) {
+		loaded();
 		go();
 		return () => undefined;
 	}
@@ -44,6 +48,7 @@ export function whenPhoneFree(go: () => void): () => void {
 		}
 		done = true;
 		unlisten();
+		loaded();
 		if (typeof window.requestIdleCallback === "function") {
 			idle = window.requestIdleCallback(go, { timeout: 1500 });
 		} else {
@@ -51,6 +56,7 @@ export function whenPhoneFree(go: () => void): () => void {
 		}
 	}
 	function afterLoad() {
+		loaded();
 		timer = window.setTimeout(start, QUIET_MS);
 	}
 	for (const type of USE_EVENTS) {

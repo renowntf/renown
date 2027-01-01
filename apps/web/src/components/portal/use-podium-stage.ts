@@ -13,6 +13,7 @@ import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { hasWebGL, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
 
 import { loadMercKit, lowPowerDevice, mercModelUrl } from "./merc-stage-kit";
 import { type PodiumPlace, podiumClassOf } from "./podium-places";
@@ -168,6 +169,18 @@ export function usePodiumStage(
 			setDrawn(NOTHING_DRAWN);
 		};
 	}, [live, canvasRef, zones, watch]);
+
+	// The mercs' files start while the stage itself is still on its way.
+	useEffect(() => {
+		if (!live) {
+			return;
+		}
+		const files = new AbortController();
+		for (const figure of figures) {
+			startMercFiles(mercModelUrl(figure.classId), figure, files.signal);
+		}
+		return () => files.abort();
+	}, [live, figures]);
 
 	useEffect(() => {
 		if (stageVersion > 0) {

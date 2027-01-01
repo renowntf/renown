@@ -10,13 +10,24 @@ import type {
 } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import {
+	downloadFile,
 	failureLine,
 	loadModelFile,
 	type ModelFailure,
 	ModelLoadError,
 } from "./model-load";
+import { modelStore } from "./model-store";
 import { reportClientError } from "./trace/trace-send";
 import { addCrumb, sessionStore } from "./trace/trace-trail";
+
+/** The page's model files: every stage takes them from here. */
+const store = modelStore((url, signal) => downloadFile(url, signal));
+
+/** Starts a file's download before the stage that needs it is there. A
+ * failure is the stage's to log: it asks again. */
+export function startModelFile(url: string, signal: AbortSignal): void {
+	store.get(url, signal).catch(() => undefined);
+}
 
 /** Writes one failed try down; the last one is sent as an error. */
 export function logModelFailure(failure: ModelFailure): void {
@@ -56,6 +67,7 @@ export function modelFiles(
 			loadModelFile(url, (bytes) => loader.parseAsync(bytes, folderOf(url)), {
 				report: logModelFailure,
 				signal,
+				store,
 			}),
 	};
 }

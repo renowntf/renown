@@ -32,9 +32,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { hasWebGL, lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { startMercFiles } from "@/lib/tf-stage-renown/merc-files";
 
 import { ClassShape } from "../squad/class-shape";
-import { mercModelUrl } from "./merc-stage-kit";
+import { loadMercKit, mercModelUrl } from "./merc-stage-kit";
 import {
 	retryAfterState,
 	type StageRetry,
@@ -44,15 +45,24 @@ import {
 	releaseContext,
 	runMercStage,
 	STAGE_REBUILDS,
-	type StageRun,
 	type StageState,
 } from "./merc-stage-run";
-import type { Stage } from "./merc-stage-scene";
+import type { Stage, StageOptions } from "./merc-stage-scene";
 import { usePressWord } from "./use-press-word";
 
-/** Builds the scene, its code downloaded with the first stage. */
-const createStage: StageRun["create"] = async (canvas, options) => {
-	const scene = await import("./merc-stage-scene");
+/** Builds the scene, its code and three.js downloaded side by side with the
+ * first stage. One that went away meanwhile is never built: what the merc
+ * wears often changes while they load. */
+const createStage = async (
+	canvas: HTMLCanvasElement,
+	options: StageOptions,
+	signal: AbortSignal
+): Promise<Stage> => {
+	const [scene] = await Promise.all([
+		import("./merc-stage-scene"),
+		loadMercKit(),
+	]);
+	signal.throwIfAborted();
 	return scene.createStage(canvas, options);
 };
 
@@ -179,9 +189,13 @@ export function MercStage({
 			onWearRef.current?.(new Set());
 			return;
 		}
-		return runMercStage({
+		const files = new AbortController();
+		if (hasWebGL()) {
+			startMercFiles(url, dressing, files.signal);
+		}
+		const stop = runMercStage({
 			canvas,
-			create: createStage,
+			create: (on, options) => createStage(on, options, files.signal),
 			hasWebGL,
 			onRebuild: () => setBuild((count) => count + 1),
 			onRetryable: () => setRetry("offer"),
@@ -212,6 +226,10 @@ export function MercStage({
 			rebuilds: { left: STAGE_REBUILDS - build },
 			release: releaseContext,
 		});
+		return () => {
+			stop();
+			files.abort();
+		};
 	}, [
 		url,
 		silhouette,
