@@ -192,12 +192,16 @@ export async function storeTicket(
 	return ticket;
 }
 
-/** Files that arrive after the report (Discord's), on its first message. */
+/**
+ * Files that arrive after the report (Discord's), on its first message, and a
+ * line in it for each that could not be kept.
+ */
 export async function attachToReport(
 	db: Db,
 	number: number,
 	files: readonly (IncomingFile & { type: string })[],
-	now: number
+	now: number,
+	missing: readonly string[] = []
 ): Promise<void> {
 	const collection = db.collection<StoredTicketMessage>(TICKET_MESSAGES);
 	const [first] = await collection
@@ -205,13 +209,18 @@ export async function attachToReport(
 		.sort({ at: 1 })
 		.limit(1)
 		.toArray();
-	if (!first || files.length === 0) {
+	if (!first || files.length + missing.length === 0) {
 		return;
 	}
 	const refs = await saveTicketFiles(db, number, files, new Date(now));
 	await collection.updateOne(
 		{ _id: first._id },
-		{ $set: { files: [...first.files, ...refs] } }
+		{
+			$set: {
+				files: [...first.files, ...refs],
+				text: [first.text, ...missing].join("\n\n"),
+			},
+		}
 	);
 }
 

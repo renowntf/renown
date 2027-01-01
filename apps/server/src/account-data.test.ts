@@ -212,6 +212,76 @@ test("the recruitment drive keeps the better counts and every claim", async () =
 	]);
 });
 
+/** An email account with a full drive; the Steam account was paid 10 XP. */
+function seedPaidDrive(announcedAt: Date | null) {
+	database.seed("renown_enlistments", [
+		enlistment(join.fromUserId, {
+			email: "merc@example.com",
+			enlistedAt: EARLY,
+			number: 3,
+			region: "eu",
+		}),
+		enlistment(join.intoUserId, { number: 9, steamId: join.steamId }),
+	]);
+	database.seed("renown_recruit_drives", [
+		{
+			_id: join.fromUserId,
+			bestStreak: 30,
+			checkInTotal: 30,
+			claimed: ["call-up", "season-update"],
+			lastCheckInDay: 20_790,
+			streak: 30,
+			updatedAt: LATE,
+		},
+	]);
+	database.seed("renown_recruit_payouts", [
+		{
+			_id: join.intoUserId,
+			announcedAt,
+			announcedBy: announcedAt ? "teufort-01" : null,
+			rewards: ["kept-reward"],
+			steamId: join.steamId,
+			struckAt: LATE,
+			xp: 10,
+		},
+	]);
+}
+
+test("a drive payout no server took yet is raised to the joined drive", async () => {
+	seedPaidDrive(null);
+
+	await joinAccountData(db, join, NOW);
+	const once = structuredClone(database.documents("renown_recruit_payouts"));
+	await joinAccountData(db, join, NOW);
+
+	const payout = stored("renown_recruit_payouts", join.intoUserId);
+	expect(payout?.xp).toBeGreaterThan(10);
+	expect(payout?.rewards).toContain("kept-reward");
+	expect(payout?.rewards).not.toHaveLength(1);
+	expect(database.documents("renown_recruit_payouts")).toEqual(once);
+	expect(database.documents("renown_xp_grants")).toEqual([]);
+});
+
+test("a drive payout a server took gets the rest as one XP grant", async () => {
+	seedPaidDrive(null);
+	await joinAccountData(db, join, NOW);
+	const whole = stored("renown_recruit_payouts", join.intoUserId)?.xp as number;
+	database.clear();
+	seedPaidDrive(LATE);
+
+	await joinAccountData(db, join, NOW);
+	await joinAccountData(db, join, NOW);
+
+	// The XP a server already added is not paid again.
+	expect(stored("renown_recruit_payouts", join.intoUserId)).toMatchObject({
+		announcedAt: LATE,
+		xp: 10,
+	});
+	expect(database.documents("renown_xp_grants")).toMatchObject([
+		{ paidAt: null, steamId: join.steamId, xp: whole - 10 },
+	]);
+});
+
 test("the Steam account keeps its own profile and takes one it lacks", async () => {
 	database.seed("renown_profiles", [
 		{ _id: join.fromUserId, badges: ["early"] },

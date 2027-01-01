@@ -14,6 +14,7 @@ import {
 	RECRUIT_DRIVES,
 	type StoredRecruitDrive,
 } from "./recruit-drive-model";
+import { joinRecruitPayout } from "./recruit-payout-join";
 import { carryStaffBan } from "./staff-bans";
 import { joinTickets } from "./tickets/ticket-join";
 
@@ -174,6 +175,7 @@ export async function joinAccountData(
 ): Promise<void> {
 	await joinEnlistments(db, join, now);
 	await joinRecruitDrives(db, join, now);
+	await joinRecruitPayout(db, join, now);
 	await joinProfiles(db, join);
 	await moveAnnouncementMarks(db, join.fromUserId, join.steamId);
 	await joinTickets(db, join);

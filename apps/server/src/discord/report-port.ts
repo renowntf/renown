@@ -3,7 +3,12 @@ import { randomBytes } from "node:crypto";
 import type { DiscordData, ReportFile } from "discord/data";
 import type { Db } from "mongodb";
 
-import { checkFiles, FILE_LIMITS, type IncomingFile } from "../tickets/ticket-files";
+import {
+	checkFiles,
+	FILE_LIMITS,
+	type IncomingFile,
+} from "../tickets/ticket-files";
+import { line } from "../tickets/ticket-model";
 import {
 	attachToReport,
 	createTicket,
@@ -15,7 +20,8 @@ import { createLimiter } from "../trace/trace-limits";
 // files (Discord's signed CDN addresses, not the bytes) until they send the
 // form; the sent form opens a ticket at once, so the answer goes out inside
 // Discord's 3 seconds, and the files are fetched from Discord's CDN after,
-// checked like the site's uploads, and put on the ticket's first message.
+// checked like the site's uploads, and put on the ticket's first message. A
+// file that cannot be kept is named there, so staff know to ask for it.
 
 /** As long as a form may stay open: an interaction's 15 minutes. */
 export const DRAFT_MS = 15 * 60_000;
@@ -78,7 +84,10 @@ export async function fetchReportFile(
 	}
 }
 
-/** Fetches a report's files and puts the ones that pass on the ticket. */
+/**
+ * Fetches a report's files and puts the ones that pass on the ticket. The
+ * others are named on it, with the reason.
+ */
 export async function attachReportFiles(
 	source: ReportPortSource,
 	number: number,
@@ -87,17 +96,20 @@ export async function attachReportFiles(
 	const fetched = await Promise.all(
 		files.map((file) => fetchReportFile(file, source.fetchFile))
 	);
-	const passed = fetched
-		.filter((file): file is IncomingFile => file !== null)
-		.flatMap((file) => {
-			const checked = checkFiles([file]);
-			return checked.ok ? checked.files : [];
-		});
-	if (passed.length > 0) {
-		await source.run((db) =>
-			attachToReport(db, number, passed, source.now())
-		);
-	}
+	const missing: string[] = [];
+	const passed = fetched.flatMap((file, index) => {
+		const checked = file ? checkFiles([file]) : null;
+		if (checked?.ok) {
+			return checked.files;
+		}
+		const name = line(files[index]?.name) ?? "a file";
+		const reason = checked?.error ?? "It could not be read from Discord.";
+		missing.push(`Not attached: ${name}. ${reason}`);
+		return [];
+	});
+	await source.run((db) =>
+		attachToReport(db, number, passed, source.now(), missing)
+	);
 	return passed.length;
 }
 

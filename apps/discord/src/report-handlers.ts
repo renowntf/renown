@@ -157,7 +157,9 @@ function sentEmbed(
 		where.length
 			? `Where: ${where.join(" on ")}${facts.placeFrom === "live" || facts.placeFrom === "session" ? " (your last match)" : ""}`
 			: null,
-		facts.files ? `Files: ${facts.files}` : null,
+		facts.files
+			? `Files: ${facts.files}, added to the ticket now. Staff see it there when one cannot be kept.`
+			: null,
 		facts.linked
 			? `Read it on your account: ${siteUrl.replace(/\/+$/, "")}/account/tickets/${number}`
 			: "Link your Steam account with /link to see it on your account page too.",

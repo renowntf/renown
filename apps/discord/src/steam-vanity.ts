@@ -6,7 +6,8 @@ import { z } from "zod";
 // error or an answer. Answers are kept in memory for a while.
 
 const STEAM_API = "https://api.steampowered.com";
-const TIMEOUT_MS = 4000;
+/** Discord takes an answer for 3 seconds; the command reads more after this. */
+const TIMEOUT_MS = 1500;
 const TTL_MS = 600_000;
 const MEMORY = 2000;
 

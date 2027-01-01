@@ -9,6 +9,7 @@ const GRANT_SOURCES: Readonly<Record<string, string>> = {
 	"community-goal": "Community contract",
 	"daily-duty": "Daily duty",
 	levels: "Levels",
+	"recruit-drive": "Recruit Drive",
 	"season-pass": "Season pass",
 	"tf-birthday": "Team Fortress birthday",
 };
