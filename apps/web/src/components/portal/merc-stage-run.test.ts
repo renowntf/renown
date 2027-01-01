@@ -149,6 +149,7 @@ describe("a stage whose WebGL context is lost", () => {
 		stage.build(late);
 		await Promise.resolve();
 		expect(late.dispose).toHaveBeenCalledTimes(1);
+		expect(stage.release).not.toHaveBeenCalled();
 		expect(stage.stages.filter(Boolean)).toEqual([]);
 		expect(stage.states).toEqual(["loading", "failed"]);
 	});
@@ -195,11 +196,14 @@ describe("a stage whose WebGL context is lost", () => {
 		stage.stop();
 		expect(stage.release).toHaveBeenCalledTimes(1);
 		expect(stage.release.mock.calls[0]?.[0]).toBe(stage.canvas);
-		// Gone before its scene was in: no context of its own to hand back
-		// (the late scene is freed when it lands).
+		// Gone before its scene was in: freed and handed back when it lands.
 		const early = start();
 		early.stop();
 		expect(early.release).not.toHaveBeenCalled();
+		await early.ready();
+		expect(early.scene.dispose).toHaveBeenCalledTimes(1);
+		expect(early.release).toHaveBeenCalledTimes(1);
+		expect(early.stages.filter(Boolean)).toEqual([]);
 	});
 
 	test("releaseContext loses a live context, and leaves a lost one", () => {

@@ -10,6 +10,8 @@
 
 import type * as Three from "three";
 
+import { sceneReflection } from "@/lib/room-reflection";
+
 import type { StampCanvases } from "./logo-stamp";
 
 /** The metal. Designer's dials. */
@@ -145,20 +147,18 @@ export function goldRoom(
 }
 
 /** A studio as the reflected room, made once for the renderer. */
-export function studioRoom(
+export async function studioRoom(
 	THREE: typeof Three,
 	renderer: Three.WebGLRenderer,
 	room: StudioRoom
 ): Promise<Three.Texture> {
 	const scene = studio(THREE, room);
-	const pmrem = new THREE.PMREMGenerator(renderer);
-	const { texture } = pmrem.fromScene(scene, 0.02);
-	pmrem.dispose();
+	const texture = await sceneReflection(THREE, renderer, scene, 0.02);
 	scene.traverse((part) => {
 		if (part instanceof THREE.Mesh) {
 			part.geometry.dispose();
 			part.material.dispose();
 		}
 	});
-	return Promise.resolve(texture);
+	return texture;
 }

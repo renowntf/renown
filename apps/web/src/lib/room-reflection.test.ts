@@ -9,6 +9,7 @@ function device() {
 	const log: string[] = [];
 	const programs: { getUniforms: () => void; isReady: () => boolean }[] = [];
 	let asks = 0;
+	let lost = false;
 	const named = (what: string, scene: THREE.Object3D) => {
 		const { material } = scene as THREE.Mesh;
 		log.push(`${what} ${(material as THREE.Material)?.name ?? "room"}`);
@@ -30,7 +31,7 @@ function device() {
 		getActiveCubeFace: () => 0,
 		getActiveMipmapLevel: () => 0,
 		getClearColor: (color: THREE.Color) => color,
-		getContext: () => ({ isContextLost: () => false }),
+		getContext: () => ({ isContextLost: () => lost }),
 		getRenderTarget: () => null,
 		info: { programs },
 		render: (scene: THREE.Object3D) => named("draw", scene),
@@ -39,7 +40,14 @@ function device() {
 		toneMapping: THREE.LinearToneMapping,
 		xr: { enabled: false },
 	};
-	return { asks: () => asks, log, renderer };
+	return {
+		asks: () => asks,
+		log,
+		lose: () => {
+			lost = true;
+		},
+		renderer,
+	};
 }
 
 describe("roomReflection", () => {
@@ -72,6 +80,19 @@ describe("roomReflection", () => {
 		expect(drawn.length).toBeGreaterThan(0);
 		expect(drawn).toEqual(compiled);
 		expect(new Set(drawn).has("PMREMGGXConvolution")).toBe(true);
+	});
+
+	test("draws nothing once its canvas went away", async () => {
+		const { asks, log, lose, renderer } = device();
+		const made = roomReflection(
+			THREE,
+			renderer as unknown as THREE.WebGLRenderer
+		);
+		lose();
+		const texture = await made;
+		expect(texture.isTexture).toBe(true);
+		expect(asks()).toBe(0);
+		expect(log.some((entry) => entry.startsWith("draw"))).toBe(false);
 	});
 
 	test("leaves the renderer's own settings alone", async () => {

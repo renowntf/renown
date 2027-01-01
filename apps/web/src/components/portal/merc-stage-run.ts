@@ -128,7 +128,12 @@ export function runMercStage(run: StageRun): () => void {
 					stage = made;
 					run.onStage(made);
 				} else {
+					// Stopped while it was being built: its context goes back
+					// too, unless the canvas is still in use (React's strict mode).
 					made.dispose();
+					if (!(lost || canvas.isConnected)) {
+						run.release(canvas);
+					}
 				}
 			})
 			.catch((error: unknown) => live() && fail(error));
