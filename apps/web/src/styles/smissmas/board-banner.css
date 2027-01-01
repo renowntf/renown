@@ -23,7 +23,7 @@
 	pointer-events: none;
 	content: "";
 	background: var(--xm-lights-1) 0 -3px / 132px 34px repeat-x;
-	filter: drop-shadow(0 2px 0 rgba(30, 12, 10, 0.3)) brightness(var(--xm-glow));
+	filter: drop-shadow(0 2px 0 rgba(30, 12, 10, 0.3)) brightness(1.08);
 	animation:
 		xm-twinkle 3s steps(1) infinite,
 		xm-glow 0.5s ease-in-out infinite alternate;

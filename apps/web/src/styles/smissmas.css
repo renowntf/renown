@@ -22,14 +22,6 @@
 @import "./smissmas/year-tag.css";
 @import "./smissmas/less-motion.css";
 
-/* The glow of the lit bulbs: the material's one second sine on their
-   self-illumination, 0.8 to 1.1 (smissmas/chrome.css). */
-@property --xm-glow {
-	syntax: "<number>";
-	inherits: false;
-	initial-value: 1;
-}
-
 :root {
 	--xm-red: #b8383b;
 	--xm-red-dark: #7e2527;

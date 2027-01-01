@@ -12,7 +12,7 @@ html[data-season="winter"] .rn-stage::before {
 	pointer-events: none;
 	content: "";
 	background: var(--xm-lights-1) 0 0 / 132px 34px repeat-x;
-	filter: var(--rn-lift-soft) brightness(var(--xm-glow));
+	filter: var(--rn-lift-soft) brightness(1.08);
 	animation:
 		xm-twinkle 3s steps(1) infinite,
 		xm-glow 0.5s ease-in-out infinite alternate;
@@ -30,12 +30,15 @@ html[data-season="winter"] .rn-stage::before {
 	}
 }
 
+/* The bulbs hang at their brightest (brightness 1.08) and the glow only fades
+   them. A browser fades without the page's main thread; a moving `filter`
+   made it repaint the whole string on every frame. */
 @keyframes xm-glow {
 	from {
-		--xm-glow: 0.9;
+		opacity: 0.84;
 	}
 	to {
-		--xm-glow: 1.08;
+		opacity: 1;
 	}
 }
 

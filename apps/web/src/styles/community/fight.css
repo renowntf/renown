@@ -131,7 +131,7 @@
 	height: 34px;
 	pointer-events: none;
 	background: var(--xm-lights-1) repeat-x 0 0 / 132px 34px;
-	filter: brightness(var(--xm-glow));
+	filter: brightness(1.08);
 	animation:
 		xm-twinkle 3s steps(1) infinite,
 		xm-glow 0.5s ease-in-out infinite alternate;
