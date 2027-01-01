@@ -64,6 +64,33 @@
 	}
 }
 
+/* The smallest phones: the stamp stands beside the number, not on it. */
+@media (max-width: 374px) {
+	.enl-card__number {
+		font-size: 50px;
+	}
+
+	.rn-stamp.enl-card__stamp {
+		font-size: 17px;
+		border-width: 3px;
+	}
+
+	.enl-tally {
+		gap: 10px;
+		padding: 12px;
+	}
+
+	.enl-tally__wheels b {
+		width: 30px;
+		height: 42px;
+		font-size: 28px;
+	}
+
+	.enl-tally small {
+		font-size: 15px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.enl *,
 	.enl *::before,

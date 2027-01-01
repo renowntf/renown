@@ -1,4 +1,8 @@
 :root {
+	/* The smallest letters of a text box. Under 16px a phone or a tablet zooms
+	   the page in when a finger taps the box: 16px on touch (below). */
+	--rn-field-min: 0px;
+
 	/* Wall and panels: dark outpost timber */
 	--rn-wall-deep: #171311;
 	--rn-wall: #26201c;
@@ -150,5 +154,11 @@
 @media (min-width: 761px) {
 	:root {
 		--rn-float-gap: 12px;
+	}
+}
+
+@media (pointer: coarse) {
+	:root {
+		--rn-field-min: 16px;
 	}
 }

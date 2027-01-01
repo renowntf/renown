@@ -103,6 +103,7 @@
 	width: 100%;
 	padding: 8px 10px;
 	font: inherit;
+	font-size: max(14px, var(--rn-field-min));
 	color: var(--rn-ink);
 	color-scheme: light;
 	background: var(--rn-paper);

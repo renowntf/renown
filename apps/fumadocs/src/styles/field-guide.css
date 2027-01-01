@@ -56,7 +56,7 @@
 	:has(> :nth-child(4):last-child),
 	:has(> :nth-child(7):last-child)
 ) {
-	--tile: clamp(22.2%, (568px - 100%) * 999, 45%);
+	--tile: clamp(22.2%, (640px - 100%) * 999, 45%);
 }
 
 .fg-facts:has(> :nth-child(6):last-child) {
@@ -65,7 +65,7 @@
 
 .fg-facts div {
 	flex: 1 1 var(--tile);
-	min-width: 0;
+	min-width: min-content;
 	padding: 10px 12px 9px;
 	background: var(--rn-panel);
 	border-radius: var(--rn-r-control);
@@ -84,7 +84,7 @@
 	line-height: 1.05;
 	color: var(--rn-cream);
 	text-transform: uppercase;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 }
 
 /* "In short": the paper slip of the main site, ink on cream. It is a block of

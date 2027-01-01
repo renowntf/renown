@@ -1,15 +1,6 @@
 /* ---------- A tablet held upright: daily duty ---------- */
 
 @media (min-width: 761px) and (max-width: 1024px) {
-	/* A star day's prize on one line, so it stays under its star. */
-	.pc-grid .pc-mark {
-		right: -10px;
-		left: -10px;
-		padding: 0;
-		letter-spacing: 0;
-		white-space: nowrap;
-	}
-
 	/* The carried banner leans past its slip's left edge. */
 	.pc-pocket__item--banner {
 		padding-left: 28px;

@@ -3,6 +3,7 @@
 .enl-card {
 	position: relative;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	grid-area: card;
 	gap: 18px;
 	padding: 26px 28px 24px;

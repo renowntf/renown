@@ -282,6 +282,9 @@
 /* Under a screen's title one shows at a time: notifications-queue.css. */
 .nt-banner {
 	display: grid;
+	/* Never wider than the page: a long title ends in dots, and the arrow and
+	   the cross stay in sight. */
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .nt-banner__strip {

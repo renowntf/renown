@@ -15,7 +15,7 @@
 #nd-page > h1 {
 	margin-top: 4px;
 	font-family: var(--rn-display);
-	font-size: clamp(38px, 4.4vw, 52px);
+	font-size: clamp(min(38px, 10vw), 4.4vw, 52px);
 	font-weight: 400;
 	line-height: 0.95;
 	color: var(--rn-cream);
@@ -100,4 +100,16 @@
 
 #nd-page a[class*="col-span-full"][class*="rounded-lg"] > p {
 	color: var(--rn-ink-soft);
+}
+
+/* The search boxes of the API pages. Under 16px a phone zooms the page in on
+   a tap, and the box gives way before the button beside it is cut. */
+#nd-page :is(label:has(> input), div:has(> label > input)) {
+	min-width: 0;
+}
+
+@media (pointer: coarse) {
+	#nd-page :is(input, textarea, select) {
+		font-size: 16px;
+	}
 }

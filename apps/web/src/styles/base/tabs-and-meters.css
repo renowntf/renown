@@ -36,7 +36,7 @@
 	width: 100%;
 	padding: 10px 14px 9px;
 	font-family: var(--rn-text);
-	font-size: 15px;
+	font-size: max(15px, var(--rn-field-min));
 	color: var(--rn-ink);
 	background: var(--rn-paper);
 	background-origin: border-box;

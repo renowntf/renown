@@ -74,6 +74,8 @@
 /* Sprayed through a stencil: dark paint soaked into the boards. */
 .dr-crate__brand {
 	display: grid;
+	/* The paint is as wide as the bare boards beside the brass plate. */
+	container-type: inline-size;
 	justify-items: center;
 	font-family: var(--rn-display);
 	line-height: 0.85;
@@ -86,7 +88,7 @@
 }
 
 .dr-crate__brand b {
-	font-size: clamp(38px, 4.4vw, 66px);
+	font-size: clamp(18px, 17cqi, 66px);
 	font-weight: 400;
 	letter-spacing: 0.04em;
 	white-space: nowrap;
@@ -94,6 +96,6 @@
 
 .dr-crate__brand span {
 	margin-top: 6px;
-	font-size: 20px;
+	font-size: clamp(9px, 9cqi, 20px);
 	letter-spacing: 0.3em;
 }

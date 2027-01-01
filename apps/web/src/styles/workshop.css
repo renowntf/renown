@@ -266,6 +266,8 @@
 	width: 20px;
 	height: 20px;
 	margin: 0;
+	/* On paper: an empty box is white, not the dark site's black. */
+	color-scheme: light;
 	accent-color: var(--rn-red);
 }
 

@@ -46,7 +46,7 @@
 	width: 100%;
 	padding: 10px 12px 9px;
 	font-family: var(--rn-text);
-	font-size: 14px;
+	font-size: max(14px, var(--rn-field-min));
 	line-height: 1.5;
 	color: var(--rn-ink);
 	color-scheme: light;
@@ -69,7 +69,7 @@
 }
 
 .rn-admin textarea {
-	font-size: 13px;
+	font-size: max(13px, var(--rn-field-min));
 	resize: vertical;
 }
 

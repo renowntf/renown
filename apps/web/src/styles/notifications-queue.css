@@ -154,10 +154,7 @@
 		align-content: center;
 	}
 
-	.rn-page__scroll
-		> .nt-banner
-		> .nt-banner__strip[data-open]
-		.nt-banner__tag {
+	.rn-page__scroll > .nt-banner > .nt-banner__strip[data-open] .nt-banner__tag {
 		margin-right: auto;
 	}
 
@@ -171,5 +168,23 @@
 
 	.rn-page__scroll > .nt-banner > .nt-banner__strip[data-open] > .nt-btn {
 		order: 4;
+	}
+}
+
+/* On a narrow phone the title needs the tag's room too: the strip's colour
+   says the same, and the tag is back once the strip is open. Screen readers
+   still hear it. */
+@media (max-width: 480px) {
+	.rn-page__scroll
+		> .nt-banner
+		> .nt-banner__strip[data-severity]:not([data-open])
+		.nt-banner__tag {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 }

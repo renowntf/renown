@@ -9,7 +9,7 @@
 
 .admin-trace__search .rn-input {
 	font-family: var(--rn-text);
-	font-size: 14px;
+	font-size: max(14px, var(--rn-field-min));
 }
 
 .admin-trace__kinds {

@@ -38,7 +38,7 @@
 		flex: none;
 		width: clamp(150px, 24%, 220px);
 		padding: 6px 12px 5px;
-		font-size: 14px;
+		font-size: max(14px, var(--rn-field-min));
 	}
 
 	/* ---------- Under the bar: the podium, then the ranks ---------- */

@@ -15,6 +15,10 @@
 	justify-content: space-between;
 }
 
+.rn-staff__head > div {
+	min-width: 0;
+}
+
 .rn-staff__head > .rn-btn {
 	flex: none;
 }
@@ -260,7 +264,7 @@ a.rn-staff__tile[data-alert="true"]:hover {
 	}
 
 	.rn-staff__head h1 {
-		font-size: 30px;
+		font-size: min(30px, 8vw);
 	}
 
 	/* From edge to edge, so a tab that runs on is seen to run on. */

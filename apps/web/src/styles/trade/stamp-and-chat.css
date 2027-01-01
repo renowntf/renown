@@ -158,11 +158,12 @@
 	padding: 8px;
 	/* A darker band, not a line, under the lines (G2-25). */
 	background: rgba(0, 0, 0, 0.22);
-	border-radius: 0 0 calc(var(--rn-r-surface) - 2px) calc(var(--rn-r-surface) - 2px);
+	border-radius: 0 0 calc(var(--rn-r-surface) - 2px)
+		calc(var(--rn-r-surface) - 2px);
 }
 
 .td-chat .rn-input {
 	padding: 8px 12px 7px;
-	font-size: 14px;
+	font-size: max(14px, var(--rn-field-min));
 	border-radius: var(--rn-r-control);
 }

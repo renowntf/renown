@@ -338,7 +338,16 @@ a.cr-item:hover {
 @media (width < 48rem) {
 	/* A name of nine or ten letters stays on one line beside the picture. */
 	.cr .cr-head h1 {
-		font-size: 34px;
+		font-size: min(34px, 8.4vw);
+	}
+
+	/* Two stamps a row: a map's or a mapper's long name fits one. */
+	.cr-maps strong {
+		font-size: clamp(14px, 4.6vw, 19px);
+	}
+
+	.cr-maps li > span:not(.cb-stamp) {
+		font-size: clamp(11px, 3.4vw, 13px);
 	}
 
 	.cr-list {

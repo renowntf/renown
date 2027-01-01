@@ -95,7 +95,7 @@
 .dr-callup__link .rn-input {
 	flex: 1;
 	min-width: 0;
-	font-size: 13px;
+	font-size: max(13px, var(--rn-field-min));
 	background: var(--rn-paper-low);
 	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.18);
 }
@@ -141,5 +141,10 @@
 
 	.dr-callup__link {
 		flex-wrap: wrap;
+	}
+
+	/* The button goes under the link before the link is squeezed. */
+	.dr-callup__link .rn-input {
+		flex-basis: 180px;
 	}
 }

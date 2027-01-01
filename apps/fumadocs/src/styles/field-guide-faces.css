@@ -43,7 +43,8 @@
 	gap: 3px;
 	align-content: start;
 	justify-items: center;
-	min-width: 0;
+	/* A name's longest word always fits: the row takes one face less. */
+	min-width: min-content;
 	padding: 10px 8px 12px;
 	text-align: center;
 	background:
