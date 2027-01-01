@@ -9,6 +9,7 @@ import { orUnavailable, refuse } from "../http";
 import { logInventoryChange } from "../inventory-log";
 import { isDuplicateKey, upsertOnce } from "../lib/mongo-once";
 import { softly } from "../lib/or-default";
+import { type StepTimes, timed } from "../lib/step-times";
 import { recordPlayedClass } from "../player-class";
 import { latestServerProgress, tokenTotal } from "../progress-reads";
 import { formerStats } from "../renamed-servers";
@@ -136,13 +137,15 @@ function recordMercKit(sync: RenownSyncPayload, syncedAt: Date, now: number) {
  * Keeps the sync's progress, boards, kit and run. Refuses a stale snapshot
  * (409), of which only the run is kept. Answers what this server reported
  * before, for community goals and daily orders to count only what is new, and
- * the merc's progress with all their XP added up.
+ * the merc's progress with all their XP added up. `times` gets how long each
+ * part took.
  */
 export function recordSyncProgress(
 	sync: RenownSyncPayload,
 	seasonNumber: number,
 	currentSeasonNumber: number,
-	now: number
+	now: number,
+	times: StepTimes
 ) {
 	return Effect.gen(function* () {
 		const database = yield* Database;
@@ -150,21 +153,23 @@ export function recordSyncProgress(
 		const syncedAt = new Date(sync.syncedAt);
 		const { rank } = leaderboardRows(sync.steamId, displayName);
 
-		const existing = yield* database.run((db) =>
-			db.collection("renown_server_progress").findOne(
-				{ serverId: sync.serverId, steamId: sync.steamId },
-				{
-					projection: {
-						inventory: 1,
-						receivedAt: 1,
-						sequence: 1,
-						stats: 1,
-						syncedAt: 1,
-						xp: 1,
-					},
-				}
+		const existing = yield* database
+			.run((db) =>
+				db.collection("renown_server_progress").findOne(
+					{ serverId: sync.serverId, steamId: sync.steamId },
+					{
+						projection: {
+							inventory: 1,
+							receivedAt: 1,
+							sequence: 1,
+							stats: 1,
+							syncedAt: 1,
+							xp: 1,
+						},
+					}
+				)
 			)
-		);
+			.pipe(timed(times, "read"));
 		if (
 			existing &&
 			typeof existing.sequence === "number" &&
@@ -181,41 +186,43 @@ export function recordSyncProgress(
 		// the row's unique key, a snapshot of the same server and merc landed
 		// since the read above: an older one is replaced (the two raced to
 		// make the row), a newer one makes this one stale, a 409.
-		const kept = yield* database.run(async (db) => {
-			const progress = db.collection("renown_server_progress");
-			const filter = {
-				sequence: { $lt: sync.sequence },
-				serverId: sync.serverId,
-				steamId: sync.steamId,
-			};
-			const update = {
-				$set: {
-					contracts: sync.contracts,
-					// A plugin older than the field leaves the last reported
-					// inventory in place.
-					...(sync.inventory ? { inventory: sync.inventory } : {}),
-					map: sync.map,
-					mode: sync.mode,
-					receivedAt: new Date(now),
-					seasonNumber,
-					sequence: sync.sequence,
-					stats: sync.stats,
-					syncedAt,
-					xp: sync.xp,
-				},
-				$setOnInsert: { firstSeenAt: new Date() },
-			};
-			try {
-				await progress.updateOne(filter, update, { upsert: true });
-				return true;
-			} catch (error) {
-				if (!isDuplicateKey(error)) {
-					throw error;
+		const kept = yield* database
+			.run(async (db) => {
+				const progress = db.collection("renown_server_progress");
+				const filter = {
+					sequence: { $lt: sync.sequence },
+					serverId: sync.serverId,
+					steamId: sync.steamId,
+				};
+				const update = {
+					$set: {
+						contracts: sync.contracts,
+						// A plugin older than the field leaves the last reported
+						// inventory in place.
+						...(sync.inventory ? { inventory: sync.inventory } : {}),
+						map: sync.map,
+						mode: sync.mode,
+						receivedAt: new Date(now),
+						seasonNumber,
+						sequence: sync.sequence,
+						stats: sync.stats,
+						syncedAt,
+						xp: sync.xp,
+					},
+					$setOnInsert: { firstSeenAt: new Date() },
+				};
+				try {
+					await progress.updateOne(filter, update, { upsert: true });
+					return true;
+				} catch (error) {
+					if (!isDuplicateKey(error)) {
+						throw error;
+					}
 				}
-			}
-			const again = await progress.updateOne(filter, update);
-			return again.matchedCount === 1;
-		});
+				const again = await progress.updateOne(filter, update);
+				return again.matchedCount === 1;
+			})
+			.pipe(timed(times, "keep"));
 		if (!kept) {
 			yield* recordRun(sync, displayName, syncedAt, true);
 			return yield* refuse(409, "Stale sync snapshot");
@@ -235,7 +242,8 @@ export function recordSyncProgress(
 					})
 				)
 				.pipe(
-					softly("Renown could not log an inventory change", () => undefined)
+					softly("Renown could not log an inventory change", () => undefined),
+					timed(times, "inventoryLog")
 				);
 		}
 		// A server that held tokens for the merc now reports none (#273). Kept
@@ -282,15 +290,16 @@ export function recordSyncProgress(
 				Effect.tapError(() =>
 					Effect.logWarning("Renown could not add a merc's MvM stat totals")
 				),
-				Effect.orElseSucceed(() => undefined)
+				Effect.orElseSucceed(() => undefined),
+				timed(times, "statTotals")
 			);
 
 		// The level boards rank the merc's one level, from the XP of every
 		// server and the site (#133). A game server still counting last season
 		// leaves this season's board alone.
-		const total = yield* database.run((db) =>
-			latestServerProgress(db, sync.steamId, currentSeasonNumber)
-		);
+		const total = yield* database
+			.run((db) => latestServerProgress(db, sync.steamId, currentSeasonNumber))
+			.pipe(timed(times, "allServers"));
 		const answer = {
 			earlier: existing as EarlierReport | null,
 			previousStats,
@@ -304,7 +313,7 @@ export function recordSyncProgress(
 				"level",
 				getCasualProgression(xp).level,
 				{ seasonNumber, xp }
-			);
+			).pipe(timed(times, "boards"));
 		}
 		const careerXp = nonNegativeNumber(total?.xp?.career);
 		yield* rank(
@@ -312,11 +321,13 @@ export function recordSyncProgress(
 			"level",
 			getCasualProgression(careerXp).level,
 			{ xp: careerXp }
+		).pipe(timed(times, "boards"));
+
+		yield* recordMercKit(sync, syncedAt, now).pipe(timed(times, "kit"));
+
+		yield* recordRun(sync, displayName, syncedAt, false).pipe(
+			timed(times, "run")
 		);
-
-		yield* recordMercKit(sync, syncedAt, now);
-
-		yield* recordRun(sync, displayName, syncedAt, false);
 		return answer;
 	}).pipe(orUnavailable("Could not persist sync payload"));
 }

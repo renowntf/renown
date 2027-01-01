@@ -15,6 +15,7 @@ import {
 	settleHonorsSometimes,
 } from "../honors-store";
 import { softly } from "../lib/or-default";
+import { timed } from "../lib/step-times";
 import { mercClearedAWave } from "../renown-sync-schema";
 import {
 	type SeasonPassSyncNews,
@@ -49,7 +50,7 @@ export function syncCalendarNews(
 	hold: boolean,
 	grantReport: XpGrantReport | null
 ) {
-	const { config, now, previousStats, sync, values } = context;
+	const { config, now, previousStats, sync, times, values } = context;
 	const step = syncStep(context);
 	return Effect.gen(function* () {
 		const database = yield* Database;
@@ -111,7 +112,8 @@ export function syncCalendarNews(
 				softly(
 					"Renown could not count a sync for community goals",
 					() => undefined
-				)
+				),
+				timed(times, "communityGoals")
 			);
 
 		// Double XP Rush and Overcharge Storm bonus: checked against the real
@@ -198,7 +200,8 @@ export function syncCalendarNews(
 				softly(
 					"Renown could not name the daily honours",
 					(): StoredHonorDay[] => []
-				)
+				),
+				timed(times, "honorsNamed")
 			);
 		for (const day of named) {
 			yield* Effect.logInfo(honorDayLine(day));
@@ -211,7 +214,8 @@ export function syncCalendarNews(
 				softly(
 					"Renown could not read a merc's honours",
 					(): HonorSyncNews | null => null
-				)
+				),
+				timed(times, "honors")
 			);
 
 		return { birthday, dailyDuty, honors, seasonPass, surges };

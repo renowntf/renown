@@ -1,7 +1,9 @@
 import type { RenownAdminConfig, TunableValues } from "@renown/game-data";
+import type { Effect } from "effect";
 
 import type { StoredServerProgress } from "../domain";
 import { softly } from "../lib/or-default";
+import { type StepTimes, timed } from "../lib/step-times";
 import type { RenownSyncPayload } from "../renown-sync-schema";
 
 // What the game server routes (game-server*.ts) share: their answer headers,
@@ -26,6 +28,8 @@ export interface SyncContext {
 	/** The season this sync's season XP and season contracts count in. */
 	readonly seasonNumber: number;
 	readonly sync: RenownSyncPayload;
+	/** How long each step took, for the request log. */
+	readonly times: StepTimes;
 	/** The merc's progress with this sync in it and all their XP added up
 	 * (progress-reads.ts). */
 	readonly total: StoredServerProgress | undefined;
@@ -34,11 +38,16 @@ export interface SyncContext {
 }
 
 /** `softly` for a step of a sync that the next sync does again: a failure is
- *  noted in the context's `missed`. */
-export function syncStep(context: Pick<SyncContext, "missed">) {
-	return <B>(step: string, message: string, fallback: () => B) =>
-		softly(message, () => {
+ *  noted in the context's `missed`, and its time in `times`. */
+export function syncStep(context: Pick<SyncContext, "missed" | "times">) {
+	return <B>(step: string, message: string, fallback: () => B) => {
+		const soft = softly(message, () => {
 			context.missed.push(step);
 			return fallback();
 		});
+		return <A, E, R>(
+			self: Effect.Effect<A, E, R>
+		): Effect.Effect<A | B, never, R> =>
+			self.pipe(soft, timed(context.times, step));
+	};
 }

@@ -20,6 +20,7 @@ import {
 	route,
 } from "../http";
 import { softly } from "../lib/or-default";
+import { type StepTimes, slowestSteps, timed } from "../lib/step-times";
 import { wearMasteryReward } from "../mastery-reward";
 import { syncNotificationNews } from "../notification-producers";
 import {
@@ -112,6 +113,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				const currentSeasonNumber = seasonInForce(config, new Date(now)).number;
 				const seasonNumber = sync.seasonNumber ?? currentSeasonNumber;
 				const database = yield* Database;
+				const times: StepTimes = new Map();
 				// The owed XP this plugin says it paid is in this report. That is
 				// written down before the report is kept, or it counts twice in the
 				// merc's level: when it cannot be, the plugin sends its next sync.
@@ -121,12 +123,16 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				);
 				yield* database
 					.run((db) => settleXpGrants(db, sync, grantReport, new Date(now)))
-					.pipe(orUnavailable("Could not persist sync payload"));
+					.pipe(
+						orUnavailable("Could not persist sync payload"),
+						timed(times, "xpSettled")
+					);
 				const { earlier, previousStats, total } = yield* recordSyncProgress(
 					sync,
 					seasonNumber,
 					currentSeasonNumber,
-					now
+					now,
+					times
 				);
 				const context: SyncContext = {
 					config,
@@ -135,6 +141,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					previousStats,
 					seasonNumber,
 					sync,
+					times,
 					total,
 					values: effectiveTunables(config),
 				};
@@ -162,7 +169,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						softly(
 							"Renown could not keep a sync's account history",
 							() => undefined
-						)
+						),
+						timed(times, "history")
 					);
 				// Payouts stay on hand until the plugin answers for them: what it
 				// has not paid goes out again, and only then something new.
@@ -226,11 +234,12 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 								contracts: [],
 								xp: noXpShare(seasonNumber),
 							})
-						)
+						),
+						timed(times, "share")
 					);
 				// After the run's row is written above: the robot heads of a run
 				// that ended, banked once (routes/heads.ts).
-				const heads = yield* bankSyncHeads(sync);
+				const heads = yield* bankSyncHeads(sync).pipe(timed(times, "heads"));
 				const { birthday, dailyDuty, honors, seasonPass, surges } =
 					yield* syncCalendarNews(
 						context,
@@ -255,7 +264,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						serviceBadges: told.serviceBadges,
 					},
 					new Date(now)
-				);
+				).pipe(timed(times, "notifications"));
+				c.get("log")?.set?.({ steps: slowestSteps(times) });
 
 				return c.json(
 					{
