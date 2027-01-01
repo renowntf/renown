@@ -34,6 +34,7 @@ import {
 	SmissmasRewardArt,
 	SmissmasStamp,
 } from "./smissmas-medals";
+import { StringLights } from "./string-lights";
 
 const KIND_LABELS: Readonly<Record<SmissmasReward["kind"], string>> = {
 	banner: "Profile banner",
@@ -87,6 +88,7 @@ export function SmissmasBoard({
 
 	return (
 		<section aria-labelledby="xm-board-title" className="xm-board">
+			<StringLights />
 			<header className="xm-board__head">
 				<div className="xm-board__titles">
 					<p className="xm-board__kicker">

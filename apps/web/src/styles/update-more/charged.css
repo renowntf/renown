@@ -291,13 +291,14 @@
 	transform-box: fill-box;
 }
 
-/* The flicker only runs for people who allow motion; the rest see it lit. */
+/* The flicker only runs for people who allow motion, and near the screen
+   (near-screen.tsx); else the fire stands lit. */
 @media (prefers-reduced-motion: no-preference) {
-	.s0-flame__lick {
+	.s0-charged__art[data-near] .s0-flame__lick {
 		animation: s0-lick var(--t) ease-in-out var(--d) infinite alternate;
 	}
 
-	.s0-flame__ember {
+	.s0-charged__art[data-near] .s0-flame__ember {
 		animation: s0-ember 1.8s ease-out var(--d) infinite;
 	}
 }

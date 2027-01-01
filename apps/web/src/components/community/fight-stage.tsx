@@ -9,6 +9,7 @@ import { Fragment, type ReactNode } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 
 import { FactGlyph } from "../fact-glyph";
+import { StringLights } from "../portal/string-lights";
 import { BossHits, BossStage } from "./boss-stage";
 import { fmt, formatCountdown, liveHp } from "./community-words";
 import { fightOver, nameWords, openOrders, orderPhoto } from "./fight-facts";
@@ -173,9 +174,7 @@ export function FightStage({
 					src={scene}
 				/>
 			) : null}
-			{festive ? (
-				<span aria-hidden="true" className="cf-stage__lights" />
-			) : null}
+			{festive ? <StringLights /> : null}
 			<BossStage entry={entry} festive={festive} />
 			{state.status === "active" ? <BossHits events={state.events} /> : null}
 			<div className="cf-stage__top">

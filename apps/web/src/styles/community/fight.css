@@ -124,17 +124,10 @@
 	}
 }
 
-.cf-stage__lights {
-	position: absolute;
-	inset: 0 0 auto;
+/* The string lights (styles/smissmas/chrome.css), over the stage. */
+.cf-stage > .rn-lights {
 	z-index: 3;
-	height: 34px;
-	pointer-events: none;
-	background: var(--xm-lights-1) repeat-x 0 0 / 132px 34px;
 	filter: brightness(1.08);
-	animation:
-		xm-twinkle 3s steps(1) infinite,
-		xm-glow 0.5s ease-in-out infinite alternate;
 }
 
 /* The model: the live MercStage goes in here. The stage fits a model by its

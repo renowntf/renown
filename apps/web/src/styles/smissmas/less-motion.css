@@ -7,20 +7,14 @@
 	}
 
 	/* Every bulb lit and still, as the Festivizer's lights would be
-	   without their twinkle. The boss stage's string is scoped to its
-	   parent: community CSS loads after this file, so a bare class would
-	   lose to its animation rule. */
-	.xm-board::before,
-	.rn-lights > i:first-child,
-	html[data-season="winter"] .s0-hero::before,
-	.cf-stage > .cf-stage__lights {
-		background-image: var(--xm-lights-lit);
+	   without their twinkle. */
+	.rn-lights,
+	.rn-lights > i {
 		animation: none;
 	}
 
-	html[data-season="winter"] .rn-lights,
-	.rn-lights > i {
-		animation: none;
+	.rn-lights > i:first-child {
+		background-image: var(--xm-lights-lit);
 	}
 }
 

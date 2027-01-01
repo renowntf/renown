@@ -27,20 +27,21 @@ const PAGE: LoopClock = {
 	now: () => performance.now(),
 };
 
-/** Runs `step` until stopped. It answers whether it drew: if it did not, the
- * picture is due and the very next frame asks it again. */
+/** Runs `step` until stopped. It answers whether the loop may rest: if not,
+ * the picture is due, or a hand moves the model and every frame counts, and
+ * the very next frame asks it again. */
 export function stageLoop(step: () => boolean, clock: LoopClock = PAGE) {
 	let on = false;
 	let cancel: (() => void) | null = null;
 	const ask = () => {
 		cancel = clock.frame(() => {
 			const began = clock.now();
-			const drew = step();
+			const mayRest = step();
 			// The step may have stopped the loop.
 			if (!on) {
 				return;
 			}
-			const rest = drew ? REST_MS - (clock.now() - began) : 0;
+			const rest = mayRest ? REST_MS - (clock.now() - began) : 0;
 			if (rest > 0) {
 				cancel = clock.after(rest, ask);
 			} else {

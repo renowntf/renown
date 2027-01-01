@@ -16,6 +16,7 @@ import { sentenceCase } from "@/lib/sentence-case";
 import { ClassMark } from "../class-mark";
 import { classPicture } from "../class-mark-rules";
 import { ITEM_ART, MVM_CASH_IMAGE_URL } from "../portal/shared";
+import { StringLights } from "../portal/string-lights";
 import { RobotHead } from "../robot-head";
 import { type BossArt, bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
@@ -214,7 +215,7 @@ export function GoalPoster({
 				<span className="gc__time">{facts.timeLeft}</span>
 			</p>
 			<div className="gp__stage">
-				{festive ? <span aria-hidden="true" className="gp__garland" /> : null}
+				{festive ? <StringLights className="gp__garland" /> : null}
 				{portrait ? (
 					// Lazy, as every picture on this card: React asks for the others
 					// from the page's head, ahead of the scripts and the lobby's photo.

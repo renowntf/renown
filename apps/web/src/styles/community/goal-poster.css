@@ -45,18 +45,12 @@
 	isolation: isolate;
 }
 
-/* The Festivizer string, as over the fight's stage, a size down. */
-.gp__garland {
-	position: absolute;
-	inset: 0 0 auto;
-	z-index: 1;
+/* The string lights (styles/smissmas/chrome.css), as over the fight's stage,
+ * a size down. */
+.rn-lights.gp__garland {
+	--lights-size: 88px 22px;
 	height: 22px;
-	pointer-events: none;
-	background: var(--xm-lights-1) repeat-x 0 0 / 88px 22px;
 	filter: brightness(1.08);
-	animation:
-		xm-twinkle 3s steps(1) infinite,
-		xm-glow 0.5s ease-in-out infinite alternate;
 }
 
 .gp__stage:has(.gp__garland) {
@@ -308,7 +302,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.gp__garland {
-		animation: none;
+	.rn-lights.gp__garland > i:first-child {
+		background-image: var(--xm-lights-1);
 	}
 }

@@ -1,17 +1,13 @@
 /* ---------- The site chrome ---------- */
 
-/* String lights strung under the top bar, across the lobby: TF2's
-   Festivizer lights (--xm-lights-* in smissmas.css). The bulbs step through
-   the material's three frames once a second and glow on its one second
-   sine. Each frame is a box of its own (StageTop, portal-page.tsx) and
-   they take turns by opacity: a browser does that without the page's main
-   thread, which a moving background-image woke on every frame (#322). */
+/* String lights (string-lights.tsx): TF2's Festivizer lights
+   (--xm-lights-* in smissmas.css). The bulbs step through the material's
+   three frames once a second and glow on its one second sine. Each frame is
+   a box of its own and they take turns by opacity: a browser does that
+   without the page's main thread, which a moving background-image woke on
+   every frame (#322). Every string on the site is this one: here as it hangs
+   under the top bar, across the lobby; the others set their own size. */
 .rn-lights {
-	display: none;
-}
-
-html[data-season="winter"] .rn-lights {
-	display: block;
 	position: absolute;
 	inset: 0 0 auto;
 	z-index: 1;
@@ -24,7 +20,9 @@ html[data-season="winter"] .rn-lights {
 .rn-lights > i {
 	position: absolute;
 	inset: 0;
-	background: var(--xm-lights-1) 0 0 / 132px 34px repeat-x;
+	background: var(--xm-lights-1) repeat-x;
+	background-position: var(--lights-at, 0 0);
+	background-size: var(--lights-size, 132px 34px);
 	opacity: 0;
 	animation: xm-turns 3s steps(1) infinite;
 }
@@ -51,19 +49,6 @@ html[data-season="winter"] .rn-lights {
 	33.333%,
 	100% {
 		opacity: 0;
-	}
-}
-
-/* The other strings of lights on the site step through the frames here. */
-@keyframes xm-twinkle {
-	0% {
-		background-image: var(--xm-lights-1);
-	}
-	33.333% {
-		background-image: var(--xm-lights-2);
-	}
-	66.667% {
-		background-image: var(--xm-lights-3);
 	}
 }
 
@@ -117,11 +102,8 @@ html[data-season="winter"] .rn-wire li:nth-child(3n)::after {
 }
 
 @media (max-width: 760px) {
-	html[data-season="winter"] .rn-lights {
+	.rn-stage > .rn-lights {
+		--lights-size: 116px 30px;
 		height: 30px;
-	}
-
-	.rn-lights > i {
-		background-size: 116px 30px;
 	}
 }

@@ -5,11 +5,16 @@
 export interface TurnControl {
 	/** Stops listening to the canvas. */
 	dispose: () => void;
+	/** True while a hand turns him, or he still turns from it. */
+	moving: () => boolean;
 	/** One full turn, unless the click ended a drag or motion is reduced. */
 	spin: () => void;
 	/** Moves the turn on by delta seconds; answers the yaw to draw. */
 	step: (delta: number) => number;
 }
+
+/** A coast this slow, in radians a picture, is over to the eye. */
+const STILL = 0.0005;
 
 export function createTurnControl(
 	canvas: HTMLCanvasElement,
@@ -67,6 +72,7 @@ export function createTurnControl(
 			canvas.removeEventListener("pointerup", onUp);
 			canvas.removeEventListener("pointercancel", onUp);
 		},
+		moving: () => dragging || spinLeft > 0 || Math.abs(velocity) > STILL,
 		spin() {
 			if (moved < 4 && !reducedMotion) {
 				spinLeft = Math.PI * 2;

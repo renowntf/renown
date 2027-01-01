@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { AnnouncementBanner } from "../notifications/announcement-banner";
 import { SCENES } from "../portal/portal-routes";
+import { StringLights } from "../portal/string-lights";
 import { SkelLines } from "../skeleton-bars";
 import { XpromoBanner } from "../xpromo";
 import { screenScrollProps } from "./scroll";
@@ -90,17 +91,12 @@ export function PortalPage({
 }
 
 /** The top of the lobby's stage: its heading for screen readers, and the
- * string lights it wears in winter, one box for each of the bulbs' three
- * frames (styles/smissmas/chrome.css). */
+ * string lights it wears in winter. */
 export function StageTop({ heading }: { heading?: string }) {
 	return (
 		<>
 			<h1 className="sr-only">{heading ?? "Renown lobby"}</h1>
-			<span aria-hidden="true" className="rn-lights">
-				<i />
-				<i />
-				<i />
-			</span>
+			<StringLights className="xm-only" />
 		</>
 	);
 }

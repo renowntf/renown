@@ -168,6 +168,8 @@ export function flashStatic(tv: HTMLElement | null) {
 	hiss.animate([{ opacity: 1 }, { opacity: 0.08 }], {
 		duration: 400,
 		easing: "ease-out",
+		// The box that fades and slides (rotation/contracker-power.css).
+		pseudoElement: "::before",
 	});
 }
 

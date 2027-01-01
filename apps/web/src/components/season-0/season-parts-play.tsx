@@ -14,6 +14,7 @@ import { MediaThumb, MediaViewer } from "@/components/media-viewer";
 import { capitalized, PLAYLIST_COUNT_WORD } from "@/lib/site";
 import { ModePlan } from "../portal/mode-plan";
 import { Coin } from "../portal/shared";
+import { NearScreen } from "./near-screen";
 import { MEDALS, playlistPhoto } from "./season-facts";
 import { Part } from "./season-part";
 
@@ -53,6 +54,7 @@ export function PlaylistsPart() {
 							</span>
 						</figure>
 						<div className="s0-stop__text">
+							<NearScreen />
 							<div className="s0-stop__head">
 								<span className="s0-stop__pin">{index + 1}</span>
 								<span className="s0-sticker">New playlist</span>

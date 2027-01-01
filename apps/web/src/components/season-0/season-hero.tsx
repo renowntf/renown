@@ -10,6 +10,7 @@ import { PlayOrEnlistLink } from "../enlist-cta";
 import { GateNote } from "../gate-note";
 import { Coin } from "../portal/shared";
 import { SantaHat } from "../portal/smissmas-art";
+import { StringLights } from "../portal/string-lights";
 import { playlistPhoto } from "./season-facts";
 import { SEASON_UPDATE } from "./season-update";
 
@@ -25,6 +26,7 @@ export function SeasonHero() {
 				sizes="100vw"
 				src="/assets/tf2/art/coal-town-night.webp"
 			/>
+			<StringLights className="xm-only" />
 			<div className="s0-hero__title">
 				<span className="s0-hero__markwrap">
 					<Image

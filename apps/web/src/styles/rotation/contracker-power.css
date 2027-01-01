@@ -28,8 +28,22 @@
 
 .ct-tv__static {
 	inset: 0;
-	background: url("/assets/tf2/contracker/static.webp") 0 0 / 256px 256px;
+	overflow: hidden;
 	opacity: 0;
+}
+
+/* One texture wider and taller than the glass, so it can slide by up to one
+ * and still cover it. It moves as a box: a moving background-position made
+ * the page draw on every frame (#322). */
+.ct-tv__static::before {
+	position: absolute;
+	inset: 0 -256px -256px 0;
+	content: "";
+	background: url("/assets/tf2/contracker/static.webp") 0 0 / 256px 256px;
+}
+
+.ct-dev:is([data-power="boot"], [data-power="down"]) .ct-tv__static::before {
+	animation: ct-tv-noise 833ms steps(1) infinite;
 }
 
 .ct-tv__bar {
@@ -64,9 +78,7 @@
 }
 
 .ct-dev[data-power="down"] .ct-tv__static {
-	animation:
-		ct-tv-noise 833ms steps(1) infinite,
-		ct-tv-down 500ms ease-in both;
+	animation: ct-tv-down 500ms ease-in both;
 }
 
 @keyframes ct-tv-down {
@@ -104,12 +116,17 @@
 }
 
 .ct-dev[data-power="boot"] .ct-tv__static {
-	animation:
-		ct-tv-noise 833ms steps(1) infinite,
-		ct-tv-boot 1800ms both;
+	animation: ct-tv-boot 1800ms both;
 }
 
+/* The hiss fades and slides as one box: with the fade on the glass around it,
+ * Chrome does both on the page's main thread. */
 .ct-dev[data-power="on"] .ct-tv__static {
+	opacity: 1;
+}
+
+.ct-dev[data-power="on"] .ct-tv__static::before {
+	opacity: 0;
 	animation:
 		ct-tv-noise 833ms steps(1) infinite,
 		ct-tv-breathe 5s ease-in-out infinite;
@@ -180,63 +197,63 @@
 /* Fifteen frames of static, a new patch of the texture each one. */
 @keyframes ct-tv-noise {
 	0% {
-		background-position: 0 0;
+		transform: translate(0, 0);
 	}
 
 	6.67% {
-		background-position: -61px -187px;
+		transform: translate(-61px, -187px);
 	}
 
 	13.33% {
-		background-position: -143px -29px;
+		transform: translate(-143px, -29px);
 	}
 
 	20% {
-		background-position: -211px -131px;
+		transform: translate(-211px, -131px);
 	}
 
 	26.67% {
-		background-position: -37px -97px;
+		transform: translate(-37px, -97px);
 	}
 
 	33.33% {
-		background-position: -173px -229px;
+		transform: translate(-173px, -229px);
 	}
 
 	40% {
-		background-position: -89px -11px;
+		transform: translate(-89px, -11px);
 	}
 
 	46.67% {
-		background-position: -241px -71px;
+		transform: translate(-241px, -71px);
 	}
 
 	53.33% {
-		background-position: -17px -151px;
+		transform: translate(-17px, -151px);
 	}
 
 	60% {
-		background-position: -127px -199px;
+		transform: translate(-127px, -199px);
 	}
 
 	66.67% {
-		background-position: -197px -43px;
+		transform: translate(-197px, -43px);
 	}
 
 	73.33% {
-		background-position: -53px -241px;
+		transform: translate(-53px, -241px);
 	}
 
 	80% {
-		background-position: -229px -167px;
+		transform: translate(-229px, -167px);
 	}
 
 	86.67% {
-		background-position: -101px -113px;
+		transform: translate(-101px, -113px);
 	}
 
 	93.33% {
-		background-position: -157px -79px;
+		transform: translate(-157px, -79px);
 	}
 }
 
@@ -332,7 +349,8 @@
 		display: none;
 	}
 
-	.ct-dev[data-power="down"] .ct-tv__static {
+	.ct-dev[data-power="down"] .ct-tv__static,
+	.ct-dev[data-power="down"] .ct-tv__static::before {
 		animation: none;
 	}
 }

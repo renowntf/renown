@@ -11,6 +11,7 @@ import type { CSSProperties } from "react";
 import { CHAOS_TRAITS, CHARGED_TIERS } from "./charged-facts";
 import { ChargedFire } from "./charged-fire";
 import { ChargedFlame } from "./charged-flame";
+import { NearScreen } from "./near-screen";
 import { Part } from "./season-part";
 
 /** Part 6: robots that arrive charged in an Expedition. */
@@ -43,6 +44,7 @@ export function ChargedPart() {
 							}
 						>
 							<div aria-hidden="true" className="s0-charged__art">
+								<NearScreen />
 								<ChargedFire tier={tier.id} />
 								<ChargedFlame layer="back" tier={tier.id} />
 								<Image

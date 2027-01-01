@@ -4,7 +4,8 @@
 // (lib/tf-stage-renown/robot), scanning when it is a robot (merc-stage-scan),
 // turned by drag and click (merc-stage-turn), and on the loadout also zoomed
 // and panned (merc-stage-view). It draws only while it is on
-// screen. Its model files download with a few tries (lib/model-files); one
+// screen, 30 pictures a second, and every frame while a hand moves him.
+// Its model files download with a few tries (lib/model-files); one
 // that never comes fails the stage with a ModelLoadError, so MercStage can
 // offer to load it again.
 
@@ -17,6 +18,7 @@ import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { modelFiles } from "@/lib/model-files";
+import { stageLoop } from "@/lib/stage-loop";
 import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 import { showWornBodygroups } from "@/lib/tf-stage/bodygroups";
@@ -84,6 +86,10 @@ export interface StageOptions {
 	/** Zoom and pan as TF2's preview does (the loadout). */
 	zoomable?: boolean;
 }
+
+/** Time between two pictures at 30 a second, less the frame's jitter: on a
+ * 60 Hz screen the second frame is the one. */
+const PICTURE_S = 0.03;
 
 /** Bounds of the model's pose right now, as its stage stands. Skinned meshes
  * cache theirs, so recompute it from the bones each time. */
@@ -342,6 +348,7 @@ export async function createStage(
 		}
 		framed = { height, width: Math.hypot(size.x, size.z) };
 		resize();
+		updateLoop();
 		onReady();
 	}
 
@@ -378,6 +385,7 @@ export async function createStage(
 		camera.aspect = clientWidth / clientHeight;
 		camera.updateProjectionMatrix();
 		frame();
+		updateLoop();
 	}
 	const resizeObserver = new ResizeObserver(resize);
 	resizeObserver.observe(canvas);
@@ -387,21 +395,27 @@ export async function createStage(
 	// one is how it stands.
 	const intersection = new IntersectionObserver((entries) => {
 		visible = Boolean(entries.at(-1)?.isIntersecting);
+		updateLoop();
 	});
 	intersection.observe(canvas);
 
 	const clock = new THREE.Clock();
 	const pace = stagePace(renderer.getContext());
-	renderer.setAnimationLoop(() => {
-		if (!(idleModel && visible) || document.hidden) {
-			return;
-		}
+	/** Seconds since the last picture. */
+	let gathered = 0;
+	const drawing = stageLoop(() => {
+		gathered = Math.min(gathered + clock.getDelta(), 0.1);
+		// He breathes slowly: 30 pictures a second do. A hand on him is
+		// followed on every frame.
+		const byHand = turn.moving() || Boolean(viewControl?.moving());
+		const due = byHand || gathered >= PICTURE_S;
 		// Not faster than the card can follow.
-		if (!(resized || pace.free())) {
-			return;
+		if (!(resized || (due && pace.free()))) {
+			return false;
 		}
 		resized = false;
-		const delta = Math.min(clock.getDelta(), 0.1);
+		const delta = gathered;
+		gathered = 0;
 		turntable.rotation.y = turn.step(delta);
 		if (viewControl) {
 			view = viewControl.step(delta);
@@ -428,13 +442,22 @@ export async function createStage(
 		eyes?.update(delta, camera, renderer);
 		renderer.render(scene, camera);
 		pace.drawn();
+		return !byHand;
 	});
+	/** Runs while there is a model on screen; from its next frame on, so a
+	 * new size does not wait for the next picture. */
+	function updateLoop() {
+		drawing.stop();
+		if (idleModel && visible && !disposed) {
+			drawing.start();
+		}
+	}
 
 	return {
 		dispose() {
 			disposed = true;
 			downloads.abort();
-			renderer.setAnimationLoop(null);
+			drawing.stop();
 			resizeObserver.disconnect();
 			intersection.disconnect();
 			turn.dispose();

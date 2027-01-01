@@ -47,8 +47,19 @@ export interface ViewControl {
 	/** True while a zoom, pan or pinch holds the stage. */
 	busy: () => boolean;
 	dispose: () => void;
+	/** True while a gesture holds the stage or the view still eases. */
+	moving: () => boolean;
 	/** Eases toward where the gestures asked; answers the view to draw. */
 	step: (delta: number) => View;
+}
+
+/** Too close to tell apart on the screen. */
+function near(a: View, b: View): boolean {
+	return (
+		Math.abs(a.panX - b.panX) < 0.0005 &&
+		Math.abs(a.panY - b.panY) < 0.0005 &&
+		Math.abs(a.zoom - b.zoom) < 0.0005
+	);
 }
 
 type Mode = "none" | "zoom" | "pan" | "pinch";
@@ -170,6 +181,7 @@ export function createViewControl(
 			canvas.removeEventListener("mousedown", onMouseDown);
 			canvas.removeEventListener("dblclick", onReset);
 		},
+		moving: () => mode !== "none" || !near(now, target),
 		step(delta) {
 			if (reducedMotion) {
 				now = target;

@@ -172,6 +172,11 @@
 }
 
 /* How the playlist plays, as a picture (styles/mode-plan.css). */
+/* The live beat's ring pulses only near the screen (near-screen.tsx). */
+.s0-stop .s0-stop__text:not([data-near]) .mplan__tile {
+	animation: none;
+}
+
 .s0-stop__text .mplan {
 	max-width: 460px;
 }
