@@ -5,6 +5,7 @@ import {
 	type AzureClient,
 	type AzurePower,
 	AzureRefusal,
+	type AzureState,
 } from "./azure-machine";
 
 // One Azure machine with one Renown game server on it, started for players
@@ -21,6 +22,8 @@ import {
 //   server that reported nobody, without a gap, for RELEASE_AFTER_MS. The
 //   caller looks a last time in between (azure-provider.ts). Without a report,
 //   or with an old one, people may be on: nothing is stopped.
+// - Tags on the machine are followed too (azure-machine.ts): no start while the
+//   cost guard keeps it down, no release while an update holds it up.
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -97,7 +100,7 @@ export class AzureFleet {
 	#failedAt: number | null = null;
 	#notes: AzureNote[] = [];
 	#readFailedAt = Number.NEGATIVE_INFINITY;
-	#reading: { at: number; power: Promise<AzurePower> } | null = null;
+	#reading: { at: number; state: Promise<AzureState> } | null = null;
 	#releasedAt: number | null = null;
 	/** True while the last look before a release runs. */
 	#releasing = false;
@@ -228,7 +231,8 @@ export class AzureFleet {
 			return "keep";
 		}
 		this.#reading = null;
-		if ((await this.#power(now)) !== "running") {
+		const { heldUntil, power } = await this.#read(now);
+		if (power !== "running" || heldUntil > now) {
 			return "keep";
 		}
 		this.#releasing = true;
@@ -341,6 +345,12 @@ export class AzureFleet {
 		) {
 			return;
 		}
+		if ((await this.#read(now)).guarded) {
+			// Asking again changes nothing, so the start fails at once.
+			wake.tries = START_TRIES;
+			this.#warn("The cost guard keeps the Azure machine down");
+			return;
+		}
 		// Set before the call, so nobody else sends it too.
 		wake.tries += 1;
 		wake.cold = isDown(power);
@@ -361,23 +371,28 @@ export class AzureFleet {
 		}
 	}
 
-	/** The machine's state. `unknown` when it cannot be read. */
-	#power(now: number): Promise<AzurePower> {
+	/** What the machine does. `unknown` when it cannot be read. */
+	async #power(now: number): Promise<AzurePower> {
+		return (await this.#read(now)).power;
+	}
+
+	/** The machine's state and tags, read at most every READ_TTL_MS. */
+	#read(now: number): Promise<AzureState> {
 		const last = this.#reading;
 		if (last && isFresh(last.at, now, READ_TTL_MS)) {
-			return last.power;
+			return last.state;
 		}
-		const power = this.#machine
-			.power(now)
-			.catch((error: unknown): AzurePower => {
+		const state = this.#machine
+			.read(now)
+			.catch((error: unknown): AzureState => {
 				if (now - this.#readFailedAt >= LOG_EVERY_MS) {
 					this.#readFailedAt = now;
 					this.#warn(`The Azure machine could not be read: ${reason(error)}`);
 				}
-				return "unknown";
+				return { guarded: false, heldUntil: 0, power: "unknown" };
 			});
-		this.#reading = { at: now, power };
-		return power;
+		this.#reading = { at: now, state };
+		return state;
 	}
 
 	#warn(text: string): void {

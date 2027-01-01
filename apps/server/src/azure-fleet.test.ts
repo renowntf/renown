@@ -29,6 +29,8 @@ function fakeMachine(power: AzurePower) {
 			machine.releases += 1;
 			machine.power = "deallocating";
 		},
+		guarded: false,
+		heldUntil: 0,
 		power,
 		releases: 0,
 		start: async (): Promise<void> => {
@@ -43,7 +45,11 @@ function fakeMachine(power: AzurePower) {
 	const fleet = new AzureFleet(
 		{
 			deallocate: machine.deallocate,
-			power: async () => machine.power,
+			read: async () => ({
+				guarded: machine.guarded,
+				heldUntil: machine.heldUntil,
+				power: machine.power,
+			}),
 			start: machine.start,
 		},
 		SERVER
@@ -164,6 +170,20 @@ describe("a start that fails", () => {
 		expect(machine.starts).toBe(4);
 	});
 
+	test("a machine the cost guard keeps down is not started, and the fleet is off at once", async () => {
+		const { fleet, machine, wanted } = fakeMachine("deallocated");
+		machine.guarded = true;
+		expect(await wanted(NOW)).toMatchObject({ failedAt: NOW, state: "off" });
+		expect(machine.starts).toBe(0);
+		expect(fleet.takeNotes()[0]?.text).toBe(
+			"The cost guard keeps the Azure machine down"
+		);
+		// The guard let it go, and the time after a failed start is over.
+		machine.guarded = false;
+		expect((await wanted(NOW + FAILED_FOR_MS)).state).toBe("starting");
+		expect(machine.starts).toBe(1);
+	});
+
 	test("a start that does not take is sent again", async () => {
 		const { machine, wanted } = fakeMachine("deallocated");
 		machine.breaks = new Error("No clear answer");
@@ -236,6 +256,15 @@ describe("the release of an empty server", () => {
 		expect(await beat(end + 30 * SECOND)).toBe("keep");
 	});
 
+	test("not while an update holds the machine up, and then it goes", async () => {
+		const { beat, emptyFor, machine } = fakeMachine("running");
+		const end = NOW + RELEASE_AFTER_MS;
+		machine.heldUntil = end + 60 * SECOND;
+		expect(await emptyFor(NOW, RELEASE_AFTER_MS)).toBe("keep");
+		expect(await beat(end + 30 * SECOND)).toBe("keep");
+		expect(await beat(end + 60 * SECOND)).toBe("release");
+	});
+
 	test("not while the queue wants a server, and never for another server", async () => {
 		const { beat, emptyFor, wanted } = fakeMachine("running");
 		await emptyFor(NOW, RELEASE_AFTER_MS - 30 * SECOND);
@@ -278,19 +307,31 @@ describe("the calls to Azure", () => {
 	test("reads the state, starts and deallocates with one token", async () => {
 		const machine = azureAnswers(() =>
 			Response.json({
-				statuses: [
-					{ code: "ProvisioningState/succeeded" },
-					{ code: "PowerState/deallocated" },
-				],
+				properties: {
+					instanceView: {
+						statuses: [
+							{ code: "ProvisioningState/succeeded" },
+							{ code: "PowerState/deallocated" },
+						],
+					},
+				},
+				tags: {
+					"renown-hold-until": "2026-12-20T12:30:00Z",
+					"ryu-guard-state": "stopped",
+				},
 			})
 		);
-		expect(await machine.power(NOW)).toBe("deallocated");
+		expect(await machine.read(NOW)).toEqual({
+			guarded: true,
+			heldUntil: NOW + 1800 * SECOND,
+			power: "deallocated",
+		});
 		await machine.start(NOW + SECOND);
 		await machine.deallocate(NOW + 2 * SECOND);
 		const base = `https://management.azure.com${settings.vm}`;
 		expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
 			"POST https://login.microsoftonline.com/example-tenant/oauth2/v2.0/token",
-			`GET ${base}/instanceView?api-version=2025-04-01`,
+			`GET ${base}?$expand=instanceView&api-version=2025-04-01`,
 			`POST ${base}/start?api-version=2025-04-01`,
 			`POST ${base}/deallocate?api-version=2025-04-01`,
 		]);
@@ -303,8 +344,17 @@ describe("the calls to Azure", () => {
 			scope: "https://management.azure.com/.default",
 		});
 		// A token is asked for again before it ends.
-		await machine.power(NOW + 3400 * SECOND);
+		await machine.read(NOW + 3400 * SECOND);
 		expect(calls).toHaveLength(6);
+	});
+
+	test("without tags nothing is held, and a state Azure leaves out is unknown", async () => {
+		const machine = azureAnswers(() => Response.json({ tags: { other: "x" } }));
+		expect(await machine.read(NOW)).toEqual({
+			guarded: false,
+			heldUntil: 0,
+			power: "unknown",
+		});
 	});
 
 	test("a refusal says its code and nothing of the machine", async () => {

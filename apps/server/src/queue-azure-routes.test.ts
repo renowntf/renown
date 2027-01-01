@@ -56,9 +56,13 @@ function azureFleet(power: string) {
 		if (host === "login.microsoftonline.com") {
 			return Response.json({ access_token: "example", expires_in: 3599 });
 		}
-		if (pathname.endsWith("/instanceView")) {
+		if (pathname === env.RENOWN_AZURE_VM) {
 			return Response.json({
-				statuses: [{ code: `PowerState/${azure.power}` }],
+				properties: {
+					instanceView: {
+						statuses: [{ code: `PowerState/${azure.power}` }],
+					},
+				},
 			});
 		}
 		if (pathname.endsWith("/deallocate")) {

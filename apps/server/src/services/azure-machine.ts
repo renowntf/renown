@@ -33,10 +33,26 @@ const POWER_STATES = [
 /** What the machine does. `unknown`: Azure did not say. */
 export type AzurePower = (typeof POWER_STATES)[number] | "unknown";
 
+// Two tags on the machine let the scripts that look after it say something
+// the game server's reports cannot.
+
+/** Set to `stopped` by the cost guard: nobody may start the machine. */
+const GUARD_TAG = "ryu-guard-state";
+/** An ISO time: work on the machine, such as an update, runs until then. */
+const HOLD_TAG = "renown-hold-until";
+
+export type AzureState = {
+	/** True while the cost guard keeps the machine down. */
+	guarded: boolean;
+	/** The machine must stay up until then. 0 without a usable time. */
+	heldUntil: number;
+	power: AzurePower;
+};
+
 /** The part of the machine the fleet uses. */
 export type AzureClient = {
 	deallocate(now: number): Promise<void>;
-	power(now: number): Promise<AzurePower>;
+	read(now: number): Promise<AzureState>;
 	start(now: number): Promise<void>;
 };
 
@@ -79,38 +95,41 @@ export class AzureMachine implements AzureClient {
 		this.#settings = settings;
 	}
 
-	async power(now: number): Promise<AzurePower> {
-		const response = await this.#call("GET", "instanceView", now);
-		const view = (await response.json()) as {
-			statuses?: readonly { code?: string }[];
+	async read(now: number): Promise<AzureState> {
+		const response = await this.#call("GET", "", now, "$expand=instanceView&");
+		const { properties, tags } = (await response.json()) as {
+			properties?: {
+				instanceView?: { statuses?: readonly { code?: string }[] };
+			};
+			tags?: Record<string, string>;
 		};
-		for (const { code } of view.statuses ?? []) {
-			const state = POWER_STATES.find(
-				(known) => code === `PowerState/${known}`
-			);
-			if (state) {
-				return state;
-			}
-		}
-		return "unknown";
+		const codes = properties?.instanceView?.statuses?.map(({ code }) => code);
+		return {
+			guarded: tags?.[GUARD_TAG] === "stopped",
+			heldUntil: Date.parse(tags?.[HOLD_TAG] ?? "") || 0,
+			power:
+				POWER_STATES.find((known) => codes?.includes(`PowerState/${known}`)) ??
+				"unknown",
+		};
 	}
 
 	async start(now: number): Promise<void> {
-		await this.#call("POST", "start", now);
+		await this.#call("POST", "/start", now);
 	}
 
 	async deallocate(now: number): Promise<void> {
-		await this.#call("POST", "deallocate", now);
+		await this.#call("POST", "/deallocate", now);
 	}
 
 	async #call(
 		method: "GET" | "POST",
-		what: string,
-		now: number
+		what: "" | "/deallocate" | "/start",
+		now: number,
+		query = ""
 	): Promise<Response> {
 		const token = await this.#bearer(now);
 		const response = await fetch(
-			`${MANAGEMENT}${this.#settings.vm}/${what}?api-version=${API_VERSION}`,
+			`${MANAGEMENT}${this.#settings.vm}${what}?${query}api-version=${API_VERSION}`,
 			{
 				headers: { authorization: `Bearer ${token}` },
 				method,
@@ -120,7 +139,7 @@ export class AzureMachine implements AzureClient {
 		if (response.ok) {
 			return response;
 		}
-		const message = `Azure answered ${response.status} (${await errorCode(response)}) to ${what}`;
+		const message = `Azure answered ${response.status} (${await errorCode(response)}) to ${what.slice(1) || "read"}`;
 		if (response.status === 401) {
 			this.#token = null;
 		}
