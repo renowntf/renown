@@ -16,6 +16,7 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { keepReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
 
 import { LinkSteamPanel } from "./link-steam-panel";
@@ -295,8 +296,11 @@ export function PunchCardPocket({
 	if (status === "signed-out") {
 		return (
 			<PocketNote>
-				Your session ran out. <Link href="/login">Sign in again</Link> to plant
-				a Squad Banner or spend a Contract Reroll.
+				Your session ran out. {/* A full load forgets the old session. */}
+				<a href="/login" onClick={keepReturnPath}>
+					Sign in again
+				</a>{" "}
+				to plant a Squad Banner or spend a Contract Reroll.
 			</PocketNote>
 		);
 	}

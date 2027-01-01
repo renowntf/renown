@@ -35,6 +35,7 @@ import { SignInAgain } from "../second-step/step-notes";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
 import { ReadFailed, SIGNED_OUT } from "./read-failed";
 import { SecuritySettings } from "./security-settings";
+import { SessionsSection } from "./sessions-section";
 import type { PasskeyRow, TotpSetup } from "./types";
 import { useAction } from "./use-action";
 
@@ -69,6 +70,15 @@ async function isAppOn(): Promise<boolean> {
 		return (await readSecondStep()).methods.app;
 	} catch (error) {
 		return isSignedOut(error);
+	}
+}
+
+/** Ends every other session of the account. Safe to send again. */
+async function signOutOthers(): Promise<void> {
+	try {
+		await authCall("/revoke-other-sessions", { body: {}, method: "POST" });
+	} catch (error) {
+		throw isSignedOut(error) ? new Error(SIGNED_OUT) : error;
 	}
 }
 
@@ -154,6 +164,11 @@ export function WiredSecurity({
 			<>
 				{lead}
 				<SignInAgain />
+				{onSetUp ? null : (
+					<div className="rn-sec-stack">
+						<SessionsSection onRevokeOthers={signOutOthers} />
+					</div>
+				)}
 			</>
 		);
 	}
@@ -203,6 +218,7 @@ export function WiredSecurity({
 					passkeys,
 					supported: canUsePasskeys(),
 				}}
+				sessions={onSetUp ? undefined : { onRevokeOthers: signOutOthers }}
 				twoFactor={{
 					codesLeft: status.codesLeft,
 					enabled: status.methods.app,

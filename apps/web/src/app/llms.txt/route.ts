@@ -115,10 +115,10 @@ function body(known: BoardsKnown, season: string): string {
 		"## Get started",
 		"",
 		link(
-			`Enlist for ${season}`,
+			`Join ${season}`,
 			"/enlist",
-			// No server status here: this file is static and would go stale.
-			"Sign in with Steam to hold your place, earn XP and call up your squad."
+			// No server status here: this file is up to a minute old.
+			"Sign in with Steam, earn XP and call up your squad."
 		),
 		link(
 			SEASON_UPDATE_TITLE,

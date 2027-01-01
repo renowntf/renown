@@ -15,6 +15,14 @@ import { readApi } from "./server-api";
 
 const SEED_OPTIONS = { revalidateSeconds: 30, timeoutMs: 600 };
 
+/** The play gate alone, for a page that shows no live servers. */
+export async function readGateSeed(): Promise<PlaySeed> {
+	return {
+		gate: await readApi(ENLISTMENT_PATH, parseGateAnswer, SEED_OPTIONS),
+		servers: null,
+	};
+}
+
 export async function readPlaySeed(): Promise<PlaySeed> {
 	const [gate, servers] = await Promise.all([
 		readApi(ENLISTMENT_PATH, parseGateAnswer, SEED_OPTIONS),

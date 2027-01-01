@@ -48,21 +48,8 @@ export interface PasskeysProps {
 	supported: boolean;
 }
 
-export interface SessionRow {
-	/** The session of this browser. */
-	current: boolean;
-	/** Browser and system, "Firefox on Windows". */
-	device: string;
-	id: string;
-	lastActiveAt: When;
-	/** Approximate place, when the server knows one. */
-	place?: string | null;
-}
-
 export interface SessionsProps {
-	onRevoke: (id: string) => Promise<void>;
 	onRevokeOthers: () => Promise<void>;
-	sessions: SessionRow[];
 }
 
 export interface EmailProps {

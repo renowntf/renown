@@ -7,9 +7,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { type FirstCodeMemory, sendNewPassword } from "@/lib/change-answer";
 import {
 	saveNewPassword,
 	sendResetLink,
@@ -151,6 +152,7 @@ function ChoosePassword({
 }) {
 	const router = useRouter();
 	const [password, setPassword] = useState("");
+	const memory = useRef<FirstCodeMemory>({ isLost: false });
 	const { error, pending, run } = useAction();
 	return (
 		<>
@@ -162,7 +164,10 @@ function ChoosePassword({
 				onSubmit={(event) => {
 					event.preventDefault();
 					run(async () => {
-						await saveNewPassword(token, password);
+						await sendNewPassword(
+							() => saveNewPassword(token, password),
+							memory.current
+						);
 						toast.success("Password changed. Sign in with it.");
 						router.push("/login");
 					});

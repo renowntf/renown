@@ -1,12 +1,11 @@
-import {
-	MVM_MISSIONS,
-	PLAYLISTS,
-} from "@renown/game-data";
+import { MVM_MISSIONS, PLAYLISTS } from "@renown/game-data";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { connection } from "next/server";
 
 import { JoinSteps, PlayOrEnlistLink } from "@/components/enlist-cta";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
+import { PlaySeedProvider } from "@/components/play-seed";
 import { ChargedPart } from "@/components/season-0/charged-part";
 import { GhostTown } from "@/components/season-0/ghost-town";
 import { PartNav } from "@/components/season-0/part-nav";
@@ -40,6 +39,7 @@ import "../../styles/update.css";
 import "../../styles/update-more.css";
 import "../../styles/update-tour.css";
 import "../../styles/mode-plan.css";
+import { readGateSeed } from "@/lib/play-seed-server";
 import { PLAYLIST_COUNT_WORD, pageMeta } from "@/lib/site";
 
 // The Renown Major Update: The Foundry, its own page (the words are in
@@ -59,7 +59,7 @@ export const metadata: Metadata = pageMeta({
 	title: SEASON_UPDATE_TITLE,
 });
 
-export default function SeasonZeroPage() {
+function SeasonZero() {
 	return (
 		<main className="s0">
 			<BreadcrumbJsonLd
@@ -198,5 +198,15 @@ export default function SeasonZeroPage() {
 				</footer>
 			</div>
 		</main>
+	);
+}
+
+// Drawn on each request, so the first HTML knows whether the servers are open.
+export default async function SeasonZeroPage() {
+	await connection();
+	return (
+		<PlaySeedProvider seed={await readGateSeed()}>
+			<SeasonZero />
+		</PlaySeedProvider>
 	);
 }

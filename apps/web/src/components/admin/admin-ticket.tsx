@@ -26,11 +26,12 @@ import { shortWhen } from "./admin-api";
 import { Facts } from "./admin-rows";
 import { useStaff } from "./admin-staff-context";
 import { LoadFailed, LoadWait, Refused } from "./admin-wait";
+import { ticketTrace } from "./trace-search";
 
 /** Who wrote it, from where, and the ids that lead further. */
 function TicketFacts({ ticket }: Readonly<{ ticket: StaffTicket }>) {
 	const zone = useTimeZone();
-	const trace = ticket.errorId ?? ticket.matchId ?? ticket.reportId;
+	const trace = ticketTrace(ticket, Date.now());
 	return (
 		<>
 			<Facts
@@ -51,13 +52,7 @@ function TicketFacts({ ticket }: Readonly<{ ticket: StaffTicket }>) {
 					</Link>
 				) : null}
 				{trace ? (
-					<Link
-						href={
-							`/admin/moderation/trace?q=${encodeURIComponent(trace)}` as Route
-						}
-					>
-						Trace {trace}
-					</Link>
+					<Link href={trace.href as Route}>Trace {trace.id}</Link>
 				) : null}
 			</p>
 		</>

@@ -372,6 +372,48 @@ describe("Tracing", () => {
 		expect((await request("/api/renown/admin/trace?days=7")).status).toBe(200);
 	});
 
+	test("a report in a long match is found with what led to it", async () => {
+		const at = Date.now() - 60 * 60_000;
+		const event = (minute: number, more: Record<string, unknown>) => ({
+			_id: `long-${minute}`,
+			at: new Date(at + minute * 60_000),
+			kind: "game",
+			level: "info",
+			matchId: "mvm_example-1765709999",
+			source: "renown-plugin",
+			...more,
+		});
+		await database.collection(TRACE_EVENTS).insertMany([
+			event(-2, { event: "wave_start" }),
+			event(-1, { event: "plugin_error", level: "error" }),
+			event(0, {
+				event: "game_report",
+				kind: "report",
+				reportId: "R-7KQ2M9XE",
+			}),
+			...Array.from({ length: 40 }, (_, index) =>
+				event(index + 1, { event: "later" })
+			),
+		]);
+		setSession(ADMIN);
+		const seen = async (rest: string) => {
+			const answer = await request(
+				`/api/renown/admin/trace?q=R-7KQ2M9XE${rest}`
+			);
+			expect(answer.status).toBe(200);
+			const { events } = (await answer.json()) as {
+				events: { event: string }[];
+			};
+			return events.map((row) => row.event);
+		};
+		const all = ["later", "later", "game_report", "plugin_error", "wave_start"];
+		expect(await seen("")).toEqual(all);
+		expect(await seen("&limit=1")).toEqual(["game_report"]);
+		// The filters choose what is shown, not what is found.
+		expect(await seen("&level=error")).toEqual(["plugin_error"]);
+		expect(await seen("&kind=report")).toEqual(["game_report"]);
+	});
+
 	test("a list of levels is filtered before the limit counts", async () => {
 		const now = Date.now();
 		await database.collection(TRACE_EVENTS).insertMany(

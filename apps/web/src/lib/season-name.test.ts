@@ -38,7 +38,7 @@ describe("the name of the season in force", () => {
 		apiAnswers({ season: { label: "Season 7 · Scream", number: 7 } });
 		expect(await load.loadSeasonName()).toBe("Season 7");
 		const names = (await manifest()).shortcuts?.map((entry) => entry.name);
-		expect(names).toContain("Enlist for Season 7");
+		expect(names).toContain("Join Season 7");
 	});
 
 	test("by the clock while the API cannot say", async () => {

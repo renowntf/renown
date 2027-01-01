@@ -7,11 +7,7 @@
 import { useState } from "react";
 
 import { SecuritySettings } from "@/components/security/security-settings";
-import type {
-	PasskeyRow,
-	SessionRow,
-	TotpSetup,
-} from "@/components/security/types";
+import type { PasskeyRow, TotpSetup } from "@/components/security/types";
 
 const EXAMPLE_SETUP: TotpSetup = {
 	backupCodes: [
@@ -45,28 +41,6 @@ const EXAMPLE_PASSKEYS: PasskeyRow[] = [
 	},
 ];
 
-const EXAMPLE_SESSIONS: SessionRow[] = [
-	{
-		current: true,
-		device: "Firefox on Windows",
-		id: "s-1",
-		lastActiveAt: "2026-12-06T07:04:00Z",
-	},
-	{
-		current: false,
-		device: "Safari on iPhone",
-		id: "s-2",
-		lastActiveAt: "2026-12-05T21:15:00Z",
-		place: "Berlin, Germany",
-	},
-	{
-		current: false,
-		device: "TF2 in-game browser",
-		id: "s-3",
-		lastActiveAt: "2026-12-04T13:02:00Z",
-	},
-];
-
 function pause(): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, 400));
 }
@@ -81,7 +55,6 @@ async function check(value: string, what: string): Promise<void> {
 export function SecurityPreview({ steamOnly }: { steamOnly: boolean }) {
 	const [twoFactorOn, setTwoFactorOn] = useState(false);
 	const [passkeys, setPasskeys] = useState(EXAMPLE_PASSKEYS);
-	const [sessions, setSessions] = useState(EXAMPLE_SESSIONS);
 
 	return (
 		<SecuritySettings
@@ -121,17 +94,7 @@ export function SecurityPreview({ steamOnly }: { steamOnly: boolean }) {
 				hasPassword: !steamOnly,
 				onChange: (change) => check(change.currentPassword, "password"),
 			}}
-			sessions={{
-				onRevoke: async (id) => {
-					await pause();
-					setSessions((list) => list.filter((s) => s.id !== id));
-				},
-				onRevokeOthers: async () => {
-					await pause();
-					setSessions((list) => list.filter((s) => s.current));
-				},
-				sessions,
-			}}
+			sessions={{ onRevokeOthers: pause }}
 			twoFactor={{
 				enabled: twoFactorOn,
 				needsPassword: !steamOnly,

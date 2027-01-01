@@ -237,6 +237,18 @@ async function findAll(
 		.slice(0, filters.limit);
 }
 
+/** How much of the match is shown after a report or an error in it. */
+const MATCH_AFTER_MS = 2 * 60_000;
+
+/** True for an event the filters besides the time let through. */
+function isAskedFor(event: Document, filters: TraceFilters): boolean {
+	return (
+		(!filters.kinds?.length || filters.kinds.includes(event.kind)) &&
+		(!filters.levels?.length || filters.levels.includes(event.level)) &&
+		(!filters.serverId || filters.serverId === event.serverId)
+	);
+}
+
 /** The user ids of the site accounts a Steam id signed in to. */
 async function userIdsOfSteam(db: Db, steamId: string): Promise<string[]> {
 	const accounts = await db
@@ -280,7 +292,11 @@ export async function searchTrace(
 		).map(toRow);
 	}
 	const field = query.type === "report" ? "reportId" : "errorId";
-	const heads = await findAll(db, filters, [{ [field]: query.value }]);
+	// Found whatever the filters are: they choose what is shown of the links.
+	const { from, limit, to } = filters;
+	const heads = await findAll(db, { from, limit, to }, [
+		{ [field]: query.value },
+	]);
 	const requestIds = [
 		...new Set(heads.flatMap((head) => (head.requestIds as string[]) ?? [])),
 	];
@@ -293,8 +309,21 @@ export async function searchTrace(
 			linked.push({ errorId: head.errorId });
 		}
 		if (typeof head.matchId === "string") {
-			linked.push({ matchId: head.matchId });
+			// A match can go on for an hour more. What led here matters, and only
+			// the newest events fit.
+			const until = Math.min(+to, +head.at + MATCH_AFTER_MS);
+			linked.push({
+				at: { $gte: from, $lte: new Date(until) },
+				matchId: head.matchId,
+			});
 		}
 	}
-	return (await findAll(db, filters, linked)).map(toRow);
+	const shown = heads.filter((head) => isAskedFor(head, filters));
+	const ids = new Set(shown.map((head) => String(head._id)));
+	const others = (await findAll(db, filters, linked)).filter(
+		(row) => !ids.has(String(row._id))
+	);
+	return [...shown, ...others.slice(0, limit - shown.length)]
+		.sort((left, right) => +right.at - +left.at)
+		.map(toRow);
 }

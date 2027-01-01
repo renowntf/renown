@@ -32,7 +32,6 @@ const CLOSED_POSTS: Record<string, Record<string, unknown>> = {
 	"/delete-user": { password: PASSWORD },
 	"/get-access-token": { providerId: "steam" },
 	"/refresh-token": { providerId: "steam" },
-	"/revoke-other-sessions": {},
 	"/revoke-session": { token: "any" },
 	"/revoke-sessions": {},
 	"/unlink-account": { providerId: "steam" },
@@ -77,6 +76,21 @@ test("the password stays on the account, and still signs in", async () => {
 	expect(answer.status).toBe(404);
 	expect(providersOf(userId)).toEqual(["credential", "steam"]);
 	expect((await signInWithEmail("merc@example.com")).status).toBe(200);
+});
+
+test("signing out the other devices keeps this one, and other accounts", async () => {
+	const { cookie, userId } = await joinedAccount();
+	const other = await signUp("other@example.com");
+	expect(database.session).toHaveLength(3);
+
+	const answer = await post("/revoke-other-sessions", {}, cookie);
+
+	expect(answer.status).toBe(200);
+	expect(database.session).toHaveLength(2);
+	expect(await userIdOf(cookie)).toBe(userId);
+	expect(await userIdOf(other)).not.toBeNull();
+	// Pressed again after a lost answer: nothing more to do, and no error.
+	expect((await post("/revoke-other-sessions", {}, cookie)).status).toBe(200);
 });
 
 test("the routes the account page uses still answer", async () => {

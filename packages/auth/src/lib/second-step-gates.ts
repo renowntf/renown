@@ -65,7 +65,6 @@ const CLOSED = [
 	"/get-access-token",
 	"/list-sessions",
 	"/refresh-token",
-	"/revoke-other-sessions",
 	"/revoke-session",
 	"/revoke-sessions",
 	"/two-factor/get-totp-uri",

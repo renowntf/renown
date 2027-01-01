@@ -143,9 +143,7 @@ export function applicationChecks(
 	add(
 		"bans",
 		limits.banDays,
-		signals.banEndsAt === null
-			? limits.banDays
-			: days(signals.banEndsAt, now)
+		signals.banEndsAt === null ? limits.banDays : days(signals.banEndsAt, now)
 	);
 	return checks;
 }
@@ -224,15 +222,16 @@ export function applicationState(input: {
 	if (applications.some((entry) => entry.status === "open")) {
 		return { kind: "pending" };
 	}
+	// No date to come back on while nobody knows when the role opens again.
+	if (!limits.open) {
+		return { kind: "closed" };
+	}
 	const answered = applications
 		.filter((entry) => entry.role === role && entry.answeredAt)
 		.map((entry) => Date.parse(entry.answeredAt as string));
 	const until = Math.max(...answered) + limits.waitDays * DAY_MS;
 	if (until > now) {
 		return { kind: "waiting", until: new Date(until).toISOString() };
-	}
-	if (!limits.open) {
-		return { kind: "closed" };
 	}
 	return { kind: checks.every((check) => check.met) ? "ready" : "needs" };
 }

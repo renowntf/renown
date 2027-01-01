@@ -1,7 +1,8 @@
 "use client";
 
 // The recruiting office. Before the servers open, an account holds a place on
-// the list. A recruitment poster on the left; on the right the recruit's draft
+// the list; once they are open the page sends people to Play. A recruitment
+// poster on the left; on the right the recruit's draft
 // card, where they say where they want a server and, if they like, where to
 // send the notice that the servers are open.
 
@@ -37,6 +38,10 @@ import "../../styles/drive.css";
 /** A Steam account has no address of its own: it gets this stand-in. */
 const STAND_IN_DOMAIN = "@renown.tf";
 
+/** Once play is open, the first game server a merc joins puts them on the list. */
+const NUMBER_LATER =
+	"You get your recruit number when you first join a server.";
+
 const SIGNED_UP: Intl.DateTimeFormatOptions = {
 	day: "numeric",
 	month: "long",
@@ -45,12 +50,13 @@ const SIGNED_UP: Intl.DateTimeFormatOptions = {
 
 /** The tally of recruits, in four or more number wheels: 0127. */
 function Tally({ recruits }: { recruits: number | null }) {
-	const digits = recruits === null ? "----" : String(recruits).padStart(4, "0");
+	// The API answers 0 when it could not count.
+	const digits = recruits ? String(recruits).padStart(4, "0") : "----";
 	return (
 		<div className="enl-tally">
 			<span
 				aria-label={
-					recruits === null ? "Counting recruits" : `${recruits} mercs enlisted`
+					recruits ? `${recruits} mercs enlisted` : "Counting recruits"
 				}
 				className="enl-tally__wheels"
 				role="img"
@@ -69,6 +75,29 @@ function Tally({ recruits }: { recruits: number | null }) {
 	);
 }
 
+/** The card of a guest. */
+function GuestCard({ open }: { open: boolean }) {
+	return (
+		<>
+			<p className="enl-card__lead">
+				{open
+					? `The servers are open. Sign in, pick a playlist and play. ${NUMBER_LATER}`
+					: `${serverStatusLine(false)}. Sign in now to hold your place on the list and get a recruit number. It takes ten seconds and costs nothing.`}
+			</p>
+			<SteamSignInButton
+				className="enl-steam"
+				label={open ? "Sign in with Steam" : "Enlist with Steam"}
+			/>
+			<p className="enl-card__or">
+				No Steam to hand?{" "}
+				<Link className="rn-textlink" href="/login#new">
+					{open ? "Sign up with an email" : "Enlist with an email"}
+				</Link>
+			</p>
+		</>
+	);
+}
+
 export default function EnlistPage() {
 	const zone = useTimeZone();
 	const sessionCheck = useSession();
@@ -79,6 +108,8 @@ export default function EnlistPage() {
 	const gate = useEnlistment(userId, !isPending && online);
 	const me = gate.me;
 	const closedLine = serverStatusLine(gate.open);
+	// No notice to ask for once play is open; an address on the list can go.
+	const asksNotice = !gate.open || me?.email != null;
 	const drive = useRecruitDrive(me !== null && !gate.open);
 	// Keep a friend's call-up code from the link until the visitor enlists.
 	// Then take ?by= off the address, so the page reads /enlist.
@@ -134,22 +165,7 @@ export default function EnlistPage() {
 			</p>
 		);
 	} else if (!userId) {
-		body = (
-			<>
-				<p className="enl-card__lead">
-					{closedLine ? `${closedLine}. ` : ""}Sign in now to hold your place on
-					the list and get a recruit number. It takes ten seconds and costs
-					nothing.
-				</p>
-				<SteamSignInButton className="enl-steam" label="Enlist with Steam" />
-				<p className="enl-card__or">
-					No Steam to hand?{" "}
-					<Link className="rn-textlink" href="/login#new">
-						Enlist with an email
-					</Link>
-				</p>
-			</>
-		);
+		body = <GuestCard open={gate.open} />;
 	} else if (me) {
 		body = (
 			<>
@@ -187,15 +203,17 @@ export default function EnlistPage() {
 							))}
 						</div>
 					</fieldset>
-					<label className="enl-check" htmlFor="enlist-notify">
-						<input
-							checked={notify}
-							id="enlist-notify"
-							onChange={(event) => toggleNotify(event.target.checked)}
-							type="checkbox"
-						/>
-						<span>Email me the day the servers open</span>
-					</label>
+					{asksNotice ? (
+						<label className="enl-check" htmlFor="enlist-notify">
+							<input
+								checked={notify}
+								id="enlist-notify"
+								onChange={(event) => toggleNotify(event.target.checked)}
+								type="checkbox"
+							/>
+							<span>Email me the day the servers open</span>
+						</label>
+					) : null}
 					{notify ? (
 						<label className="enl-email" htmlFor="enlist-email">
 							Email
@@ -211,10 +229,12 @@ export default function EnlistPage() {
 							/>
 						</label>
 					) : null}
-					<p className="enl-hint">
-						The address is used for that one notice and nothing else. Untick the
-						box and save to take it off the list.
-					</p>
+					{asksNotice ? (
+						<p className="enl-hint">
+							The address is used for that one notice and nothing else. Untick
+							the box and save to take it off the list.
+						</p>
+					) : null}
 					<button
 						className="rn-btn rn-btn--go enl-save"
 						disabled={gate.saving}
@@ -230,7 +250,7 @@ export default function EnlistPage() {
 		body = (
 			<>
 				<p className="enl-card__lead">
-					Renown is open. Head to Play and pick a playlist.
+					Renown is open. Head to Play and pick a playlist. {NUMBER_LATER}
 				</p>
 				<Link className="rn-btn rn-btn--go" href={PLAY_PATH}>
 					Play
@@ -266,7 +286,7 @@ export default function EnlistPage() {
 						</span>
 						<strong>The robots are marching</strong>
 						<span className="enl-poster__small">
-							Sign up for {SEASON_UPDATE_TITLE}
+							{gate.open ? "Play" : "Sign up for"} {SEASON_UPDATE_TITLE}
 						</span>
 					</figcaption>
 					<span aria-hidden="true" className="enl-tape enl-tape--left" />

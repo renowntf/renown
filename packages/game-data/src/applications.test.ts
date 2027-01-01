@@ -104,9 +104,13 @@ describe("where a merc stands", () => {
 	});
 
 	test("a shut role takes none", () => {
-		expect(stateOf({}, [], { ...LIMITS, open: false })).toEqual({
-			kind: "closed",
-		});
+		const shut = { ...LIMITS, open: false };
+		expect(stateOf({}, [], shut)).toEqual({ kind: "closed" });
+		// Not "apply again on" a day it may be shut still.
+		expect(stateOf({}, [answered(5)], shut)).toEqual({ kind: "closed" });
+		expect(
+			stateOf({}, [{ answeredAt: null, role: "mod", status: "open" }], shut)
+		).toEqual({ kind: "pending" });
 	});
 });
 
@@ -174,7 +178,9 @@ describe("the limits", () => {
 			creator,
 			mod: LIMITS,
 		});
-		expect(applicationLimitsOf(null)).toEqual({ ...DEFAULT_APPLICATION_LIMITS });
+		expect(applicationLimitsOf(null)).toEqual({
+			...DEFAULT_APPLICATION_LIMITS,
+		});
 	});
 });
 

@@ -44,6 +44,7 @@ import {
 	readSignInWays,
 	type SignInWays,
 } from "@/lib/read-sign-in-ways";
+import { keepReturnPath } from "@/lib/return-path";
 import { REPORT_HREF, SUPPORT_HREF } from "@/lib/site-links";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
@@ -160,14 +161,22 @@ export default function AccountPage() {
 							) : (
 								<SteamSignInButton label="Sign in with Steam" />
 							)}
-							<Link className="rn-textlink" href="/login">
+							<Link
+								className="rn-textlink"
+								href="/login"
+								onClick={keepReturnPath}
+							>
 								Other ways to sign in
 							</Link>
 						</>
 					) : (
 						<>
 							<p>Sign in to see how your account signs in.</p>
-							<Link className="rn-btn rn-btn--go" href="/login">
+							<Link
+								className="rn-btn rn-btn--go"
+								href="/login"
+								onClick={keepReturnPath}
+							>
 								Sign in
 							</Link>
 						</>

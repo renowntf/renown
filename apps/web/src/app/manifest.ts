@@ -62,8 +62,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 				: []),
 			{ name: "Contracts", short_name: "Contracts", url: "/contracts" },
 			{
-				name: `Enlist for ${season}`,
-				short_name: "Enlist",
+				name: `Join ${season}`,
+				short_name: "Join",
 				url: "/enlist",
 			},
 		],

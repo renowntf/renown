@@ -51,7 +51,7 @@ export async function changeAndRead<T>({
 	await read();
 }
 
-/** Kept over the tries of one setup. */
+/** Kept over the tries of one change that works only once. */
 export interface FirstCodeMemory {
 	isLost: boolean;
 }
@@ -78,6 +78,31 @@ export async function sendFirstCode({
 		if (memory.isLost && (await isOn())) {
 			return;
 		}
+		throw error;
+	}
+}
+
+const LINK_USED = "INVALID_TOKEN";
+
+/**
+ * Saves a new password with the link of a mail. The link works once: when it
+ * is refused after a lost answer, the password may be saved all the same.
+ */
+export async function sendNewPassword(
+	send: () => Promise<unknown>,
+	memory: FirstCodeMemory
+): Promise<void> {
+	try {
+		await send();
+	} catch (error) {
+		if (error instanceof RefusedCall && error.code === LINK_USED) {
+			throw new Error(
+				memory.isLost
+					? "Your new password may be saved already. Go back to sign in and try it. If it does not work, ask for a new link."
+					: "That link is too old or was used already. Ask for a new one."
+			);
+		}
+		memory.isLost ||= isLost(error);
 		throw error;
 	}
 }

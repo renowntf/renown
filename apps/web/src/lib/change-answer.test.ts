@@ -6,6 +6,7 @@ import {
 	isSignedOut,
 	RefusedCall,
 	sendFirstCode,
+	sendNewPassword,
 	sendSignInCode,
 } from "./change-answer";
 
@@ -103,6 +104,28 @@ describe("the first code of a new authenticator", () => {
 			sendFirstCode({ isOn: says(true), memory, send: fails(WRONG_CODE) })
 		).rejects.toBe(WRONG_CODE);
 		expect(memory.isLost).toBe(false);
+	});
+});
+
+describe("a new password", () => {
+	const USED = new RefusedCall("Invalid token", 400, "INVALID_TOKEN");
+
+	test("a link refused after a lost answer may have saved it", async () => {
+		const memory = { isLost: false };
+		await expect(sendNewPassword(fails(LOST), memory)).rejects.toBe(LOST);
+		await expect(sendNewPassword(fails(USED), memory)).rejects.toThrow(
+			"Your new password may be saved already."
+		);
+	});
+
+	test("an old link says so, and another refusal keeps its words", async () => {
+		const memory = { isLost: false };
+		const short = new RefusedCall("Password too short", 400);
+		await expect(sendNewPassword(fails(short), memory)).rejects.toBe(short);
+		await expect(sendNewPassword(fails(USED), memory)).rejects.toThrow(
+			"That link is too old or was used already. Ask for a new one."
+		);
+		await sendNewPassword(works, memory);
 	});
 });
 
