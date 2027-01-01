@@ -109,6 +109,19 @@ jobs:
           TEAR_RUNS: "150"
           TEAR_TIME: 5m
         run: bun run test:tear
+      - name: Every server test that needs a database
+        if: ${{ !cancelled() }}
+        working-directory: apps/server
+        env:
+          TEST_MONGO_URL: mongodb://127.0.0.1:27017
+        run: |
+          files=$(grep -rl TEST_MONGO_URL src --include='*.test.ts' | sort)
+          [ -n "$files" ] || { echo "::error::no test reads TEST_MONGO_URL"; exit 1; }
+          failed=0
+          for file in $files; do
+            bun test "./$file" || failed=1
+          done
+          exit "$failed"
 
   phone:
     if: contains(inputs.parts, 'phone')

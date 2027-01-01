@@ -1,11 +1,18 @@
 import { Database } from "bun:sqlite";
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { LOST_TOKENS_FIXED_AT } from "../apps/server/src/token-makegood";
-import { readServerRecords } from "./token-makegood-records";
+// token-makegood.ts needs this file for its plan only, which is not tested
+// here. Loading it starts the API's sign-in and database.
+mock.module("../apps/server/src/progress-reads.ts", () => ({
+	addCounts: () => ({}),
+}));
+const { LOST_TOKENS_FIXED_AT } = await import(
+	"../apps/server/src/token-makegood"
+);
+const { readServerRecords } = await import("./token-makegood-records");
 
 // Example data only: the merc and their drops are made up.
 

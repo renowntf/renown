@@ -33,6 +33,9 @@ on:
       - "tools/patches/**"
       - "tools/plugin-*"
       - "tools/updater-pack.ts"
+      # The site's and the tools' tests are not in the package.
+      - "!packages/game-data/**/*.test.ts"
+      - "!tools/*.test.ts"
   workflow_dispatch:
     inputs:
       rollback_to:

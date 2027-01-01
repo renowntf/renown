@@ -1,7 +1,7 @@
 # Test files that open TF2's own files (models, pictures, music, popfiles) or
 # the AOT missions. Those files are not in this public repo, so the public CI
-# (tools/public-tests.ts) leaves these tests out. The private build runs every
-# test, these too, before anything is deployed.
+# (tools/public-tests.ts) leaves these tests out. tf2-file-tests.yml gets the
+# files from the private store and runs these too, on every push to master.
 #
 # One path per line. A new test that needs a file of manifest.txt fails on the
 # public CI until it is listed here.

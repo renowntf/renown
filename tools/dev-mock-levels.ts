@@ -32,6 +32,7 @@ import {
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { lcgSmall } from "./dev-mock/random";
 import { EXAMPLE_MERC } from "./dev-mock-examples";
+import { mockInRegion } from "./dev-mock-regions";
 
 const mode = process.env.MOCK_LEVELS ?? "open";
 

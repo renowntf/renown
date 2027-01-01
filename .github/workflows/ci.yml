@@ -3,9 +3,9 @@
 # Nothing here deploys, and no step has a secret or more than read access.
 #
 # Left out, because this repo is public and holds none of TF2's own files: the
-# test files in tools/tf-assets/tests.txt, the site's build, and the plugin
-# tests on a TF2 server, which release.yml runs. The private build runs the
-# rest before a deploy.
+# test files in tools/tf-assets/tests.txt (tf2-file-tests.yml runs them), the
+# site's build (site-images.yml) and the plugin tests on a TF2 server
+# (release.yml). When this run fails on master, red-on-master.yml opens an issue.
 #
 # By hand (Run workflow), and for a new AOT pin (aot-release.yml starts it),
 # it also builds the whole Linux server package.
@@ -114,16 +114,20 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - name: Recover an owner's account
+      # Without a database these tests skip themselves, so every one of them
+      # has to run here.
+      - name: Every server test that needs a database
         working-directory: apps/server
         env:
           TEST_MONGO_URL: mongodb://127.0.0.1:27017
-        run: bun test src/recover-second-step-mongo.test.ts
-      - name: Bar wallets at the start of the API
-        working-directory: apps/server
-        env:
-          TEST_MONGO_URL: mongodb://127.0.0.1:27017
-        run: bun test src/bars-migration.test.ts
+        run: |
+          files=$(grep -rl TEST_MONGO_URL src --include='*.test.ts' | sort)
+          [ -n "$files" ] || { echo "::error::no test reads TEST_MONGO_URL"; exit 1; }
+          failed=0
+          for file in $files; do
+            bun test "./$file" || failed=1
+          done
+          exit "$failed"
       # Every step a staff member meets, on the real API and site. The people
       # in it are made up, and the pictures show only them.
       - name: Two-step sign-in, from start to end

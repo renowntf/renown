@@ -112,10 +112,14 @@ describe("robot head kinds", () => {
 			label: "Fire Starter Heavy",
 		});
 		for (const robot of AOT_ONLY_ROBOTS) {
-			const kind = robotHeadKind(robotHeadId(robot.id, "giant"));
+			const size = headSizeOf(robot.kind, robot.icon);
+			if (!size) {
+				continue;
+			}
+			const kind = robotHeadKind(robotHeadId(robot.id, size));
 			// The saved id does not move, and its size is the one it dropped at.
-			expect(kind?.id).toBe(`${robot.id}:giant`);
-			expect(kind?.size).toBe("giant");
+			expect(kind?.id).toBe(`${robot.id}:${size}`);
+			expect(kind?.size).toBe(size);
 			expect(kind?.label).toBe(robot.name);
 			expect(kind?.className).toBe(robot.className);
 			expect(kind && robotHeadArt(kind)).toBe(robotHeadStill(robot));

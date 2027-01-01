@@ -1,0 +1,68 @@
+# The tests that open TF2's own files (tools/tf-assets/tests.txt), and every
+# other test of the site, the game data and tools/, with those files in place.
+# ci.yml has to leave them out: the files are Valve's and not in this public
+# repo. They come from the private store, as in site-images.yml.
+#
+# The secret is only in the step that downloads, and this never runs for a pull
+# request. Nothing is uploaded or cached: anybody could download it.
+# Actions are pinned to commit SHAs.
+name: TF2 file tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/tf2-file-tests.yml"
+      - "apps/web/**"
+      - "game/**"
+      - "packages/**"
+      - "tools/**"
+      - "bun.lock"
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time; of the pushes that wait, only the newest runs.
+  group: tf2-file-tests
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SERVER_URL: http://localhost:8787
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Get the TF2 files
+        env:
+          STORE_URL: ${{ secrets.RENOWN_TF_ASSETS_URL }}
+        run: |
+          set -euo pipefail
+          [ -n "$STORE_URL" ] || { echo "::error::the secret RENOWN_TF_ASSETS_URL is not set"; exit 1; }
+          store=$RUNNER_TEMP/tf-assets
+          mkdir -p "$store/objects"
+          # One curl for all files, with the links in a config file, so the link is never on a command line or in the log.
+          (
+            umask 077
+            cut -c1-64 tools/tf-assets/manifest.txt | sort -u |
+              BASE=${STORE_URL%%\?*} QUERY=${STORE_URL#*\?} OUT=$store/objects awk '
+                { printf "url = \"%s/objects/%s?%s\"\noutput = \"%s/%s\"\n", ENVIRON["BASE"], $1, ENVIRON["QUERY"], ENVIRON["OUT"], $1 }
+              ' > "$RUNNER_TEMP/files.cfg"
+          )
+          curl --silent --fail --retry 5 --retry-all-errors --parallel --parallel-max 48 \
+            --config "$RUNNER_TEMP/files.cfg" 2>/dev/null || echo "::warning::some files did not download"
+          rm -f "$RUNNER_TEMP/files.cfg"
+          # Checks every file against the manifest, and fails when one is missing or different.
+          sh tools/tf-assets/fetch.sh "$store"
+          rm -rf "$store"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun tools/public-tests.ts --tf2-files

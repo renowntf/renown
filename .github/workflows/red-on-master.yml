@@ -1,0 +1,70 @@
+# When a check on master fails, an issue says so, and it closes by itself once
+# that check is green again on a newer push. GitHub itself tells only the
+# account that pushed. release.yml and aot-release.yml open their own.
+# It checks out and runs nothing of this repo.
+name: Red on master
+
+on:
+  workflow_run:
+    workflows: [Renown CI, Tear models, TF2 file tests]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: red-on-master-${{ github.event.workflow_run.workflow_id }}
+  cancel-in-progress: false
+
+jobs:
+  issue:
+    # A pull request from a fork's own "master" is not ours.
+    if: >-
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["success", "failure", "timed_out", "startup_failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CHECK: ${{ github.event.workflow_run.name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          WORKFLOW: ${{ github.event.workflow_run.workflow_id }}
+          URL: ${{ github.event.workflow_run.html_url }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          title="Red on master: $CHECK"
+          open=$(gh issue list --state open --author app/github-actions --limit 200 --json number,title |
+            jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+          # Two pushes can finish in the other order, and a queued look can be late: the newest finished run decides.
+          newest=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW/runs?branch=master&status=completed&per_page=30" --jq \
+            '[.workflow_runs[] | select(.event != "pull_request" and (.conclusion | IN("success", "failure", "timed_out", "startup_failure")))]
+              | sort_by(.run_number) | last | "\(.id) \(.conclusion) \(.head_sha) \(.html_url)"')
+          read -r id conclusion sha url <<< "$newest"
+          [ "$id" = "$RUN_ID" ] || echo "a newer run than $URL (${SHA:0:9}) decides: $url"
+          if [ "$conclusion" = success ]; then
+            [ -n "$open" ] || { echo "green, and no issue is open"; exit 0; }
+            gh issue close "$open" --comment "Green again with ${sha:0:9}: [the run]($url)."
+          elif [ -n "$open" ]; then
+            echo "red, and #$open says so already"
+          else
+            jobs=$(gh api "repos/$GH_REPO/actions/runs/$id/jobs?per_page=100" --jq \
+              '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out")
+                | "- \(.name): \([.steps[]? | select(.conclusion == "failure") | .name] | join(", "))"')
+            {
+              echo "\"$CHECK\" failed on master with ${sha:0:9}: [the run]($url)."
+              echo
+              echo "${jobs:-The run has no failed job to name.}"
+              echo
+              echo "This issue closes by itself once a newer push is green."
+            } > issue.md
+            gh issue create --title "$title" --body-file issue.md --label type:bug,priority:high,area:infra
+          fi
