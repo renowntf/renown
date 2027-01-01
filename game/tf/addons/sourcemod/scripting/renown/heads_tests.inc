@@ -18,6 +18,8 @@ void RunRenownHeadTests()
     // Defined in tests_robots.inc: the robot log the heads are read from.
     RunRenownTestSuite("robots met", RenownTest_RobotsMet);
     RunRenownTestSuite("robots met after a map change", RenownTest_RobotsMetNextMap);
+    RunRenownTestSuite("robots destroyed out of a wave", RenownTest_RobotsOutOfWave);
+    RunRenownTestSuite("two Tanks at once", RenownTest_RobotsTwoTanks);
     // Defined in robots_kept.inc.
     RunRenownTestSuite("robot reports of mercs who left", RenownTest_RobotReportsKept);
     RunRenownTestSuite("robot head rules", RenownTest_HeadRules);

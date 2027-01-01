@@ -41,6 +41,7 @@ on:
           - gauntlet
           - story
           - demos
+          - speed
           - unit
           - selftest
       patch:

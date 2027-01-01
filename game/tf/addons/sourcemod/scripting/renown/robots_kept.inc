@@ -15,8 +15,9 @@
 // Included from robots_report.inc.
 
 #if defined _ripext_included_
-// Two reports for each merc of a full server, and some who left before.
-#define RENOWN_ROBOT_KEPT_MAX 32
+// Two reports for each of the 32 mercs of a full Expedition, and some who
+// left before.
+#define RENOWN_ROBOT_KEPT_MAX 80
 // A report with no answer after this long goes out again.
 #define RENOWN_ROBOT_KEPT_ANSWER_SECONDS 60
 
@@ -217,9 +218,27 @@ public void RenownTest_RobotReportsKept()
     // Only in an empty list, so no real report gives way to the test's.
     bool oldestGone = true;
     bool restStays = true;
+    bool fullSquadStays = true;
     if (waiting == 0)
     {
+        // 32 mercs of a full Expedition leave at once, each with two reports.
         int first = g_RenownKeptRobotNumber + 1;
+        for (int kept = 0; kept < 64; kept++)
+        {
+            KeepRenownRobotReport(new JSONObject());
+        }
+        for (int kept = 0; kept < 64; kept++)
+        {
+            int place = FindRenownKeptRobotReport(first + kept);
+            if (place == -1)
+            {
+                fullSquadStays = false;
+                continue;
+            }
+            DropRenownKeptRobotReport(place);
+        }
+
+        first = g_RenownKeptRobotNumber + 1;
         for (int kept = 0; kept <= RENOWN_ROBOT_KEPT_MAX; kept++)
         {
             KeepRenownRobotReport(new JSONObject());
@@ -249,6 +268,7 @@ public void RenownTest_RobotReportsKept()
     AssertStrEq("under the same batch name", batch, "1-2-3");
     AssertTrue("a report the API took is done", taken);
     AssertTrue("a refused report is not sent again", refused);
+    AssertTrue("two reports of each of 32 mercs stay", fullSquadStays);
     AssertTrue("a full list lets the oldest go", oldestGone);
     AssertTrue("and keeps the others", restStays);
 #endif

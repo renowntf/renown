@@ -42,6 +42,7 @@ void RenownExpeditionMapStart()
 {
     ResetRenownExpeditionSpawns();
     ResetRenownMercSpawns();
+    ResetRenownTickWork();
     ResetRenownStageDoors();
     g_ExpHudNextAt = 0.0;
     g_ExpSlotsWarned = false;

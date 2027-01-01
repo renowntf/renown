@@ -39,6 +39,10 @@ public void RenownTest_ExpeditionSpawns()
     // Ambush range first: when a place within 2.5 times the distance passes
     // and the picker can check every such place, the pick is one of them.
     int ambushTried, ambushOk;
+    // The mercs the picker reads once give the distance asked from the game.
+    ReadRenownSpawnMercs();
+    int mercsRead = g_ExpSpawnMercCount;
+    float readGap;
     for (int index = 0; index < places; index++)
     {
         float row[4], point[3], stand[3];
@@ -46,6 +50,8 @@ public void RenownTest_ExpeditionSpawns()
         point[0] = row[0];
         point[1] = row[1];
         point[2] = row[2];
+        float gap = FloatAbs(GetRenownReadMercDistance(point) - GetRenownNearestMercDistance(point));
+        readGap = gap > readGap ? gap : readGap;
         if (row[3] < RENOWN_SPOT_HULL_WIDTH * RENOWN_TIER_MAX_SCALE || !IsRenownAmbushRange(GetRenownNearestMercDistance(point)))
         {
             continue;
@@ -56,6 +62,8 @@ public void RenownTest_ExpeditionSpawns()
             ambushOk++;
         }
     }
+    g_ExpSpawnMercCount = 0;
+    float noMercs = GetRenownReadMercDistance(home);
     float ambushPlace[3];
     delete g_ExpSpawnRecent;
     bool ambushPicked = PickRenownExpeditionPlace(ambushPlace, -1, RENOWN_TIER_MAX_SCALE);
@@ -129,6 +137,19 @@ public void RenownTest_ExpeditionSpawns()
     GetClientAbsOrigin(merc, movedTo);
     int movedCount = g_ExpSpawnMoved;
     bool movedAway = GetVectorDistance(movedTo, home) > 1.0;
+    // The same a part each tick, as a robot the game just spawned gets it.
+    TeleportEntity(merc, home, NULL_VECTOR, NULL_VECTOR);
+    g_ExpGroupLeft = 0;
+    g_ExpSearching = false;
+    int ticks = 1;
+    while (!TickRenownExpeditionRobot(merc) && ticks < 100)
+    {
+        ticks++;
+    }
+    g_ExpSearching = false;
+    GetClientAbsOrigin(merc, movedTo);
+    bool tickedAway = GetVectorDistance(movedTo, home) > 1.0;
+    int tickedCount = g_ExpSpawnMoved;
     // No places at all: the robot stays at the map's own spawn.
     ArrayList kept = g_RenownNavPlaces;
     g_RenownNavPlaces = new ArrayList(4);
@@ -161,6 +182,9 @@ public void RenownTest_ExpeditionSpawns()
     AssertTrue("the second look still refuses a merc's own spot", nearHalfRefused);
     AssertTrue("the second look picks a place", nearPicked);
     AssertTrue("and it is 450 units or more from every merc", nearDistance >= minDistance * RENOWN_EXP_SPAWN_NEAR_SHARE);
+    AssertTrue("the picker reads the stand-in merc", mercsRead > 0);
+    AssertTrue("the read mercs are as near as the game's own, at every place", readGap < 0.5);
+    AssertTrue("no merc read: no distance", noMercs < 0.0);
     AssertTrue("ambush range: a place was picked", ambushPicked);
     AssertTrue("ambush range: still 900 units or more from every merc", ambushDistance >= minDistance);
     AssertTrue("ambush range: within 2,250 units of a merc when such a place passes", !ambushExpected || ambushDistance <= ambushMax);
@@ -176,5 +200,8 @@ public void RenownTest_ExpeditionSpawns()
     AssertTrue("no place passes: the map's own spawn stays", fallback);
     AssertEq("a moved robot counts once", movedCount, 1);
     AssertTrue("and stands somewhere else", movedAway);
+    AssertEq("over several ticks: it counts once too", tickedCount, 2);
+    AssertTrue("and stands somewhere else too", tickedAway);
+    AssertTrue("within 10 ticks", ticks <= 10);
     AssertEq("a robot left at the map's spawn counts once", keptCount, 1);
 }

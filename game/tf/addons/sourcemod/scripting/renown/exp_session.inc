@@ -317,6 +317,16 @@ void AddRenownSessionRunSync(int client, JSONObject run)
             run.SetString("seed", seed);
         }
     }
+    else
+    {
+        // This run id is the merc's own: the API counts the squad's run once
+        // by this (renowntf/renown#1202). A Gauntlet's sessions share theirs.
+        JSONObject squad = new JSONObject();
+        squad.SetString("runId", g_RunId);
+        squad.SetInt("waves", GetRenownRunWavesCleared());
+        run.Set("squadRun", squad);
+        delete squad;
+    }
     JSONArray waveStars = new JSONArray();
     for (int wave = GetRenownSessionFirstStarWave(waves); wave <= waves; wave++)
     {

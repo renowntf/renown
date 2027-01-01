@@ -234,6 +234,18 @@ void NoteRenownMvmBombEvent(int client, int eventType)
     g_MvmBombCarrier[client] = false;
 }
 
+// From RenownRobotsMapStart. A robot that held the bomb when the map ended
+// never dropped it, and the game clock starts over, so an old drop time would
+// lie ahead. The next robot in that slot has no bomb yet.
+void ResetRenownMvmBombs()
+{
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_MvmBombCarrier[client] = false;
+        g_MvmBombDroppedAt[client] = 0.0;
+    }
+}
+
 bool WasRenownMvmBombCarrier(int victim)
 {
     if (g_MvmBombCarrier[victim])

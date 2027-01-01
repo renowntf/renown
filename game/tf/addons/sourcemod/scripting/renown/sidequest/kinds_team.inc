@@ -173,7 +173,7 @@ int SqTickMedicUp(bool timeUp)
 
 bool SqStartCrits(char[] goal, int maxlen)
 {
-    g_SqGoal = SqScaledCount(g_SqCvarCritsCount.IntValue, g_SqCvarCritsPerMerc.IntValue, SqSquadSize());
+    g_SqGoal = SqRobotGoal(g_SqCvarCritsCount.IntValue, g_SqCvarCritsPerMerc.IntValue, SqSquadSize());
     SqGiveCrits();
     FormatEx(goal, maxlen, "You have crits: destroy %d robots", g_SqGoal);
     return true;
@@ -203,7 +203,7 @@ int SqTickCrits(bool timeUp)
 
 void SqStartGroup()
 {
-    g_SqGoal = SqScaledCount(g_SqCvarGroupCount.IntValue, g_SqCvarGroupPerMerc.IntValue, SqSquadSize());
+    g_SqGoal = SqRobotGoal(g_SqCvarGroupCount.IntValue, g_SqCvarGroupPerMerc.IntValue, SqSquadSize());
 }
 
 int SqTickGroup(bool broken, bool timeUp)

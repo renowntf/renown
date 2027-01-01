@@ -223,21 +223,25 @@ export function runServer(
 			? ["-renown_test", "-renown_test_live", options.live, "-renown_test_quit"]
 			: ["-renown_test", "-renown_test_quit"];
 	const run = options.run ?? test;
+	const speed = options.live === "sm_renown_test_speed";
 	const args = [
 		"-game",
 		"tf",
 		"-console",
 		"-condebug",
-		// SourceTV only for the check of the run recordings.
-		...(options.live === "sm_renown_test_demos"
+		// SourceTV only for the check of the run recordings and the measurement
+		// of what the server sends.
+		...(options.live === "sm_renown_test_demos" || speed
 			? ["+tv_enable", "1"]
 			: ["-nohltv"]),
 		"-port",
 		String(options.port),
 		"+ip",
 		"127.0.0.1",
+		// The live servers' 64 slots, for 32 stand-in mercs and 22 robots.
+		...(speed ? ["-unrestricted_maxplayers"] : []),
 		"+maxplayers",
-		"32",
+		speed ? "64" : "32",
 		"+sv_lan",
 		"1",
 		// No voice and no uploads on a test server, whatever its server.cfg

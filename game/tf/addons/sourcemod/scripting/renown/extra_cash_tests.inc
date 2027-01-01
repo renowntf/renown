@@ -21,6 +21,8 @@ void RunRenownExtraCashTests()
     AssertEq("extra: a mission from wave 1 starts without", RenownExtraCashAfterReset(900, 500, 1, false, true), 0);
     AssertEq("extra: a lost first wave too", RenownExtraCashAfterReset(900, 0, 1, true, false), 0);
 
+    RunRenownLeftExtraCashTests();
+
     int merc = CreateRenownExpTestMerc("Extra Cash");
     AssertTrue("extra: a stand-in merc", merc > 0);
     bool live = g_LiveWaveRunning;
@@ -72,5 +74,61 @@ void RunRenownExtraCashTests()
     AssertEq("extra: a purchase is left alone", bought, 1000);
     AssertEq("extra: only what fits under the cap counts", capped, 310);
     AssertEq("extra: gone with the merc", forgotten, 0);
+}
+
+// A merc who leaves and comes back. 101 to 103 are made-up accounts.
+void RunRenownLeftExtraCashTests()
+{
+    AssertTrue("extra left: TF2 set the cash of a merc who joined", RenownJoinLostExtraCash(-17000, RENOWN_REFUND_MARK, 27000));
+    AssertEq("extra left: that is no debt then", RenownCashWithExtra(-17000, 27000), 10000);
+    AssertFalse("extra left: not twice when TF2 left the cash alone", RenownJoinLostExtraCash(10000, 10000, 27000));
+    AssertFalse("extra left: nothing without extra", RenownJoinLostExtraCash(400, RENOWN_REFUND_MARK, 0));
+
+    ArrayList left = new ArrayList(sizeof(RenownLeftExtraCash));
+    KeepRenownExtraCash(left, 0, 500, 0);
+    KeepRenownExtraCash(left, 101, 0, 0);
+    int none = left.Length;
+    KeepRenownExtraCash(left, 101, 900, 500);
+    KeepRenownExtraCash(left, 102, 300, 0);
+    int extra, atClear;
+    bool stranger = TakeRenownExtraCash(left, 103, extra, atClear);
+    bool taken = TakeRenownExtraCash(left, 101, extra, atClear);
+    int firstExtra = extra;
+    int firstClear = atClear;
+    bool again = TakeRenownExtraCash(left, 101, extra, atClear);
+
+    // A wave is lost while two are away: one had nothing at the last clear.
+    KeepRenownExtraCash(left, 101, 900, 500);
+    ResetRenownLeftExtraCash(left, 3, true, false);
+    int afterLoss = left.Length;
+    extra = 0;
+    atClear = 0;
+    TakeRenownExtraCash(left, 101, extra, atClear);
+    int lossExtra = extra;
+
+    // A cleared wave, then a lost one.
+    KeepRenownExtraCash(left, 101, 900, 500);
+    ClearRenownLeftExtraCashWave(left);
+    ResetRenownLeftExtraCash(left, 4, true, false);
+    extra = 0;
+    TakeRenownExtraCash(left, 101, extra, atClear);
+    int clearedExtra = extra;
+
+    // The mission starts again.
+    KeepRenownExtraCash(left, 101, 900, 500);
+    ResetRenownLeftExtraCash(left, 1, false, false);
+    int afterRestart = left.Length;
+    delete left;
+
+    AssertEq("extra left: kept only for an account with extra", none, 0);
+    AssertFalse("extra left: nothing for somebody else", stranger);
+    AssertTrue("extra left: back with the merc", taken);
+    AssertEq("extra left: all of it", firstExtra, 900);
+    AssertEq("extra left: and that of the last clear", firstClear, 500);
+    AssertFalse("extra left: only once", again);
+    AssertEq("extra left: a lost wave drops who had none before it", afterLoss, 1);
+    AssertEq("extra left: and goes back to the last clear", lossExtra, 500);
+    AssertEq("extra left: a cleared wave counts for who is away", clearedExtra, 900);
+    AssertEq("extra left: a mission from wave 1 starts without", afterRestart, 0);
 }
 #endif

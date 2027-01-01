@@ -47,6 +47,22 @@ void RenownTest_SessionClock()
     AssertEq("back in the fight it goes on", got[3], 100);
 }
 
+#if defined _ripext_included_
+// The squad's run in a merc's sync; returns its waves, -1 without one.
+int ReadRenownTestSquadRun(JSONObject run, char[] runId, int maxlen)
+{
+    if (!run.HasKey("squadRun"))
+    {
+        return -1;
+    }
+    JSONObject squad = view_as<JSONObject>(run.Get("squadRun"));
+    squad.GetString("runId", runId, maxlen);
+    int waves = squad.GetInt("waves");
+    delete squad;
+    return waves;
+}
+#endif
+
 // A won Raid is a win for a merc there from its start (#948).
 void RenownTest_SessionWonRun()
 {
@@ -99,10 +115,14 @@ void RenownTest_SessionWonRun()
         winSeconds = win.GetInt("seconds");
         delete win;
     }
+    char squadRun[64], lateSquadRun[64];
+    int squadWaves = ReadRenownTestSquadRun(run, squadRun, sizeof(squadRun));
     delete run;
     run = new JSONObject();
     AddRenownSessionRunSync(late, run);
     bool lateSent = run.HasKey("objectiveWin");
+    int lateWave = run.GetInt("wave");
+    int lateSquadWaves = ReadRenownTestSquadRun(run, lateSquadRun, sizeof(lateSquadRun));
     delete run;
 #endif
     g_Playlist.objective = view_as<int>(RenownObjective_None);
@@ -139,6 +159,11 @@ void RenownTest_SessionWonRun()
     AssertStrEq("sync: the win has the squad's run", winRun, "renown-test-won-raid");
     AssertEq("sync: and its own time", winSeconds, 310);
     AssertFalse("sync: no win for the late one", lateSent);
+    AssertStrEq("sync: a session names the squad's run", squadRun, "renown-test-won-raid");
+    AssertEq("sync: and its one wave, cleared by one merc", squadWaves, 1);
+    AssertStrEq("sync: the late one is in the same run", lateSquadRun, "renown-test-won-raid");
+    AssertEq("sync: with its wave", lateSquadWaves, 1);
+    AssertEq("sync: and none of their own", lateWave, 0);
 #endif
 }
 

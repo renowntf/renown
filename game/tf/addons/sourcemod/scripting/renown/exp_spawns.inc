@@ -71,6 +71,9 @@ int g_ExpGroupSize;
 // since the last line in the server log.
 int g_ExpSpawnMoved;
 int g_ExpSpawnKept;
+// Where the living mercs stand, read once for each pick.
+float g_ExpSpawnMercs[MAXPLAYERS + 1][3];
+int g_ExpSpawnMercCount;
 
 void CreateRenownExpeditionSpawnConVars()
 {
@@ -126,6 +129,7 @@ void ResetRenownExpeditionSpawns()
     g_ExpGroupLeft = 0;
     g_ExpSpawnMoved = 0;
     g_ExpSpawnKept = 0;
+    ResetRenownSpawnQueue();
 }
 
 // A wave clear: one line in the server log, the proof that this map's robots
@@ -260,99 +264,37 @@ bool IsRenownAmbushRange(float nearest, float share = 1.0)
     return nearest < 0.0 || nearest <= g_CvarExpSpawnDistance.FloatValue * share * RENOWN_EXP_AMBUSH_SHARE;
 }
 
-// One candidate for PickRenownExpeditionPlace: when it passes every rule,
-// kept if it spreads out more than the best so far. True once one is spread
-// far enough to stop looking.
-bool TryRenownExpeditionPlace(const float place[4], float dest[3], int bot, float scale, float share, float &bestSpread, bool &found)
+// The same mercs as GetRenownNearestMercDistance, read once: the walk over all
+// nav places asked the game for every merc at every place, 5 ms a robot and up
+// to 18 ms with 32 mercs (#1182).
+void ReadRenownSpawnMercs()
 {
-    float point[3], stand[3];
-    point[0] = place[0];
-    point[1] = place[1];
-    point[2] = place[2];
-    if (!IsRenownExpeditionSpawnOk(point, stand, bot, scale, share))
+    g_ExpSpawnMercCount = 0;
+    for (int client = 1; client <= MaxClients; client++)
     {
-        return false;
+        if (IsRenownPlayer(client) && IsPlayerAlive(client) && GetClientTeam(client) == RenownMercTeam())
+        {
+            GetClientAbsOrigin(client, g_ExpSpawnMercs[g_ExpSpawnMercCount++]);
+        }
     }
-    float spread = GetRenownSpawnSpread(stand);
-    if (spread > bestSpread)
-    {
-        bestSpread = spread;
-        dest = stand;
-        found = true;
-    }
-    return spread >= RENOWN_EXP_SPAWN_SPREAD;
 }
 
-// A fresh place for a new group. First the places in ambush range: every
-// place is walked from a random start, and up to RENOWN_EXP_SPAWN_SAMPLES
-// of those in range get the full checks. Only when none passes, random
-// places anywhere, as far as they lie. Of those that pass, the first far
-// from the recent places, else the best spread.
-bool PickRenownExpeditionPlace(float dest[3], int bot, float scale, float share = 1.0)
+// Distance to the nearest merc that was read; -1 for none.
+float GetRenownReadMercDistance(const float point[3])
 {
-    ArrayList places = GetRenownNavPlaces();
-    if (places == null || places.Length == 0)
+    float nearest = -1.0;
+    for (int index = 0; index < g_ExpSpawnMercCount; index++)
     {
-        return false;
-    }
-    bool found;
-    float bestSpread = -1.0;
-    int count = places.Length;
-    int step = GetRenownPlaceStep(count);
-    int index = GetRandomInt(0, count - 1);
-    int checked;
-    for (int visit = 0; visit < count && checked < RENOWN_EXP_SPAWN_SAMPLES; visit++)
-    {
-        float place[4], point[3];
-        places.GetArray(index, place, 4);
-        index = (index + step) % count;
-        point[0] = place[0];
-        point[1] = place[1];
-        point[2] = place[2];
-        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale || !IsRenownAmbushRange(GetRenownNearestMercDistance(point), share))
+        float x = g_ExpSpawnMercs[index][0] - point[0];
+        float y = g_ExpSpawnMercs[index][1] - point[1];
+        float z = g_ExpSpawnMercs[index][2] - point[2];
+        float squared = x * x + y * y + z * z;
+        if (nearest < 0.0 || squared < nearest)
         {
-            continue;
-        }
-        checked++;
-        if (TryRenownExpeditionPlace(place, dest, bot, scale, share, bestSpread, found))
-        {
-            return true;
+            nearest = squared;
         }
     }
-    if (found)
-    {
-        return true;
-    }
-    for (int sample = 0; sample < RENOWN_EXP_SPAWN_SAMPLES; sample++)
-    {
-        float place[4];
-        places.GetArray(GetRandomInt(0, count - 1), place, 4);
-        if (place[3] < RENOWN_SPOT_HULL_WIDTH * scale)
-        {
-            continue;
-        }
-        if (TryRenownExpeditionPlace(place, dest, bot, scale, share, bestSpread, found))
-        {
-            break;
-        }
-    }
-    return found;
-}
-
-// A step that visits every one of `count` places once: a prime that does
-// not divide it, so neighbours in the nav file (often neighbours on the
-// map) are not checked one after another.
-int GetRenownPlaceStep(int count)
-{
-    int primes[4] = { 97, 89, 83, 79 };
-    for (int index = 0; index < sizeof(primes); index++)
-    {
-        if (count % primes[index] != 0)
-        {
-            return primes[index] % count == 0 ? 1 : primes[index] % count;
-        }
-    }
-    return 1;
+    return nearest < 0.0 ? nearest : SquareRoot(nearest);
 }
 
 // A place in the ring around the group's place.
@@ -387,30 +329,66 @@ void RememberRenownSpawnPlace(const float place[3])
     }
 }
 
-// The robot's spawn, a moment after TF2 placed it: moved to a random place.
+float GetRenownSpawnScale(int bot)
+{
+    return IsRenownGiantRobot(bot) ? RENOWN_TIER_MAX_GIANT_SCALE : RENOWN_TIER_MAX_SCALE;
+}
+
+// Moves a robot to a random place at once. One the game just spawned waits
+// its turn instead (QueueRenownExpeditionRobot).
 void PlaceRenownExpeditionRobot(int bot)
 {
-    bool giant = IsRenownGiantRobot(bot);
-    float scale = giant ? RENOWN_TIER_MAX_GIANT_SCALE : RENOWN_TIER_MAX_SCALE;
-    float now = GetGameTime();
-    float dest[3];
-    bool grouped = g_ExpGroupLeft > 0 && now < g_ExpGroupUntil && PickRenownGroupPlace(dest, bot, scale);
-    if (!grouped)
+    float scale = GetRenownSpawnScale(bot);
+    if (JoinRenownSpawnGroup(bot, scale))
     {
-        if (!PickRenownExpeditionPlace(dest, bot, scale) && !PickRenownExpeditionPlace(dest, bot, scale, RENOWN_EXP_SPAWN_NEAR_SHARE))
-        {
-            g_ExpSpawnKept++;
-            RenownTrace("exp_spawn_fallback", "bot=%d giant=%d places=%d", bot, giant, GetRenownNavPlaces().Length);
-            return;
-        }
-        g_ExpGroupAnchor = dest;
-        g_ExpGroupSize = GetRandomInt(RENOWN_EXP_GROUP_MIN, RENOWN_EXP_GROUP_MAX);
-        g_ExpGroupLeft = g_ExpGroupSize;
-        g_ExpGroupUntil = now + RENOWN_EXP_GROUP_SECONDS;
-        RememberRenownSpawnPlace(dest);
+        return;
     }
+    float dest[3];
+    if (PickRenownExpeditionPlace(dest, bot, scale) || PickRenownExpeditionPlace(dest, bot, scale, RENOWN_EXP_SPAWN_NEAR_SHARE))
+    {
+        StartRenownSpawnGroup(bot, dest);
+        return;
+    }
+    KeepRenownExpeditionRobot(bot);
+}
+
+// No place passed: the robot stays at the map's own spawn.
+void KeepRenownExpeditionRobot(int bot)
+{
+    g_ExpSpawnKept++;
+    RenownTrace("exp_spawn_fallback", "bot=%d giant=%d places=%d", bot, IsRenownGiantRobot(bot), GetRenownNavPlaces().Length);
+}
+
+// Beside the group that is arriving, when there is one with room. False: the
+// robot needs a place of its own.
+bool JoinRenownSpawnGroup(int bot, float scale)
+{
+    float dest[3];
+    if (g_ExpGroupLeft <= 0 || GetGameTime() >= g_ExpGroupUntil || !PickRenownGroupPlace(dest, bot, scale))
+    {
+        return false;
+    }
+    MoveRenownExpeditionRobot(bot, dest);
+    return true;
+}
+
+// The first robot of a new group, at the place found for it.
+void StartRenownSpawnGroup(int bot, const float dest[3])
+{
+    g_ExpGroupAnchor = dest;
+    g_ExpGroupSize = GetRandomInt(RENOWN_EXP_GROUP_MIN, RENOWN_EXP_GROUP_MAX);
+    g_ExpGroupLeft = g_ExpGroupSize;
+    g_ExpGroupUntil = GetGameTime() + RENOWN_EXP_GROUP_SECONDS;
+    RememberRenownSpawnPlace(dest);
+    MoveRenownExpeditionRobot(bot, dest);
+}
+
+void MoveRenownExpeditionRobot(int bot, const float dest[3])
+{
     g_ExpGroupLeft--;
     TeleportEntity(bot, dest, NULL_VECTOR, NULL_VECTOR);
     g_ExpSpawnMoved++;
-    RenownTrace("exp_spawn", "bot=%d dist=%.0f guard=%.0f group=%d/%d giant=%d pos=%.0f,%.0f,%.0f", bot, GetRenownNearestMercDistance(dest), GetRenownNearestGuardDistance(dest), g_ExpGroupSize - g_ExpGroupLeft, g_ExpGroupSize, giant, dest[0], dest[1], dest[2]);
+    RenownTrace("exp_spawn", "bot=%d dist=%.0f guard=%.0f group=%d/%d giant=%d pos=%.0f,%.0f,%.0f", bot, GetRenownNearestMercDistance(dest), GetRenownNearestGuardDistance(dest), g_ExpGroupSize - g_ExpGroupLeft, g_ExpGroupSize, IsRenownGiantRobot(bot), dest[0], dest[1], dest[2]);
 }
+
+#include "renown/exp_spawns_search.inc"

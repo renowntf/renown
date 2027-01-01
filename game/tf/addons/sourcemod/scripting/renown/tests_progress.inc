@@ -335,12 +335,16 @@ public void RenownTest_CasualLevels()
     AssertEq("level at 750 XP", GetCasualLevelForXp(750), 2);
     AssertEq("level at a full tier", GetCasualLevelForXp(455500), 150);
     AssertEq("level one XP into tier 2", GetCasualLevelForXp(455501), 1);
+    AssertEq("level at the end of tier 8", GetCasualLevelForXp(455500 * 8), 150);
+    AssertEq("level one XP past tier 8", GetCasualLevelForXp(455500 * 8 + 1), 150);
 
     AssertEq("tier at 0 XP", GetCasualTierForXp(0), 1);
     AssertEq("tier at a full tier", GetCasualTierForXp(455500), 1);
     AssertEq("tier one XP later", GetCasualTierForXp(455501), 2);
     AssertEq("tier is capped at 8", GetCasualTierForXp(455500 * 20), 8);
     AssertEq("rank one XP into tier 2", GetCasualRankForXp(455501), 151);
+    AssertEq("rank one XP past tier 8", GetCasualRankForXp(455500 * 8 + 1), 1200);
+    AssertEq("rank far past tier 8", GetCasualRankForXp(455500 * 20), 1200);
 
     char grade[32];
     GetCasualGradeForLevel(25, grade, sizeof(grade));
@@ -370,6 +374,11 @@ public void RenownTest_CasualLevelParity()
         AssertEq(text, GetCasualXpRequiredForLevel(level), xp);
         FormatEx(text, sizeof(text), "level at %d XP", xp);
         AssertEq(text, GetCasualLevelForXp(xp), level);
+        if (level > 1)
+        {
+            FormatEx(text, sizeof(text), "level at %d XP", xp - 1);
+            AssertEq(text, GetCasualLevelForXp(xp - 1), level - 1);
+        }
         count++;
     }
     while (g_RenownTestFixtures.GotoNextKey(false));

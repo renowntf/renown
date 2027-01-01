@@ -23,6 +23,8 @@
 // Attack on Teufort (aot.smx), optional: Renown loads without it.
 #include <aot>
 
+// Empty but in the speed measurement's build (tests/renown_speed.sp).
+#include "renown/speed_stand_ins.inc"
 #include "renown/common.inc"
 #include "renown/json.inc"
 #include "renown/http.inc"
@@ -150,6 +152,7 @@
 #include "renown/heads.inc"
 // Gold bars and random loot in a match.
 #include "renown/bar_drops.inc"
+#include "renown/speed_mercs.inc"
 // Unit tests, in a test build only (RENOWN_TESTS=1, tools/plugin-test.ts).
 #if defined RENOWN_TESTS
 #include "renown/tests.inc"

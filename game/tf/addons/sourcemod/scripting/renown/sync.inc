@@ -31,26 +31,16 @@ public void OnClientPostAdminCheck(int client)
 
 #include "renown/sync_day_end.inc"
 
+#include "renown/one_per_tick.inc"
+
+// One merc a tick: each sync builds and sends a whole report.
 public Action Timer_RenownSync(Handle timer)
 {
     for (int client = 1; client <= MaxClients; client++)
     {
-        // A merc whose saved state did not load as they joined loads it now,
-        // so their play is still saved and synced.
-        if (IsRenownPlayer(client) && !g_StateLoaded[client] && AreClientCookiesCached(client))
+        if (IsRenownPlayer(client))
         {
-            LoadPlayerState(client);
-        }
-        if (IsRenownPlayer(client) && g_StateLoaded[client])
-        {
-            TellRenownProgressPaused(client);
-            // Weapon ranks named while they were away (weapons_kept.inc).
-            PayRenownWeaponStrikesOf(client);
-            SavePlayerState(client);
-            SyncPlayer(client);
-#if defined _ripext_included_
-            RequestRenownPlayerConfig(client);
-#endif
+            QueueRenownMercSync(GetClientUserId(client));
         }
     }
     // Everybody once more just before 00:00 UTC (sync_day_end.inc).
@@ -65,6 +55,28 @@ public Action Timer_RenownSync(Handle timer)
     SendAllRenownBarGrants();
 #endif
     return Plugin_Continue;
+}
+
+// One merc's part of the periodic sync.
+void SyncRenownMercOnTime(int client)
+{
+    // A merc whose saved state did not load as they joined loads it now,
+    // so their play is still saved and synced.
+    if (IsRenownPlayer(client) && !g_StateLoaded[client] && AreClientCookiesCached(client))
+    {
+        LoadPlayerState(client);
+    }
+    if (IsRenownPlayer(client) && g_StateLoaded[client])
+    {
+        TellRenownProgressPaused(client);
+        // Weapon ranks named while they were away (weapons_kept.inc).
+        PayRenownWeaponStrikesOf(client);
+        SavePlayerState(client);
+        SyncPlayer(client);
+#if defined _ripext_included_
+        RequestRenownPlayerConfig(client);
+#endif
+    }
 }
 
 // The next sync sequence of this merc. The API keeps the highest one it has

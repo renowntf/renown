@@ -61,6 +61,8 @@
 #define RENOWN_ROBOT_RETRY_SECONDS 300
 #define RENOWN_ROBOT_NEWS_MAX 4
 #define RENOWN_ROBOT_DEATHFLAG_FEIGN 32
+// Tanks on the field at once whose hits are kept apart.
+#define RENOWN_ROBOT_TANKS 16
 
 ConVar g_CvarRobotLog;
 
@@ -90,7 +92,12 @@ bool g_RobotClientBoss[MAXPLAYERS + 1];
 char g_RobotClientIcon[MAXPLAYERS + 1][RENOWN_ROBOT_ICON_LENGTH];
 // [robot][merc]: the merc damaged this robot since it spawned.
 bool g_RobotHitBy[MAXPLAYERS + 1][MAXPLAYERS + 1];
-bool g_RobotTankHitBy[MAXPLAYERS + 1];
+// The Tanks on the field, by entity reference (0 is a free place), and per
+// merc a bit for each place they damaged.
+int g_RobotTankRefs[RENOWN_ROBOT_TANKS];
+int g_RobotTankHits[MAXPLAYERS + 1];
+// The place of the Tank damaged last, or -1.
+int g_RobotTankLast = -1;
 
 // Per merc and robot: what is not reported yet, and what is in the report
 // that waits for the API's answer.
@@ -151,10 +158,9 @@ void RenownRobotsMapStart()
 {
     g_RobotListFullLogged = false;
     ResetRenownChargeMasteryLog();
-    for (int client = 0; client <= MAXPLAYERS; client++)
-    {
-        g_RobotTankHitBy[client] = false;
-    }
+    ResetRenownTankHits();
+    // A robot of the last map no longer holds its bomb (mvm_stats.inc).
+    ResetRenownMvmBombs();
     if (g_RobotCount < RENOWN_MAX_ROBOTS - RENOWN_ROBOT_BATCH)
     {
         return;
@@ -202,7 +208,7 @@ void ResetRenownRobotClient(int client)
     }
     g_RobotOfClient[client] = -1;
     g_RobotClientIcon[client][0] = '\0';
-    g_RobotTankHitBy[client] = false;
+    g_RobotTankHits[client] = 0;
     ResetRenownWeaponClient(client);
     // g_RobotBatchCounter goes on: a map change comes here too and keeps the
     // user ID, and the API counts each batch name only once.
@@ -284,10 +290,7 @@ void HandleRenownRobotEvent(Event event, const char[] name)
     }
     if (StrEqual(name, "mvm_begin_wave", false))
     {
-        for (int client = 0; client <= MAXPLAYERS; client++)
-        {
-            g_RobotTankHitBy[client] = false;
-        }
+        ResetRenownTankHits();
         return;
     }
     if (StrEqual(name, "mvm_wave_complete", false) || StrEqual(name, "mvm_wave_failed", false) || StrEqual(name, "mvm_mission_complete", false))

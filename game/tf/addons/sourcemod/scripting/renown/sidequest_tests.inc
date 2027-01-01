@@ -31,6 +31,9 @@ public void RenownTest_SideQuestRules()
     AssertEq("a squad of one gets the base", SqScaledCount(6, 2, 1), 6);
     AssertEq("each merc past the first adds", SqScaledCount(6, 2, 4), 12);
     AssertEq("a count is never below one", SqScaledCount(0, 0, 3), 1);
+    AssertEq("one merc gets the robot goal's base", SqRobotGoal(5, 2, 1), 5);
+    AssertEq("a squad of ten gets all of it", SqRobotGoal(5, 2, 10), 23);
+    AssertEq("a full Expedition gets no more", SqRobotGoal(5, 2, 32), 23);
     AssertEq("Engineer health grows with the squad", SqEngineerHealth(500, 100, 3, 1200), 700);
     AssertEq("and stops at the cap", SqEngineerHealth(500, 100, 10, 1200), 1200);
     AssertEq("a cap of 0 is no cap", SqEngineerHealth(500, 100, 10, 0), 1400);

@@ -174,7 +174,8 @@ int GetRenownMasteryClass(int client)
     return classIndex >= 1 && classIndex <= 9 ? classIndex : 0;
 }
 
-// The mastery contracts of one class, Rank I first, and how many are done.
+// The mastery contracts of one class, Rank I first, and how many are done:
+// here, or held from before.
 int GetRenownMasteryContracts(int client, int classIndex, int[] contracts, int maxContracts, int &done)
 {
     done = 0;
@@ -188,7 +189,7 @@ int GetRenownMasteryContracts(int client, int classIndex, int[] contracts, int m
             continue;
         }
         EnsureContractPeriod(client, contract);
-        if (g_ContractCompleted[client][contract])
+        if (g_ContractCompleted[client][contract] || IsRenownMasteryRankHeld(client, classIndex, count + 1))
         {
             done++;
         }

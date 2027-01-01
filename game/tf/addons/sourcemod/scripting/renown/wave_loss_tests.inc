@@ -52,4 +52,27 @@ public void RenownTest_WaveLoss()
     AssertTrue("a lost wave in a Raid restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Expedition, "raid"));
     AssertTrue("a lost wave in an Escort restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Expedition, "escort"));
     AssertTrue("a lost Gauntlet wave with no Spare Parts restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Expedition, "gauntlet", 0));
+    CheckRenownBossMissionReset();
+}
+
+// A restart vote between two waves takes the boss away: nobody beat it, so
+// its fight is over with no bonus. One still to come is kept.
+void CheckRenownBossMissionReset()
+{
+    int savedType = g_BossType;
+    int savedEntity = g_BossEntity;
+    bool savedPending = g_BossPending;
+    g_BossType = RENOWN_BOSS_SKELETON_KING;
+    g_BossEntity = INVALID_ENT_REFERENCE;
+    g_BossPending = true;
+    bool kept = RenownWaveLossKeepsRun(Mode_Expedition, "none", 3, false);
+    int type = g_BossType;
+    bool pending = g_BossPending;
+    g_BossType = savedType;
+    g_BossEntity = savedEntity;
+    g_BossPending = savedPending;
+
+    AssertTrue("a mission reset between two waves keeps the run", kept);
+    AssertEq("a mission reset ends the boss fight", type, -1);
+    AssertTrue("a boss still to come is kept over a mission reset", pending);
 }

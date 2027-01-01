@@ -209,6 +209,8 @@ compile_all() {
 		RENOWN_ROBOT_TEST=1 RENOWN_ESCORT_TEST=1 -o "$work/renown-selftest.smx"
 	run_spcomp "tests/renown_aot_selftest.sp" "$SCRIPTING" tests/renown_aot_selftest.sp "${test_includes[@]}" \
 		-o "$work/renown_aot_selftest.smx"
+	run_spcomp "renown.sp speed build" "$SCRIPTING" renown.sp "${test_includes[@]}" RENOWN_SPEED_TEST=1 -o "$work/renown-speed.smx"
+	run_spcomp "tests/renown_speed.sp" "$SCRIPTING" tests/renown_speed.sp "${test_includes[@]}" -o "$work/renown_speed.smx"
 	rm -rf "$work" "$stamp"
 	if [ "$COMPILE_FAILED" -ne 0 ]; then
 		say "compile: $COMPILE_FAILED build(s) failed"
@@ -276,7 +278,7 @@ install_libraries() {
 	local mod=$SERVER/tf/addons/sourcemod
 	rm -f "$mod/plugins/tf2attributes.smx" "$mod/plugins/tf_econ_data.smx"
 	case " $* " in
-		*" --live weaponlooks "* | *" --live gauntlet "*) ;;
+		*" --live weaponlooks "* | *" --live gauntlet "* | *" --live speed "*) ;;
 		*) return 0 ;;
 	esac
 	cp "$(download "$ATTRIB_URL/tf2attributes.smx" tf2attributes-1.7.5.smx 29e7fd6221924dbf6fa52bba5da33933e0c7e1a96b884b1094c0de635bc0352c)" "$mod/plugins/tf2attributes.smx"
@@ -425,6 +427,7 @@ case "${1:-}" in
 		hold_server
 		cd "$ROOT"
 		status=0
+		say "processor: $(sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | head -n 1), $(nproc) threads"
 		[ -z "${RENOWN_CORE_DIR:-}" ] || ulimit -c unlimited || say "no core files: the limit cannot be raised"
 		bun "$runner" --server "$SERVER" "$@" || status=$?
 		if [ "$status" -ne 0 ] && [ -f "$SERVER/tf/console.log" ]; then

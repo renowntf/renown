@@ -161,6 +161,7 @@ void ForgetRenownSquadClient(int client)
 void ResetRenownModifierClient(int client)
 {
     g_RenownX10Applied[client] = false;
+    KeepRenownExtraCashOfLeaver(client);
     ForgetRenownSquadClient(client);
     ForgetRenownFogClient(client);
     ForgetRenownBoostClient(client);

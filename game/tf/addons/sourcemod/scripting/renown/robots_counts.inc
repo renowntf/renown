@@ -94,10 +94,15 @@ void OnRenownRobotDeath(Event event)
             }
         }
         RenownTier charge = GetRenownRobotCharge(victim);
-        StartRenownContractCost();
-        AdvanceRenownRobotContracts("renown_robot_destroyed", robot, g_RobotClientClass[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotClientIcon[victim], credited, "", charge);
-        StopRenownContractCost();
-        LogRenownChargedRobotCounted(charge, credited);
+        // No contract counts out of a wave (wave_counting.inc), such as in the
+        // seconds after a won mission, when the robots left still fall.
+        if (!g_RenownEventUncounted)
+        {
+            StartRenownContractCost();
+            AdvanceRenownRobotContracts("renown_robot_destroyed", robot, g_RobotClientClass[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotClientIcon[victim], credited, "", charge);
+            StopRenownContractCost();
+            LogRenownChargedRobotCounted(charge, credited);
+        }
     }
     // Sometimes it drops its head (heads.inc), while it is still known.
     OnRenownHeadRobotDeath(victim, robot, byDefenders);
@@ -136,17 +141,85 @@ public Action Timer_RenownTankArrived(Handle timer, any ref)
     return Plugin_Stop;
 }
 
+void ResetRenownTankHits()
+{
+    for (int place = 0; place < RENOWN_ROBOT_TANKS; place++)
+    {
+        g_RobotTankRefs[place] = 0;
+    }
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_RobotTankHits[client] = 0;
+    }
+    g_RobotTankLast = -1;
+}
+
+// The place of a Tank: its own, else one that is free or whose Tank is gone.
+// More Tanks than places share the last one.
+int FindOrAddRenownTankPlace(int ref)
+{
+    int open = -1;
+    for (int place = 0; place < RENOWN_ROBOT_TANKS; place++)
+    {
+        if (g_RobotTankRefs[place] == ref)
+        {
+            return place;
+        }
+        if (open == -1 && (g_RobotTankRefs[place] == 0 || EntRefToEntIndex(g_RobotTankRefs[place]) == INVALID_ENT_REFERENCE))
+        {
+            open = place;
+        }
+    }
+    if (open == -1)
+    {
+        return RENOWN_ROBOT_TANKS - 1;
+    }
+    g_RobotTankRefs[open] = ref;
+    ClearRenownTankPlaceHits(open);
+    return open;
+}
+
+void ClearRenownTankPlaceHits(int place)
+{
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_RobotTankHits[client] &= ~(1 << place);
+    }
+}
+
+// The Tank that was damaged last is the one that went down: its last hit
+// raises the event, which names no Tank. Fills who hit it and forgets those
+// hits; hits on another Tank stay. With no Tank known, every hit counts.
+void TakeRenownTankHits(bool[] hit)
+{
+    int place = g_RobotTankLast;
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        hit[client] = place == -1 ? g_RobotTankHits[client] != 0 : (g_RobotTankHits[client] & (1 << place)) != 0;
+    }
+    if (place == -1)
+    {
+        ResetRenownTankHits();
+        return;
+    }
+    ClearRenownTankPlaceHits(place);
+    g_RobotTankRefs[place] = 0;
+    g_RobotTankLast = -1;
+}
+
 // Before the damage lands, not after: the hit that destroys the Tank raises
 // the "destroyed" event before a hook that runs afterwards.
 public Action OnRenownTankDamaged(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
+    int place = FindOrAddRenownTankPlace(EntIndexToEntRef(victim));
+    g_RobotTankLast = place;
     if (damage > 0.0 && attacker >= 1 && attacker <= MaxClients && IsRenownRobotMerc(attacker))
     {
-        if (!g_RobotTankHitBy[attacker])
+        if (g_RobotTankHits[attacker] == 0)
         {
             MeetRenownRobotByDamage(attacker, FindOrAddRenownRobot("tank", "Tank", "tank", RENOWN_ROBOT_CLASS_TANK, false, true));
         }
-        g_RobotTankHitBy[attacker] = true;
+        g_RobotTankHits[attacker] |= 1 << place;
     }
     return Plugin_Continue;
 }
@@ -158,10 +231,12 @@ void OnRenownTankDestroyed()
         return;
     }
     int robot = FindOrAddRenownRobot("tank", "Tank", "tank", RENOWN_ROBOT_CLASS_TANK, false, true);
+    bool hit[MAXPLAYERS + 1];
+    TakeRenownTankHits(hit);
     bool credited[MAXPLAYERS + 1];
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (g_RobotTankHitBy[client] && IsRenownRobotMerc(client) && robot != -1)
+        if (hit[client] && IsRenownRobotMerc(client) && robot != -1)
         {
             credited[client] = true;
             AddRenownRobotCount(client, robot, true);
@@ -169,9 +244,8 @@ void OnRenownTankDestroyed()
             // gets the stat.
             AddStat(client, Stat_TanksDestroyed, 1);
         }
-        g_RobotTankHitBy[client] = false;
     }
-    if (robot != -1)
+    if (robot != -1 && !g_RenownEventUncounted)
     {
         StartRenownContractCost();
         AdvanceRenownRobotContracts("renown_robot_destroyed", robot, RENOWN_ROBOT_CLASS_TANK, false, true, "tank", credited);

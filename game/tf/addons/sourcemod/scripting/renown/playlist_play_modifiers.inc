@@ -113,6 +113,7 @@ void ForgetRenownPlayModifiers()
     ClearRenownGrapple(false);
     ForgetRenownPowerups();
     ForgetRenownOddJobs();
+    ForgetRenownLeftExtraCash();
 }
 
 void ForgetRenownPlayClient(int client)

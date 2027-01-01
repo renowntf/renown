@@ -249,14 +249,13 @@ void CloseRenownHeadSack(int client, const char[] runId, bool announce)
         LogMessage("Renown heads: the sack of run %s was never answered by the API and is replaced by run %s", g_HeadPendingRun[client], runId);
     }
     int total = GetRenownHeadSackTotal(client);
+    int kinds = g_HeadSackKinds[client];
     FormatRenownHeadSackJson(client, runId, g_HeadPending[client], sizeof(g_HeadPending[]));
     strcopy(g_HeadPendingRun[client], sizeof(g_HeadPendingRun[]), runId);
     ResetRenownHeadSack(client);
-    char name[MAX_NAME_LENGTH] = "merc";
     char steamId[32] = "unknown";
     if (client <= MaxClients && IsClientInGame(client))
     {
-        GetClientName(client, name, sizeof(name));
         GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true);
     }
     // Heads of a match with sv_cheats on are not kept (cheats_guard.inc).
@@ -264,7 +263,8 @@ void CloseRenownHeadSack(int client, const char[] runId, bool announce)
     GetRenownBarGrantSteamId(client, storeId, sizeof(storeId));
     g_HeadPendingStored[client] = !IsRenownProgressPaused(client) && StoreRenownHeadSack(storeId, runId, g_HeadPending[client], GetTime());
     g_HeadPendingRefused[client] = false;
-    LogMessage("Renown heads: %s (%s) banks %d heads: %s", name, steamId, total, g_HeadPending[client]);
+    // Not the sack itself: a full one is longer than a log line can be.
+    LogMessage("Renown heads: %s banks %d heads of %d kinds from run %s", steamId, total, kinds, runId);
     if (announce)
     {
         RenownChat(client, "{value}%d{reset} robot %s sent to {cmd}renown.tf{reset}", total, total == 1 ? "head" : "heads");

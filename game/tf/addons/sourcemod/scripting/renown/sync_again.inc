@@ -12,8 +12,9 @@
 // counted first, the API answers 409: it keeps the run and nothing else.
 
 #if defined _ripext_included_
-// Two last reports for each merc of a full RED, and some who left before.
-#define RENOWN_SYNC_AGAIN_MAX 32
+// Two last reports for each merc of a full Expedition (32), and some who left
+// before (#1216).
+#define RENOWN_SYNC_AGAIN_MAX 80
 // The API takes a sync for 5 minutes after its "syncedAt".
 #define RENOWN_SYNC_AGAIN_SECONDS 240
 #define RENOWN_SYNC_AGAIN_RUN 64
@@ -244,6 +245,31 @@ public void RenownTest_SyncAgain()
         }
     }
     AssertTrue("another run and another merc have their own", others);
+
+    int kept = 0;
+    char steamId[8];
+    for (int report = 0; report < 64; report++)
+    {
+        IntToString(100 + report / 2, steamId, sizeof(steamId));
+        JSONObject payload = MakeRenownSyncAgainTest(steamId, report % 2 == 0 ? "a" : "b");
+        if (KeepRenownSync(payload, -200 - report, "none", "none", true, now))
+        {
+            kept++;
+        }
+        else
+        {
+            delete payload;
+        }
+    }
+    for (int report = 0; report < 64; report++)
+    {
+        int slot = FindRenownSyncAgain(-200 - report);
+        if (slot != -1)
+        {
+            DropRenownSyncAgain(slot);
+        }
+    }
+    AssertEq("two reports for each of 32 mercs are kept", kept, 64);
 #endif
 }
 #endif

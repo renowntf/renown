@@ -76,6 +76,9 @@ bool g_MercAtHome[MAXPLAYERS + 1];
 float g_MercRoomSpent[MAXPLAYERS + 1];
 bool g_MercRoomStation[MAXPLAYERS + 1];
 float g_MercRoomNextAt;
+// Where the living robots stand, read once for each pick.
+float g_MercRobots[MAXPLAYERS + 1][3];
+int g_MercRobotCount;
 
 void CreateRenownMercSpawnConVars()
 {
@@ -179,10 +182,16 @@ void OnRenownMercSpawnDeath(int client)
 
 public Action Timer_RenownMercSpawn(Handle timer, any userId)
 {
-    int client = GetClientOfUserId(userId);
-    if (client < 1 || !IsRenownMercSpawnPlayer(client) || !IsRenownMercSpawnRun() || !IsRenownMercHome(client))
+    QueueRenownMercSpawn(userId);
+    return Plugin_Stop;
+}
+
+// One merc a tick (one_per_tick.inc): a new wave spawns all of them at once.
+void StartRenownMercAtRandomSpot(int client)
+{
+    if (!IsRenownMercSpawnPlayer(client) || !IsRenownMercSpawnRun() || !IsRenownMercHome(client))
     {
-        return Plugin_Stop;
+        return;
     }
     if (MoveRenownMercToRandomSpot(client))
     {
@@ -196,7 +205,6 @@ public Action Timer_RenownMercSpawn(Handle timer, any userId)
         // A refused map was logged once, with the reason.
         LogMessage("Renown merc spawns on %s: a merc started at the map's own spawn, no safe spot was found", g_CurrentMap);
     }
-    return Plugin_Stop;
 }
 
 // In their team's spawn room, or on one of its spawn points.
@@ -304,6 +312,7 @@ bool PickRenownMercSpot(int client, float spot[3])
     int step = GetRenownPlaceStep(count);
     int index = GetRandomInt(0, count - 1);
     int checked;
+    ReadRenownMercSpawnRobots();
     for (int visit = 0; visit < count && checked < RENOWN_MERC_SPAWN_SAMPLES; visit++)
     {
         float point[3];
@@ -323,7 +332,20 @@ bool PickRenownMercSpot(int client, float spot[3])
     return false;
 }
 
-// The distance rules: near the bomb path, far from robots and their spawn.
+// The walk asks for the distance to every robot at every place.
+void ReadRenownMercSpawnRobots()
+{
+    g_MercRobotCount = 0;
+    for (int robot = 1; robot <= MaxClients; robot++)
+    {
+        if (IsRenownMercSpawnRobot(robot))
+        {
+            GetClientAbsOrigin(robot, g_MercRobots[g_MercRobotCount++]);
+        }
+    }
+}
+
+// The distance rules, after ReadRenownMercSpawnRobots: near the bomb path, far from robots and their spawn.
 bool IsRenownMercSpotInRange(const float point[3])
 {
     float path = GetRenownNearestPoint(g_MercPathPoints, point);
@@ -337,15 +359,10 @@ bool IsRenownMercSpotInRange(const float point[3])
     {
         return false;
     }
-    for (int robot = 1; robot <= MaxClients; robot++)
+    float robotMin = g_CvarMercSpawnRobotMin.FloatValue;
+    for (int robot = 0; robot < g_MercRobotCount; robot++)
     {
-        if (!IsRenownMercSpawnRobot(robot))
-        {
-            continue;
-        }
-        float position[3];
-        GetClientAbsOrigin(robot, position);
-        if (GetVectorDistance(position, point) < g_CvarMercSpawnRobotMin.FloatValue)
+        if (GetVectorDistance(g_MercRobots[robot], point) < robotMin)
         {
             return false;
         }

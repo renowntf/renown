@@ -225,6 +225,154 @@ public void RenownTest_RobotsMetNextMap()
     AssertTrue("the next map's report has a number of its own", next > first);
 }
 
+// Two Tanks at once: one going down pays who hit that one, and hits on the
+// other stay for its own end. Stand-in entities take the Tanks' places.
+public void RenownTest_RobotsTwoTanks()
+{
+    int onlySecond = MAXPLAYERS, both = MAXPLAYERS - 1;
+    int first = CreateEntityByName("info_target");
+    int second = CreateEntityByName("info_target");
+    bool made = first != -1 && second != -1;
+    bool hitFirst[MAXPLAYERS + 1], hitSecond[MAXPLAYERS + 1], hitNext[MAXPLAYERS + 1];
+    int placeFirst = -1, placeSecond = -1, placeAgain = -1;
+    if (made)
+    {
+        ResetRenownTankHits();
+        placeFirst = FindOrAddRenownTankPlace(EntIndexToEntRef(first));
+        placeSecond = FindOrAddRenownTankPlace(EntIndexToEntRef(second));
+        placeAgain = FindOrAddRenownTankPlace(EntIndexToEntRef(first));
+        g_RobotTankHits[onlySecond] = 1 << placeSecond;
+        g_RobotTankHits[both] = (1 << placeFirst) | (1 << placeSecond);
+
+        g_RobotTankLast = placeFirst;
+        TakeRenownTankHits(hitFirst);
+        g_RobotTankLast = placeSecond;
+        TakeRenownTankHits(hitSecond);
+        // The next Tank takes a free place with no old hits on it.
+        g_RobotTankLast = FindOrAddRenownTankPlace(EntIndexToEntRef(first));
+        TakeRenownTankHits(hitNext);
+        ResetRenownTankHits();
+    }
+    if (first != -1)
+    {
+        RemoveEntity(first);
+    }
+    if (second != -1)
+    {
+        RemoveEntity(second);
+    }
+
+    AssertTrue("two stand-in Tanks can be made", made);
+    AssertTrue("each Tank has a place of its own", placeFirst != placeSecond);
+    AssertEq("a Tank keeps its place", placeAgain, placeFirst);
+    AssertFalse("a hit on the second Tank is not one on the first", hitFirst[onlySecond]);
+    AssertTrue("a merc who hit both counts for the first", hitFirst[both]);
+    AssertTrue("and, with no new hit, for the second", hitSecond[both]);
+    AssertTrue("a merc who hit the second counts for it", hitSecond[onlySecond]);
+    AssertFalse("nobody counts for a new Tank yet", hitNext[both] || hitNext[onlySecond]);
+}
+
+// The merc destroys the stand-in robot, as the game's event says it.
+void SendRenownOutOfWaveKill(int merc, int robot, bool uncounted)
+{
+    Event death = CreateEvent("player_death", true);
+    if (death == null)
+    {
+        return;
+    }
+    // Mann vs. Machine moves a stand-in off the robots' team.
+    PutRenownTestClientOnTeam(robot, RenownRobotTeam());
+    death.SetInt("userid", GetClientUserId(robot));
+    death.SetInt("attacker", GetClientUserId(merc));
+    g_RenownEventUncounted = uncounted;
+    OnRenownRobotDeath(death);
+    g_RenownEventUncounted = false;
+    death.Cancel();
+}
+
+// The Tank the merc hit goes down, with or without a wave running.
+void SendRenownOutOfWaveTank(int merc, int wave)
+{
+    Event tank = CreateEvent("mvm_tank_destroyed_by_players", true);
+    if (tank == null)
+    {
+        return;
+    }
+    ResetRenownTankHits();
+    g_RobotTankHits[merc] = 1;
+    g_RenownWaveCountingTest = wave;
+    Event_RenownGameEvent(tank, "mvm_tank_destroyed_by_players", false);
+    tank.Cancel();
+}
+
+// A robot or a Tank destroyed out of a wave, such as in the seconds after a
+// won mission, counts for no contract; one in a wave does.
+public void RenownTest_RobotsOutOfWave()
+{
+    if (!IsRenownMvmRuntime())
+    {
+        PrintToServer("%s robots out of a wave: no MvM map here, not checked", RENOWN_TEST_TAG);
+        return;
+    }
+    int savedCount = g_RobotCount;
+    bool savedPaused = g_RenownProgressPaused;
+    int savedLog = g_CvarRobotLog.IntValue;
+    bool savedHeads = GetConVarBool(g_CvarHeads);
+    int savedWave = g_RenownWaveCountingTest;
+    int savedCounted = g_RenownPlayCounted;
+    int savedLeftOut = g_RenownPlayLeftOut;
+    FreeRenownWeaponJobSlots();
+    int merc = CreateRenownWeaponJobClient("Renown Test Merc Out", TFTeam_Red, TFClass_Soldier);
+    int robot = CreateRenownWeaponJobClient("Renown Test Robot Out", TFTeam_Blue, TFClass_Heavy);
+    int contract = AddRenownMasteryLiveContract();
+    bool ready = merc > 0 && robot > 0 && contract != -1;
+    int tankOut = -1, tankIn = -1, robotOut = -1, robotIn = -1;
+    if (ready)
+    {
+        strcopy(g_ContractFilterValues[contract][0], sizeof(g_ContractFilterValues[][]), "soldier");
+        BuildContractIndex();
+        g_RenownProgressPaused = false;
+        g_CvarRobotLog.SetInt(1);
+        SetConVarBool(g_CvarHeads, false);
+        bool savedLoaded = g_StateLoaded[merc];
+        g_StateLoaded[merc] = true;
+
+        SendRenownOutOfWaveTank(merc, 0);
+        tankOut = g_ContractProgress[merc][contract];
+        SendRenownOutOfWaveTank(merc, 1);
+        tankIn = g_ContractProgress[merc][contract];
+        SendRenownOutOfWaveKill(merc, robot, true);
+        robotOut = g_ContractProgress[merc][contract];
+        SendRenownOutOfWaveKill(merc, robot, false);
+        robotIn = g_ContractProgress[merc][contract];
+
+        for (RenownStat stat = Stat_Kills; stat < Stat_Count; stat++)
+        {
+            g_Stats[merc][stat] = 0;
+        }
+        ResetRenownRobotClient(merc);
+        g_StateLoaded[merc] = savedLoaded;
+    }
+    RemoveRenownMasteryLiveContract(contract, merc);
+    KickRenownWeaponJobClient(merc);
+    KickRenownWeaponJobClient(robot);
+    // The suites after this one need the two places.
+    FreeRenownWeaponJobSlots();
+    g_RenownPlayLeftOut = savedLeftOut;
+    g_RenownPlayCounted = savedCounted;
+    g_RenownWaveCountingTest = savedWave;
+    SetConVarBool(g_CvarHeads, savedHeads);
+    g_CvarRobotLog.SetInt(savedLog);
+    g_RenownProgressPaused = savedPaused;
+    g_RobotCount = savedCount;
+
+    AssertTrue("a merc, a robot and a contract stand", ready);
+    AssertEq("a Tank destroyed out of a wave counts for no contract", tankOut, 0);
+    AssertEq("a Tank destroyed in a wave counts", tankIn, 1);
+    AssertEq("a robot destroyed out of a wave counts for no contract", robotOut, 1);
+    AssertEq("a robot destroyed in a wave counts", robotIn, 2);
+}
+
 // ---------------------------------------------------------------- event players
 
 // TF2 events name a player by entity index in some fields and by userid in

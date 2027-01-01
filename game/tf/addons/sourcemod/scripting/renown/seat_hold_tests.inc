@@ -16,6 +16,7 @@ void RunRenownSeatHoldTests()
     RunRenownTestSuite("seat hold", RenownTest_SeatHold);
     RunRenownTestSuite("seat hold matches game-data", RenownTest_SeatHoldParity);
     RunRenownTestSuite("full server slot hold", RenownTest_FullSlotHold);
+    RunRenownTestSuite("crew of a full Expedition", RenownTest_CrewFullSquad);
     RunRenownTestSuite("seat leave reason", RenownTest_SeatLeaveReason);
     RunRenownTestSuite("dropped before the first wave", RenownTest_SeatEarlyDrop);
     RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
@@ -381,6 +382,36 @@ public void RenownTest_SeatHoldParity()
     char value[16];
     g_CvarReconnectGrace.GetDefault(value, sizeof(value));
     AssertEq(text, StringToInt(value), grace);
+}
+
+// 32 mercs end a run together: each keeps a slot, and the heartbeat names
+// them all with a seat held besides (#1215).
+public void RenownTest_CrewFullSquad()
+{
+    if (GetConVarInt(g_CvarCrewHold) <= 0)
+    {
+        return;
+    }
+    ClearRenownCrew();
+    char steamId[32];
+    for (int merc = 0; merc < 32; merc++)
+    {
+        FormatEx(steamId, sizeof(steamId), "76561190000000%03d", 100 + merc);
+        AddRenownCrewMember(steamId);
+    }
+    AssertTrue("the last of 32 mercs keeps a slot", IsRenownCrewHeldFor(steamId));
+#if defined _ripext_included_
+    g_SeatCount = 0;
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, GetTime());
+    JSONObject payload = new JSONObject();
+    AddRenownCrewHeld(payload);
+    JSONArray held = view_as<JSONArray>(payload.Get("crewHeld"));
+    AssertEq("the heartbeat names all 32 and the held seat", held.Length, 33);
+    delete held;
+    delete payload;
+    g_SeatCount = 0;
+#endif
+    ClearRenownCrew();
 }
 
 public void RenownTest_InboundHold()

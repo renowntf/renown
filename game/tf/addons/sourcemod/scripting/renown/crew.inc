@@ -14,7 +14,8 @@
 // The hold ends early once no crew member has been connected for a minute:
 // nobody is coming back to an empty server, and it should not stay closed.
 
-#define RENOWN_CREW_MAX 10
+// A full Expedition (#1215). The API takes 64 in crewHeld (game-server-schemas.ts).
+#define RENOWN_CREW_MAX 32
 #define RENOWN_CREW_EMPTY_GRACE 60
 #define RENOWN_CREW_TICK 5.0
 

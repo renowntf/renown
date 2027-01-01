@@ -61,6 +61,24 @@ public void RenownTest_MvmStats()
     AssertFalse("an old drop does not count", WasRenownMvmBombCarrier(robot));
     NoteRenownMvmBombEvent(robot, 4);
     AssertTrue("a drop by a robot without the bomb sets no time", g_MvmBombDroppedAt[robot] == oldDrop);
+    // A new map: the slot's next robot has no bomb, and dropped none.
+    bool carriers[MAXPLAYERS + 1];
+    float drops[MAXPLAYERS + 1];
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        carriers[client] = g_MvmBombCarrier[client];
+        drops[client] = g_MvmBombDroppedAt[client];
+    }
+    g_MvmBombCarrier[robot] = true;
+    g_MvmBombDroppedAt[robot] = GetGameTime() + 50.0;
+    ResetRenownMvmBombs();
+    bool carriesOn = WasRenownMvmBombCarrier(robot);
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_MvmBombCarrier[client] = carriers[client];
+        g_MvmBombDroppedAt[client] = drops[client];
+    }
+    AssertFalse("a bomb carried on the last map is forgotten", carriesOn);
     g_MvmBombCarrier[robot] = savedCarrier;
     g_MvmBombDroppedAt[robot] = savedDropped;
 

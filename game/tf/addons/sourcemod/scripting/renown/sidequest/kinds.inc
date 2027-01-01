@@ -138,7 +138,7 @@ bool SqStartKind(int kind, char[] goal, int maxlen)
             {
                 return false;
             }
-            g_SqGoal = SqScaledCount(g_SqCvarDestroyCount.IntValue, g_SqCvarDestroyPerMerc.IntValue, SqSquadSize());
+            g_SqGoal = SqRobotGoal(g_SqCvarDestroyCount.IntValue, g_SqCvarDestroyPerMerc.IntValue, SqSquadSize());
             g_SqDone = 0;
             FormatEx(goal, maxlen, "Destroy %d %s", g_SqGoal, g_SqGoal == 1 ? g_SqClassNames[g_SqTargetClass] : g_SqClassPlurals[g_SqTargetClass]);
         }

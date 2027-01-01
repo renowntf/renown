@@ -8,6 +8,8 @@
 // --live runs one in-game check instead of the unit suites: the test build's
 // sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive, roster, aotside, sidequest, mastery, gauntlet, story, demos), which spawns
 // stand-in mercs or loads a mission, and prints "<name> live: PASS|FAIL ..." lines.
+// --live speed is a plugin of its own (tests/renown_speed.sp): it measures the
+// server's work in each tick with 6, 10 and 32 stand-in mercs, about 10 minutes.
 //
 // --server is the TF2 server folder (the one holding srcds_win64.exe or
 // srcds_run), default $RENOWN_TEST_SERVER or E:\tf2ds. Steps:
@@ -54,6 +56,13 @@ import {
 	SetupError,
 } from "./plugin-test-server";
 import {
+	exceptionLines,
+	profileLines,
+	SPEED_DEFINES,
+	SPEED_DRIVER,
+	SPEED_SECONDS,
+} from "./plugin-test-speed";
+import {
 	DEFAULT_SELFTEST,
 	errorLogSizesNow,
 	newErrorLogLines,
@@ -83,7 +92,10 @@ const LIVE_CHECKS: readonly string[] = [
 	"gauntlet",
 	"story",
 	"demos",
+	"speed",
 ];
+const SPEED = "sm_renown_test_speed";
+
 function readArgs(argv: readonly string[]) {
 	const options = {
 		live: null as string | null,
@@ -137,7 +149,9 @@ function readArgs(argv: readonly string[]) {
 	if (options.timeoutSeconds <= 0) {
 		options.timeoutSeconds = options.selftest
 			? selftestSeconds(options.selftest)
-			: 240;
+			: options.live === SPEED
+				? SPEED_SECONDS
+				: 240;
 	}
 	return options;
 }
@@ -309,6 +323,21 @@ async function main(): Promise<number> {
 			// The server's renown.cfg sets renown_mode on every map start. The
 			// self-test plugin puts each entry's mode back itself, so the
 			// server's config is left alone.
+		} else if (options.live === SPEED) {
+			await install(
+				await compileTestBuild(
+					sourcemod,
+					work,
+					withRip,
+					"renown.sp",
+					SPEED_DEFINES
+				),
+				"renown.smx"
+			);
+			await install(
+				await compileTestBuild(sourcemod, work, withRip, SPEED_DRIVER, []),
+				"renown_speed.smx"
+			);
 		} else {
 			await install(
 				await compileTestBuild(sourcemod, work, withRip),
@@ -387,6 +416,11 @@ async function main(): Promise<number> {
 			: "";
 		for (const line of serverGuardLines(log)) {
 			console.log(line);
+		}
+		if (options.live === SPEED) {
+			for (const line of [...profileLines(log), ...exceptionLines(log)]) {
+				console.log(line);
+			}
 		}
 		if (options.live) {
 			return reportLive(log, ending);

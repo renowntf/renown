@@ -205,6 +205,15 @@ void OnRenownBossesWaveFailed()
     ClearRenownBoss();
 }
 
+// A restart vote between two waves: TF2 takes the boss away with the round,
+// and nobody beat it. One still to come comes with the next wave.
+void OnRenownBossesMissionReset()
+{
+    bool pending = g_BossPending;
+    ClearRenownBoss();
+    g_BossPending = pending;
+}
+
 void OnRenownBossesRunEnded()
 {
     ClearRenownBoss();

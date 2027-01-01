@@ -77,6 +77,28 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | a hit and a kill count once | One real hit adds its damage once, dealt and taken, from a robot and from the world. The bomb events add no second kill, and a building that broke by itself is not one its owner destroyed |
 | weapon jobs on the server | Every item job with stand-ins and TF2's own events, user messages and conditions: uses only in a wave, kills while the effect is up, robots covered, saves, damage blocked, repair, food, one ally per banner. `packages/game-data/tests/weapon-mastery-plugin.test.ts` checks that the counters, caps and table match the rules |
 
+## How fast the server is with 32 mercs
+
+```sh
+gh workflow run plugin-check.yml -f check=speed
+```
+
+or `bun tools/plugin-test.ts --live speed` on a Linux test server. It takes about 12 minutes, plays one Expedition on `mvm_decoy` with 6, 10, 32 and again 6 stand-in mercs against 22 robots that never run out, and prints for each number of mercs:
+
+| Line | Says |
+| --- | --- |
+| `RESULT` | The server's own work in each tick, in milliseconds: the processor time of its main thread, without the time it sleeps. Mean, middle, slowest 5%, slowest 1%, the worst tick, and how many were over the 15 ms a 66-tick server has |
+| `CALM` | The same of the ticks in which no robot came: making a robot is TF2's own work and takes its longest ticks with any number of mercs |
+| `NET` | User messages (HUD texts, chat, sounds) a merc gets each second, in number and bytes, the largest kinds, and the bytes SourceTV records each second |
+| `PROFILE` | The time of every plugin callback, from SourceMod's profiler (`sm prof`) |
+| `BENCH` | Work that comes seldom, timed by itself by the clock after the stages with 32 and the last 6 mercs: the search for a robot's place, a merc's start spot, save and sync, the live report |
+
+Each stand-in sends the game a player's commands 66 times a second: it walks, fires, is hit, and hits a robot twice a second. One robot is destroyed every two seconds whatever the number of mercs, so only the mercs change between the stages. The second stage with 6 mercs shows how far the machine itself drifted: a difference smaller than that one means nothing.
+
+`renown.smx` is the live code, built with `RENOWN_SPEED_TEST=1` (`renown/speed_stand_ins.inc`), in which a stand-in counts as a person. `tests/renown_speed.sp` is a plugin of its own, so the profiler keeps its time apart. Neither is in a normal build.
+
+Not measured: the world updates a real client gets (SourceTV's recording is the nearest to them), menus, and, without REST in Pawn on the test server, the reports to the API. With it the reports go to `127.0.0.1:18080`, where something must answer them. A GitHub machine is not the live server: compare the stages and the callbacks with each other, not the milliseconds with live.
+
 ## Where the AOT plugin comes from
 
 Attack on Teufort (`aot.smx`) is its own plugin, [AttackOnTeufort/AOT](https://github.com/AttackOnTeufort/AOT), released as a zip. No AOT file lives in this repo. `tools/aot.lock.json` pins the commit of an AOT release tag, and `bun tools/aot-source.ts` (or `bun run aot:fetch`) checks that commit out into `.vendor-cache/aot` and prints the folder. The test runner compiles `aot.smx` from there, puts it, its configs, gamedata, chat texts and missions (`tools/aot-files.ts`) on the test server next to the test build of `renown.smx`, and puts the server's own files back after. Renown talks to AOT only through AOT's `include/aot.inc`. The one thing Renown changes in `aot.cfg` is that it leaves out the side settings (`aot_mode`, `aot_team_start`, `aot_blu_role`, `aot_team_vote`; `AOT_RENOWN_SIDE_CVARS` in `tools/aot-files.ts`). Every AOT mission has a fixed side, Attack or Defend, and `renown.smx` sets it before the map loads and keeps it for the whole mission (`renown/aot_side.inc`, [#177](https://github.com/renowntf/renown/issues/177)). Only Defend missions (mercs on RED) are offered until Renown pays for BLU ([#132](https://github.com/renowntf/renown/issues/132)).

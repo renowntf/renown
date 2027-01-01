@@ -56,6 +56,18 @@ public void RenownTest_MercSpawnRules()
     AssertTrue("no points: no distance", none < 0.0);
     AssertEq("a point beside another adds nothing", count, 2);
     AssertTrue("the nearest point", RenownExpNear(nearest, 100.0));
+
+    // The line of one_per_tick.inc, with a user ID nobody has.
+    ArrayList line;
+    QueueRenownTickWork(line, 999999);
+    QueueRenownTickWork(line, 999999);
+    int waiting = line.Length;
+    int taken = TakeRenownTickWork(line);
+    int left = line.Length;
+    delete line;
+    AssertEq("a merc waits in the line once", waiting, 1);
+    AssertEq("one who left is passed over", taken, 0);
+    AssertEq("and is off the line", left, 0);
 }
 
 // On the map that is up: a merc is moved to a spot that keeps every rule, or
@@ -81,6 +93,7 @@ public void RenownTest_MercSpawnsLive()
     float gone = GetVectorDistance(home, spot);
     bool stillHome = IsRenownMercHome(merc);
     bool open = IsRenownNavSpotOpen(spot);
+    ReadRenownMercSpawnRobots();
     bool inRange = moved && IsRenownMercSpotInRange(spot);
     bool seen = moved && IsRenownMercSpotSeen(spot);
     float stand[3];

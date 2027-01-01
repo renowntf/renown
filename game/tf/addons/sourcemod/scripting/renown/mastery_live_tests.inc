@@ -132,10 +132,12 @@ void RunRenownMasteryLive(int merc, int robot)
     bool savedPaused = g_RenownProgressPaused;
     int savedSwitch = g_CvarWeaponMastery.IntValue;
     bool savedWave = g_LiveWaveRunning;
+    int savedCounting = g_RenownWaveCountingTest;
     bool savedLoaded = g_StateLoaded[merc];
     g_RenownProgressPaused = false;
     g_CvarWeaponMastery.SetInt(1);
     g_LiveWaveRunning = true;
+    g_RenownWaveCountingTest = 1;
     g_StateLoaded[merc] = true;
 
     int record = GetRenownWeaponRecord(merc);
@@ -176,6 +178,7 @@ void RunRenownMasteryLive(int merc, int robot)
 
     ResetRenownWeaponRecords();
     g_StateLoaded[merc] = savedLoaded;
+    g_RenownWaveCountingTest = savedCounting;
     g_LiveWaveRunning = savedWave;
     g_CvarWeaponMastery.SetInt(savedSwitch);
     g_RenownProgressPaused = savedPaused;

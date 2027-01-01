@@ -156,8 +156,8 @@ public Action Timer_PlaceThreatSpawn(Handle timer, any userid)
     {
         return Plugin_Stop;
     }
-    PlaceRenownExpeditionRobot(bot);
-    SpawnMvmTeleport(bot);
+    // Moved, with the effect, in the next ticks (exp_spawns_search.inc).
+    QueueRenownExpeditionRobot(bot);
     return Plugin_Stop;
 }
 

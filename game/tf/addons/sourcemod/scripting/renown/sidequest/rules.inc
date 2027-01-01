@@ -34,6 +34,8 @@
 #define SQ_KIND_MORE SQ_KIND_DEFUSE
 // Room for renown_sidequest_kinds with every id in it.
 #define SQ_KIND_LIST_LENGTH 320
+// The largest squad the goals in robots grow for (SqRobotGoal).
+#define SQ_ROBOT_GOAL_SQUAD 10
 
 char g_SqKindIds[SQ_KIND_COUNT][] = {
     "escort", "protect", "defend", "destroy", "capture", "extract",
@@ -105,6 +107,13 @@ int SqScaledCount(int base, int perMerc, int squad)
 {
     int count = base + perMerc * (squad > 1 ? squad - 1 : 0);
     return count < 1 ? 1 : count;
+}
+
+// Robots to destroy for the squad. No more than a squad of ten gets: TF2 keeps
+// at most 22 robots alive, and more mercs do not make them come faster (#1217).
+int SqRobotGoal(int base, int perMerc, int squad)
+{
+    return SqScaledCount(base, perMerc, squad > SQ_ROBOT_GOAL_SQUAD ? SQ_ROBOT_GOAL_SQUAD : squad);
 }
 
 // An Engineer's health for the squad: SqScaledCount, at most most (0: no cap).

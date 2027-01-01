@@ -164,6 +164,10 @@ public void RenownTest_ClassMasteryOrder()
     ResetRenownMasteryTestMerc(client, first);
     AssertTrue("a held key reads", SetRenownMasteryHeldKey(client, "engineer:1"));
     SetRenownMasteryHeldKey(client, "engineer:2");
+    // The panel's "2 of 3 ranks": held ranks count with no progress here.
+    int listed[8], ranksDone;
+    AssertEq("the panel lists three ranks", GetRenownMasteryContracts(client, 9, listed, sizeof(listed), ranksDone), 3);
+    AssertEq("ranks held from before count as done", ranksDone, 2);
     RunRenownMasteryTestEvent(client, first, 3000, 10);
     AssertEq("held tier 1 counts nothing", g_ContractProgress[client][rank1], 0);
     AssertEq("held tier 2 counts nothing", g_ContractProgress[client][rank2], 0);

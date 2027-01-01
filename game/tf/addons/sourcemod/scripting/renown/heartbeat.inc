@@ -133,6 +133,21 @@ int CountRenownHeartbeatPlayers()
     return players;
 }
 
+// People still loading in: connected, not in the game yet. An empty server is
+// not let go while somebody is on the way (renowntf/renown#1196).
+int CountRenownHeartbeatConnecting()
+{
+    int connecting;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientConnected(client) && !IsClientInGame(client) && !IsFakeClient(client))
+        {
+            connecting++;
+        }
+    }
+    return connecting;
+}
+
 void SyncRenownServerHeartbeat()
 {
 #if defined _ripext_included_
@@ -178,6 +193,7 @@ void SyncRenownServerHeartbeat()
     payload.SetString("missionId", mission);
     AddRenownAotSide(payload);
     payload.SetInt("players", players);
+    payload.SetInt("connecting", CountRenownHeartbeatConnecting());
     payload.SetInt("maxPlayers", GetRenownMaxMercs());
     payload.SetString("status", status);
     payload.SetString("connectAddress", publicAddress);

@@ -136,6 +136,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
             RenownTrace("mission_reset_fail_event", "wave=%d reset=%d", g_Wave, IsRenownMvmResetPending());
             RemoveRenownRobotMarkers();
             ReleaseRenownHardcoreLock(false);
+            OnRenownBossesMissionReset();
             OnRenownTimerMissionReset();
             OnRenownRandomizerMissionReset();
             return;

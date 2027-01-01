@@ -85,7 +85,7 @@ int AddRenownSeatsHeld(JSONArray held)
     int last = 0;
     for (int index = 0; index < g_SeatCount; index++)
     {
-        if (!IsRenownSeatTaken(g_SeatSteamIds[index]) && !IsRenownCrewHeldFor(g_SeatSteamIds[index]) && held.Length < RENOWN_SEAT_MAX)
+        if (!IsRenownSeatTaken(g_SeatSteamIds[index]) && !IsRenownCrewHeldFor(g_SeatSteamIds[index]))
         {
             held.PushString(g_SeatSteamIds[index]);
             int end = GetRenownSeatHoldEnd(index);

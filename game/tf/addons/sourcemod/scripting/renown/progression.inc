@@ -446,12 +446,20 @@ int GetCasualXpRequiredForLevel(int level)
 int GetCasualLevelForXp(int xp)
 {
     if (xp < 0) xp = 0;
-    int tierXp = xp % GetCasualXpRequiredForLevel(150);
-    if (tierXp == 0 && xp > 0) tierXp = GetCasualXpRequiredForLevel(150);
+    // XP inside the tier. Past the eighth and last one it stays full, as in
+    // game-data getCasualProgression: the API refuses a sync that differs.
+    int perTier = GetCasualXpRequiredForLevel(150);
+    int tierXp = xp - (GetCasualTierForXp(xp) - 1) * perTier;
+    if (tierXp > perTier) tierXp = perTier;
+    // One running sum: a new sum for every level was 11,000 steps, and a cash
+    // pack asks several times for each merc (9 ms a pack with 32 mercs, #1182).
     int level = 1;
+    int needed = 0;
     for (int current = 2; current <= 150; current++)
     {
-        if (tierXp >= GetCasualXpRequiredForLevel(current)) level = current;
+        needed += GetCasualXpStepForLevel(current);
+        if (tierXp < needed) break;
+        level = current;
     }
     return level;
 }

@@ -40,6 +40,9 @@ bool g_WaveCreditCleared[MAXPLAYERS + 1];
 // Mercs on RED at the last clear who were not there for the whole wave
 // (joined or came back mid-wave): they got no credit for it.
 int g_WaveCreditLastLate;
+// Waves of this run that at least one merc cleared, for the squad's run in
+// the sync (exp_session.inc).
+int g_WaveCreditRunWaves;
 
 #if defined RENOWN_TESTS
 // A test says which slots are mercs on RED, so the rules can be checked
@@ -96,6 +99,7 @@ void EnsureRenownWaveCreditRun()
     }
     g_WaveCreditOpen = false;
     g_WaveCreditWave = 0;
+    g_WaveCreditRunWaves = 0;
     if (g_WaveCreditAway != null)
     {
         g_WaveCreditAway.Clear();
@@ -223,6 +227,11 @@ int SettleRenownWaveCredit(int clearedWave)
                 RecordRenownWaveClass(client, wave);
             }
             AddStat(client, Stat_WavesCleared, 1);
+            // Before the session below, which may send its sync at once.
+            if (credited == 0)
+            {
+                g_WaveCreditRunWaves++;
+            }
             // An Expedition merc's own session counts it (exp_session.inc).
             OnRenownSessionWaveSurvived(client);
             credited++;
@@ -382,6 +391,12 @@ void RenownWaveCreditClientDisconnect(int client)
 int GetRenownRunWaveBegun()
 {
     return StrEqual(g_WaveCreditRunId, g_RunId) ? g_WaveCreditWave : 0;
+}
+
+int GetRenownRunWavesCleared()
+{
+    EnsureRenownWaveCreditRun();
+    return g_WaveCreditRunWaves;
 }
 
 // The run's route: its first wave (late for Blitz) to its last.
