@@ -146,7 +146,15 @@ jobs:
             "http://127.0.0.1:3001$path?url=%2Fassets%2Frenown%2Flogo%2Frosette-round-256.png&w=128&q=75") ||
             { docker logs --tail 40 web-check; exit 1; }
           cat "$RUNNER_TEMP/picture.txt"
+          # A share card is drawn beside the server, not in its own thread, where every page would wait for it.
+          card=$(curl --silent --show-error --fail --max-time 60 -o /dev/null -w '%{content_type} %{time_total}' \
+            http://127.0.0.1:3001/records/map/mvm_decoy/opengraph-image) || { docker logs --tail 40 web-check; exit 1; }
+          echo "share card: $card"
+          if docker logs web-check 2>&1 | grep 'No thread for share cards'; then
+            echo "::error::share cards are drawn in the server's own thread"; exit 1
+          fi
           docker rm -f web-check > /dev/null
+          case $card in image/png*) ;; *) echo "::error::a share card came back as $card"; exit 1 ;; esac
           [ "$type" = image/webp ] || { echo "::error::a resized picture came back as $type"; exit 1; }
 
       - name: Encrypt the image

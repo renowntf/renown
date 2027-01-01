@@ -10,9 +10,16 @@ import {
 	memberPlaceText,
 	memberSinceText,
 } from "@renown/game-data";
-import { ImageResponse } from "next/og";
 
-import { DEFAULT_ART, MARK, OG_SIZE, OgBackdrop, picture, publicFile } from "./og";
+import {
+	DEFAULT_ART,
+	MARK,
+	OG_SIZE,
+	OgBackdrop,
+	picture,
+	publicFile,
+} from "./og";
+import { type CardDrawing, drawnCard } from "./og-draw";
 import {
 	CREAM,
 	INK,
@@ -73,7 +80,15 @@ export function ogCardName(name: string): string {
 		: name;
 }
 
-function Rivet({ left, metal, top }: { left: number; metal: Metal; top: number }) {
+function Rivet({
+	left,
+	metal,
+	top,
+}: {
+	left: number;
+	metal: Metal;
+	top: number;
+}) {
 	return (
 		<div
 			style={{
@@ -92,7 +107,15 @@ function Rivet({ left, metal, top }: { left: number; metal: Metal; top: number }
 }
 
 /** The number, raised from the metal: a lit edge, a cut edge and its face. */
-function Stamp({ fonts, metal, text }: { fonts: OgFonts; metal: Metal; text: string }) {
+function Stamp({
+	fonts,
+	metal,
+	text,
+}: {
+	fonts: OgFonts;
+	metal: Metal;
+	text: string;
+}) {
 	const fontSize = [0, 0, 0, 0, 200, 176, 144][text.length] ?? 120;
 	const layers = [
 		{ color: metal.shine, left: -3, top: -4 },
@@ -203,7 +226,11 @@ function Plate({
 					) : null}
 					RENOWN.TF
 				</div>
-				<Stamp fonts={fonts} metal={metal} text={memberNumberText(card.number)} />
+				<Stamp
+					fonts={fonts}
+					metal={metal}
+					text={memberNumberText(card.number)}
+				/>
 				<div
 					style={{
 						alignItems: "center",
@@ -243,7 +270,11 @@ function Plate({
 	);
 }
 
-export async function ogMemberCard(card: MemberCard): Promise<ImageResponse> {
+export function ogMemberCard(card: MemberCard): Promise<Response> {
+	return drawnCard(`member ${JSON.stringify(card)}`, () => cardDrawing(card));
+}
+
+async function cardDrawing(card: MemberCard): Promise<CardDrawing> {
 	const [build, secondary, mark, backdrop] = await Promise.all([
 		publicFile("assets/tf2/tf2-build.ttf"),
 		publicFile("assets/tf2/tf2-secondary.ttf"),
@@ -258,54 +289,56 @@ export async function ogMemberCard(card: MemberCard): Promise<ImageResponse> {
 		display: build ? "TF2 Build" : "sans-serif",
 		label: secondary ? "TF2 Secondary" : "sans-serif",
 	};
-	return new ImageResponse(
-		<div
-			style={{
-				background: "#1d140e",
-				display: "flex",
-				height: "100%",
-				position: "relative",
-				width: "100%",
-			}}
-		>
-			<OgBackdrop backdrop={backdrop} board />
-			<OgMasthead fonts={fonts} mark={mark?.src ?? null} />
-			<Plate card={card} fonts={fonts} mark={mark?.src ?? null} />
+	return {
+		options: { ...OG_SIZE, fonts: loaded.length > 0 ? loaded : undefined },
+		tree: (
 			<div
 				style={{
-					color: CREAM,
+					background: "#1d140e",
 					display: "flex",
-					flexDirection: "column",
-					fontFamily: fonts.label,
-					fontSize: 30,
-					gap: 14,
-					height: 484,
-					justifyContent: "center",
-					left: 876,
-					lineHeight: 1.15,
-					position: "absolute",
-					top: 110,
-					width: 290,
+					height: "100%",
+					position: "relative",
+					width: "100%",
 				}}
 			>
+				<OgBackdrop backdrop={backdrop} board />
+				<OgMasthead fonts={fonts} mark={mark?.src ?? null} />
+				<Plate card={card} fonts={fonts} mark={mark?.src ?? null} />
 				<div
 					style={{
+						color: CREAM,
 						display: "flex",
-						fontFamily: fonts.display,
-						fontSize: 50,
-						lineHeight: 1,
-						textTransform: "uppercase",
+						flexDirection: "column",
+						fontFamily: fonts.label,
+						fontSize: 30,
+						gap: 14,
+						height: 484,
+						justifyContent: "center",
+						left: 876,
+						lineHeight: 1.15,
+						position: "absolute",
+						top: 110,
+						width: 290,
 					}}
 				>
-					Renown player
-				</div>
-				<div style={{ display: "flex" }}>{memberPlaceText(card)}</div>
-				<div style={{ display: "flex", flexDirection: "column" }}>
-					<div style={{ display: "flex" }}>First sign-in</div>
-					<div style={{ display: "flex" }}>{memberSinceText(card)}</div>
+					<div
+						style={{
+							display: "flex",
+							fontFamily: fonts.display,
+							fontSize: 50,
+							lineHeight: 1,
+							textTransform: "uppercase",
+						}}
+					>
+						Renown player
+					</div>
+					<div style={{ display: "flex" }}>{memberPlaceText(card)}</div>
+					<div style={{ display: "flex", flexDirection: "column" }}>
+						<div style={{ display: "flex" }}>First sign-in</div>
+						<div style={{ display: "flex" }}>{memberSinceText(card)}</div>
+					</div>
 				</div>
 			</div>
-		</div>,
-		{ ...OG_SIZE, fonts: loaded.length > 0 ? loaded : undefined }
-	);
+		),
+	};
 }

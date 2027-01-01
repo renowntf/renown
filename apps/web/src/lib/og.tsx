@@ -8,8 +8,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { ImageResponse } from "next/og";
-
+import { type CardDrawing, drawnCard } from "./og-draw";
 import {
 	INK,
 	OgChip,
@@ -93,7 +92,9 @@ interface Picture {
 /** A PNG or JPEG from public/ as a data URL with its size (a JPEG's is not
  *  read and counts as a photo, 16:9), or null when it cannot be read or is a
  *  kind Satori cannot draw (WebP, SVG). */
-export async function picture(path: string | undefined): Promise<Picture | null> {
+export async function picture(
+	path: string | undefined
+): Promise<Picture | null> {
 	if (!path) {
 		return null;
 	}
@@ -174,7 +175,12 @@ function titleSize(title: string, board: boolean): number {
 	return steps.find(([most]) => title.length <= most)?.[1] ?? 46;
 }
 
-export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
+/** The card as a picture, drawn once for the same words (og-draw.ts). */
+export function ogCard(input: OgCardInput): Promise<Response> {
+	return drawnCard(`card ${JSON.stringify(input)}`, () => cardDrawing(input));
+}
+
+async function cardDrawing(input: OgCardInput): Promise<CardDrawing> {
 	const board = (input.rows ?? []).length > 0;
 	const [build, secondary, mark, backdrop, hero, portrait] = await Promise.all([
 		publicFile("assets/tf2/tf2-build.ttf"),
@@ -193,27 +199,31 @@ export async function ogCard(input: OgCardInput): Promise<ImageResponse> {
 		label: secondary ? "TF2 Secondary" : "sans-serif",
 	};
 
-	return new ImageResponse(
-		<div
-			style={{
-				background: "#1d140e",
-				display: "flex",
-				height: "100%",
-				position: "relative",
-				width: "100%",
-			}}
-		>
-			<OgBackdrop backdrop={backdrop} board={board} />
-			{hero ? <OgHero hero={hero} /> : null}
-			{portrait && !hero && !board ? <OgPortrait portrait={portrait} /> : null}
-			<OgMasthead fonts={face} mark={mark?.src ?? null} />
-			<OgSheet face={face} input={input} portrait={board ? portrait : null} />
-			{!board && input.stamp ? (
-				<OgStamp big fonts={face} text={input.stamp} top={466} />
-			) : null}
-		</div>,
-		{ ...OG_SIZE, fonts: fonts.length > 0 ? fonts : undefined }
-	);
+	return {
+		options: { ...OG_SIZE, fonts: fonts.length > 0 ? fonts : undefined },
+		tree: (
+			<div
+				style={{
+					background: "#1d140e",
+					display: "flex",
+					height: "100%",
+					position: "relative",
+					width: "100%",
+				}}
+			>
+				<OgBackdrop backdrop={backdrop} board={board} />
+				{hero ? <OgHero hero={hero} /> : null}
+				{portrait && !hero && !board ? (
+					<OgPortrait portrait={portrait} />
+				) : null}
+				<OgMasthead fonts={face} mark={mark?.src ?? null} />
+				<OgSheet face={face} input={input} portrait={board ? portrait : null} />
+				{!board && input.stamp ? (
+					<OgStamp big fonts={face} text={input.stamp} top={466} />
+				) : null}
+			</div>
+		),
+	};
 }
 
 const FILL = {

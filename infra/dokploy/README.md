@@ -254,6 +254,11 @@ No visitor needs a hard refresh after a deploy. The work is split:
   (`apps/web/src/lib/picture-cache.ts`). The code sends
   `Cloudflare-CDN-Cache-Control: no-store` for the answers the edge must not
   keep: to a browser without WebP, and to another build's address.
+- Share cards (the picture a link shows, `apps/web/src/lib/og.tsx`) are drawn
+  in a thread of their own (`apps/web/scripts/og-worker.mjs`), one at a time,
+  so a crawler that opens all of them does not hold up the pages. The web
+  process keeps about 70 of them in memory until it restarts
+  (`apps/web/src/lib/og-draw.ts`).
 - In the web app: `/version.json` answers the build id, no-cache, and every
   page carries the same id (`<meta name="renown-build">`). An open tab asks
   `/version.json` on focus, when it is shown again and every 3 minutes; on a
