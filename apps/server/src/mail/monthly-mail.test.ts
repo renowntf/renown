@@ -73,6 +73,7 @@ function receivers(): string[] {
 }
 
 beforeEach(() => {
+	testEnv.EMAIL_ENABLED = "true";
 	testEnv.EMAIL_FROM = "Renown <no-reply@example.com>";
 	testEnv.USESEND_API_KEY = "example-key";
 	testEnv.USESEND_URL = "https://mail.example.com";
@@ -91,6 +92,7 @@ beforeEach(() => {
 });
 
 afterAll(() => {
+	testEnv.EMAIL_ENABLED = undefined;
 	testEnv.EMAIL_FROM = undefined;
 	testEnv.USESEND_API_KEY = undefined;
 	testEnv.USESEND_URL = undefined;
@@ -100,6 +102,9 @@ afterAll(() => {
 describe("the monthly report", () => {
 	test("goes to nobody while the mail settings are missing", async () => {
 		database.seed("renown_mail_settings", [chose(ada)]);
+		testEnv.EMAIL_ENABLED = undefined;
+		await round();
+		testEnv.EMAIL_ENABLED = "true";
 		testEnv.USESEND_API_KEY = undefined;
 		await round();
 		testEnv.USESEND_API_KEY = "example-key";

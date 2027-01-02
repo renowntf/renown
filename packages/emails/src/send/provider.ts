@@ -9,6 +9,9 @@
 //
 // `send` never throws and never logs a secret. Without a key or a sender it
 // logs one redacted line and returns, so development works with no setup.
+//
+// A server takes its provider from `emailProviderFromEnv`: mail is off there
+// until EMAIL_ENABLED is "true" and every mail value is usable.
 
 import { providerIdempotencyKey } from "./idempotency";
 import { isPlaceholderAddress, recipientDomain, redactText } from "./redact";
@@ -279,17 +282,48 @@ export function createEmailProvider(
 	return { configured: Boolean(apiKey && from), send };
 }
 
-/** USESEND_API_KEY, USESEND_URL, EMAIL_FROM and EMAIL_REPLY_TO from `env`. */
+const ADDRESS = /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/;
+
+/** True for "merc@example.com" and, as a sender, "Name <merc@example.com>". */
+function isSender(value: string): boolean {
+	const open = value.indexOf("<");
+	if (open === -1) {
+		return ADDRESS.test(value);
+	}
+	return value.endsWith(">") && ADDRESS.test(value.slice(open + 1, -1));
+}
+
+/** The key goes to this address, so it has to be https. */
+function isHttpsUrl(value: string): boolean {
+	return URL.canParse(value) && new URL(value).protocol === "https:";
+}
+
+/**
+ * The provider a server sends with, from EMAIL_ENABLED, USESEND_API_KEY,
+ * EMAIL_FROM and the optional USESEND_URL and EMAIL_REPLY_TO. Anything but
+ * the word "true", a missing value or an unusable one gives a provider that
+ * sends nothing (`configured` is false). It never throws: a typing error in
+ * the mail settings must not stop the server.
+ */
 export function emailProviderFromEnv(
 	env: Readonly<Record<string, string | undefined>> = process.env,
 	overrides: Partial<EmailProviderOptions> = {}
 ): EmailProvider {
 	const value = (name: string) => env[name]?.trim() || null;
+	const from = value("EMAIL_FROM");
+	const replyTo = value("EMAIL_REPLY_TO");
+	const url = value("USESEND_URL");
+	const on =
+		value("EMAIL_ENABLED") === "true" &&
+		from !== null &&
+		isSender(from) &&
+		(replyTo === null || ADDRESS.test(replyTo)) &&
+		(url === null || isHttpsUrl(url));
 	return createEmailProvider({
-		apiKey: value("USESEND_API_KEY"),
-		from: value("EMAIL_FROM"),
-		replyTo: value("EMAIL_REPLY_TO"),
-		url: value("USESEND_URL"),
+		apiKey: on ? value("USESEND_API_KEY") : null,
+		from,
+		replyTo,
+		url,
 		...overrides,
 	});
 }

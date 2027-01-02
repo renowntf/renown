@@ -309,10 +309,11 @@ describe("provider", () => {
 		expect((await done).ok).toBe(true);
 	});
 
-	test("emailProviderFromEnv reads the four variables", async () => {
+	test("emailProviderFromEnv reads the mail settings", async () => {
 		const calls: Call[] = [];
 		const provider = emailProviderFromEnv(
 			{
+				EMAIL_ENABLED: "true",
 				EMAIL_FROM: " Renown <no-reply@renown.tf> ",
 				EMAIL_REPLY_TO: "support@titan.tf",
 				USESEND_API_KEY: KEY,
@@ -332,7 +333,62 @@ describe("provider", () => {
 		const body = JSON.parse(String(calls[0]?.init.body));
 		expect(body.from).toBe("Renown <no-reply@renown.tf>");
 		expect(body.replyTo).toBe("support@titan.tf");
-		expect(emailProviderFromEnv({}).configured).toBe(false);
+	});
+
+	const READY = {
+		EMAIL_ENABLED: "true",
+		EMAIL_FROM: "Renown <no-reply@renown.tf>",
+		EMAIL_REPLY_TO: "support@titan.tf",
+		USESEND_API_KEY: KEY,
+		USESEND_URL: "https://send.example.com",
+	};
+
+	test("the optional settings may be left out", () => {
+		for (const change of [
+			{},
+			{ EMAIL_REPLY_TO: undefined, USESEND_URL: undefined },
+			{ EMAIL_REPLY_TO: "", USESEND_URL: " " },
+			{ EMAIL_FROM: "no-reply@renown.tf" },
+		]) {
+			const provider = emailProviderFromEnv({ ...READY, ...change });
+			expect(provider.configured).toBe(true);
+		}
+	});
+
+	const UNSET = Object.fromEntries(Object.keys(READY).map((k) => [k, ""]));
+	const NOT_READY: [string, Record<string, string | undefined>][] = [
+		["nothing set", UNSET],
+		["no switch", { EMAIL_ENABLED: undefined }],
+		["switch off", { EMAIL_ENABLED: "false" }],
+		["switch is another word", { EMAIL_ENABLED: "1" }],
+		["no key", { USESEND_API_KEY: undefined }],
+		["empty key", { USESEND_API_KEY: " " }],
+		["no sender", { EMAIL_FROM: undefined }],
+		["sender without an address", { EMAIL_FROM: "Renown" }],
+		["sender cut short", { EMAIL_FROM: "Renown <no-reply@renown.tf" }],
+		["wrong reply address", { EMAIL_REPLY_TO: "support" }],
+		["wrong origin", { USESEND_URL: "send.example.com" }],
+		["origin without https", { USESEND_URL: "http://send.example.com" }],
+	];
+
+	test.each(NOT_READY)("mail stays off: %s", async (_name, change) => {
+		let calls = 0;
+		const provider = emailProviderFromEnv(
+			{ ...READY, ...change },
+			{
+				fetch: (() => {
+					calls += 1;
+					return Promise.resolve(new Response("{}"));
+				}) as unknown as typeof fetch,
+				logger: recorder().logger,
+			}
+		);
+		expect(provider.configured).toBe(false);
+		expect(await provider.send(EMAIL)).toEqual({
+			ok: false,
+			reason: "not_configured",
+		});
+		expect(calls).toBe(0);
 	});
 });
 

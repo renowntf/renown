@@ -4,8 +4,8 @@
 //   was added to a Steam account, and on request), reset the password, and a
 //   notice once it was reset;
 // - Steam, passkeys and authenticator codes send no mail of their own.
-// Without a key and a sender there are no hooks at all: nothing is sent, and
-// Better Auth refuses a reset or a confirmation as switched off.
+// While mail is off (emailProviderFromEnv) there are no hooks at all: nothing
+// is sent, and Better Auth refuses a reset or a confirmation as switched off.
 //
 // A send runs in the background and never fails the request. The provider
 // tries again only under the same idempotency key, so a retry cannot arrive

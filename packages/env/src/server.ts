@@ -40,13 +40,16 @@ export const env = createEnv({
 			.string()
 			.regex(/^[0-9a-fA-F]{64}$/)
 			.optional(),
-		// Mail through A Major's useSend (@renown/emails/send). Without a key or
-		// a sender nothing is sent: each mail logs one redacted line instead.
+		// Mail through A Major's useSend (@renown/emails/send): on only when
+		// EMAIL_ENABLED is "true", with a key, a sender and no unusable value.
+		// Plain strings here, checked there: a wrong one leaves mail off and
+		// never stops the server.
 		// The key is a sending key for one domain, so EMAIL_FROM must stay on
 		// renown.tf ("Renown <no-reply@renown.tf>"); any other domain gets 403.
-		EMAIL_FROM: z.string().min(3).optional(),
+		EMAIL_ENABLED: z.string().optional(),
+		EMAIL_FROM: z.string().optional(),
 		// Where replies go, "support@titan.tf". Optional.
-		EMAIL_REPLY_TO: z.email().optional(),
+		EMAIL_REPLY_TO: z.string().optional(),
 		// Linking GitHub to an account (the renowntf org's OAuth app), for the
 		// Contributor badge. Without the secret the Link GitHub button is not
 		// shown. The callback is RENOWN_WEB_URL/api/auth/callback/github.
@@ -148,9 +151,9 @@ export const env = createEnv({
 		// Cloudflare Turnstile secret for the sign-up and sign-in captcha.
 		// Unset: no captcha check.
 		TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
-		USESEND_API_KEY: z.string().min(1).optional(),
+		USESEND_API_KEY: z.string().optional(),
 		// Defaults to https://send.amajor.ai.
-		USESEND_URL: z.url().optional(),
+		USESEND_URL: z.string().optional(),
 		// Browser notifications (apps/server/src/push): on only when
 		// WEB_PUSH_ENABLED is "true" and all three VAPID values are usable. The
 		// keys are one pair, made once (infra/dokploy/README.md); the subject is

@@ -50,10 +50,14 @@ export { TRADING_LIVE };
 
 /**
  * Whether trading is open: trading is switched on and the API answered the
- * trade board.
+ * trade board. While only staff try it, the API answers everybody else 404, so
+ * it stays closed for them with the switch on. Tests pass `live` themselves.
  */
-export function tradingOpen(state: Pick<TradeBoardState, "status">): boolean {
-	return TRADING_LIVE && state.status === "ready";
+export function tradingOpen(
+	state: Pick<TradeBoardState, "status">,
+	live: boolean = TRADING_LIVE
+): boolean {
+	return live && state.status === "ready";
 }
 
 export interface TradeBoardState {

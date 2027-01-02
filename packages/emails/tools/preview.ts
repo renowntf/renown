@@ -14,17 +14,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "bun";
-import {
-	ACCOUNT_EMAIL_EXAMPLES,
-	ACCOUNT_EMAIL_TEMPLATES,
-	ACCOUNT_EXAMPLE_CONTEXT,
-	EMAIL_EXAMPLE_VARIANTS,
-	EMAIL_EXAMPLES,
-	EMAIL_TEMPLATES,
-	type EmailContext,
-	EXAMPLE_CONTEXT,
-	type RenderedEmail,
-} from "../src/index";
+import { PREVIEW_MAILS, writeMail } from "./preview-mails";
 
 const args = process.argv.slice(2);
 const outDir = resolve(
@@ -41,44 +31,6 @@ const only = args
 const EDGE_PATHS = [
 	"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
 	"C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-];
-
-type AnyRender = (data: unknown, ctx: EmailContext) => RenderedEmail;
-
-interface Job {
-	name: string;
-	render: () => RenderedEmail;
-}
-
-function lifecycleJob(name: string, id: string, data: unknown): Job {
-	const render = (EMAIL_TEMPLATES as Record<string, { render: AnyRender }>)[id]
-		?.render;
-	if (!render) {
-		throw new Error(`No template ${id}`);
-	}
-	return { name, render: () => render(data, EXAMPLE_CONTEXT) };
-}
-
-const jobs: Job[] = [
-	...Object.entries(EMAIL_EXAMPLES).map(([id, data]) =>
-		lifecycleJob(id, id, data)
-	),
-	...Object.entries(EMAIL_EXAMPLE_VARIANTS).map(([name, v]) =>
-		lifecycleJob(name, v.id, v.data)
-	),
-	...Object.entries(ACCOUNT_EMAIL_TEMPLATES).map(([id, template]) => ({
-		name: `account-${id}`,
-		render: () =>
-			(
-				template.render as (
-					d: unknown,
-					c: typeof ACCOUNT_EXAMPLE_CONTEXT
-				) => RenderedEmail
-			)(
-				ACCOUNT_EMAIL_EXAMPLES[id as keyof typeof ACCOUNT_EMAIL_EXAMPLES],
-				ACCOUNT_EXAMPLE_CONTEXT
-			),
-	})),
 ];
 
 const DARK_QUERY = "@media (prefers-color-scheme:dark){";
@@ -122,14 +74,10 @@ if (shots && !edge) {
 	console.warn("Edge not found: writing HTML only.");
 }
 
-for (const job of jobs.filter((j) => !only || only.includes(j.name))) {
+const jobs = PREVIEW_MAILS.filter((j) => !only || only.includes(j.name));
+for (const job of jobs) {
 	const mail = job.render();
-	const htmlPath = join(outDir, `${job.name}.html`);
-	writeFileSync(htmlPath, mail.html);
-	writeFileSync(
-		join(outDir, `${job.name}.txt`),
-		`Subject: ${mail.subject}\nPreheader: ${mail.preheader}\n\n${mail.text}\n`
-	);
+	writeMail(outDir, job.name, mail);
 	console.log(
 		`${job.name}: ${mail.subject} (${Math.round(mail.html.length / 1024)} KB)`
 	);

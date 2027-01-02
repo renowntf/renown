@@ -22,6 +22,7 @@ const PATH = "/api/renown/notifications/mail";
 const SETTINGS = "renown_mail_settings";
 
 beforeEach(() => {
+	testEnv.EMAIL_ENABLED = "true";
 	testEnv.EMAIL_FROM = "Renown <no-reply@example.com>";
 	testEnv.USESEND_API_KEY = "example-key";
 	database.seed("user", [
@@ -31,6 +32,7 @@ beforeEach(() => {
 });
 
 afterAll(() => {
+	testEnv.EMAIL_ENABLED = undefined;
 	testEnv.EMAIL_FROM = undefined;
 	testEnv.USESEND_API_KEY = undefined;
 });
@@ -54,7 +56,11 @@ function monthlyOf(merc: { id: string }): unknown {
 describe("the monthly report setting", () => {
 	test("is not there while the server sends no mail", async () => {
 		signIn(ada);
-		for (const name of ["EMAIL_FROM", "USESEND_API_KEY"] as const) {
+		for (const name of [
+			"EMAIL_ENABLED",
+			"EMAIL_FROM",
+			"USESEND_API_KEY",
+		] as const) {
 			const value = testEnv[name];
 			testEnv[name] = undefined;
 			expect((await request(PATH)).status).toBe(404);

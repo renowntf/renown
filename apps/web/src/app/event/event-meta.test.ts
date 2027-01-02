@@ -9,7 +9,7 @@ import {
 
 import type * as LoadModule from "@/lib/season-event-load";
 
-import { eventMeta } from "./event-meta";
+import { eventMeta, eventNames } from "./event-meta";
 
 // A shared /event link after Smissmas must not invite people to an event
 // that is over. Example answers only.
@@ -66,5 +66,15 @@ describe("the holiday event's page for search engines and link previews", () => 
 		expect(JSON.stringify(meta)).not.toContain("Smissmas");
 		expect(meta.openGraph).toHaveProperty("images");
 		expect(meta.robots).toEqual({ follow: true, index: false });
+	});
+
+	test("the heading and the breadcrumb follow the event too", () => {
+		expect(eventNames(true, "Smissmas event")).toEqual({
+			crumb: "Smissmas",
+			heading: "Smissmas event",
+		});
+		expect(JSON.stringify(eventNames(false, "Smissmas event"))).not.toContain(
+			"Smissmas"
+		);
 	});
 });

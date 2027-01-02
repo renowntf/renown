@@ -84,8 +84,10 @@ services:
       # The renowntf/renown pull_request webhook's secret
       # (/api/github/webhook). Unset: every delivery is refused.
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
-      # Account and security mail through useSend (@renown/emails/send).
-      # Unset: nothing is sent. EMAIL_FROM must stay on renown.tf.
+      # Mail through useSend (@renown/emails/send): on with EMAIL_ENABLED=true,
+      # a key and a sender. Unset: nothing is sent. EMAIL_FROM must stay on
+      # renown.tf.
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-}
       USESEND_API_KEY: ${USESEND_API_KEY:-}
       USESEND_URL: ${USESEND_URL:-}
       EMAIL_FROM: ${EMAIL_FROM:-}

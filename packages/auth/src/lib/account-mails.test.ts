@@ -241,13 +241,68 @@ describe("a forgotten password", () => {
 	});
 });
 
+describe("asking about somebody's address", () => {
+	// One account each: confirmed, not confirmed, and made by Steam.
+	const CONFIRMED = "confirmed@example.com";
+	const UNCONFIRMED = "unconfirmed@example.com";
+	const STEAM_ONLY = `steam-${STEAM_ID}@renown.tf`;
+	const UNKNOWN = "who@example.com";
+	const ASKED = [CONFIRMED, UNCONFIRMED, STEAM_ONLY, UNKNOWN];
+	const MAILED = {
+		"/request-password-reset": [CONFIRMED, UNCONFIRMED],
+		"/send-verification-email": [UNCONFIRMED],
+	};
+
+	beforeEach(async () => {
+		for (const email of [CONFIRMED, UNCONFIRMED, "steam@example.com"]) {
+			const made = await post(mailing, "/sign-up/email", {
+				email,
+				name: "Example Merc",
+				password: PASSWORD,
+			});
+			expect(made.status).toBe(200);
+		}
+		for (const row of database.user) {
+			row.emailVerified = row.email !== UNCONFIRMED;
+			if (row.email === "steam@example.com") {
+				row.email = STEAM_ONLY;
+			}
+		}
+		sent.length = 0;
+	});
+
+	/** All a stranger sees of an answer. */
+	async function seen(path: string, email: string) {
+		const response = await post(mailing, path, { email });
+		return {
+			body: await response.text(),
+			cookies: response.headers.getSetCookie(),
+			status: response.status,
+			type: response.headers.get("content-type"),
+		};
+	}
+
+	for (const [path, mailed] of Object.entries(MAILED)) {
+		test(`${path} answers the same with an account or without`, async () => {
+			const replies = await Promise.all(
+				ASKED.map((email) => seen(path, email))
+			);
+			expect(replies[0]?.status).toBe(200);
+			for (const reply of replies) {
+				expect(reply).toEqual(replies[0]);
+			}
+			expect(sent.flatMap((mail) => mail.to).sort()).toEqual(mailed);
+		});
+	}
+});
+
 describe("a mail that fails", () => {
 	test("never fails the sign-up, is tried again under one key, and is logged without the address", async () => {
 		const down = () =>
 			Promise.resolve(new Response(`no route to ${EMAIL}`, { status: 503 }));
 		answers = [down, () => Promise.reject(new Error(`lost ${EMAIL}`)), down];
 		expect(await signUp(mailing)).not.toBe("");
-		await Bun.sleep(5);
+		await new Promise((done) => setTimeout(done, 5));
 
 		expect(sent).toHaveLength(3);
 		expect(new Set(sent.map((mail) => mail.key)).size).toBe(1);

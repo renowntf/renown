@@ -64,6 +64,7 @@ export const testEnv = {
 	BETTER_AUTH_SECRET: "example-secret-0123456789-0123456789",
 	BETTER_AUTH_URL: "http://renown.test",
 	CORS_ORIGIN: "http://localhost:3000",
+	EMAIL_ENABLED: undefined as string | undefined,
 	EMAIL_FROM: undefined as string | undefined,
 	EMAIL_REPLY_TO: undefined as string | undefined,
 	RENOWN_FLEET: "off",
@@ -314,6 +315,7 @@ export function useNotificationRoutes(): void {
 		forgetSteamFriends();
 		globalThis.fetch = fakeSteam as typeof fetch;
 		testEnv.RENOWN_PLAY = "open";
+		testEnv.EMAIL_ENABLED = undefined;
 		testEnv.EMAIL_FROM = undefined;
 		testEnv.STEAM_API_KEY = steamKey;
 		testEnv.USESEND_API_KEY = undefined;

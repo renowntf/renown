@@ -1,14 +1,16 @@
 import { type EmailProvider, emailProviderFromEnv } from "@renown/emails/send";
 import { env } from "@renown/env/server";
 
-// The mail a player chooses to get (the monthly report). It is off until both
-// USESEND_API_KEY and EMAIL_FROM are set. Off, the setting's routes answer
-// 404, the site shows no switch and nothing is sent, so a server without them
-// behaves as before. Account mail has the same rule (packages/auth).
+// The mail a player chooses to get (the monthly report). It is off until
+// EMAIL_ENABLED is "true" and USESEND_API_KEY and EMAIL_FROM are set and
+// usable. Off, the setting's routes answer 404, the site shows no switch and
+// nothing is sent, so a server without them behaves as before. Account mail
+// has the same rule (packages/auth).
 
 export interface MailEnv {
 	BETTER_AUTH_SECRET?: string | undefined;
 	BETTER_AUTH_URL?: string | undefined;
+	EMAIL_ENABLED?: string | undefined;
 	EMAIL_FROM?: string | undefined;
 	EMAIL_REPLY_TO?: string | undefined;
 	RENOWN_WEB_URL?: string | undefined;
@@ -27,6 +29,7 @@ export interface MailConfig {
 
 export function mailConfig(source: MailEnv = env): MailConfig | null {
 	const provider = emailProviderFromEnv({
+		EMAIL_ENABLED: source.EMAIL_ENABLED,
 		EMAIL_FROM: source.EMAIL_FROM,
 		EMAIL_REPLY_TO: source.EMAIL_REPLY_TO,
 		USESEND_API_KEY: source.USESEND_API_KEY,

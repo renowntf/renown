@@ -69,6 +69,10 @@ describe("site API calls", () => {
 		expect(read("packages", "env", "src", "server.ts")).toMatch(
 			/RENOWN_TRADING: z\.enum\(\["on", "staff", "off"\]\)\.default\("off"\)/
 		);
+		// A server is told by its environment, and docker-compose passes it on.
+		expect(read("docker-compose.yml")).toMatch(
+			/RENOWN_TRADING: \$\{RENOWN_TRADING:-off\}/
+		);
 		// Every trades route asks the gate, and the gate answers 404 while off.
 		const gate = read("apps", "server", "src", "routes", "trades-gate.ts");
 		expect(gate).toContain('RENOWN_TRADING === "on"');

@@ -44,7 +44,7 @@ export const ACCOUNT_EMAIL_EXAMPLES: {
 	"password-reset": {
 		expiresInMinutes: 60,
 		resetUrl:
-			"https://renown.tf/reset-password?token=EXAMPLE_k7Qm2xVb9TzR4wLp8NcY3hDf6JsA1uGe",
+			"https://api.renown.tf/api/auth/reset-password/EXAMPLE_k7Qm2xVb9TzR4wLp8NcY3hDf6JsA1uGe?callbackURL=https%3A%2F%2Frenown.tf%2Flogin%2Freset",
 	},
 	"sign-in-code": { code: "482913", expiresInMinutes: 5 },
 	"two-factor-code": { code: "730215", expiresInMinutes: 5 },

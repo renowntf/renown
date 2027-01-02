@@ -139,7 +139,7 @@ A closed trade and its history rows go after 365 days, and what the two mercs wr
 On, in this order:
 
 1. Every API server runs a version with the trades routes.
-2. Set `RENOWN_TRADING=staff` on all of them. The routes answer admins and mods who passed two-step sign-in, and they can trade with each other only. Everybody else still gets a 404. Bar spending of every merc looks at open trades from this step on, so watch that Store purchases go through as before.
+2. Set `RENOWN_TRADING=staff` on all of them. The `server` service needs the line `RENOWN_TRADING: ${RENOWN_TRADING:-off}` under `environment`, as in `docker-compose.yml`. Without it the container never gets the setting and trading stays off. The routes answer admins and mods who passed two-step sign-in, and they can trade with each other only. Everybody else still gets a 404. Bar spending of every merc looks at open trades from this step on, so watch that Store purchases go through as before.
 3. Set `TRADING_LIVE` to true, change `api-routes.test.ts` and `portal/items-pages.test.ts` with it, and deploy the site. Without this staff have neither the trading post nor the Trades page. Everybody else still sees nothing: the site asks for the trade board, gets the 404, and asks again five minutes later.
 4. Two of the staff try an offer, a live trade, a trade taken back and the stop below. The rules count for them too: 3 missions, Steam linked for 7 days, signed in 24 hours ago.
 5. Look at `/admin/players/trades`: the kinds that should trade are on. Then set `RENOWN_TRADING=on` on all servers.

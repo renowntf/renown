@@ -19,9 +19,11 @@ import { steamOpenId } from "./lib/steam-openid";
 import { accountFields, USER_FIELDS } from "./lib/user-fields";
 
 export function createAuth() {
-	// Null while USESEND_API_KEY or EMAIL_FROM is missing: no mail, no error.
+	// Null until EMAIL_ENABLED is "true" and the mail settings are usable: no
+	// mail, no error.
 	const mails = accountMails(
 		emailProviderFromEnv({
+			EMAIL_ENABLED: env.EMAIL_ENABLED,
 			EMAIL_FROM: env.EMAIL_FROM,
 			EMAIL_REPLY_TO: env.EMAIL_REPLY_TO,
 			USESEND_API_KEY: env.USESEND_API_KEY,

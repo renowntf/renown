@@ -51,6 +51,7 @@ confirms an address, the password reset link and the notice after a reset
 (`apps/server/src/mail`, sent in the first week of the month):
 
 ```text
+EMAIL_ENABLED=true
 USESEND_API_KEY=<useSend sending key for renown.tf>
 USESEND_URL=https://send.amajor.ai
 EMAIL_FROM=Renown <no-reply@renown.tf>
@@ -58,10 +59,13 @@ EMAIL_REPLY_TO=support@titan.tf
 ```
 
 The key only sends from renown.tf, so `EMAIL_FROM` must stay on that domain
-(any other domain answers 403, which is not retried). `USESEND_API_KEY` and
-`EMAIL_FROM` turn mail on together; `USESEND_URL` and `EMAIL_REPLY_TO` are
-optional. While one of the two is missing nothing is sent, and the site shows
-neither the monthly report switch nor "Forgot your password?". The log names a
+(any other domain answers 403, which is not retried). Mail is on only with
+`EMAIL_ENABLED=true`, `USESEND_API_KEY` and `EMAIL_FROM`; `USESEND_URL` (https)
+and `EMAIL_REPLY_TO` are optional. With one missing or unusable the server runs
+as before: nothing is sent, and the site shows neither the monthly report switch
+nor "Forgot your password?". `EMAIL_ENABLED=` turns mail off again. To look at
+every mail without sending one, run
+`bun run --cwd packages/emails preview <folder> --no-shots`. The log names a
 mail's template and the recipient's domain only. Mail is never sent to the `steam-<id>@renown.tf` placeholder
 addresses that Steam sign-in gives new accounts.
 

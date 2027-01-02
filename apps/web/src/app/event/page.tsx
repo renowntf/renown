@@ -4,7 +4,7 @@ import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
 import { eventRunning } from "@/lib/season-event-load";
 
-import { eventMeta } from "./event-meta";
+import { eventMeta, eventNames } from "./event-meta";
 
 const TITLE = "Smissmas event";
 
@@ -15,16 +15,17 @@ export async function generateMetadata(): Promise<Metadata> {
 	return eventMeta(await eventRunning(), TITLE);
 }
 
-export default function EventPage() {
+export default async function EventPage() {
+	const { crumb, heading } = eventNames(await eventRunning(), TITLE);
 	return (
 		<>
 			<BreadcrumbJsonLd
 				trail={[
 					{ name: "Home", path: "/" },
-					{ name: "Smissmas", path: "/event" },
+					{ name: crumb, path: "/event" },
 				]}
 			/>
-			<RenownPortal heading={TITLE} initialTab="season" />
+			<RenownPortal heading={heading} initialTab="season" />
 		</>
 	);
 }

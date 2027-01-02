@@ -1,7 +1,7 @@
 // The pages of Items and which of them show. Trading moves items between
-// accounts and has no API route yet (security-owned), so its tab, its page
-// and the /items#trade link show only once the API answers the trade board
-// (R-04, audit of 7 Dec 2026). Until then a link to it opens the backpack.
+// accounts, so its tab, its page and the /items#trade link show only to a merc
+// whose trade board the API answers (R-04, audit of 7 Dec 2026). For everybody
+// else a link to it opens the backpack.
 
 export type ItemsPage = "backpack" | "book" | "gifts" | "trade";
 
