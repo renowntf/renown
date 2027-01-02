@@ -73,7 +73,7 @@ describe("counting a map", () => {
 		expect(countMap(mapOf([turned])).brushSides).toBe(10);
 	});
 
-	test("func_detail is no entity in the game, a trigger is one with a model", () => {
+	test("func_detail and prop_static are no entities in the game, a trigger is one", () => {
 		const counts = countMap(
 			mapOf(
 				[cube()],
@@ -84,6 +84,7 @@ describe("counting a map", () => {
 						solids: [box([0, 0, 0, 8, 8, 8], { side: TRIGGER })],
 					},
 					{ keys: { classname: "logic_relay", origin: "0 0 0" } },
+					{ keys: { classname: "prop_static", origin: "0 0 0" } },
 				]
 			)
 		);

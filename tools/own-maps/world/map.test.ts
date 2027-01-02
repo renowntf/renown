@@ -5,10 +5,19 @@ import { type Point, SKYBOX, type Solid, type Vec } from "../solids";
 import { fromLine } from "../terrain";
 import { type Entity, toVmf } from "../vmf";
 import { bars, blocksOf, decks, tunnels } from "./blocks";
+import { lookOf } from "./looks";
 import { makeMap, tankLine } from "./map";
 import { missionText, MOST_ROBOTS, mostAtOnce } from "./mission";
 import { PLACES, type Place } from "./places";
-import { CAMPS, HATCH, MEASURES, ROAD_WIDTH, ROADS, STARTS } from "./routes";
+import {
+	CAMPS,
+	HATCH,
+	MEASURES,
+	RIVER,
+	ROAD_WIDTH,
+	ROADS,
+	STARTS,
+} from "./routes";
 
 const map = makeMap();
 const level = { at: () => 0 };
@@ -47,7 +56,7 @@ const holds = (solid: Solid, at: Vec): boolean =>
 		);
 	});
 
-describe("the size-test map", () => {
+describe("the map", () => {
 	test("it fits in TF2", () => {
 		expect(overLimits(rowsOf(countMap(map)))).toEqual([]);
 	});
@@ -73,6 +82,39 @@ describe("the size-test map", () => {
 		expect(edges.size).toBe(241 * 241);
 	});
 
+	test("roads and the river bed show dirt, the land beside them does not", () => {
+		const roads = ROADS.map(({ line }) => line);
+		let [dirt, beside] = [0, 0];
+		for (const { displacement } of map.world.solids.flatMap(
+			({ faces }) => faces
+		)) {
+			for (const [row, alphas] of (displacement?.alphas ?? []).entries()) {
+				for (const [column, alpha] of alphas.entries()) {
+					const [x0 = 0, y0 = 0] = displacement?.start ?? [];
+					const at: Point = [x0 + column * 128, y0 + row * 128];
+					const road = Math.min(...roads.map((line) => fromLine(...at, line)));
+					const river = fromLine(...at, RIVER);
+					if (road < 130 || river < 300) {
+						expect(alpha).toBe(0);
+						dirt += 1;
+					} else if (
+						road > 340 &&
+						river > 430 &&
+						PLACES.every(
+							(place) =>
+								Math.hypot(at[0] - place.at[0], at[1] - place.at[1]) >
+								place.radius
+						)
+					) {
+						expect(alpha).toBe(255);
+						beside += 1;
+					}
+				}
+			}
+		}
+		expect(Math.min(dirt, beside)).toBeGreaterThan(1000);
+	});
+
 	test("the sky inside the hills leaves every place, camp and start open", () => {
 		const sky = map.world.solids.filter(({ faces }) =>
 			faces.every(({ material }) => material === SKYBOX)
@@ -83,11 +125,12 @@ describe("the size-test map", () => {
 		}
 	});
 
-	test("every place has all its blocks", () => {
+	test("every place without a look has all its grey blocks", () => {
 		const grey = named("func_detail").flatMap(({ solids }) => solids ?? []);
-		const parts = PLACES.reduce((sum, { parts: own }) => sum + own.length, 0);
+		const places = PLACES.filter((place) => !lookOf(place));
+		const parts = places.reduce((sum, { parts: own }) => sum + own.length, 0);
 		expect(grey.length).toBeGreaterThan(parts);
-		for (const place of PLACES) {
+		for (const place of places) {
 			for (const block of blocksOf(level, place)) {
 				const [x, y] = middleOf(block);
 				expect(
@@ -163,7 +206,10 @@ describe("what a wave needs", () => {
 	});
 
 	test("nobody appears inside a block", () => {
-		const blocks = PLACES.flatMap((place) => blocksOf(level, place));
+		const blocks = PLACES.flatMap((place) => [
+			...blocksOf(level, place),
+			...(lookOf(place)?.solids ?? []),
+		]);
 		for (const spawn of spawns) {
 			const [x, y, z] = spotOf(spawn);
 			expect(blocks.some((block) => holds(block, [x, y, z + 40]))).toBe(false);

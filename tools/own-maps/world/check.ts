@@ -21,7 +21,11 @@ import {
 const TANK_HIGH = 260;
 
 /** Is the part closer to the line than a road needs? */
-function inTheWay(ring: readonly Point[], line: readonly Point[], far: number) {
+export function inTheWay(
+	ring: readonly Point[],
+	line: readonly Point[],
+	far: number
+): boolean {
 	return ring.some((a, row) => {
 		const b = ring[(row + 1) % ring.length] as Point;
 		const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 40);

@@ -33,7 +33,7 @@ export const NAMES: Record<Counted, string> = {
 };
 
 /** The compiler puts these back into the world: no entity is left of them. */
-const INTO_THE_WORLD = new Set(["func_detail"]);
+const INTO_THE_WORLD = new Set(["func_detail", "prop_static"]);
 
 const AXES: readonly Vec[] = [
 	[1, 0, 0],

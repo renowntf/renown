@@ -1,6 +1,7 @@
-// What stands on the ground, in grey: the blocks of each place, bridge decks,
-// rails, pipelines and tunnels. All of it is read from places.ts and routes.ts,
-// so a change in the plan is a change in the map.
+// What stands on the ground: the grey blocks of each place that has no look of
+// its own yet (looks.ts), bridge decks, rails, pipelines and tunnels. All of it
+// is read from places.ts and routes.ts, so a change in the plan is a change in
+// the map.
 
 import {
 	between,
@@ -32,7 +33,7 @@ import {
 /** All a block needs to know of the ground. */
 export type Heights = Pick<Ground, "at">;
 
-const WALL = "dev/dev_measurewall01a";
+const WALL = "dev/graygrid";
 const FLAT = "dev/reflectivity_30";
 const ROCK = "nature/rockwall010";
 /** Coarse light: this is a size test. */
@@ -48,7 +49,10 @@ const SHORE = 440;
 const LAST = 14_500;
 
 const DECK = { high: 4, low: -24 };
-const RAIL = { half: 80, high: 6 };
+/** A bed of gravel, and two rails on it. */
+const RAIL = { from: 26, half: 80, high: 6, to: 32, top: 14 };
+const GRAVEL: Skin = { lightmap: LIGHT, side: "nature/gravelground001" };
+const STEEL: Skin = { lightmap: LIGHT, side: "metal/ibeam001b" };
 const PIPE = { half: 48, high: 352, low: 256 };
 const TUNNEL = { far: 420, high: 320, near: 300, roof: 640 };
 /** What a road needs free on each side of its middle, walls included. */
@@ -192,19 +196,31 @@ const isInWorld = ([x, y]: Point): boolean =>
 	Math.max(Math.abs(x), Math.abs(y)) < LAST;
 
 export const rails = (ground: Heights): Solid[] =>
-	LINES_OF_RAIL.flatMap((line) =>
-		bars(
-			inSteps(line, 256),
-			[-RAIL.half, RAIL.half],
-			(at) => {
-				// Over the river the rails stay level.
-				const z = fromLine(...at, RIVER) < SHORE ? 0 : ground.at(...at);
-				return [z - SUNK, z + RAIL.high];
-			},
-			DARK,
-			isInWorld
-		)
-	);
+	LINES_OF_RAIL.flatMap((rail) => {
+		const line = inSteps(rail, 256);
+		// Over the river the rails stay level.
+		const level = (at: Point): number =>
+			fromLine(...at, RIVER) < SHORE ? 0 : ground.at(...at);
+		const steel = (sides: readonly [number, number]) =>
+			bars(
+				line,
+				sides,
+				(at) => [level(at) + RAIL.high, level(at) + RAIL.top],
+				STEEL,
+				isInWorld
+			);
+		return [
+			...bars(
+				line,
+				[-RAIL.half, RAIL.half],
+				(at) => [level(at) - SUNK, level(at) + RAIL.high],
+				GRAVEL,
+				isInWorld
+			),
+			...steel([-RAIL.to, -RAIL.from]),
+			...steel([RAIL.from, RAIL.to]),
+		];
+	});
 
 export function pipes(ground: Heights): Solid[] {
 	const isClear = (at: Point): boolean =>

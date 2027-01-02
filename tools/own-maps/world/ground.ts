@@ -78,7 +78,7 @@ function low(x: number, y: number): number {
 	return SWELL * swell * smooth(fromBuilt(x, y) / 900);
 }
 
-/** 0 shows the dirt of roads and yards, 255 what grows or lies beside them. */
+/** 0 shows the dirt of roads, yards and the river, 255 what lies beside them. */
 function blend(x: number, y: number): number {
 	const road = Math.min(...ROADS.map(({ line }) => fromLine(x, y, line)));
 	const yard = Math.min(
@@ -86,8 +86,13 @@ function blend(x: number, y: number): number {
 			({ at, radius }) => Math.hypot(x - at[0], y - at[1]) / radius
 		)
 	);
+	// The dirt goes halfway up the bank.
+	const river = (fromLine(x, y, RIVER) - BANK[0]) / (BANK[1] - BANK[0]);
 	return Math.round(
-		255 * smooth((road - 130) / 200) * smooth((yard - 0.5) / 0.4)
+		255 *
+			smooth((road - 130) / 200) *
+			smooth((yard - 0.5) / 0.4) *
+			smooth((river - 0.5) / 0.5)
 	);
 }
 

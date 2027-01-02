@@ -1,8 +1,9 @@
-// The whole size-test map from the plan: the ground, grey blocks, and what a
-// wave of Mann vs. Machine needs. Nothing about the layout is decided here:
-// places.ts, routes.ts and hills.ts say what is where.
+// The whole map from the plan: the ground, the places, and what a wave of Mann
+// vs. Machine needs. Nothing about the layout is decided here: places.ts,
+// routes.ts and hills.ts say what is where, and looks.ts which places have left
+// their grey blocks behind.
 //
-// The river is a dry bed: water comes with the real map.
+// The river is a dry bed: water comes later.
 
 import {
 	type Box,
@@ -26,6 +27,7 @@ import {
 } from "./blocks";
 import { columns, Ground, shell } from "./ground";
 import { hills } from "./hills";
+import { entitiesOf, lookOf } from "./looks";
 import { cores, rocks } from "./mesas";
 import { MAP_NAME, NAMED, spawnOf } from "./mission";
 import { PLACES } from "./places";
@@ -327,10 +329,18 @@ function rules(): Entity[] {
 			_light: "240 214 193 700",
 			_lightHDR: "240 214 193 850",
 			_lightscaleHDR: 1,
-			angles: "-35 220 0",
+			// The low sun of Valve's Badlands, whose sky this map has.
+			angles: "-30 210 0",
 			classname: "light_environment",
-			pitch: -35,
+			pitch: -30,
 			SunSpreadAngle: 5,
+		},
+		{
+			angles: "90 320 0",
+			classname: "shadow_control",
+			color: "111 111 111",
+			disableallshadows: 0,
+			distance: 75,
 		},
 		{ classname: "tf_logic_mann_vs_machine" },
 		{ classname: "tf_gamerules", ctf_overtime: 1, targetname: "gamerules" },
@@ -361,13 +371,16 @@ function rules(): Entity[] {
 
 export function makeMap(): OwnMap {
 	const ground = new Ground(hills());
+	const places = PLACES.map((place) => ({ look: lookOf(place), place }));
 	return {
 		entities: [
 			...rules(),
 			{
 				keys: { classname: "func_detail" },
 				solids: [
-					...PLACES.flatMap((place) => blocksOf(ground, place)),
+					...places.flatMap(
+						({ look, place }) => look?.solids ?? blocksOf(ground, place)
+					),
 					...decks(),
 					...rails(ground),
 					...pipes(ground),
@@ -375,6 +388,7 @@ export function makeMap(): OwnMap {
 					...rocks(),
 				],
 			},
+			...places.flatMap(({ look }) => (look ? entitiesOf(look) : [])),
 			...STARTS.flatMap((start, row) => startRoom(ground, start, row)),
 			upgrades(ground),
 			...CAMPS.flatMap((camp) => campRoom(ground, camp)),
