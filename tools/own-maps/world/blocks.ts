@@ -11,9 +11,10 @@ import {
 	type Solid,
 	type Vec,
 } from "../solids";
-import { fromLine } from "../terrain";
+import { closed, fromLine } from "../terrain";
 import type { Ground } from "./ground";
 import { inside, TUNNELS } from "./hills";
+import { MESAS } from "./mesas";
 import { type Part, PLACES, type Place, partRing } from "./places";
 import {
 	along,
@@ -53,19 +54,22 @@ const TUNNEL = { far: 420, high: 320, near: 300, roof: 640 };
 /** What a road needs free on each side of its middle, walls included. */
 const PASSAGE = 290;
 
-const closed = (ring: readonly Point[]): Point[] => [...ring, ring[0] as Point];
-
 /** Nothing that stands on the ground is within `far` of a spot. */
-export const isFree = ([x, y]: Point, far: number): boolean =>
-	PLACES.every((place) =>
-		place.parts.every((part) => {
-			if (part.heights[0] >= TUNNEL.high || part.heights[1] <= 0) {
-				return true;
-			}
-			const ring = partRing(place, part);
-			return !inside(x, y, ring) && fromLine(x, y, closed(ring)) >= far;
-		})
+export function isFree([x, y]: Point, far: number): boolean {
+	const isOutside = (ring: readonly Point[]) =>
+		!inside(x, y, ring) && fromLine(x, y, closed(ring)) >= far;
+	return (
+		MESAS.every(({ ring }) => isOutside(ring)) &&
+		PLACES.every((place) =>
+			place.parts.every(
+				(part) =>
+					part.heights[0] >= TUNNEL.high ||
+					part.heights[1] <= 0 ||
+					isOutside(partRing(place, part))
+			)
+		)
 	);
+}
 
 /** How high the feet are of somebody at a spot: on the ground or on a block. */
 export function standAt(ground: Heights, [x, y]: Point): number {

@@ -1,8 +1,8 @@
 // The numbers of a finished map of ours, against TF2's limits, and how much
 // of it TF2 has to draw from a spot:
 //   bun tools/own-maps/bsp.ts <map.bsp>
-// Exits with 1 when a limit is passed. The layout is the Source SDK's
-// public/bspfile.h, map version 20.
+// Exits with 1 when a limit is passed, or a spot sees more than routes.ts
+// allows. The layout is the Source SDK's public/bspfile.h, map version 20.
 //
 // "Drawn" is an upper limit from the map's own visibility table: everything in
 // the parts of the map that can be seen from some point of the part the spot
@@ -16,7 +16,7 @@ import { standAt } from "./world/blocks";
 import { Ground, STEP } from "./world/ground";
 import { hills } from "./world/hills";
 import { EYES } from "./world/map";
-import { MEASURES, WORLD_HALF } from "./world/routes";
+import { MEASURES, MOST_SEEN, WORLD_HALF } from "./world/routes";
 
 const HEADER = 8;
 const LUMP = { entities: 0, leafs: 10, nodes: 5, planes: 1, vis: 4 } as const;
@@ -211,17 +211,31 @@ export class Bsp {
 	}
 }
 
+/** Spots from which more of the map is drawn than we allow, in words. */
+export const overSeen = (
+	views: readonly Pick<View, "label" | "share">[]
+): string[] =>
+	views.flatMap(({ label, share }) => {
+		const most = MOST_SEEN[label];
+		return most !== undefined && share > most
+			? [
+					`Too much is drawn from ${label}: ${Math.round(share * 1000) / 10}% of the map, and we allow ${most * 100}%.`,
+				]
+			: [];
+	});
+
 export function report(bytes: Buffer): { page: string; wrong: string[] } {
 	const bsp = new Bsp(bytes);
 	const rows = bsp.rows();
 	const ground = new Ground(hills());
-	const views = MEASURES.map(({ at, label, note }) => {
-		const view = bsp.view(label, [
-			...at,
-			standAt(ground, at) + EYES,
-		]);
-		return `| ${label} | ${note} | ${Math.round(view.share * 100)}% | ${view.faces} | ${view.triangles} |`;
-	});
+	const views = MEASURES.map(({ at, label, note }) => ({
+		...bsp.view(label, [...at, standAt(ground, at) + EYES]),
+		note,
+	}));
+	const drawn = views.map(
+		({ faces, label, note, share, triangles }) =>
+			`| ${label} | ${note} | ${Math.round(share * 100)}% | ${faces} | ${triangles} |`
+	);
 	return {
 		page: [
 			table("Finished map", rows),
@@ -230,9 +244,9 @@ export function report(bytes: Buffer): { page: string; wrong: string[] } {
 			"",
 			"| Spot | Where | Of the map | Faces | Ground triangles |",
 			"| --- | --- | ---: | ---: | ---: |",
-			...views,
+			...drawn,
 		].join("\n"),
-		wrong: overLimits(rows),
+		wrong: [...overLimits(rows), ...overSeen(views)],
 	};
 }
 

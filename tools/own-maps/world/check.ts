@@ -2,8 +2,9 @@
 // is wrong, in words, and the numbers the plan shows.
 
 import type { Point } from "../solids";
-import { fromLine } from "../terrain";
-import { Cover, type Hill } from "./hills";
+import { closed, fromLine } from "../terrain";
+import { Cover, type Hill, inside } from "./hills";
+import { MESAS } from "./mesas";
 import { PLACES, partRing } from "./places";
 import {
 	BOMB_PATH,
@@ -31,6 +32,36 @@ function inTheWay(ring: readonly Point[], line: readonly Point[], far: number) {
 	});
 }
 
+/** What a mesa leaves free on each side of the middle of a way. */
+const LANES = { bomb: 290, house: 98, rail: 160, road: 235 };
+
+/** Rocks between the roads, and never on one. */
+function mesasInTheWay(): string[] {
+	const ways = [
+		...ROADS.map(({ from, line, to }) => ({
+			far: LANES.road,
+			line,
+			name: `the road ${from}-${to}`,
+		})),
+		...LINES_OF_RAIL.map((line) => ({ far: LANES.rail, line, name: "the rails" })),
+		{ far: LANES.bomb, line: BOMB_PATH, name: "the bomb path" },
+	];
+	return MESAS.flatMap(({ key, ring }) => [
+		...ways
+			.filter(({ far, line }) => inTheWay(ring, line, far))
+			.map(({ name }) => `the mesa ${key} stands on ${name}`),
+		...PLACES.filter((place) =>
+			place.parts.some((part) => {
+				const house = partRing(place, part);
+				return (
+					inTheWay(ring, closed(house), LANES.house) ||
+					house.some(([x, y]) => inside(x, y, ring))
+				);
+			})
+		).map((place) => `the mesa ${key} stands in ${place.key}`),
+	]);
+}
+
 /** A wall this high hides what is behind it. */
 const EYES = 200;
 
@@ -47,8 +78,9 @@ export interface Findings {
 }
 
 export function check(stones: readonly Hill[]): Findings {
-	const wrong: string[] = [];
-	const cover = new Cover(stones);
+	const wrong = mesasInTheWay();
+	const rocks = [...stones, ...MESAS];
+	const cover = new Cover(rocks);
 	for (const place of PLACES) {
 		for (const [row, part] of place.parts.entries()) {
 			const ring = partRing(place, part);
@@ -73,7 +105,7 @@ export function check(stones: readonly Hill[]): Findings {
 	}
 	// Buildings and the spire hide the far side too.
 	const sight = new Cover([
-		...stones,
+		...rocks,
 		...PLACES.flatMap((place) =>
 			place.parts
 				.filter(({ heights }) => heights[0] === 0 && heights[1] >= EYES)

@@ -26,6 +26,7 @@ import {
 } from "./blocks";
 import { columns, Ground, shell } from "./ground";
 import { hills } from "./hills";
+import { cores, rocks } from "./mesas";
 import { MAP_NAME, NAMED, spawnOf } from "./mission";
 import { PLACES } from "./places";
 import {
@@ -371,6 +372,7 @@ export function makeMap(): OwnMap {
 					...rails(ground),
 					...pipes(ground),
 					...tunnels(),
+					...rocks(),
 				],
 			},
 			...STARTS.flatMap((start, row) => startRoom(ground, start, row)),
@@ -393,6 +395,7 @@ export function makeMap(): OwnMap {
 				...shell(),
 				...ground.tiles(),
 				...columns(ground).map((size) => box(size, { side: SKYBOX })),
+				...cores(),
 			],
 		},
 	};

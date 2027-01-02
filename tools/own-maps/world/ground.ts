@@ -24,7 +24,7 @@ const STEPS = 8;
 const TILE = STEP * STEPS;
 /** The flat face under the ground. All of the ground is over it. */
 const BASE = -256;
-const FLOOR = BASE - 16;
+export const FLOOR = BASE - 16;
 export const CEILING = 2048;
 /** The sky walls start here, inside the rock that closes the world. */
 export const EDGE = WORLD_HALF - 512;
@@ -103,8 +103,9 @@ export class Ground {
 				const y = row * STEP - WORLD_HALF;
 				const plain = low(x, y);
 				// A slope reaches one step further than its hill.
-				const hill = room(x, y) < 40 ? 0 : (hills[(SIDE - 1 - row) * SIDE + column] ?? 0);
-				this.heights[row * SIDE + column] = hill > 0 ? Math.max(plain, hill) : plain;
+				const hill = hills[(SIDE - 1 - row) * SIDE + column] ?? 0;
+				this.heights[row * SIDE + column] =
+					hill > 0 && room(x, y) >= 40 ? Math.max(plain, hill) : plain;
 			}
 		}
 	}

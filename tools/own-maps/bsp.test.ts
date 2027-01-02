@@ -1,29 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import { Bsp } from "./bsp";
+import { Bsp, overSeen } from "./bsp";
 import { overLimits } from "./limits";
-
-/** A finished map with only the parts a test gives it. */
-function mapWith(
-	parts: Record<number, Buffer>,
-	unpacked: Record<number, number> = {}
-): Buffer {
-	const header = Buffer.alloc(8 + 64 * 16 + 4);
-	header.write("VBSP", "latin1");
-	header.writeInt32LE(20, 4);
-	const bodies: Buffer[] = [];
-	let at = header.length;
-	for (const [row, body] of Object.entries(parts)) {
-		const from = 8 + Number(row) * 16;
-		header.writeInt32LE(at, from);
-		header.writeInt32LE(body.length, from + 4);
-		header.writeInt32LE(1, from + 8);
-		header.writeInt32LE(unpacked[Number(row)] ?? 0, from + 12);
-		bodies.push(body);
-		at += body.length;
-	}
-	return Buffer.concat([header, ...bodies]);
-}
+import { mapWith } from "./made-map";
 
 const ENTITIES = Buffer.from(
 	'{\n"classname" "worldspawn"\n}\n{\n"classname" "logic_auto"\n}\n\0',
@@ -115,6 +94,14 @@ describe("how much is drawn from a spot", () => {
 			triangles: 128,
 		});
 		expect(bsp.view("west", [-100, 100, 64]).triangles).toBe(256);
+	});
+
+	test("a spot with a limit may not see more than that", () => {
+		expect(overSeen([{ label: "M1", share: 0.25 }])).toEqual([]);
+		expect(overSeen([{ label: "M1", share: 0.53 }])).toEqual([
+			"Too much is drawn from M1: 53% of the map, and we allow 25%.",
+		]);
+		expect(overSeen([{ label: "M4", share: 0.9 }])).toEqual([]);
 	});
 
 	test("a map without a visibility table says so", () => {

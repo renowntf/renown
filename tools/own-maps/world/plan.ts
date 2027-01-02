@@ -6,6 +6,7 @@ import { writeFile } from "node:fs/promises";
 import type { Point } from "../solids";
 import { check } from "./check";
 import { type Hill, hills, landAt, relief, TUNNELS, trees } from "./hills";
+import { MESAS } from "./mesas";
 import { type Part, PLACES, type Place, partRing } from "./places";
 import { toPng } from "./png";
 import {
@@ -236,6 +237,15 @@ function drawTunnels() {
 	}
 }
 
+function drawMesas() {
+	for (const { at, height, ring } of MESAS) {
+		const colour = landColour(at, HILLS);
+		svg.push(
+			`<path d="${path(ring)}Z" fill="${css(lighter(colour, height / 8000))}" stroke="${css(lighter(colour, -0.35))}" stroke-width="3"/>`
+		);
+	}
+}
+
 function drawPipes() {
 	for (const pipe of PIPES) {
 		svg.push('<g transform="translate(4 6)" opacity="0.35">');
@@ -420,12 +430,13 @@ function draw(): { page: string; wrong: string[] } {
 	);
 	drawTrees(stones);
 	drawTunnels();
+	drawPipes();
+	drawMesas();
 	for (const place of PLACES) {
 		for (const part of place.parts) {
 			drawPart(place, part);
 		}
 	}
-	drawPipes();
 	drawTest();
 	drawNames();
 	svg.push(

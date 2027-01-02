@@ -105,7 +105,12 @@ jobs:
             echo "$name | $((SECONDS - from)) seconds" >> "$OUT/map/times.txt"
           }
           took vbsp ./vbsp++ -game "$SERVER/tf" "$work/$MAP"
-          took vvis ./vvis++ -fast -game "$SERVER/tf" "$work/$MAP"
+          # The server has no textures, so vbsp made every material black.
+          bun "$GITHUB_WORKSPACE/tools/own-maps/colours.ts" "$work/$MAP.bsp"
+          # Without -fast: that only follows the openings between the parts of
+          # the map and never looks along them, so a rock in between hides
+          # nothing. It counted 53% of the map from M1, and 32% is in sight.
+          took vvis ./vvis++ -game "$SERVER/tf" "$work/$MAP"
           took vrad ./vrad++ -fast -both -game "$SERVER/tf" "$work/$MAP"
           [ "$(head -c 4 "$work/$MAP.bsp")" = VBSP ] || { echo "::error::The compile made no map."; exit 1; }
           cp "$work/$MAP.bsp" "$OUT/map/"

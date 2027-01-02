@@ -369,6 +369,15 @@ export const MEASURES: readonly Spot[] = [
 	{ at: [8950, 8450], label: "M6", note: "camp R1: the wave starts" },
 ];
 
+/**
+ * The most of the map that may be drawn from a spot, 0 to 1, in the finished
+ * map. Badlands is where all robots and most players pass. Without its mesas
+ * 32% was in sight there, and from the next spot, the hatch, 22%. With them
+ * the plan gives about 17%. At 25% the crossing is hardly heavier than the
+ * hatch, and a compile in which the mesas hide nothing fails.
+ */
+export const MOST_SEEN: Readonly<Record<string, number>> = { M1: 0.25 };
+
 /** Crops, in the west. Open ground. */
 export const FIELDS: readonly { at: Point; size: Point; turn: number }[] = [
 	{ at: [-13_300, 4300], size: [1300, 1500], turn: 8 },
