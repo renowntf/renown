@@ -199,8 +199,13 @@ const SRCDS_LOG = "srcds-run.log";
 const SYSTEM_LIBSTDCPP = "/usr/lib32/libstdc++.so.6";
 
 function linuxServerEnv(): NodeJS.ProcessEnv {
-	return existsSync(SYSTEM_LIBSTDCPP)
-		? { ...process.env, LD_PRELOAD: SYSTEM_LIBSTDCPP }
+	const libraries = [
+		existsSync(SYSTEM_LIBSTDCPP) ? SYSTEM_LIBSTDCPP : "",
+		// One more for the server alone (.github/workflows/own-map.yml).
+		process.env.RENOWN_SERVER_PRELOAD ?? "",
+	].filter(Boolean);
+	return libraries.length > 0
+		? { ...process.env, LD_PRELOAD: libraries.join(":") }
 		: process.env;
 }
 

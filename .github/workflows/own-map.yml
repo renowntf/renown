@@ -135,8 +135,16 @@ jobs:
         run: |
           cfg="$SERVER/tf/cfg/$MAP.cfg"
           printf '%s\n' 'sv_cheats 1' 'nav_max_view_distance 2000' 'nav_max_view_distance' > "$cfg"
+          # TF2 joins the mesh of the whole map in one go, which takes longer
+          # than its watchdog allows: here the watchdog never starts. The
+          # server is 32-bit.
+          printf '%s\n' 'void Plat_BeginWatchdogTimer(int seconds) { (void)seconds; }' \
+            'unsigned alarm(unsigned seconds) { (void)seconds; return 0; }' > "$RUNNER_TEMP/no-watchdog.c"
+          gcc -m32 -shared -fPIC -fno-builtin -fno-stack-protector -nostdlib \
+            -o "$RUNNER_TEMP/no-watchdog.so" "$RUNNER_TEMP/no-watchdog.c"
           made=0
-          bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/new" --timeout 9000 2>&1 |
+          RENOWN_SERVER_PRELOAD="$RUNNER_TEMP/no-watchdog.so" \
+            bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/new" --timeout 9000 2>&1 |
             tee "$OUT/map/nav.log" || made=$?
           rm -f "$cfg"
           [ "$made" = 0 ] || exit "$made"
