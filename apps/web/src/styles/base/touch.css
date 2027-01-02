@@ -1,0 +1,140 @@
+/* ---------- What a phone's gestures show ----------
+ * A phone only (lib/touch-watch.ts): the mark that comes down with a pull at
+ * the top of a screen, the key that does the same, and Previous and Next
+ * under the thing a drawer shows (portal/step-keys.tsx). */
+
+.rn-pull,
+.rn-reload {
+	display: none;
+}
+
+.rn-steps {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	gap: 8px;
+	align-items: center;
+	padding: 6px 10px;
+	border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.rn-steps small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	opacity: 0.75;
+}
+
+.rn-steps__key {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	justify-self: start;
+	min-height: 44px;
+	padding: 0 8px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	color: inherit;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 6px;
+}
+
+.rn-steps__key:last-child {
+	flex-direction: row-reverse;
+	justify-self: end;
+}
+
+.rn-steps__key:disabled {
+	cursor: default;
+	opacity: 0.35;
+}
+
+.rn-steps__key:focus-visible {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: -3px;
+}
+
+.rn-steps__key svg,
+.rn-pull svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 2;
+}
+
+@media (max-width: 760px) {
+	/* The browser's own pull would load the whole site again. */
+	html:has([data-reload]) {
+		overscroll-behavior-y: contain;
+	}
+
+	.rn-reload {
+		display: flex;
+		width: fit-content;
+		margin: 24px auto 0;
+	}
+
+	.rn-pull {
+		--rn-pull: 0px;
+
+		position: fixed;
+		top: calc(env(safe-area-inset-top, 0px) + 12px);
+		left: 50%;
+		z-index: 60;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		margin-left: -20px;
+		color: var(--rn-ink);
+		pointer-events: none;
+		visibility: hidden;
+		background: var(--rn-paper);
+		border-radius: 50%;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+		opacity: 0;
+		transform: translateY(var(--rn-pull));
+	}
+
+	.rn-pull[data-state]:not([data-state=""]) {
+		visibility: visible;
+		opacity: 1;
+	}
+
+	.rn-pull svg {
+		width: 20px;
+		height: 20px;
+	}
+
+	.rn-pull[data-state="pull"] {
+		opacity: 0.7;
+	}
+
+	.rn-pull:is([data-state="ready"], [data-state="busy"]) {
+		color: #fff;
+		background: var(--rn-orange);
+	}
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+	.rn-pull {
+		transition: opacity 160ms ease-out;
+	}
+
+	.rn-pull[data-state="busy"] svg {
+		animation: rn-pull-turn 900ms linear infinite;
+	}
+
+	@keyframes rn-pull-turn {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+}

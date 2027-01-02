@@ -122,15 +122,12 @@
 }
 
 /* A phone: the site's bottom drawer (base/drawer.css), half the screen
-   tall, the timber plate under its handle. A chat does not grow and shrink
-   with its lines, so the drawer keeps its full height; the head and the
-   message box stay put while the list between them scrolls. With the
-   keyboard up the drawer stands on it and fits the room above it
-   (useKeyboardRoom in chat-panel.tsx sets the two values). */
+   tall until it is pulled up, the timber plate under its handle. A chat does
+   not grow and shrink with its lines, so the drawer is always as tall as it
+   may be; the head and the message box stay put while the list between them
+   scrolls. */
 .rn-drawer.rn-drawer.rn-drawer.ch-panel {
-	height: min(var(--rn-sheet-max), calc(var(--ch-room, 100dvh) - 16px));
-	max-height: min(var(--rn-sheet-max), calc(var(--ch-room, 100dvh) - 16px));
-	margin-bottom: var(--ch-keyboard, 0px);
+	height: min(var(--rn-sheet-max), calc(var(--rn-room, 100dvh) - 16px));
 }
 
 .ch-panel[data-mode="drawer"] {

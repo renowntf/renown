@@ -7,11 +7,14 @@
 import type { PortalSnapshot, TradeStack } from "@renown/game-data";
 import { TRADE_MESSAGE_MAX } from "@renown/game-data";
 
+import { useTabSlide } from "../tab-slide";
 import type { PartnerBackpack } from "./trade-desk-hooks";
 import { Shelf, ShelfHint, type SlotTips } from "./trade-desk-parts";
 import { swapLine } from "./trade-desk-rules";
 
 export type OfferShelfSide = "theirs" | "yours";
+
+const SIDES: readonly OfferShelfSide[] = ["yours", "theirs"];
 
 /** Your backpack or the other merc's, one at a time. */
 export function OfferShelf({
@@ -42,12 +45,18 @@ export function OfferShelf({
 	theirs: PartnerBackpack | null;
 	tips: SlotTips;
 }) {
+	const slide = useTabSlide({ ids: SIDES, onPick: onShelf, value: shelf });
 	return (
 		<div className="rn-panel td-shelf">
-			<div aria-label="Whose backpack" className="rn-picks" role="tablist">
+			<div
+				aria-label="Whose backpack"
+				className="rn-picks"
+				ref={slide.row}
+				role="tablist"
+			>
 				<button
-					aria-selected={shelf === "yours"}
-					className={shelf === "yours" ? "is-on" : ""}
+					aria-selected={slide.open === "yours"}
+					className={slide.open === "yours" ? "is-on" : ""}
 					onClick={() => onShelf("yours")}
 					role="tab"
 					type="button"
@@ -55,8 +64,8 @@ export function OfferShelf({
 					Your backpack
 				</button>
 				<button
-					aria-selected={shelf === "theirs"}
-					className={shelf === "theirs" ? "is-on" : ""}
+					aria-selected={slide.open === "theirs"}
+					className={slide.open === "theirs" ? "is-on" : ""}
 					onClick={() => onShelf("theirs")}
 					role="tab"
 					type="button"
@@ -64,35 +73,39 @@ export function OfferShelf({
 					{partnerName}'s backpack
 				</button>
 			</div>
-			{shelf === "yours" ? (
-				<Shelf
-					held={inventory}
-					label="Offer"
-					onBars={onBars}
-					onPick={onPickYours}
-					placed={give}
-					snapshot={snapshot}
-					tips={tips}
-				/>
-			) : (
-				<>
-					{theirs?.note ? (
-						<p className="td-line" role="status">
-							{theirs.note}
-						</p>
-					) : null}
-					<Shelf
-						held={theirs ? theirs.items : null}
-						label="Ask for"
-						onBars={onBars}
-						onPick={onPickTheirs}
-						placed={get}
-						snapshot={snapshot}
-						theirs
-						tips={tips}
-					/>
-				</>
-			)}
+			{slide.shown.map((side) => (
+				<div className="rn-slide-page" key={side} {...slide.pane(side)}>
+					{side === "yours" ? (
+						<Shelf
+							held={inventory}
+							label="Offer"
+							onBars={onBars}
+							onPick={onPickYours}
+							placed={give}
+							snapshot={snapshot}
+							tips={tips}
+						/>
+					) : (
+						<>
+							{theirs?.note ? (
+								<p className="td-line" role="status">
+									{theirs.note}
+								</p>
+							) : null}
+							<Shelf
+								held={theirs ? theirs.items : null}
+								label="Ask for"
+								onBars={onBars}
+								onPick={onPickTheirs}
+								placed={get}
+								snapshot={snapshot}
+								theirs
+								tips={tips}
+							/>
+						</>
+					)}
+				</div>
+			))}
 			<ShelfHint />
 		</div>
 	);

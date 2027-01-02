@@ -24,3 +24,11 @@ export function shownItemsPage(
 ): ItemsPage {
 	return pages.includes(page) ? page : "backpack";
 }
+
+/** What signing in is for, on each page. */
+export const AUTH_WORDS: Readonly<Record<ItemsPage, string>> = {
+	backpack: "open your backpack",
+	book: "fill your Collector's Book",
+	gifts: "put your birthday on file",
+	trade: "trade with other mercs",
+};

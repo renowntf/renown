@@ -38,3 +38,16 @@ test("the same thing opened again is a new sheet", () => {
 	acts.shut();
 	expect(box.now).toBeNull();
 });
+
+test("a sheet turned to another thing is still the same sheet", () => {
+	const { acts, box } = start();
+	acts.turn("hat");
+	expect(box.now).toBeNull();
+	acts.open("hat");
+	const old = box.now;
+	acts.turn("paint");
+	expect(box.now?.of).toBe("paint");
+	expect(box.now?.key).toBe(old?.key);
+	old?.close();
+	expect(box.now).toBeNull();
+});

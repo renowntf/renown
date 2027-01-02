@@ -25,6 +25,7 @@ import { CommunityBossHealth } from "../community/community-boss-health";
 import { type PortalRecord, recordFailed } from "../record-state";
 import { NewMark } from "../shell/new-mark";
 import { scopesNew, useMarks } from "../shell/new-marks";
+import { useTabSlide } from "../tab-slide";
 import { ConTrackerDesk, ContractDrawerBoard } from "./contract-boards";
 import { ContractsTally } from "./contract-rotation-board";
 import {
@@ -42,7 +43,6 @@ import {
 import { RecordWait } from "./record-wait";
 import { AuthStrip } from "./shared";
 import { useContractsPlace } from "./use-contracts-place";
-import { useOpenTab } from "./use-open-tab";
 
 export function ContractsView({
 	authenticated,
@@ -80,8 +80,7 @@ export function ContractsView({
 		season: scopesNew(marks, ["season-contracts"]),
 	};
 
-	// The open tab stays in view in a row of tabs that scrolls on a phone.
-	const tabRow = useOpenTab(tab);
+	const slide = useTabSlide({ ids: CONTRACTS_TABS, onPick: go, value: shown });
 
 	return (
 		<div className="rn-view">
@@ -91,7 +90,7 @@ export function ContractsView({
 					<div
 						aria-label="Contracts"
 						className="rn-strip cx-tabs"
-						ref={tabRow}
+						ref={slide.row}
 						role="tablist"
 					>
 						{CONTRACTS_TABS.map((entry) => (
@@ -117,20 +116,24 @@ export function ContractsView({
 						))}
 					</div>
 				</header>
-				<section
-					aria-label={CONTRACTS_TAB_LABELS[shown]}
-					className="cx-stage"
-					data-section={shown}
-					id="cx-panel"
-					role="tabpanel"
-				>
-					<ContractsPanel
-						authenticated={authenticated}
-						record={record}
-						snapshot={snapshot}
-						tab={shown}
-					/>
-				</section>
+				{slide.shown.map((entry) => (
+					<section
+						aria-label={CONTRACTS_TAB_LABELS[entry]}
+						className="cx-stage"
+						data-section={entry}
+						id={entry === slide.open ? "cx-panel" : undefined}
+						key={entry}
+						role="tabpanel"
+						{...slide.pane(entry)}
+					>
+						<ContractsPanel
+							authenticated={authenticated}
+							record={record}
+							snapshot={snapshot}
+							tab={entry}
+						/>
+					</section>
+				))}
 			</div>
 		</div>
 	);

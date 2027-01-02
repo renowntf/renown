@@ -96,11 +96,11 @@
 	}
 
 	/* With Trading there are four: each as wide as its longest word needs. */
-	.it-switch:has(> :nth-child(4)) {
+	.it-switch:has(> button:nth-of-type(4)) {
 		grid-auto-columns: auto;
 	}
 
-	.it-switch:has(> :nth-child(4)) button {
+	.it-switch:has(> button:nth-of-type(4)) button {
 		padding-inline: 3px;
 	}
 
@@ -121,6 +121,16 @@
 	.cb-tabs button {
 		padding: 6px 12px 2px;
 		font-size: 16px;
+	}
+
+	/* Each tab keeps its count and its width while the mark goes along. */
+	.cb-tabs button:not(.is-on) > i {
+		display: inline;
+	}
+
+	/* The chapter slides in with its tab (base/slide.css). */
+	.cb-spread[data-turn] .cb-page--mounts {
+		animation: none;
 	}
 
 	.cb-page--mounts {

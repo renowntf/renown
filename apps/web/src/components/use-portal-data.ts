@@ -34,6 +34,7 @@ import {
 	withFreshRecord,
 } from "./record-refresh";
 import { isOwnRecord } from "./record-state";
+import { useLoadAgain } from "./use-load-again";
 import { useServerActivity } from "./use-server-activity";
 
 interface PortalDataOptions {
@@ -292,6 +293,7 @@ export function usePortalData({
 		setApiDown(false);
 		setTries((count) => count + 1);
 	}
+	useLoadAgain(retry);
 
 	/** Drops this player's saved record from the device. */
 	function forgetOnDevice(playerId: string | null) {

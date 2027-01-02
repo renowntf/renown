@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { playSound } from "../sound";
+import { useTabSlide } from "../tab-slide";
 import { notificationActions, useNotifications } from "../use-notifications";
 import { runNotificationAction } from "./notification-center";
 import { NotificationList } from "./notification-list";
@@ -75,14 +76,21 @@ export function NotificationBell() {
 		playSound(next ? "panel-open" : "panel-close");
 	}
 
-	if (view.status === "off" || view.status === "guest") {
-		return null;
-	}
 	const counts = categoryCounts(view.items);
 	// A chip whose last notice went falls back to All.
 	const active: NotificationFilter =
 		filter === "all" || counts[filter] ? filter : "all";
-	const shown = filterByCategory(view.items, active);
+	const categories = NOTIFICATION_CATEGORIES.filter(
+		(category) => counts[category.id]
+	);
+	const slide = useTabSlide<NotificationFilter>({
+		ids: ["all", ...categories.map((category) => category.id)],
+		onPick: setFilter,
+		value: active,
+	});
+	if (view.status === "off" || view.status === "guest") {
+		return null;
+	}
 	const run = (
 		item: RenownNotification,
 		action: Parameters<typeof runNotificationAction>[1]
@@ -96,6 +104,15 @@ export function NotificationBell() {
 			router.push(path as Route);
 		});
 	};
+	const listOf = (id: NotificationFilter) => (
+		<NotificationList
+			items={filterByCategory(view.items, id)}
+			onDismiss={(notice) => notificationActions.dismiss([notice])}
+			onRetry={notificationActions.retry}
+			run={run}
+			view={view}
+		/>
+	);
 	return (
 		<div className="nt-bell" ref={root}>
 			<button
@@ -152,20 +169,24 @@ export function NotificationBell() {
 								</CredenzaClose>
 							</header>
 							{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
-							<div aria-label="Show" className="nt-chips" role="group">
+							<div
+								aria-label="Show"
+								className="nt-chips"
+								data-tab-row=""
+								ref={slide.row}
+								role="group"
+							>
 								<button
-									aria-pressed={active === "all"}
+									aria-pressed={slide.open === "all"}
 									data-sound="tab"
 									onClick={() => setFilter("all")}
 									type="button"
 								>
 									All <small>{view.items.length}</small>
 								</button>
-								{NOTIFICATION_CATEGORIES.filter(
-									(category) => counts[category.id]
-								).map((category) => (
+								{categories.map((category) => (
 									<button
-										aria-pressed={active === category.id}
+										aria-pressed={slide.open === category.id}
 										data-sound="tab"
 										key={category.id}
 										onClick={() => setFilter(category.id)}
@@ -183,13 +204,13 @@ export function NotificationBell() {
 						tabIndex: -1,
 					}}
 				>
-					<NotificationList
-						items={shown}
-						onDismiss={(id) => notificationActions.dismiss([id])}
-						onRetry={notificationActions.retry}
-						run={run}
-						view={view}
-					/>
+					{phone
+						? slide.shown.map((id) => (
+								<div key={id} {...slide.pane(id)}>
+									{listOf(id)}
+								</div>
+							))
+						: listOf(active)}
 				</CredenzaContent>
 			</Credenza>
 		</div>

@@ -12,6 +12,7 @@ import { parseLevelBoard } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
 import { type LevelBoardRoute, levelBoardQuery } from "./level-boards-view";
+import { useLoadAgain } from "./use-load-again";
 
 export type LevelBoardState =
 	| { status: "loading" }
@@ -28,6 +29,9 @@ export function useLevelBoard(
 				.join("&")
 		: null;
 	const [state, setState] = useState<LevelBoardState>({ status: "loading" });
+	const [turn, setTurn] = useState(0);
+	useLoadAgain(() => setTurn((last) => last + 1));
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another turn asks again
 	useEffect(() => {
 		if (!query) {
 			setState({ status: "failed" });
@@ -53,6 +57,6 @@ export function useLevelBoard(
 				}
 			});
 		return () => controller.abort();
-	}, [query]);
+	}, [query, turn]);
 	return state;
 }

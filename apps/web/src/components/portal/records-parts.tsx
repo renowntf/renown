@@ -22,6 +22,7 @@ import {
 	createContext,
 	type MouseEvent,
 	type ReactNode,
+	type RefCallback,
 	useContext,
 } from "react";
 
@@ -32,7 +33,6 @@ import { type CardLook, isLightPaint, paintColorOf } from "../cosmetics/types";
 import { eliteXpWords, recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
 import { Glyph, type GlyphName } from "./shared";
-import { useOpenTab } from "./use-open-tab";
 
 /** Moves to another records address without leaving the portal. With no
  * portal around it there is nothing to move, and a link is an ordinary link. */
@@ -422,16 +422,17 @@ export function RecordsTab({
  * fit, with the open one in view. */
 export function RecordsTabs({
 	children,
-	value,
+	row,
 }: {
 	children: ReactNode;
-	value: string;
+	/** From useTabSlide, which also moves the views. */
+	row: RefCallback<HTMLElement>;
 }) {
 	return (
 		<div
 			aria-label="Records"
 			className="rn-picks rc-views"
-			ref={useOpenTab(value)}
+			ref={row}
 			role="tablist"
 		>
 			{children}

@@ -19,12 +19,13 @@ import {
 	type SeasonConfig,
 	type TimerRankingRow,
 } from "@renown/game-data";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useContext, useEffect } from "react";
 import { useSeeded } from "../answer-seed";
 import { indexRead, mapsRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
 import { useBoardKinds } from "../records-gate-store";
 import { useShared } from "../shared-answer";
+import { useTabSlide } from "../tab-slide";
 
 import {
 	oldStatsHashHref,
@@ -36,6 +37,7 @@ import {
 	type RecordsRoute,
 	recordsHref,
 } from "../timer-view";
+import { loadAgain } from "../use-load-again";
 import { useTimerAnswer } from "../use-timer";
 import { useWaitOver } from "../use-wait-over";
 import {
@@ -152,6 +154,15 @@ export function RecordsView({
 			<RecordsRegion.Provider value={region ?? null}>
 				<div className="rn-view rc" data-testid="records">
 					{screen}
+					{/* A phone: a pull down at the top presses it too. */}
+					<button
+						className="rn-btn rn-btn--sm rn-reload"
+						data-reload=""
+						onClick={loadAgain}
+						type="button"
+					>
+						Load again
+					</button>
 				</div>
 			</RecordsRegion.Provider>
 		</RecordsNav.Provider>
@@ -225,15 +236,65 @@ function RecordsHub({
 		(id) => !isStatsView(id) || statsTabs.open[id]
 	);
 	const view = pickShown(open, route.view);
-	if (view === null) {
-		return null;
-	}
+	const navigate = useContext(RecordsNav);
+	const hrefOf = (id: RecordsHubView) => recordsHref({ ...route, view: id });
+	const slide = useTabSlide<RecordsHubView>({
+		ids: open,
+		onPick: (id) => navigate?.(hrefOf(id)),
+		value: view ?? "maps",
+	});
 	// Missions and Ranking read the records index first.
-	const wait = TIMED_VIEWS.includes(view) ? firstWait(index) : null;
-	if (wait?.status === "missing") {
+	const waitOf = (id: RecordsHubView) =>
+		TIMED_VIEWS.includes(id) ? firstWait(index) : null;
+	if (view === null || waitOf(view)?.status === "missing") {
 		return null;
 	}
-	const shownRoute = { ...route, view };
+
+	const pageOf = (id: RecordsHubView) => {
+		const wait = waitOf(id);
+		const shownRoute = { ...route, view: id };
+		return (
+			<>
+				{id === "maps" ? (
+					<MapsWall
+						lettered={answered || route.view === "maps"}
+						summaries={index.data?.missions ?? []}
+					/>
+				) : null}
+				<RecordsWait load={wait} what={`the ${id}`} />
+				{id === "missions" && index.data ? (
+					<MissionsIndex
+						index={index.data}
+						mySteamId={mySteamId}
+						route={shownRoute}
+						shared={shared}
+						top={top.data}
+					/>
+				) : null}
+				{id === "ranking" && !wait ? (
+					<RankingView
+						mySteamId={mySteamId}
+						route={shownRoute}
+						shared={shared}
+					/>
+				) : null}
+				{id === "recent" ? (
+					<RecentView limit={30} mySteamId={mySteamId} now={shared.now} />
+				) : null}
+				{id === "gauntlet" ? (
+					<RecordsGauntlet mySteamId={mySteamId} now={shared.now} />
+				) : null}
+				{id === "modes" ? (
+					<RecordsModes
+						mySteamId={mySteamId}
+						now={shared.now}
+						route={shownRoute}
+					/>
+				) : null}
+				{isStatsView(id) ? stats[id] : null}
+			</>
+		);
+	};
 
 	return (
 		<>
@@ -243,55 +304,27 @@ function RecordsHub({
 
 			{/* With one view left there is nothing to pick. */}
 			{pickerShown(open) ? (
-				<RecordsTabs value={view}>
+				<RecordsTabs row={slide.row}>
 					{open.map((id) => (
 						<RecordsTab
-							href={recordsHref({ ...route, view: id })}
+							href={hrefOf(id)}
 							key={id}
 							label={
 								id === "leaderboards" && !statsTabs.leaderboards
 									? ACTIVITY_LABEL
 									: LABELS[id]
 							}
-							on={view === id}
+							on={slide.open === id}
 						/>
 					))}
 				</RecordsTabs>
 			) : null}
 
-			{view === "maps" ? (
-				<MapsWall
-					lettered={answered || route.view === "maps"}
-					summaries={index.data?.missions ?? []}
-				/>
-			) : null}
-			<RecordsWait load={wait} what={`the ${view}`} />
-			{view === "missions" && index.data ? (
-				<MissionsIndex
-					index={index.data}
-					mySteamId={mySteamId}
-					route={shownRoute}
-					shared={shared}
-					top={top.data}
-				/>
-			) : null}
-			{view === "ranking" && !wait ? (
-				<RankingView mySteamId={mySteamId} route={shownRoute} shared={shared} />
-			) : null}
-			{view === "recent" ? (
-				<RecentView limit={30} mySteamId={mySteamId} now={shared.now} />
-			) : null}
-			{view === "gauntlet" ? (
-				<RecordsGauntlet mySteamId={mySteamId} now={shared.now} />
-			) : null}
-			{view === "modes" ? (
-				<RecordsModes
-					mySteamId={mySteamId}
-					now={shared.now}
-					route={shownRoute}
-				/>
-			) : null}
-			{isStatsView(view) ? stats[view] : null}
+			{slide.shown.map((id) => (
+				<div className="rn-slide-page" key={id} {...slide.pane(id)}>
+					{pageOf(id)}
+				</div>
+			))}
 		</>
 	);
 }

@@ -42,6 +42,8 @@
 @import "./styles/base/link-steam.css";
 @import "./styles/base/account.css";
 @import "./styles/base/notices.css";
+@import "./styles/base/touch.css";
+@import "./styles/base/slide.css";
 @import "@renown/ui/springs.css";
 @import "./styles/base/fold-outs.css";
 @import "./styles/base/motion-and-narrow.css";

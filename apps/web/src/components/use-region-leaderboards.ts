@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fetchRegionLeaderboards } from "./portal/leaderboard-entries";
 import type { BoardsStatus } from "./portal/leaderboard-words";
+import { useLoadAgain } from "./use-load-again";
 
 /** The region's boards; nothing without a region, while they load, or for a
  *  board that did not answer. "failed" is one board or more without one. */
@@ -30,6 +31,7 @@ export function useRegionLeaderboards(region: PlayerRegionId | null): {
 		setHeld(null);
 		setTurn((last) => last + 1);
 	}, []);
+	useLoadAgain(retry);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `turn` asks again (Try again)
 	useEffect(() => {
 		if (!region) {

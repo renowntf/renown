@@ -15,6 +15,19 @@ import { tokenArt } from "./shared";
 
 export type ItemFilter = "all" | "badges" | "spells" | "tokens" | "heads";
 
+/** The chips over the backpack. */
+export const FILTERS: readonly {
+	id: ItemFilter;
+	label: string;
+	short?: string;
+}[] = [
+	{ id: "all", label: "All items", short: "All" },
+	{ id: "badges", label: "Badges" },
+	{ id: "spells", label: "Spells" },
+	{ id: "tokens", label: "Tokens" },
+	{ id: "heads", label: "Heads" },
+];
+
 export interface BackpackItem {
 	/** How many are in the stack. The cell shows it from two up. */
 	count?: number;

@@ -9,11 +9,10 @@
 // The layout is in shelves.css; ShelfLayout puts the shelves and the screen
 // side by side.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefCallback } from "react";
 
 import { NewMark } from "../shell/new-mark";
 import type { ShelfGroup } from "./shelves";
-import { useOpenTab } from "./use-open-tab";
 
 import "../../styles/shelves.css";
 
@@ -52,16 +51,17 @@ export function ShelfLayout({
 export function ShelfTabs<Id extends string>({
 	label,
 	onPick,
+	row,
 	tabs,
 	value,
 }: {
 	label: string;
 	onPick: (id: Id) => void;
+	/** From useTabSlide, which also moves the screens. */
+	row: RefCallback<HTMLElement>;
 	tabs: readonly ShelfTab<Id>[];
 	value: Id;
 }) {
-	const row = useOpenTab(value);
-
 	return (
 		<div className="sh-tabs">
 			<div aria-label={label} className="sh-tabs__row" ref={row} role="tablist">

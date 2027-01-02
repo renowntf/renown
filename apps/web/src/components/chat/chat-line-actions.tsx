@@ -28,6 +28,7 @@ import {
 } from "@renown/ui/components/drop-drawer";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { copyText } from "../party-link-store";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { deleteChatLine, reportChatLine } from "./chat-api";
 import { ChatForm, ChatFormNote, ChatMuteForm } from "./chat-mute-form";
@@ -333,6 +334,9 @@ export function ChatLineDrawer({
 							Reply
 						</DropDrawerItem>
 					) : null}
+					<DropDrawerItem onClick={() => copyText(line.text)}>
+						Copy the text
+					</DropDrawerItem>
 					{me.canPost && !mine ? (
 						<DropDrawerItem
 							closeOnClick={false}

@@ -3,11 +3,13 @@
 // The one bottom drawer of the site: what every dialog, sheet, popover and
 // menu opens in on a phone (credenza.tsx, drop-drawer.tsx). It floats as a
 // card over a dimmed page, slides up from the bottom, and goes away on a
-// swipe down, a tap outside or Escape. It is at most half the screen tall
-// (owner, 12 Dec 2026; the --rn-sheet-max token): the handle, the header and
-// the footer stay put while the body scrolls between them. Built on Base UI's
-// Drawer, inside a Drawer.Root. Positions and motion live here; the look
-// comes from the className.
+// swipe down, a tap outside or Escape. It opens at most half the screen tall
+// (owner, 12 Dec 2026; the --rn-sheet-max token). One with more to show than
+// that is pulled up to nearly the whole screen and down again, by a finger
+// anywhere on it or a tap on its handle (#1225; hooks/use-drawer-levels.ts).
+// At both heights the handle, the header and the footer stay put while the
+// body scrolls between them. Built on Base UI's Drawer, inside a Drawer.Root.
+// Positions and motion live here; the look comes from the className.
 //
 // A drawer and a dropdown menu are drawn at the end of the page, outside the
 // app's own root element, so they miss what that root hands down (the font,
@@ -15,6 +17,7 @@
 // around the app, gives each of them the classes that bring those back.
 
 import { Drawer } from "@base-ui/react/drawer";
+import { useDrawerLevels } from "@renown/ui/hooks/use-drawer-levels";
 import { cn } from "@renown/ui/lib/utils";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -50,13 +53,40 @@ export function useOverlayLook(): Look {
 	return useContext(LookContext);
 }
 
-export function DrawerFrame({
-	children,
-	className,
-	footer,
-	header,
-	slot = "credenza",
+const HANDLE =
+	"mx-auto mt-2.5 mb-2 block h-1.5 w-11 shrink-0 rounded-full bg-current opacity-35";
+
+/** The bar on top of the drawer. Where there is a second height it is the
+ * button for it, with room for a thumb around it. */
+function Handle({
+	full,
+	onToggle,
+	slot,
+	tall,
 }: {
+	full: boolean;
+	onToggle: () => void;
+	slot: string;
+	tall: boolean;
+}) {
+	return tall ? (
+		<button
+			aria-expanded={full}
+			aria-label={full ? "Make smaller" : "Make taller"}
+			className={cn(
+				HANDLE,
+				"relative cursor-pointer border-0 p-0 before:absolute before:-inset-x-8 before:-top-2.5 before:-bottom-3 before:content-['']"
+			)}
+			data-slot={`${slot}-handle`}
+			onClick={onToggle}
+			type="button"
+		/>
+	) : (
+		<span aria-hidden="true" className={HANDLE} data-slot={`${slot}-handle`} />
+	);
+}
+
+interface FrameProps {
 	children: ReactNode;
 	className?: string;
 	/** Actions that stay put under the body while it scrolls. */
@@ -65,10 +95,29 @@ export function DrawerFrame({
 	header?: ReactNode;
 	/** The data-slot prefix, so each owner can style its own parts. */
 	slot?: string;
-}) {
-	const look = useOverlayLook();
+}
+
+export function DrawerFrame(props: FrameProps) {
+	// What the portal holds is new each time the drawer opens, and so is its
+	// height.
 	return (
 		<Drawer.Portal>
+			<Frame {...props} />
+		</Drawer.Portal>
+	);
+}
+
+function Frame({
+	children,
+	className,
+	footer,
+	header,
+	slot = "credenza",
+}: FrameProps) {
+	const look = useOverlayLook();
+	const { level, ref, tall, toggle } = useDrawerLevels();
+	return (
+		<>
 			<Drawer.Backdrop
 				className={cn(
 					"fixed inset-0 bg-black/65 transition-opacity duration-[450ms] [opacity:calc(1-var(--drawer-swipe-progress,0))] data-swiping:duration-0 motion-reduce:transition-none data-ending-style:[opacity:0] data-starting-style:[opacity:0]",
@@ -93,13 +142,16 @@ export function DrawerFrame({
 						look.drawer,
 						className
 					)}
+					data-level={level}
 					data-mode="drawer"
 					data-slot={`${slot}-content`}
+					ref={ref}
 				>
-					<span
-						aria-hidden="true"
-						className="mx-auto mt-2.5 mb-2 h-1.5 w-11 shrink-0 rounded-full bg-current opacity-35"
-						data-slot={`${slot}-handle`}
+					<Handle
+						full={level === "full"}
+						onToggle={toggle}
+						slot={slot}
+						tall={tall}
 					/>
 					{header === undefined ? null : (
 						<div className="shrink-0" data-slot={`${slot}-header`}>
@@ -119,6 +171,6 @@ export function DrawerFrame({
 					)}
 				</Drawer.Popup>
 			</Drawer.Viewport>
-		</Drawer.Portal>
+		</>
 	);
 }

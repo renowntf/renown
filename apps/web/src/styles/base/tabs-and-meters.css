@@ -182,7 +182,8 @@
 }
 
 /* Straight on the page's dark wall a dark well is lost: light bars there. */
-.rn-view > .rn-skel-lines {
+.rn-view > .rn-skel-lines,
+.rn-slide-page > .rn-skel-lines {
 	--rn-skel-fill: rgba(236, 226, 200, 0.13);
 	--rn-skel-inset: none;
 }

@@ -21,7 +21,7 @@
 /* Under the row of tabs the sign-in strip stands clear of them. A panel joins
  * its tab; a strip is no panel. */
 @media (max-width: 1099px) {
-	.sh-layout__screen > .rn-auth:first-child {
+	.sh-layout__screen > .ld > .rn-auth:first-child {
 		margin-top: 12px;
 	}
 }

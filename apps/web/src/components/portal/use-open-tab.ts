@@ -2,30 +2,57 @@
 
 // Keeps the open tab of a scrolling tab row or column in view, whichever way
 // it was opened: also when the row gets a tab, its font or its width only
-// after the first paint. Only the row moves, never the page. The cut edge
+// after the first paint. Only the row moves, never the page; on a phone it
+// slides there with the mark on the tab (lib/tab-mark.ts). The cut edge
 // fades by itself (lib/scroll-fade.ts).
 
-import { useEffect, useRef } from "react";
+import {
+	type Dispatch,
+	type SetStateAction,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
-/** The ref for the row. `value` names the open tab. */
-export function useOpenTab(value: string) {
-	const row = useRef<HTMLDivElement>(null);
+import { rowScroll } from "@/lib/slide";
+import { SLIDES } from "@/lib/tab-mark";
+
+const OPEN = '[aria-selected="true"], [aria-pressed="true"]';
+
+type Row = HTMLElement | null;
+
+/** The row, also one that comes later, as with its drawer, and the ref for
+ * it. `value` names the open tab. */
+export function useOpenRow(
+	value: string
+): [Row, Dispatch<SetStateAction<Row>>] {
+	const [el, setRow] = useState<Row>(null);
+	const placed = useRef(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {
-		const el = row.current;
 		if (!el) {
 			return;
 		}
+		const smooth = placed.current && window.matchMedia(SLIDES).matches;
+		placed.current = true;
+		// Asked for the same place twice, a row on its way would start over.
+		let aim = -1;
 		const show = () => {
-			const here = el.querySelector<HTMLElement>('[aria-selected="true"]');
+			const here = el.querySelector<HTMLElement>(OPEN);
 			if (!here) {
 				return;
 			}
 			const tab = here.getBoundingClientRect();
 			const box = el.getBoundingClientRect();
 			if (el.scrollWidth > el.clientWidth) {
-				const middle = (el.clientWidth - tab.width) / 2;
-				el.scrollTo({ left: el.scrollLeft + tab.left - box.left - middle });
+				const left = rowScroll(
+					{ left: el.scrollLeft + tab.left - box.left, width: tab.width },
+					el
+				);
+				if (Math.abs(left - aim) > 1) {
+					aim = left;
+					el.scrollTo({ behavior: smooth ? "smooth" : "auto", left });
+				}
 			}
 			// A column moves only for a tab that is cut off: a tab you just
 			// clicked stays under the mouse.
@@ -51,6 +78,9 @@ export function useOpenTab(value: string) {
 			tabs.disconnect();
 			sizes.disconnect();
 		};
-	}, [value]);
-	return row;
+	}, [el, value]);
+	return [el, setRow];
 }
+
+/** The ref alone. */
+export const useOpenTab = (value: string) => useOpenRow(value)[1];

@@ -17,12 +17,7 @@ import { useTimeZone } from "@/lib/time-zone/store";
 import { ClassMark } from "../class-mark";
 import { RecordsLink } from "../portal/records-parts";
 import { recordsHref } from "../records-routes";
-import {
-	chatLineParts,
-	nameInitial,
-	safeAvatar,
-	siteLink,
-} from "./chat-view";
+import { chatLineParts, nameInitial, safeAvatar, siteLink } from "./chat-view";
 
 function Part({ token }: { token: ChatToken }) {
 	if (token.kind === "text") {
@@ -136,6 +131,8 @@ export function ChatLineRow({
 		<li
 			className="ch-line"
 			data-continued={continued ? "true" : undefined}
+			// Held on a phone it opens the menu of its three dots.
+			data-hold={onToggleActions ? "" : undefined}
 			data-line-id={line.id}
 			data-mine={mine ? "true" : undefined}
 			data-named={named ? "true" : undefined}
@@ -190,6 +187,7 @@ export function ChatLineRow({
 				<button
 					aria-label={`Actions for the line by ${line.author.name}`}
 					className="ch-line__more"
+					data-hold-menu=""
 					data-testid="chat-line-more"
 					onClick={onToggleActions}
 					type="button"

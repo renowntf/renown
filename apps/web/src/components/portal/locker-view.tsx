@@ -34,6 +34,7 @@ import {
 	type LockerYou,
 	useLocker,
 } from "./locker-view-state";
+import { StepKeys, stepsOf } from "./step-keys";
 
 export type { LockerYou } from "./locker-view-state";
 
@@ -86,6 +87,9 @@ export function LockerView({
 		selected,
 		wears,
 	} = locker;
+	const steps = phone
+		? stepsOf(locker.items, (item) => item.id === selected?.id, locker.select)
+		: null;
 	// The Locker lives on the Steam account: without it the panel stands in
 	// place of the purse, the preview card and the backpack. The Store keeps
 	// browsing; its purse line is its one ask.
@@ -121,7 +125,10 @@ export function LockerView({
 
 						{selected ? (
 							<Credenza desktop="inline" onOpenChange={setSheet} open={sheet}>
-								<CredenzaContent className="lk-sheet">
+								<CredenzaContent
+									className="lk-sheet"
+									footer={steps ? <StepKeys steps={steps} /> : undefined}
+								>
 									<CredenzaTitle className="sr-only">
 										{selected.name}
 									</CredenzaTitle>

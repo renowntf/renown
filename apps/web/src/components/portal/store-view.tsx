@@ -39,6 +39,7 @@ import { ownedSet } from "../lobby/taunts";
 import { ServerNow } from "../playlist-data";
 import { NewMark } from "../shell/new-mark";
 import { useMarks, usePublishScope } from "../shell/new-marks";
+import { useTabSlide } from "../tab-slide";
 import { useOneSheet } from "../use-one-sheet";
 import type { LockerYou } from "./locker-view-state";
 import { storeThing } from "./new-things";
@@ -78,7 +79,6 @@ import {
 } from "./store-shelves";
 import { SpellShelf } from "./store-spells";
 import { useMyCart } from "./use-my-cart";
-import { useOpenTab } from "./use-open-tab";
 import { useStorePlace } from "./use-store-place";
 
 import "../../styles/mann-co.css";
@@ -246,8 +246,11 @@ export function StoreView({
 			? place.type
 			: null;
 
-	// The open tab stays in view in a row of tabs that scrolls on a phone.
-	const tabRow = useOpenTab(`${tab} of ${tabs.length}`);
+	const slide = useTabSlide({
+		ids: tabs,
+		onPick: (next) => go({ tab: next, type: null }),
+		value: tab,
+	});
 
 	const cart = useMyCart({
 		authenticated,
@@ -301,7 +304,7 @@ export function StoreView({
 					<div
 						aria-label="Mann Co. Store"
 						className="mc-tabs"
-						ref={tabRow}
+						ref={slide.row}
 						role="tablist"
 					>
 						{tabs.map((entry) => (
@@ -334,75 +337,79 @@ export function StoreView({
 					/>
 				</header>
 
-				<section
-					aria-label={TAB_LABELS[tab]}
-					className="mc-stage"
-					data-section={tab}
-					id="st-panel"
-					role="tabpanel"
-				>
-					{tab === "home" ? (
-						<StoreHome
-							featured={featured}
-							loading={catalogState === "loading"}
-							onOpen={shelfProps.onOpen}
-							onShop={shop}
-							stocked={goods.length}
-						/>
-					) : null}
-
-					{isItemsTab(tab) ? (
-						<StoreItems
-							{...shelfProps}
-							classed={tab !== "card" && tab !== "backgrounds"}
-							goods={goods.filter(
-								(good) =>
-									good.type !== "taunts" && itemsTabOf(good.type) === tab
-							)}
-							key={tab}
-							onType={(next: GoodType | null) =>
-								go({ tab, type: next === "taunts" ? null : next })
-							}
-							type={type}
-							types={types[tab]}
-							what={TAB_GOODS[tab]}
-						/>
-					) : null}
-
-					{tab === "taunts" ? (
-						<StoreItems
-							{...shelfProps}
-							classed
-							goods={goods.filter((good) => good.type === "taunts")}
-							key="taunts"
-							onType={() => undefined}
-							type="taunts"
-							types={null}
-							what="taunts"
-						/>
-					) : null}
-
-					{tab === "spells" && spells ? (
-						<div className="mc-shelf">
-							<SpellShelf
-								bars={me?.bars ?? 0}
-								mode={spells.mode}
-								onBuySpell={onBuySpell}
-								ownedSpellItems={ownedSpellItems}
-								snapshot={snapshot}
+				{slide.shown.map((entry) => (
+					<section
+						aria-label={TAB_LABELS[entry]}
+						className="mc-stage"
+						data-section={entry}
+						id={entry === slide.open ? "st-panel" : undefined}
+						key={entry}
+						role="tabpanel"
+						{...slide.pane(entry)}
+					>
+						{entry === "home" ? (
+							<StoreHome
+								featured={featured}
+								loading={catalogState === "loading"}
+								onOpen={shelfProps.onOpen}
+								onShop={shop}
+								stocked={goods.length}
 							/>
-						</div>
-					) : null}
+						) : null}
 
-					{tab === "mann-co" ? (
-						<StoreOffers
-							authenticated={authenticated}
-							offers={offers}
-							pass={pass}
-							perks={passPerks(snapshot.season)}
-						/>
-					) : null}
-				</section>
+						{isItemsTab(entry) ? (
+							<StoreItems
+								{...shelfProps}
+								classed={entry !== "card" && entry !== "backgrounds"}
+								goods={goods.filter(
+									(good) =>
+										good.type !== "taunts" && itemsTabOf(good.type) === entry
+								)}
+								key={entry}
+								onType={(next: GoodType | null) =>
+									go({ tab: entry, type: next === "taunts" ? null : next })
+								}
+								type={entry === tab ? type : null}
+								types={types[entry]}
+								what={TAB_GOODS[entry]}
+							/>
+						) : null}
+
+						{entry === "taunts" ? (
+							<StoreItems
+								{...shelfProps}
+								classed
+								goods={goods.filter((good) => good.type === "taunts")}
+								key="taunts"
+								onType={() => undefined}
+								type="taunts"
+								types={null}
+								what="taunts"
+							/>
+						) : null}
+
+						{entry === "spells" && spells ? (
+							<div className="mc-shelf">
+								<SpellShelf
+									bars={me?.bars ?? 0}
+									mode={spells.mode}
+									onBuySpell={onBuySpell}
+									ownedSpellItems={ownedSpellItems}
+									snapshot={snapshot}
+								/>
+							</div>
+						) : null}
+
+						{entry === "mann-co" ? (
+							<StoreOffers
+								authenticated={authenticated}
+								offers={offers}
+								pass={pass}
+								perks={passPerks(snapshot.season)}
+							/>
+						) : null}
+					</section>
+				))}
 
 				{inCart.length > 0 ? (
 					<footer className="mc-foot">

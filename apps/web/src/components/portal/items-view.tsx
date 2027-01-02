@@ -1,15 +1,14 @@
 "use client";
 
 // Items: the backpack and the Collector's Book. The backpack is a grid of
-// cells like TF2's own: a slot holds only the item, and pointing at it opens
-// the item's info box. The card on the right keeps the item you picked. The
-// book shows every item there is, with the ones you still miss. Robot heads
-// are backpack items like any other (items-backpack.ts).
+// cells like TF2's own: pointing at a slot opens the item's info box, and the
+// card on the right keeps the item you picked. The book shows every item there
+// is, with the ones you still miss. Robot heads are items (items-backpack.ts).
 
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS, seasonLabelParts } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 import { findsWords } from "@/lib/find-words";
 import { useSession } from "@/lib/use-session";
@@ -25,6 +24,7 @@ import {
 	useMarks,
 } from "../shell/new-marks";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
+import { useTabSlide } from "../tab-slide";
 import { waitingTrades } from "../trade-state";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
@@ -39,6 +39,7 @@ import { dropHeadsHash, HEADS_HASH, putItemsHash } from "./items-address";
 import {
 	type BackpackItem,
 	emptyWords,
+	FILTERS,
 	headItems,
 	type ItemFilter,
 	tokenItems,
@@ -50,12 +51,18 @@ import {
 	sortItems,
 } from "./items-backpack-sheet";
 import { usePublishItemsMarks } from "./items-marks";
-import { type ItemsPage, itemsPages, shownItemsPage } from "./items-pages";
+import {
+	AUTH_WORDS,
+	type ItemsPage,
+	itemsPages,
+	shownItemsPage,
+} from "./items-pages";
 import { AuthStrip, spellArt } from "./shared";
 import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 import { TokenClaim } from "./token-claim";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
+import { useOpenTab } from "./use-open-tab";
 
 import "../../styles/trade.css";
 import "../../styles/tf2-backpack.css";
@@ -71,26 +78,11 @@ const SORT_OPTIONS: DropdownOption<BackpackSort>[] = SORTS.map((option) => ({
 
 const BOOK_HASH = "#book";
 
-const FILTERS: readonly { id: ItemFilter; label: string; short?: string }[] = [
-	{ id: "all", label: "All items", short: "All" },
-	{ id: "badges", label: "Badges" },
-	{ id: "spells", label: "Spells" },
-	{ id: "tokens", label: "Tokens" },
-	{ id: "heads", label: "Heads" },
-];
-
 const PAGE_HASHES: Readonly<Record<ItemsPage, string>> = {
 	backpack: "",
 	book: BOOK_HASH,
 	gifts: GIFTS_HASH,
 	trade: TRADE_HASH,
-};
-
-const AUTH_WORDS: Readonly<Record<ItemsPage, string>> = {
-	backpack: "open your backpack",
-	book: "fill your Collector's Book",
-	gifts: "put your birthday on file",
-	trade: "trade with other mercs",
 };
 
 export function ItemsView({
@@ -147,17 +139,13 @@ export function ItemsView({
 		markSeen(`items:${page}`);
 	}, [page]);
 	// Keep the chosen filter in sight, as when /items#heads opens on Heads.
-	const picksRef = useRef<HTMLDivElement>(null);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: filter is the signal that the chosen chip moved
-	useEffect(() => {
-		picksRef.current
-			?.querySelector('[aria-selected="true"]')
-			?.scrollIntoView({ block: "nearest", inline: "nearest" });
-	}, [filter]);
+	const picks = useOpenTab(filter);
 	function openPage(next: ItemsPage) {
 		setPage(next);
 		putItemsHash(PAGE_HASHES[next]);
 	}
+	const slide = useTabSlide({ ids: pages, onPick: openPage, value: page });
+	const openTab = slide.open;
 	const openOffers = waitingTrades(trades.board);
 	const robotLog = useRobotLog(authenticated);
 	const heads = useRobotHeads(authenticated);
@@ -280,11 +268,12 @@ export function ItemsView({
 				aria-label="Items"
 				className="it-switch"
 				data-guest={authenticated ? undefined : ""}
+				ref={slide.row}
 				role="tablist"
 			>
 				<button
-					aria-selected={page === "backpack"}
-					className={page === "backpack" ? "is-on" : ""}
+					aria-selected={openTab === "backpack"}
+					className={openTab === "backpack" ? "is-on" : ""}
 					onClick={() => openPage("backpack")}
 					role="tab"
 					type="button"
@@ -298,8 +287,8 @@ export function ItemsView({
 					) : null}
 				</button>
 				<button
-					aria-selected={page === "book"}
-					className={page === "book" ? "is-on" : ""}
+					aria-selected={openTab === "book"}
+					className={openTab === "book" ? "is-on" : ""}
 					data-sound="item-paper"
 					onClick={() => openPage("book")}
 					role="tab"
@@ -317,8 +306,8 @@ export function ItemsView({
 				</button>
 				{pages.includes("trade") ? (
 					<button
-						aria-selected={page === "trade"}
-						className={page === "trade" ? "is-on" : ""}
+						aria-selected={openTab === "trade"}
+						className={openTab === "trade" ? "is-on" : ""}
 						data-testid="items-trade"
 						onClick={() => openPage("trade")}
 						role="tab"
@@ -334,8 +323,8 @@ export function ItemsView({
 					</button>
 				) : null}
 				<button
-					aria-selected={page === "gifts"}
-					className={page === "gifts" ? "is-on" : ""}
+					aria-selected={openTab === "gifts"}
+					className={openTab === "gifts" ? "is-on" : ""}
 					data-sound="item-paper"
 					data-testid="items-gifts"
 					onClick={() => openPage("gifts")}
@@ -349,37 +338,43 @@ export function ItemsView({
 				</button>
 			</div>
 
-			{page === "gifts" ? (
-				<GiftsPage
-					authenticated={authenticated}
-					name={you.name || snapshot.profile.displayName}
-				/>
-			) : null}
-
-			{page === "book" ? (
-				<CollectorBook
-					authenticated={authenticated}
-					book={book}
-					owner={snapshot.profile.displayName}
-					seasonName={seasonLabelParts(snapshot.season).season}
-				/>
-			) : null}
-
-			{page === "trade" ? (
-				<TradingPost
-					authenticated={authenticated}
-					onTraded={onTraded}
-					snapshot={snapshot}
-					trades={trades}
-					you={you}
-				/>
-			) : null}
+			{slide.shown
+				.filter((entry) => entry !== "backpack")
+				.map((entry) => (
+					<div className="rn-slide-page" key={entry} {...slide.pane(entry)}>
+						{entry === "gifts" ? (
+							<GiftsPage
+								authenticated={authenticated}
+								name={you.name || snapshot.profile.displayName}
+							/>
+						) : null}
+						{entry === "book" ? (
+							<CollectorBook
+								authenticated={authenticated}
+								book={book}
+								owner={snapshot.profile.displayName}
+								seasonName={seasonLabelParts(snapshot.season).season}
+							/>
+						) : null}
+						{entry === "trade" ? (
+							<TradingPost
+								authenticated={authenticated}
+								onTraded={onTraded}
+								snapshot={snapshot}
+								trades={trades}
+								you={you}
+							/>
+						) : null}
+					</div>
+				))}
 
 			<section
 				aria-label="Backpack"
 				className="bp bp--pack"
 				data-testid="inventory-shell"
-				hidden={page !== "backpack"}
+				{...(slide.shown.includes("backpack")
+					? slide.pane("backpack")
+					: { hidden: true })}
 			>
 				<SteamGate feature={steam}>
 					<div className="bp-bar" data-checking={checking || undefined}>
@@ -418,7 +413,7 @@ export function ItemsView({
 								<div
 									aria-label="Item filters"
 									className="rn-picks bp-filters"
-									ref={picksRef}
+									ref={picks}
 									role="tablist"
 								>
 									{FILTERS.filter(
@@ -490,7 +485,7 @@ export function ItemsView({
 						onSheet={setSheet}
 						owned={items.length}
 						sheet={sheet}
-						shown={page === "backpack"}
+						shown={slide.shown.includes("backpack")}
 					/>
 				</SteamGate>
 			</section>

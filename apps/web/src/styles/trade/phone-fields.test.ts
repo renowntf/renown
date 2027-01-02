@@ -33,6 +33,6 @@ test("four Items tabs share a phone's width by their words", () => {
 		"utf8"
 	);
 	expect(book).toMatch(
-		/\.it-switch:has\(> :nth-child\(4\)\) \{\s*grid-auto-columns: auto;/
+		/\.it-switch:has\(> button:nth-of-type\(4\)\) \{\s*grid-auto-columns: auto;/
 	);
 });

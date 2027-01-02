@@ -3,10 +3,11 @@
 // The chat panel (chat-panel.css): the live counts on top, the lines, and the
 // composer. On a wide screen it sits over the lower right corner of the
 // frame; on a phone it is the site's bottom drawer (the shared Credenza),
-// half the screen tall, the head on top and the message box pinned at its
-// foot while the lines scroll between them. New lines arrive over the event
-// stream (use-chat.ts) and the list follows them while the reader is at the
-// bottom; a reader who scrolled up keeps their place and gets a button down.
+// half the screen tall until it is pulled up, the head on top and the message
+// box pinned at its foot while the lines scroll between them. New lines arrive
+// over the event stream (use-chat.ts) and the list follows them while the
+// reader is at the bottom; a reader who scrolled up keeps their place and gets
+// a button down.
 // A merc in a party of two or more gets a tab for the party's own chat
 // (use-party-chat.ts), which only the party sees.
 
@@ -20,6 +21,8 @@ import {
 } from "@renown/ui/components/credenza";
 import {
 	type KeyboardEvent,
+	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
 	useLayoutEffect,
@@ -31,6 +34,7 @@ import { chatDraftKey } from "@/lib/tab-draft";
 import { RecordsNav } from "../portal/records-parts";
 import { siteNow } from "../site-clock";
 import { SkelLines } from "../skeleton-bars";
+import { type TabSlide, useTabSlide } from "../tab-slide";
 import { ChatComposer } from "./chat-composer";
 import { ChatFailed, OlderLines } from "./chat-failed";
 import { ChatLineRow } from "./chat-line";
@@ -43,7 +47,11 @@ import { ChatRoomTabs } from "./chat-rooms";
 import { continuesRun, namesMerc } from "./chat-view";
 import { LiveCountsStrip } from "./live-counts-strip";
 import { type ChatState, chatActions } from "./use-chat";
-import { type PartyChatState, partyChatActions } from "./use-party-chat";
+import {
+	type ChatRoom,
+	type PartyChatState,
+	partyChatActions,
+} from "./use-party-chat";
 
 import "../../styles/chat-panel.css";
 
@@ -53,47 +61,64 @@ const NEAR_END = 48;
 /** The chat on its way: the shape of a few lines (skeleton-bars.tsx). */
 const CHAT_WAIT = ["72%", "54%", "86%", "40%"] as const;
 
-/** A phone's keyboard covers the foot of the screen without making the
- * layout any shorter, so 50dvh stays as it was. While a field in the drawer
- * has the keyboard up, the drawer is lifted over it (--ch-keyboard) and kept
- * to the room that is left (--ch-room), so the message box stays in sight
- * (styles/chat/panel.css). */
-function useKeyboardRoom(list: HTMLElement | null) {
-	useEffect(() => {
-		const drawer = list?.closest<HTMLElement>('[data-slot="credenza-content"]');
-		const view = window.visualViewport;
-		if (!(drawer && view)) {
+const ONE_ROOM: readonly ChatRoom[] = ["global"];
+const TWO_ROOMS: readonly ChatRoom[] = ["global", "party"];
+
+/** The list of one room, from its newest line. The open room's is the one
+ * the panel scrolls; on a phone the other one comes in beside it. */
+function RoomList({
+	children,
+	isOpen,
+	onList,
+	onScroll,
+	pane: { ref: paneRef, ...pane },
+}: {
+	children: ReactNode;
+	isOpen: boolean;
+	onList: (list: HTMLDivElement) => void;
+	onScroll: () => void;
+	pane: ReturnType<TabSlide<ChatRoom>["pane"]>;
+}) {
+	const [list, setList] = useState<HTMLDivElement | null>(null);
+	/** Once read, a list leaves from where its reader was. */
+	const read = useRef(false);
+	const ref = useCallback(
+		(el: HTMLDivElement | null) => {
+			setList(el);
+			return paneRef(el);
+		},
+		[paneRef]
+	);
+	useLayoutEffect(() => {
+		if (!list) {
 			return;
 		}
-		const fit = () => {
-			const field = document.activeElement;
-			const typing =
-				field instanceof HTMLElement &&
-				drawer.contains(field) &&
-				field.matches("textarea, input");
-			const covered = window.innerHeight - view.height - view.offsetTop;
-			if (typing && covered > 0) {
-				drawer.style.setProperty("--ch-keyboard", `${Math.round(covered)}px`);
-				drawer.style.setProperty("--ch-room", `${Math.round(view.height)}px`);
-			} else {
-				drawer.style.removeProperty("--ch-keyboard");
-				drawer.style.removeProperty("--ch-room");
-			}
-		};
-		fit();
-		view.addEventListener("resize", fit);
-		view.addEventListener("scroll", fit);
-		drawer.addEventListener("focusin", fit);
-		drawer.addEventListener("focusout", fit);
-		return () => {
-			view.removeEventListener("resize", fit);
-			view.removeEventListener("scroll", fit);
-			drawer.removeEventListener("focusin", fit);
-			drawer.removeEventListener("focusout", fit);
-			drawer.style.removeProperty("--ch-keyboard");
-			drawer.style.removeProperty("--ch-room");
-		};
-	}, [list]);
+		if (isOpen) {
+			read.current = true;
+			onList(list);
+			return;
+		}
+		if (read.current) {
+			return;
+		}
+		const watch = new ResizeObserver(() => {
+			list.scrollTop = list.scrollHeight;
+		});
+		watch.observe(list);
+		return () => watch.disconnect();
+	}, [isOpen, list, onList]);
+	return (
+		<div
+			{...pane}
+			className="ch-panel__list"
+			onScroll={isOpen ? onScroll : undefined}
+			ref={ref}
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: the list scrolls with the keyboard
+			tabIndex={0}
+		>
+			{children}
+		</div>
+	);
 }
 
 export function ChatPanel({
@@ -138,14 +163,18 @@ export function ChatPanel({
 		me?.steamId,
 		room === "party" ? party.partyId : null
 	);
+	const slide = useTabSlide<ChatRoom>({
+		ids: party.partyId ? TWO_ROOMS : ONE_ROOM,
+		onPick: partyChatActions.setRoom,
+		value: room,
+	});
 	/** The room on screen: its lines and how far they are read. */
-	const view = room === "party" ? party : chat;
-	const { lines } = view;
-	const newest = lines.at(-1)?.id ?? "";
-	const oldest = lines[0]?.id ?? "";
+	const viewOf = (id: ChatRoom) => (id === "party" ? party : chat);
+	const view = viewOf(room);
+	const newest = view.lines.at(-1)?.id ?? "";
+	const oldest = view.lines[0]?.id ?? "";
 	/** The list's height before older lines were put on top of it. */
 	const heightBefore = useRef<number | null>(null);
-	useKeyboardRoom(phone ? list : null);
 
 	// A new line: follow it, or say there is one below.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the newest line changes
@@ -176,23 +205,27 @@ export function ChatPanel({
 	}, [view.olderFailed]);
 
 	// The list arrives: start at the newest line, with the keys on the list.
+	// The list of another room leaves them on its tab.
+	const hasKeys = useRef(false);
 	useLayoutEffect(() => {
-		if (list) {
-			list.scrollTop = list.scrollHeight;
-			following.current = true;
+		if (!list) {
+			return;
+		}
+		list.scrollTop = list.scrollHeight;
+		following.current = true;
+		if (!hasKeys.current) {
+			hasKeys.current = true;
 			list.focus({ preventScroll: true });
 		}
 	}, [list]);
 
-	// Another room: start at its newest line.
+	// Another room: its own list starts at its newest line.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the room changes
 	useLayoutEffect(() => {
 		setActiveLine(null);
 		setBehind(false);
 		following.current = true;
-		if (list) {
-			list.scrollTop = list.scrollHeight;
-		}
+		heightBefore.current = null;
 	}, [room]);
 
 	// The phone's drawer settles its height after the list is drawn, and the
@@ -246,6 +279,74 @@ export function ChatPanel({
 			: chatActions.loadOlder());
 	}
 
+	const linesOf = (id: ChatRoom) => {
+		const shown = viewOf(id);
+		const { lines } = shown;
+		return (
+			<>
+				{shown.hasOlder ? (
+					<OlderLines
+						failed={shown.olderFailed}
+						loading={shown.loadingOlder}
+						onLoad={loadOlder}
+					/>
+				) : null}
+				{shown.status === "loading" && lines.length === 0 ? (
+					<SkelLines
+						className="ch-panel__wait"
+						label="Opening the chat"
+						widths={CHAT_WAIT}
+					/>
+				) : null}
+				<ChatFailed chat={chat} party={party} room={id} />
+				{shown.status === "ready" && lines.length === 0 ? (
+					<p className="ch-panel__note">
+						{id === "party"
+							? "Only your party sees this room. Nobody has written yet."
+							: "Nobody has said anything yet. Be the first."}
+					</p>
+				) : null}
+				<RecordsNav.Provider value={openProfile}>
+					<ol aria-live="polite" className="ch-lines">
+						{lines.map((line, index) => {
+							const open =
+								id === "global" && activeLine === line.id && me !== null;
+							return (
+								<ChatLineRow
+									actions={
+										open && me && !phone ? (
+											<ChatLineActions
+												line={line}
+												me={me}
+												onClose={() => setActiveLine(null)}
+											/>
+										) : null
+									}
+									continued={continuesRun(lines[index - 1], line)}
+									key={line.id}
+									line={line}
+									mine={
+										me?.steamId != null && line.author?.steamId === me.steamId
+									}
+									named={namesMerc(line, me?.steamId ?? null)}
+									now={now}
+									onToggleActions={
+										id === "global" && hasLineActions(line, me)
+											? () => {
+													setPicked(line);
+													setActiveLine(open ? null : line.id);
+												}
+											: null
+									}
+								/>
+							);
+						})}
+					</ol>
+				</RecordsNav.Provider>
+			</>
+		);
+	};
+
 	return (
 		<Credenza
 			desktop="panel"
@@ -288,7 +389,11 @@ export function ChatPanel({
 							</svg>
 						</button>
 						{party.partyId ? (
-							<ChatRoomTabs room={room} unread={party.unread} />
+							<ChatRoomTabs
+								room={slide.open}
+								row={slide.row}
+								unread={party.unread}
+							/>
 						) : null}
 					</header>
 				}
@@ -298,73 +403,17 @@ export function ChatPanel({
 					role: "region",
 				}}
 			>
-				<div
-					className="ch-panel__list"
-					onScroll={onScroll}
-					ref={setList}
-					// biome-ignore lint/a11y/noNoninteractiveTabindex: the list scrolls with the keyboard
-					tabIndex={0}
-				>
-					{view.hasOlder ? (
-						<OlderLines
-							failed={view.olderFailed}
-							loading={view.loadingOlder}
-							onLoad={loadOlder}
-						/>
-					) : null}
-					{view.status === "loading" && lines.length === 0 ? (
-						<SkelLines
-							className="ch-panel__wait"
-							label="Opening the chat"
-							widths={CHAT_WAIT}
-						/>
-					) : null}
-					<ChatFailed chat={chat} party={party} room={room} />
-					{view.status === "ready" && lines.length === 0 ? (
-						<p className="ch-panel__note">
-							{room === "party"
-								? "Only your party sees this room. Nobody has written yet."
-								: "Nobody has said anything yet. Be the first."}
-						</p>
-					) : null}
-					<RecordsNav.Provider value={openProfile}>
-						<ol aria-live="polite" className="ch-lines">
-							{lines.map((line, index) => {
-								const open =
-									room === "global" && activeLine === line.id && me !== null;
-								return (
-									<ChatLineRow
-										actions={
-											open && me && !phone ? (
-												<ChatLineActions
-													line={line}
-													me={me}
-													onClose={() => setActiveLine(null)}
-												/>
-											) : null
-										}
-										continued={continuesRun(lines[index - 1], line)}
-										key={line.id}
-										line={line}
-										mine={
-											me?.steamId != null && line.author?.steamId === me.steamId
-										}
-										named={namesMerc(line, me?.steamId ?? null)}
-										now={now}
-										onToggleActions={
-											room === "global" && hasLineActions(line, me)
-												? () => {
-														setPicked(line);
-														setActiveLine(open ? null : line.id);
-													}
-												: null
-										}
-									/>
-								);
-							})}
-						</ol>
-					</RecordsNav.Provider>
-				</div>
+				{slide.shown.map((id) => (
+					<RoomList
+						isOpen={id === room}
+						key={id}
+						onList={setList}
+						onScroll={onScroll}
+						pane={slide.pane(id)}
+					>
+						{linesOf(id)}
+					</RoomList>
+				))}
 				{behind ? (
 					<button
 						className="ch-btn ch-panel__new"

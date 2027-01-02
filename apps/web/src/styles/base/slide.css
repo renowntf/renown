@@ -1,0 +1,89 @@
+/* ---------- Tabs that slide ----------
+ * A phone only (lib/tab-pager.ts, lib/tab-mark.ts). While a page moves, the
+ * next or the previous one lies beside it, and two copies of the row of tabs
+ * stand in for the row, with the open tab's plate between them. */
+
+[data-tab-copy] {
+	position: absolute !important;
+	z-index: 2;
+	margin: 0 !important;
+	pointer-events: none;
+}
+
+/* Over the plate: the names as on an open tab, without plates of their own. */
+[data-tab-copy="lit"] :is([role="tab"], [aria-pressed]) {
+	background: none !important;
+	box-shadow: none !important;
+}
+
+[data-tab-copy="lit"] {
+	background: none !important;
+}
+
+[data-tab-plate] {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	padding: 0;
+	margin: 0;
+	pointer-events: none;
+}
+
+[data-tab-lifted] {
+	opacity: 0 !important;
+}
+
+[data-tab-marked],
+[data-slide-in] {
+	position: relative;
+}
+
+/* One page of a screen whose parts stand under each other as on the screen.
+ * On a desktop it is as if it were not there. */
+.rn-slide-page {
+	display: contents;
+}
+
+/* The mark on an open tab that shares its page's dark timber: a line along
+ * its top, easy to see beside the tabs of nearly the same colour. */
+@media (max-width: 760px) {
+	.rn-slide-page {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: inherit;
+		min-width: 0;
+	}
+
+	.rn-app .rn-strip__tab[aria-selected="true"],
+	.rn-app .mc-tab[aria-selected="true"],
+	.rn-app .sh-tab[aria-selected="true"] {
+		box-shadow: inset 0 3px 0 var(--rn-orange);
+	}
+
+	/* Its pages go no further than the panel they are in. */
+	.td-shelf[data-slide-in] {
+		overflow-x: clip;
+	}
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+	/* The slide brings a page in; its own way in would play on top of it. */
+	[data-slide] {
+		animation: none !important;
+	}
+
+	[data-slide="beside"] {
+		position: absolute !important;
+		margin: 0 !important;
+	}
+
+	[data-slide-in] > [data-slide] {
+		will-change: transform;
+	}
+
+	/* The page beside is no reason to scroll sideways. */
+	[data-sliding] {
+		overflow-x: hidden;
+	}
+}

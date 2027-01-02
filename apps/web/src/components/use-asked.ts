@@ -6,6 +6,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useLoadAgain } from "./use-load-again";
+
 export type AskedLoad<T> =
 	| { data: null; status: "loading" }
 	| { data: T; status: "ready" }
@@ -65,5 +67,6 @@ export function useAsked<T>(ask: Ask<T>): AskedLoad<T> & { retry: () => void } {
 	}, [ask, turn]);
 
 	useBackOnline(loadFailed(load.status), retry);
+	useLoadAgain(retry);
 	return { ...load, retry };
 }

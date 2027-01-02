@@ -9,6 +9,7 @@ import { env } from "@renown/env/web";
 import { useCallback, useEffect, useState } from "react";
 
 import { type AskedLoad, loadFailed, useBackOnline } from "./use-asked";
+import { useLoadAgain } from "./use-load-again";
 
 /** "missing" is a 404: no records here (or no records at all yet). */
 export type TimerLoad<T> = AskedLoad<T>;
@@ -114,6 +115,7 @@ export function useTimerAnswer<T>(
 
 	const current = path !== null && settled?.path === path ? settled.load : null;
 	useBackOnline(current !== null && loadFailed(current.status), retry);
+	useLoadAgain(retry);
 	return current
 		? { ...current, previous, retry }
 		: { data: null, previous, retry, status: "loading" };

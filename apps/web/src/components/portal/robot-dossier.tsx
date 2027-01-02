@@ -33,6 +33,7 @@ import { robotMissionName } from "./robot-mission-name";
 import { robotHealthText, sightingText } from "./robot-sightings";
 import { robotStage } from "./robot-stage";
 import { formatNumber } from "./shared";
+import { StepKeys, type Steps } from "./step-keys";
 
 import "../../styles/robots.css";
 
@@ -63,9 +64,12 @@ export interface RobotFile {
 export function RobotDossier({
 	file,
 	onClose,
+	steps = null,
 }: {
 	file: RobotFile;
 	onClose: () => void;
+	/** The list it was opened from: on a phone, the way to the next file. */
+	steps?: Steps | null;
 }) {
 	const phone = useCredenzaPhone();
 	const sheet = useArrivingCredenza(onClose);
@@ -82,6 +86,7 @@ export function RobotDossier({
 			<CredenzaContent
 				className="rb-file"
 				drawerClassName="rb-file--drawer"
+				footer={steps ? <StepKeys steps={steps} /> : undefined}
 				header={
 					<div className="rb-file__bar" data-kind={robot.kind}>
 						<FileHead file={file} stamp={false}>
@@ -93,7 +98,7 @@ export function RobotDossier({
 					</div>
 				}
 			>
-				<div data-kind={robot.kind} data-seen={seen}>
+				<div data-kind={robot.kind} data-seen={seen} key={robot.id}>
 					<FileStage file={file} />
 					<div className="rb-file__text">
 						<FileFacts army file={file} />

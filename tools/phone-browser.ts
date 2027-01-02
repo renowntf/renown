@@ -24,6 +24,30 @@ export interface Screen {
 }
 const TRIES = 200;
 const STEP_MS = 150;
+/** A finger's way is this many moves, over this time. */
+const DRAG_STEPS = 12;
+const DRAG_MS = 144;
+
+/** The open bottom drawers, the top one last. */
+export const OPEN = '[data-mode="drawer"][data-open]';
+
+/** The button or link whose words are `words`, in `within`. */
+export function button(words: string, within = "body"): string {
+	return `[...document.querySelectorAll('${within} button, ${within} a')].find((el) => el.textContent.trim().endsWith(${JSON.stringify(words)}) && el.getClientRects().length > 0)`;
+}
+
+/** True once React runs what `code` finds: until then the page shows it, but
+ * a tap or a finger on it does nothing. */
+export const awake = (code: string) =>
+	`Object.keys(${code}).some((key) => key.startsWith("__reactProps"))`;
+
+export function same(got: unknown, want: unknown, what: string) {
+	if (JSON.stringify(got) !== JSON.stringify(want)) {
+		throw new Error(
+			`${what}: wanted ${JSON.stringify(want)}, got ${JSON.stringify(got)}`
+		);
+	}
+}
 
 /** Chrome on this machine: $CHROME, or where Linux installs it. */
 function chromePath(): string {
@@ -44,10 +68,34 @@ interface Reply {
 	result?: Record<string, unknown>;
 }
 
+/** A place on the screen, or a way across it, in px. */
+export interface Spot {
+	x: number;
+	y: number;
+}
+
+/** A finger on the screen, until it lets go. It has its own clock, so a busy
+ * machine makes no flick a slow drag. */
+export interface Finger {
+	/** On by `by` px, in `ms`. */
+	move: (by: Partial<Spot>, ms: number) => Promise<void>;
+	still: (ms: number) => Promise<void>;
+	up: () => Promise<void>;
+}
+
 export interface Phone {
 	/** The phone's Back button. */
 	back: () => Promise<void>;
 	close: () => void;
+	/** A finger pulled by `by` px, from the middle of what is in sight of
+	 * `code`, and let go without a flick. `held` ms it first stays still. */
+	drag: (
+		code: string,
+		by: { x?: number; y?: number },
+		held?: number
+	) => Promise<void>;
+	/** Puts a finger down, for a drag in parts. */
+	finger: (at: Spot) => Promise<Finger>;
 	open: (url: string) => Promise<void>;
 	/** Runs `code` (an expression) in the page and gives its value. */
 	read: <T>(code: string) => Promise<T>;
@@ -230,6 +278,54 @@ export async function startPhone(
 			type: "touchEnd",
 		});
 	}
+	// One that a failed check left on the screen: the next could not go down.
+	let down = false;
+	async function finger(from: Spot): Promise<Finger> {
+		const touch = (type: string, touchPoints: Spot[], timestamp?: number) =>
+			send("Input.dispatchTouchEvent", { timestamp, touchPoints, type });
+		let at = from;
+		let clock = 0;
+		await touch("touchStart", [at]);
+		down = true;
+		return {
+			async move({ x = 0, y = 0 }, ms) {
+				clock ||= Date.now();
+				const start = at;
+				for (let step = 1; step <= DRAG_STEPS; step += 1) {
+					const part = step / DRAG_STEPS;
+					at = { x: start.x + x * part, y: start.y + y * part };
+					clock += ms / DRAG_STEPS;
+					// biome-ignore lint/performance/noAwaitInLoops: one finger, one way.
+					await touch("touchMove", [at], clock / 1000);
+				}
+			},
+			async still(ms) {
+				clock = (clock || Date.now()) + ms;
+				await touch("touchMove", [at], clock / 1000);
+			},
+			async up() {
+				down = false;
+				await touch("touchEnd", [], clock ? clock / 1000 : undefined);
+			},
+		};
+	}
+	async function drag(
+		code: string,
+		{ x = 0, y = 0 }: { x?: number; y?: number },
+		held = 0
+	) {
+		const from = await read<Spot>(
+			`(() => { const box = (${code}).getBoundingClientRect(); const middle = (a, b, most) => (Math.max(0, a) + Math.min(most, b)) / 2; return { x: middle(box.left, box.right, innerWidth), y: middle(box.top, box.bottom, innerHeight) }; })()`
+		);
+		const one = await finger(from);
+		await sleep(held);
+		await one.move({ x, y }, DRAG_MS);
+		if (x === 0) {
+			// Still before it lets go: the distance decides, not the speed.
+			await one.still(STEP_MS);
+		}
+		await one.up();
+	}
 	return {
 		async back() {
 			await read("history.back()");
@@ -238,7 +334,16 @@ export async function startPhone(
 			socket.close();
 			chrome.kill("SIGKILL");
 		},
+		drag,
+		finger,
 		async open(url) {
+			if (down) {
+				down = false;
+				await send("Input.dispatchTouchEvent", {
+					touchPoints: [],
+					type: "touchCancel",
+				});
+			}
 			await send("Page.navigate", { url });
 		},
 		read,

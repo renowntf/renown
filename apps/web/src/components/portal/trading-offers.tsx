@@ -9,6 +9,7 @@ import type {
 	TradeOfferStatus,
 } from "@renown/game-data";
 
+import { useTabSlide } from "../tab-slide";
 import { countLine, Face, StackRow, timeAway, timeSince } from "./trade-parts";
 import type { OfferBox, OfferBoxEntry } from "./trading-model";
 
@@ -238,21 +239,31 @@ export function OfferBoxes({
 	onReport: (offer: TradeOffer) => void;
 	snapshot: PortalSnapshot;
 }) {
-	const shown = boxes.find((entry) => entry.id === box) ?? boxes[0];
+	const open = (id: OfferBox) => {
+		onBox(id);
+		onAsk(null);
+	};
+	const slide = useTabSlide<OfferBox>({
+		ids: boxes.map((entry) => entry.id),
+		onPick: open,
+		value: box,
+	});
 	return (
 		<div className="tp-offers">
 			<h2 className="rn-rule">Trade offers</h2>
-			<div aria-label="Trade offers" className="rn-picks" role="tablist">
+			<div
+				aria-label="Trade offers"
+				className="rn-picks"
+				ref={slide.row}
+				role="tablist"
+			>
 				{boxes.map((entry) => (
 					<button
-						aria-selected={entry.id === box}
-						className={entry.id === box ? "is-on" : ""}
+						aria-selected={entry.id === slide.open}
+						className={entry.id === slide.open ? "is-on" : ""}
 						data-testid={`offers-${entry.id}`}
 						key={entry.id}
-						onClick={() => {
-							onBox(entry.id);
-							onAsk(null);
-						}}
+						onClick={() => open(entry.id)}
 						role="tab"
 						type="button"
 					>
@@ -261,34 +272,44 @@ export function OfferBoxes({
 					</button>
 				))}
 			</div>
-			{shown && shown.offers.length > 0 ? (
-				<ul className="tp-slips">
-					{shown.offers.map((offer) => (
-						<OfferSlip
-							asking={asking === offer.id}
-							blocked={blocked}
-							busy={busy === offer.id}
-							key={offer.id}
-							now={now}
-							offer={offer}
-							onAnswer={(action) => onAnswer(offer, action)}
-							onAsk={(next) => onAsk(next ? offer.id : null)}
-							onCounter={() => onCounter(offer)}
-							onReport={() => onReport(offer)}
-							snapshot={snapshot}
-						/>
-					))}
-				</ul>
-			) : (
-				<div className="rn-empty">
-					<strong>Nothing here</strong>
-				</div>
-			)}
-			{historyCut && shown?.id === "history" ? (
-				<p className="tp-find__key" data-testid="history-cut">
-					Only the last {shown.offers.length} closed offers are here.
-				</p>
-			) : null}
+			{boxes
+				.filter((entry) => slide.shown.includes(entry.id))
+				.map((entry) => (
+					<div
+						className="rn-slide-page"
+						key={entry.id}
+						{...slide.pane(entry.id)}
+					>
+						{entry.offers.length > 0 ? (
+							<ul className="tp-slips">
+								{entry.offers.map((offer) => (
+									<OfferSlip
+										asking={asking === offer.id}
+										blocked={blocked}
+										busy={busy === offer.id}
+										key={offer.id}
+										now={now}
+										offer={offer}
+										onAnswer={(action) => onAnswer(offer, action)}
+										onAsk={(next) => onAsk(next ? offer.id : null)}
+										onCounter={() => onCounter(offer)}
+										onReport={() => onReport(offer)}
+										snapshot={snapshot}
+									/>
+								))}
+							</ul>
+						) : (
+							<div className="rn-empty">
+								<strong>Nothing here</strong>
+							</div>
+						)}
+						{historyCut && entry.id === "history" ? (
+							<p className="tp-find__key" data-testid="history-cut">
+								Only the last {entry.offers.length} closed offers are here.
+							</p>
+						) : null}
+					</div>
+				))}
 		</div>
 	);
 }

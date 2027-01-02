@@ -6,9 +6,13 @@
 // your own profile; an application sent and one declined; a Workshop item
 // sent and one accepted; the list of a private server; and Find a game. The
 // second drawer must stay, stand on
-// the screen, and leave with Back on its own (#175).
+// the screen, and leave with Back on its own (#175). What a finger does to a
+// drawer and a list is in phone-touch.ts, and to a row of tabs in
+// phone-slides.ts (#1225).
 //
-//   bun tools/phone-drawers.ts [folder for pictures]
+//   bun tools/phone-drawers.ts [folder for pictures] [words]
+//
+// With words, only the ways with one of them in the name ("robot|tab").
 //
 // It starts the site (next dev) and the stand-in API (dev-mock-api.ts) by
 // itself. PHONE_URL=<address> checks a site that already runs instead. Needs
@@ -18,10 +22,20 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { sleep } from "bun";
-import { PHONE, type Phone, startPhone } from "./phone-browser";
+import {
+	button,
+	OPEN,
+	PHONE,
+	type Phone,
+	same,
+	startPhone,
+} from "./phone-browser";
+import { slideChecks } from "./phone-slides";
+import { touchChecks } from "./phone-touch";
 
 const ROOT = resolve(import.meta.dir, "..");
 const pictures = process.argv[2] ? resolve(process.argv[2]) : null;
+const wanted = new RegExp(process.argv[3] ?? "", "i");
 const site = process.env.PHONE_URL ?? "http://localhost:3001/";
 /** A drawer that another one shuts is gone within this time. */
 const SETTLE_MS = 2500;
@@ -30,7 +44,6 @@ const SETTLE_MS = 2500;
  * that is not right yet gets this much longer. */
 const SLOW_MS = 12_000;
 
-const OPEN = '[data-mode="drawer"][data-open]';
 /** The open drawers' names, the top one last. */
 const NAMES = `[...document.querySelectorAll('${OPEN}')].map((el) => (document.getElementById(el.getAttribute("aria-labelledby") ?? "")?.textContent ?? "").trim())`;
 const DOCK = `document.querySelector('[data-testid="lobby-dock"]')`;
@@ -39,20 +52,8 @@ const DOCK = `document.querySelector('[data-testid="lobby-dock"]')`;
 const MY_PROFILE = "/records/player/76561198000000001";
 const EDIT_STATS = `document.querySelector('[data-testid="profile-stats-edit"]')`;
 
-/** The button or link whose words are `words`, in `within`. */
-function button(words: string, within = "body"): string {
-	return `[...document.querySelectorAll('${within} button, ${within} a')].find((el) => el.textContent.trim().endsWith(${JSON.stringify(words)}) && el.getClientRects().length > 0)`;
-}
-/** The same, in an open drawer. */
+/** A button in an open drawer, by its words. */
 const inDrawer = (words: string) => button(words, OPEN);
-
-function same(got: unknown, want: unknown, what: string) {
-	if (JSON.stringify(got) !== JSON.stringify(want)) {
-		throw new Error(
-			`${what}: wanted ${JSON.stringify(want)}, got ${JSON.stringify(got)}`
-		);
-	}
-}
 
 /** What is wrong with the open drawers, or null when they are the ones of
  * `want` and the top one stands on the screen. */
@@ -335,6 +336,8 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 			"the offer to open one again"
 		);
 	},
+	...touchChecks(site, pictures),
+	...slideChecks(site, pictures),
 	// Last: it leaves the merc in the queue.
 	"With no drawer open, Find a game queues": async (phone) => {
 		const findGame = `[...document.querySelectorAll('[data-testid="queue-button"]')].find((el) => el.getClientRects().length > 0)`;
@@ -395,7 +398,8 @@ async function main() {
 			mkdirSync(pictures, { recursive: true });
 		}
 		phone = await startPhone();
-		for (const [name, check] of Object.entries(CHECKS)) {
+		const ways = Object.entries(CHECKS).filter(([name]) => wanted.test(name));
+		for (const [name, check] of ways) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: one phone, so one way at a time.
 				await phone.open(site);

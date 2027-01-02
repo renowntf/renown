@@ -1,7 +1,8 @@
 /* ---------- The bottom drawer and the dropdown menu ----------
  * On a phone every dialog, sheet, popover and menu of the site opens in one
  * bottom drawer (@renown/ui Credenza and DropDrawer, which set where it sits,
- * how it moves and that it is at most half the screen tall, --rn-sheet-max).
+ * how it moves and that it opens at most half the screen tall, --rn-sheet-max,
+ * and can be pulled up to --rn-sheet-full).
  * On a wide screen a menu is a dropdown under its button. Both are drawn at
  * the end of the page, outside .rn-app, so they carry that class themselves
  * (components/providers.tsx) to keep the font, the text colour and every rule
@@ -23,11 +24,19 @@
 	max-width: 560px;
 	height: auto;
 	min-height: 0;
-	max-height: var(--rn-sheet-max);
-	margin: 0;
+	/* Under a phone's keyboard it stands on the keyboard and fits the room
+	 * that is left (@renown/ui use-drawer-levels.ts sets the two values). */
+	max-height: min(var(--rn-sheet-max), calc(var(--rn-room, 100dvh) - 16px));
+	margin: 0 0 var(--rn-keyboard, 0px);
 	overflow: hidden;
 	border-radius: 18px;
 	animation: none;
+}
+
+/* Pulled up: nearly the whole screen. Everything in the drawer that is laid
+ * out from the token is taller with it. */
+.rn-drawer[data-level="full"] {
+	--rn-sheet-max: var(--rn-sheet-full);
 }
 
 .rn-drawer {

@@ -27,6 +27,7 @@ import { robotFileNumber } from "./robot-file-numbers";
 import { type WaveBarTile, waveBar } from "./robot-sightings";
 import { robotStage } from "./robot-stage";
 import { formatNumber, Meter } from "./shared";
+import { stepsOf } from "./step-keys";
 
 import "../../styles/robots.css";
 
@@ -42,7 +43,7 @@ export function MissionRobots({
 	missionId: string;
 	snapshot: PortalSnapshot;
 }) {
-	const { open: openFile, sheet } = useOneSheet<RobotFile>();
+	const { open: openFile, sheet, turn } = useOneSheet<RobotFile>();
 	const log = useRobotLog(authenticated);
 	const tiles = waveBar(missionId);
 	const main = tiles.filter((tile) => tile.kind !== "support");
@@ -65,26 +66,39 @@ export function MissionRobots({
 			)
 			.map((contract) => contract.mission)
 	);
-	const open = (robotId: string) => {
+	const fileOf = (robotId: string): RobotFile | null => {
 		const robot = MVM_ROBOTS.find((entry) => entry.id === robotId);
 		// The number the Book gives the same file.
 		const number = robotFileNumber(robotId);
 		if (!robot || number === null) {
-			return;
+			return null;
 		}
 		const seenIn = robot.missions.filter((m) =>
 			cleared.has(m.missionId)
 		).length;
 		const line = log?.get(robot.id);
-		openFile({
+		return {
 			log: line,
 			missionId,
 			number,
 			robot,
 			seen: (line?.seen ?? 0) > 0 || (line?.destroyed ?? 0) > 0,
 			seenIn,
-		});
+		};
 	};
+	const open = (robotId: string) => {
+		const file = fileOf(robotId);
+		if (file) {
+			openFile(file);
+		}
+	};
+	// The robots in the order of the bar, each once: a phone goes from file
+	// to file.
+	const files = sheet
+		? [...new Set([...main, ...support].map((tile) => tile.robot.id))].flatMap(
+				(robotId) => fileOf(robotId) ?? []
+			)
+		: [];
 	const tileItem = (tile: WaveBarTile) => (
 		<li key={tile.robot.id}>
 			<button
@@ -225,7 +239,16 @@ export function MissionRobots({
 				);
 			})}
 			{sheet ? (
-				<RobotDossier file={sheet.of} key={sheet.key} onClose={sheet.close} />
+				<RobotDossier
+					file={sheet.of}
+					key={sheet.key}
+					onClose={sheet.close}
+					steps={stepsOf(
+						files,
+						(file) => file.robot.id === sheet.of.robot.id,
+						turn
+					)}
+				/>
 			) : null}
 		</div>
 	);

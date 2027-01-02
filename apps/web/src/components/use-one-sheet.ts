@@ -21,20 +21,22 @@ type SetSheet<T> = (
 	next: (now: OneSheet<T> | null) => OneSheet<T> | null
 ) => void;
 
-/** `open` for a thing, and `shut` for whatever is open. */
+/** `open` for a thing, `turn` to another one in the same sheet, and `shut`
+ * for whatever is open. */
 export function sheetActs<T>(set: SetSheet<T>) {
 	let made = 0;
 	return {
 		open(of: T) {
 			made += 1;
-			const sheet: OneSheet<T> = {
-				close: () => set((now) => (now === sheet ? null : now)),
-				key: made,
+			const key = made;
+			set(() => ({
+				close: () => set((now) => (now?.key === key ? null : now)),
+				key,
 				of,
-			};
-			set(() => sheet);
+			}));
 		},
 		shut: () => set(() => null),
+		turn: (of: T) => set((now) => (now ? { ...now, of } : null)),
 	};
 }
 

@@ -260,6 +260,12 @@
 	.ch-line__text {
 		font-size: 15px;
 	}
+
+	/* Held, the line opens its menu, and the text is copied from there. */
+	[data-hold] .ch-line__text {
+		-webkit-touch-callout: none;
+		user-select: none;
+	}
 }
 
 /* ---------- A line's actions and their small forms ---------- */

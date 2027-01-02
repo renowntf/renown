@@ -19,6 +19,7 @@ import { useTimeZone } from "@/lib/time-zone/store";
 import { ClassMark } from "../class-mark";
 import { classPicture } from "../class-mark-rules";
 import { useHoldTab } from "../hold-tab";
+import { useTabSlide } from "../tab-slide";
 import { MORE_TABS, type MoreTab } from "./fight-place";
 import { type FightRow, MORE_ICON, MORE_LABEL, moreRows } from "./fight-rows";
 import type { CommunityGoalEntry } from "./use-community-goals";
@@ -64,13 +65,14 @@ function Sheet({
 }: {
 	onOpen: (tab: MoreTab | null) => void;
 	open: boolean;
-	rows: readonly FightRow[];
+	rows: ReturnType<typeof moreRows>;
 	/** The tab on show; it stays while the sheet closes. */
 	tab: MoreTab;
 	tabs: readonly MoreTab[];
 }) {
 	const phone = useCredenzaPhone();
 	const veil = useRef<HTMLDivElement>(null);
+	const slide = useTabSlide({ ids: tabs, onPick: onOpen, value: tab });
 	// The panel takes the focus while it is open, keeps Tab in it and hands
 	// the focus back to what had it. The phone's drawer does all three by
 	// itself.
@@ -95,21 +97,18 @@ function Sheet({
 			header={
 				<div className="cf-sheet__head">
 					<CredenzaTitle className="sr-only">{TITLE}</CredenzaTitle>
-					<div aria-label={TITLE} className="cf-sheet__tabs" role="tablist">
+					<div
+						aria-label={TITLE}
+						className="cf-sheet__tabs"
+						ref={slide.row}
+						role="tablist"
+					>
 						{tabs.map((item) => (
 							<button
-								aria-selected={item === tab}
+								aria-selected={item === slide.open}
 								data-sound="item-paper"
 								key={item}
 								onClick={() => onOpen(item)}
-								ref={(node) => {
-									if (node && item === tab) {
-										node.scrollIntoView({
-											block: "nearest",
-											inline: "nearest",
-										});
-									}
-								}}
 								role="tab"
 								type="button"
 							>
@@ -129,16 +128,19 @@ function Sheet({
 			}
 			panelProps={{ "aria-label": TITLE, "aria-modal": true, role: "dialog" }}
 		>
-			<div
-				aria-label={MORE_LABEL[tab]}
-				className="cf-sheet__body"
-				key={tab}
-				role="tabpanel"
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: a list that scrolls needs the keyboard
-				tabIndex={0}
-			>
-				<Rows rows={rows} />
-			</div>
+			{slide.shown.map((item) => (
+				<div
+					aria-label={MORE_LABEL[item]}
+					className="cf-sheet__body"
+					key={item}
+					role="tabpanel"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: a list that scrolls needs the keyboard
+					tabIndex={0}
+					{...slide.pane(item)}
+				>
+					<Rows rows={rows[item] ?? []} />
+				</div>
+			))}
 		</CredenzaContent>
 	);
 	return (
@@ -216,13 +218,7 @@ export function FightMore({
 					</button>
 				))}
 			</nav>
-			<Sheet
-				onOpen={onOpen}
-				open={open}
-				rows={rows[tab] ?? []}
-				tab={tab}
-				tabs={tabs}
-			/>
+			<Sheet onOpen={onOpen} open={open} rows={rows} tab={tab} tabs={tabs} />
 		</>
 	);
 }

@@ -14,6 +14,7 @@ import { StepHost } from "./second-step/step-host";
 import { SoundBoard } from "./sound-board";
 import { ThemeProvider } from "./theme-provider";
 import { ToastLayer } from "./toast-layer";
+import { TouchGestures } from "./touch-gestures";
 import { TraceCatcher } from "./trace/trace-catcher";
 
 // Before any late part of the page asks for its stylesheet.
@@ -61,6 +62,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			<ReturnAfterSteam />
 			<ScrollFades />
 			<SoundBoard />
+			<TouchGestures />
 			<MusicBox />
 			<ToastLayer />
 			<TraceCatcher />

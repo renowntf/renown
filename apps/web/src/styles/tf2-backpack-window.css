@@ -147,11 +147,13 @@
  * room left, and backpack-fit.ts adds columns on a very wide window so a
  * slot stays about square. */
 
-.rn-page__body:has(> .rn-view > .bp--pack:not([hidden])) {
-	--pack-side: clamp(12px, 1.6vw, 28px);
+@media (min-width: 761px) {
+	.rn-page__body:has(> .rn-view > .bp--pack:not([hidden])) {
+		--pack-side: clamp(12px, 1.6vw, 28px);
 
-	max-width: none;
-	padding-inline: var(--pack-side);
+		max-width: none;
+		padding-inline: var(--pack-side);
+	}
 }
 
 /* The row of tabs, the heading and the slots start on one line, the page's own
@@ -160,6 +162,15 @@
 .rn-view:has(> .bp--pack:not([hidden])) > .it-switch,
 .rn-view > .bp.bp--pack {
 	padding-inline: calc(var(--rn-gutter) - var(--pack-side, 0px));
+}
+
+/* On a phone the page keeps its own gutter, also while the Book slides in
+ * beside the backpack (base/slide.css). */
+@media (max-width: 760px) {
+	.rn-view:has(> .bp--pack:not([hidden])) > .it-switch,
+	.rn-view > .bp.bp--pack {
+		padding-inline: 0;
+	}
 }
 
 /* The backpack's page is the wall of the whole Items tab, edge to edge and
