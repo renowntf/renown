@@ -61,7 +61,7 @@ describe("site API calls", () => {
 		expect(missing).toEqual([]);
 	});
 
-	test("trading is off on both sides: the server has its routes, behind a switch that is off by default", () => {
+	test("trading is up to the server: it has the routes, behind a switch that is off by default", () => {
 		expect(server.has("trades")).toBe(true);
 		const read = (...path: string[]) =>
 			readFileSync(join(SERVER_SRC, "..", "..", "..", ...path), "utf8");
@@ -77,6 +77,6 @@ describe("site API calls", () => {
 		const gate = read("apps", "server", "src", "routes", "trades-gate.ts");
 		expect(gate).toContain('RENOWN_TRADING === "on"');
 		expect(gate).toContain("404");
-		expect(TRADING_LIVE).toBe(false);
+		expect(TRADING_LIVE).toBe(true);
 	});
 });

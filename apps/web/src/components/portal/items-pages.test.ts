@@ -11,14 +11,13 @@ import {
 import { TRADING_LIVE, tradingOpen } from "../use-trades";
 import { itemsPages, shownItemsPage } from "./items-pages";
 
-// R-04: the Trading tab, its page and the /items#trade link stay hidden, and
-// the site does not ask for the trade board at all, until trading is switched
-// on. From then on they show only to a merc the API answers.
+// R-04: the Trading tab, its page and the /items#trade link show only to a
+// merc the API answers: while RENOWN_TRADING is "staff", to staff alone.
 
 describe("Items pages", () => {
-	test("trading stays switched off on the site", () => {
-		expect(TRADING_LIVE).toBe(false);
-		expect(tradingOpen({ status: "ready" })).toBe(false);
+	test("the site asks for trading, and the API says who gets it", () => {
+		expect(TRADING_LIVE).toBe(true);
+		expect(tradingOpen({ status: "ready" }, false)).toBe(false);
 	});
 
 	test("trading is open only when the trade board answered", () => {

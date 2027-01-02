@@ -3,7 +3,7 @@ title: Trading
 description: The Mann Co. Trading Post on the Items page. Trade offers and live trades between mercs, in the manner of Steam, with the rules that keep it fair and free of real money.
 ---
 
-**Not live.** The API has the trades routes, behind `RENOWN_TRADING`, which is `off` by default: while it is off every one of them answers 404. The site is off too: `TRADING_LIVE` in `apps/web/src/components/trading-live.ts` is false, so the site never calls `/api/renown/trades`, and the Trading tab, `/items#trade` and the Trades page of the control room stay hidden. The order to turn it on is under [Turning it on and off](#turning-it-on-and-off). `apps/web/src/app/api-routes.test.ts` holds both to off.
+**Staff only, for a trial.** The live API runs with `RENOWN_TRADING=staff` since 2 January 2027: its trades routes answer admins and mods who passed two-step sign-in, and everybody else gets a 404. `TRADING_LIVE` in `apps/web/src/components/trading-live.ts` is true, so the site asks for the trade board, and shows the Trading tab and `/items#trade` only to a merc the API answers. In the code `RENOWN_TRADING` is `off` by default. The order to turn it on for everybody, and the way back, are under [Turning it on and off](#turning-it-on-and-off).
 
 Mercs can swap items with each other. It works the way Steam trading does, with the same two ways to trade, and it lives on the Items page next to the backpack and the Collector's Book, at `/items#trade`.
 
