@@ -124,13 +124,14 @@ public void RenownTest_CanteensCounted()
         got[13] = g_RenownCanteenRows.Length;
         ResetRenownMvmStats(merc);
     }
-    KickRenownWeaponJobClient(merc);
-    KickRenownWeaponJobClient(robot);
     delete g_RenownCanteenRows;
     g_RenownCanteenRows = savedRows;
     g_Mode = savedMode;
     g_Wave = savedWave;
     strcopy(g_RunId, sizeof(g_RunId), savedRun);
+    // Off the server at once: the Expedition suites count who stands on RED.
+    DropRenownExpTestMerc(merc);
+    DropRenownExpTestMerc(robot);
 
     AssertTrue("a merc and a bot stand", ready);
     AssertEq("two Crits in the first wave", got[0], 2);
