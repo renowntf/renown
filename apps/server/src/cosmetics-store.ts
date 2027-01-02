@@ -376,13 +376,11 @@ export async function wearCosmeticWeapon(
 export interface CosmeticsSyncNews {
 	/** Australium bars this sync added to the merc's wallet. */
 	barsEarned: number;
-	/** The look to wear in game until the next sync. */
-	equipped: CosmeticLoadout;
 	/** Item ids earned with this sync. */
 	granted: string[];
 }
 
-/** The cosmetics part of a sync: bars earned, items granted, the look. */
+/** The cosmetics part of a sync: bars earned and items granted. */
 export async function cosmeticsSyncNews(
 	db: Db,
 	sync: Parameters<typeof creditSyncBars>[1],
@@ -391,7 +389,7 @@ export async function cosmeticsSyncNews(
 	now: Date
 ): Promise<CosmeticsSyncNews> {
 	if (!/^\d{17}$/.test(sync.steamId)) {
-		return { barsEarned: 0, equipped: {}, granted: [] };
+		return { barsEarned: 0, granted: [] };
 	}
 	const barsEarned = await creditSyncBars(
 		db,
@@ -403,9 +401,5 @@ export async function cosmeticsSyncNews(
 	const granted = barsReady()
 		? await grantEarnedCosmetics(db, sync.steamId, now)
 		: [];
-	return {
-		barsEarned,
-		equipped: lookOf(await readWallet(db, sync.steamId)),
-		granted,
-	};
+	return { barsEarned, granted };
 }

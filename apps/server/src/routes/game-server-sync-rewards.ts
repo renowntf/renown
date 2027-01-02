@@ -62,6 +62,9 @@ import { type SyncContext, syncStep } from "./game-server-shared";
 // tokens they picked on the site. Each is handed to one game server once, and
 // that server tells the merc and pays it (payout-delivery.ts). A failure in
 // one never costs the merc the sync, and the next sync does that step again.
+//
+// Steps that need nothing from each other run side by side: one after another,
+// their waits for the database added up to most of a report's time (#322).
 
 /** The rewards one sync struck, in the order the API struck them. `hand` says
  *  whether it hands them out, and with which delivery. */
@@ -73,7 +76,7 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 	return Effect.gen(function* () {
 		const database = yield* Database;
 
-		const achievements = yield* database
+		const strikeAchievements = database
 			.run((db) =>
 				strikeAchievementCoins(
 					db,
@@ -93,7 +96,7 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 		// Class mastery ranks this merc's contracts now earn, one per class in
 		// order: the game server pays the XP and announces the rank. `held`
 		// tells it which ranks are behind the merc already.
-		const { held: masteryHeld, strikes: mastery } = yield* database
+		const strikeMastery = database
 			.run((db) =>
 				strikeMasteryRanks(db, taker("mastery"), new Date(now), values)
 			)
@@ -111,8 +114,8 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 		// reports class XP: an older one keeps and pays nothing here.
 		const noLevels = (): LevelNews[] => [];
 		const classXp = sync.classXp;
-		const levels = classXp
-			? yield* database
+		const keepLevels = classXp
+			? database
 					.run((db) =>
 						syncLevels(
 							db,
@@ -135,10 +138,10 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 						)
 					)
 					.pipe(step("levels", "Renown could not keep levels", noLevels))
-			: noLevels();
+			: Effect.sync(noLevels);
 
 		// Collector level milestones this merc's Book now reaches.
-		const collector = yield* database
+		const strikeCollector = database
 			.run((db) =>
 				strikeCollectorMilestones(
 					db,
@@ -156,143 +159,151 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 				)
 			);
 
-		// The XP of contracts this sync reports complete, paid once per merc
-		// and contract period.
-		const contractXp = yield* database
-			.run((db) =>
-				strikeContractPayouts(
-					db,
-					taker("contracts"),
-					sync.contracts,
-					payableContracts(
-						withTunedBounties(withGameServerContracts(config.contracts), values)
-					),
-					new Date(now),
-					// With no season reset of contracts, a season contract pays
-					// once, in one period for every season.
-					values.seasons.resetContracts ? seasonNumber : 0
+		// What contracts and clears pay. These stay in order: each takes the
+		// room in the answer that the ones before it left.
+		const payContracts = Effect.gen(function* () {
+			// The XP of contracts this sync reports complete, paid once per merc
+			// and contract period.
+			const contractXp = yield* database
+				.run((db) =>
+					strikeContractPayouts(
+						db,
+						taker("contracts"),
+						sync.contracts,
+						payableContracts(
+							withTunedBounties(
+								withGameServerContracts(config.contracts),
+								values
+							)
+						),
+						new Date(now),
+						// With no season reset of contracts, a season contract pays
+						// once, in one period for every season.
+						values.seasons.resetContracts ? seasonNumber : 0
+					)
 				)
-			)
-			.pipe(
-				step(
-					"contracts",
-					"Renown could not pay contract XP",
-					(): ContractPayout[] => []
-				)
-			);
+				.pipe(
+					step(
+						"contracts",
+						"Renown could not pay contract XP",
+						(): ContractPayout[] => []
+					)
+				);
 
-		// Daily orders and weekly operations: what the merc's stats grew by
-		// since this server's last counted sync moves them on. What that
-		// finishes is paid with the contract XP above, and the board goes back
-		// for the !renown menu.
-		const rotation = yield* database
-			.run((db) =>
-				countRotationSync(
-					db,
-					{
-						map: sync.map,
-						missionId: sync.run?.missionId || null,
-						sequence: sync.sequence,
-						serverId: sync.serverId,
-						stats: sync.stats,
-						steamId: sync.steamId,
-					},
-					previousStats,
-					CONTRACT_PAYOUT_NEWS_MAX - contractXp.length,
-					taker("rotation"),
-					new Date(now)
-				)
-			)
-			.pipe(
-				step(
-					"rotation",
-					"Renown could not count daily orders",
-					(): RotationSyncNews | null => null
-				)
-			);
-
-		// Rotation clears (rotation-clears.ts): a won run pays the mission's
-		// clear XP once per round, so a mission back in rotation pays again. A
-		// clear that finds no room in this answer goes with the merc's next
-		// sync.
-		const wonRun = sync.run;
-		const clearPayouts = yield* database
-			.run(async (db) => {
-				if (wonRun && mercCompletedRun(wonRun)) {
-					await strikeRotationClear(
+			// Daily orders and weekly operations: what the merc's stats grew by
+			// since this server's last counted sync moves them on. What that
+			// finishes is paid with the contract XP above, and the board goes back
+			// for the !renown menu.
+			const rotation = yield* database
+				.run((db) =>
+					countRotationSync(
 						db,
 						{
-							missionId: wonRun.missionId,
-							playlistId: sync.playlistId,
-							runId: wonRun.runId,
+							map: sync.map,
+							missionId: sync.run?.missionId || null,
+							sequence: sync.sequence,
 							serverId: sync.serverId,
+							stats: sync.stats,
 							steamId: sync.steamId,
 						},
-						(at) => getPlaylistStates(at, config),
+						previousStats,
+						CONTRACT_PAYOUT_NEWS_MAX - contractXp.length,
+						taker("rotation"),
 						new Date(now)
-					);
-				}
-				return await announceRotationClears(
-					db,
-					taker("rotationClears"),
-					CONTRACT_PAYOUT_NEWS_MAX -
-						contractXp.length -
-						(rotation?.payouts.length ?? 0),
-					new Date(now)
-				);
-			})
-			.pipe(
-				step(
-					"rotationClears",
-					"Renown could not pay a rotation clear",
-					(): RotationClearPayout[] => []
+					)
 				)
-			);
+				.pipe(
+					step(
+						"rotation",
+						"Renown could not count daily orders",
+						(): RotationSyncNews | null => null
+					)
+				);
 
-		// Class clears (class-clears.ts): each wave and mission pays once more
-		// for each class the merc clears it as. A run's clears go out as one
-		// payout, so they take one slot and one line of chat. A run marked
-		// invalid strikes none.
-		const classRun = sync.run;
-		const classPayout = yield* database
-			.run(async (db) => {
-				if (classRun && !classRun.invalid) {
-					await strikeClassClears(
+			// Rotation clears (rotation-clears.ts): a won run pays the mission's
+			// clear XP once per round, so a mission back in rotation pays again. A
+			// clear that finds no room in this answer goes with the merc's next
+			// sync.
+			const wonRun = sync.run;
+			const clearPayouts = yield* database
+				.run(async (db) => {
+					if (wonRun && mercCompletedRun(wonRun)) {
+						await strikeRotationClear(
+							db,
+							{
+								missionId: wonRun.missionId,
+								playlistId: sync.playlistId,
+								runId: wonRun.runId,
+								serverId: sync.serverId,
+								steamId: sync.steamId,
+							},
+							(at) => getPlaylistStates(at, config),
+							new Date(now)
+						);
+					}
+					return await announceRotationClears(
 						db,
-						sync.steamId,
-						sync.playlistId,
-						{
-							classId: classRun.classId,
-							completed: mercCompletedRun(classRun),
-							missionId: classRun.missionId,
-							waveClasses: classRun.waveClasses,
-							wavesCompleted: classRun.wavesCompleted,
-						},
+						taker("rotationClears"),
+						CONTRACT_PAYOUT_NEWS_MAX -
+							contractXp.length -
+							(rotation?.payouts.length ?? 0),
 						new Date(now)
 					);
-				}
-				return await announceClassClears(
-					db,
-					taker("classClears"),
-					CONTRACT_PAYOUT_NEWS_MAX -
-						contractXp.length -
-						(rotation?.payouts.length ?? 0) -
-						clearPayouts.length,
-					new Date(now)
+				})
+				.pipe(
+					step(
+						"rotationClears",
+						"Renown could not pay a rotation clear",
+						(): RotationClearPayout[] => []
+					)
 				);
-			})
-			.pipe(
-				step(
-					"classClears",
-					"Renown could not pay class clears",
-					(): ClassClearPayout | null => null
-				)
-			);
+
+			// Class clears (class-clears.ts): each wave and mission pays once more
+			// for each class the merc clears it as. A run's clears go out as one
+			// payout, so they take one slot and one line of chat. A run marked
+			// invalid strikes none.
+			const classRun = sync.run;
+			const classPayout = yield* database
+				.run(async (db) => {
+					if (classRun && !classRun.invalid) {
+						await strikeClassClears(
+							db,
+							sync.steamId,
+							sync.playlistId,
+							{
+								classId: classRun.classId,
+								completed: mercCompletedRun(classRun),
+								missionId: classRun.missionId,
+								waveClasses: classRun.waveClasses,
+								wavesCompleted: classRun.wavesCompleted,
+							},
+							new Date(now)
+						);
+					}
+					return await announceClassClears(
+						db,
+						taker("classClears"),
+						CONTRACT_PAYOUT_NEWS_MAX -
+							contractXp.length -
+							(rotation?.payouts.length ?? 0) -
+							clearPayouts.length,
+						new Date(now)
+					);
+				})
+				.pipe(
+					step(
+						"classClears",
+						"Renown could not pay class clears",
+						(): ClassClearPayout | null => null
+					)
+				);
+			return { classPayout, clearPayouts, contractXp, rotation };
+		});
 
 		// The XP of the merc's recruitment drive, which counts on the site
 		// already: the first game server they sync from adds it to its count.
-		const recruitDrive = playIsOpen()
-			? yield* database
+		const payRecruitDrive = playIsOpen()
+			? database
 					.run((db) =>
 						strikeRecruitPayout(db, taker("recruitDrive"), now, values)
 					)
@@ -303,11 +314,11 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 							(): RecruitPayout | null => null
 						)
 					)
-			: null;
+			: Effect.succeed<RecruitPayout | null>(null);
 
 		// Years of Service: the club badges (One-Year Club, Two-Year Club...)
 		// earned since the last sync.
-		const serviceBadges = yield* database
+		const strikeService = database
 			.run(async (db) => {
 				const standing = serviceStandingWith(
 					await readServiceStanding(
@@ -334,8 +345,8 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 
 		// A Freelance token the merc picked on the site, for a plugin that can
 		// add it to theirs. Until then the site counts it (site-tokens.ts).
-		const tokenGrants = hand.tokens
-			? yield* database
+		const handOutTokens = hand.tokens
+			? database
 					.run((db) =>
 						strikeTokenGrants(db, taker("tokenGrants"), new Date(now))
 					)
@@ -346,7 +357,26 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 							(): TokenGrantNews[] => []
 						)
 					)
-			: [];
+			: Effect.succeed<TokenGrantNews[]>([]);
+
+		// Levels are kept after the coins are struck: a class coin comes with
+		// the sync after the one that reached its goal (achievement-store.ts).
+		const [
+			[achievements, levels],
+			[{ held: masteryHeld, strikes: mastery }, serviceBadges],
+			collector,
+			{ classPayout, clearPayouts, contractXp, rotation },
+			[recruitDrive, tokenGrants],
+		] = yield* Effect.all(
+			[
+				Effect.all([strikeAchievements, keepLevels]),
+				Effect.all([strikeMastery, strikeService]),
+				strikeCollector,
+				payContracts,
+				Effect.all([payRecruitDrive, handOutTokens]),
+			],
+			{ concurrency: "unbounded" }
+		);
 
 		const payouts: SyncPayouts = {
 			achievements,

@@ -2,6 +2,8 @@ import { Clock, Effect } from "effect";
 
 // How long the steps of one request took, for its line in the request log
 // (trace/trace-drain.ts): a slow report names the step that made it slow.
+// Steps that run side by side each have their own time, so the steps can add
+// up to more than the request took.
 
 /** The milliseconds each named step took. */
 export type StepTimes = Map<string, number>;

@@ -293,16 +293,16 @@ describe("extraction hauls", () => {
 
 	test("a crash between the credits, or before the mark, loses none", async () => {
 		await sync(3);
-		// The sync's wallet writes: the wallet itself, two for each haul, and
-		// the mark last. This one ends before the second haul is added.
-		await expect(sync(5, before(WALLETS, 5))).rejects.toThrow("Example crash");
+		// The sync's wallet writes: two for each haul, and the mark last. This
+		// one ends before the second haul is added.
+		await expect(sync(5, before(WALLETS, 4))).rejects.toThrow("Example crash");
 		expect(walletDoc()?.bars).toBe(haul);
 		expect(mark()).toBe(3);
 		await Promise.all([sync(5), sync(5)]);
 		expect(walletDoc()?.bars).toBe(2 * haul);
 		expect(mark()).toBe(5);
 
-		await expect(sync(7, before(WALLETS, 6))).rejects.toThrow("Example crash");
+		await expect(sync(7, before(WALLETS, 5))).rejects.toThrow("Example crash");
 		expect(walletDoc()?.bars).toBe(4 * haul);
 		expect(mark()).toBe(5);
 		expect(await sync(7)).toBe(0);
@@ -310,11 +310,21 @@ describe("extraction hauls", () => {
 		expect(mark()).toBe(7);
 	});
 
+	test("are paid in one go with a grant that waits, each once", async () => {
+		await sync(3);
+		database.seed("renown_reward_grants", [
+			{ _id: `${steamId}:example`, bars: 7, kind: "bars", steamId },
+		]);
+		expect(await sync(5)).toBe(2 * haul + 7);
+		expect(await sync(5)).toBe(0);
+		expect(walletDoc()?.bars).toBe(2 * haul + 7);
+	});
+
 	test("a slower sync never puts the mark back", async () => {
 		await sync(3);
 		await sync(
 			5,
-			before(WALLETS, 6, () => sync(8))
+			before(WALLETS, 5, () => sync(8))
 		);
 		expect(mark()).toBe(8);
 		expect(await sync(5)).toBe(0);

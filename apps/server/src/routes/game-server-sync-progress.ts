@@ -274,7 +274,7 @@ export function recordSyncProgress(
 		// The merc's MvM stat totals and stat boards grow by what this report
 		// adds (stat-totals-store.ts). Losing it costs the sync nothing: the
 		// next report counts its growth from the last report counted.
-		yield* database
+		const addStatTotals = database
 			.run((db) =>
 				recordStatTotals(db, {
 					now: syncedAt,
@@ -297,37 +297,44 @@ export function recordSyncProgress(
 		// The level boards rank the merc's one level, from the XP of every
 		// server and the site (#133). A game server still counting last season
 		// leaves this season's board alone.
-		const total = yield* database
-			.run((db) => latestServerProgress(db, sync.steamId, currentSeasonNumber))
-			.pipe(timed(times, "allServers"));
-		const answer = {
-			earlier: existing as EarlierReport | null,
-			previousStats,
-			total,
-		};
-		const global = { mapId: "global", mode: "global" };
-		if (seasonNumber === currentSeasonNumber) {
-			const xp = nonNegativeNumber(total?.xp?.season);
+		const rankLevel = Effect.gen(function* () {
+			const total = yield* database
+				.run((db) =>
+					latestServerProgress(db, sync.steamId, currentSeasonNumber)
+				)
+				.pipe(timed(times, "allServers"));
+			const global = { mapId: "global", mode: "global" };
+			if (seasonNumber === currentSeasonNumber) {
+				const xp = nonNegativeNumber(total?.xp?.season);
+				yield* rank(
+					{ ...global, scope: "season" },
+					"level",
+					getCasualProgression(xp).level,
+					{ seasonNumber, xp }
+				).pipe(timed(times, "boards"));
+			}
+			const careerXp = nonNegativeNumber(total?.xp?.career);
 			yield* rank(
-				{ ...global, scope: "season" },
+				{ ...global, scope: "career" },
 				"level",
-				getCasualProgression(xp).level,
-				{ seasonNumber, xp }
+				getCasualProgression(careerXp).level,
+				{ xp: careerXp }
 			).pipe(timed(times, "boards"));
-		}
-		const careerXp = nonNegativeNumber(total?.xp?.career);
-		yield* rank(
-			{ ...global, scope: "career" },
-			"level",
-			getCasualProgression(careerXp).level,
-			{ xp: careerXp }
-		).pipe(timed(times, "boards"));
+			return total;
+		});
+		const [total] = yield* Effect.all([rankLevel, addStatTotals], {
+			concurrency: "unbounded",
+		});
 
 		yield* recordMercKit(sync, syncedAt, now).pipe(timed(times, "kit"));
 
 		yield* recordRun(sync, displayName, syncedAt, false).pipe(
 			timed(times, "run")
 		);
-		return answer;
+		return {
+			earlier: existing as EarlierReport | null,
+			previousStats,
+			total,
+		};
 	}).pipe(orUnavailable("Could not persist sync payload"));
 }

@@ -330,10 +330,13 @@ export async function creditBarEntries(
 	}
 	const counted = await db
 		.collection<StoredLedgerEntry>(BAR_LEDGER)
-		.find({
-			_id: { $in: entries.map((entry) => `${steamId}:${entry.key}`) },
-			applied: true,
-		})
+		.find(
+			{
+				_id: { $in: entries.map((entry) => `${steamId}:${entry.key}`) },
+				applied: true,
+			},
+			{ projection: { key: 1 } }
+		)
 		.toArray();
 	const done = new Set(counted.map((entry) => entry.key));
 	let added = 0;
@@ -359,26 +362,31 @@ function grantBars(grant: StoredRewardGrant): number {
 }
 
 /**
- * Credits the bar reward grants (daily duty punches and stars, level
- * milestones, birthday gifts) into the ledger, each once, keyed
- * grant:<grant id>. Safe to run on every read: a counted grant is skipped.
+ * The credits of the merc's bar reward grants (daily duty punches and stars,
+ * level milestones, birthday gifts), keyed grant:<grant id>, for
+ * creditBarEntries: it skips the ones already counted.
  * It also finishes what a crash left open in the merc's ledger: a change the
- * wallet has is marked, and a credit it still owes is paid.
- * While the wallets are held it credits nothing; the grants wait.
+ * wallet has is marked, and a credit it still owes is among the answer.
+ * While the wallets are held there are none; the grants wait.
  */
-export async function creditRewardGrantBars(
+export async function grantBarCredits(
 	db: Db,
-	steamId: string,
-	now: Date
-): Promise<number> {
+	steamId: string
+): Promise<BarCredit[]> {
 	if (!barsReady()) {
-		return 0;
+		return [];
 	}
-	const grants = (await db
-		.collection<StoredRewardGrant>(REWARD_GRANTS)
-		.find({ kind: "bars", steamId })
-		.limit(GRANT_LIMIT)
-		.toArray()) as StoredRewardGrant[];
+	const [grants, open] = await Promise.all([
+		db
+			.collection<StoredRewardGrant>(REWARD_GRANTS)
+			.find(
+				{ kind: "bars", steamId },
+				{ projection: { bars: 1, label: 1, source: 1 } }
+			)
+			.limit(GRANT_LIMIT)
+			.toArray(),
+		settleLedger(db, steamId),
+	]);
 	const due: BarCredit[] = grants.flatMap((grant) => {
 		const bars = grantBars(grant);
 		return bars > 0
@@ -391,12 +399,29 @@ export async function creditRewardGrantBars(
 				]
 			: [];
 	});
-	for (const entry of await settleLedger(db, steamId)) {
+	for (const entry of open) {
 		if (entry.owed === true && entry.amount > 0) {
 			due.push({ bars: entry.amount, key: entry.key, reason: entry.reason });
 		}
 	}
-	return creditBarEntries(db, steamId, due, now);
+	return due;
+}
+
+/**
+ * Credits what grantBarCredits finds, each once. Safe to run on every read.
+ * Returns the bars this call added.
+ */
+export async function creditRewardGrantBars(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<number> {
+	return await creditBarEntries(
+		db,
+		steamId,
+		await grantBarCredits(db, steamId),
+		now
+	);
 }
 
 /**

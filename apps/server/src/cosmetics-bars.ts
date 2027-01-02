@@ -15,8 +15,8 @@ import {
 	type BarCredit,
 	COSMETIC_WALLETS,
 	creditBarEntries,
-	creditRewardGrantBars,
 	ensureWallet,
+	grantBarCredits,
 	type StoredWallet,
 } from "./bar-store";
 import { barsReady } from "./bars-ready";
@@ -133,17 +133,19 @@ export async function creditSyncBars(
 			reason: `Season ${seasonNumber}, level ${ten * 10}`,
 		});
 	}
-	const hauls = barsReady()
-		? await extractionCredits(db, steamId, serverId, sync.stats, now)
-		: null;
-	credits.push(...(hauls?.credits ?? []));
-	const fromSync = await creditBarEntries(db, steamId, credits, now);
+	const [hauls, grants] = await Promise.all([
+		barsReady()
+			? extractionCredits(db, steamId, serverId, sync.stats, now)
+			: null,
+		grantBarCredits(db, steamId),
+	]);
+	credits.push(...(hauls?.credits ?? []), ...grants);
+	const added = await creditBarEntries(db, steamId, credits, now);
 	// After the credits: a crash before this pays the same keys again, once.
 	if (hauls) {
 		await moveExtractionMark(db, steamId, serverId, hauls);
 	}
-	const fromGrants = await creditRewardGrantBars(db, steamId, now);
-	return fromSync + fromGrants;
+	return added;
 }
 
 /** Most extractions paid in one sync, so a reset counter cannot flood it. */
@@ -173,10 +175,12 @@ async function extractionCredits(
 	now: Date
 ): Promise<ExtractionHauls | null> {
 	const count = whole(stats.extractions);
-	await ensureWallet(db, steamId, now);
 	const wallet = await db
 		.collection<MarkedWallet>(COSMETIC_WALLETS)
 		.findOne({ _id: steamId });
+	if (!wallet) {
+		await ensureWallet(db, steamId, now);
+	}
 	const marks = isRecord(wallet?.extractionMarks) ? wallet.extractionMarks : {};
 	// A renamed server (#222) goes on from the mark of its old id.
 	const mark = [serverId, ...formerServerIds(serverId)]
