@@ -1,0 +1,255 @@
+# The size test of our own giant Expeditions map (issue #257): writes it from
+# its plan (tools/own-maps/world), compiles it, makes its nav mesh, plays one
+# Expedition wave on it, measures the server's load and draws it from above.
+# Started by hand:
+#
+#   gh workflow run own-map.yml -R renowntf/renown
+#
+# The run keeps three artifacts: own-map-plan (the source, its numbers and the
+# plan), own-map (the .bsp, its mission, the .nav, all logs and numbers) and
+# own-map-pictures. A map that passes a limit of TF2 fails the run: the source
+# before the server is installed, the finished map after the compile.
+#
+# The whole map is ours, made from numbers in this repo, so its files may be
+# kept. A runner has no graphics card: the frame rate itself has to be read on
+# a real TF2 client. The numbers only say how much TF2 has to draw at most from
+# each measuring spot. The wave and the load do not fail the run, and the
+# summary says how both ended.
+#
+# No step has a secret and the token only reads. The compile tools are
+# ficool2's (64-bit, held to their checksum) and go in no artifact. The server
+# is held to the test-server rules of tools/plugin-linux.sh.
+name: Own map
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-map
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # With pipefail: most steps also write a log.
+    shell: bash
+
+env:
+  MAP: mvm_renown_world
+
+jobs:
+  map:
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 355
+    env:
+      SERVER: ${{ github.workspace }}/node_modules/.cache/renown-plugin/tf2ds
+      TOOLS_SHA256: 4190ed9b1644f8dab9d4d4b5e0c635e43d31a46a85d6ee6800a18e6d64489623
+      TOOLS_URL: https://github.com/ficool2/misc_tools/releases/download/v1/tools++_linux.tar.gz
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: The map's source, held to TF2's limits
+        run: |
+          OUT="$RUNNER_TEMP/own-map"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          mkdir -p "$OUT/plan" "$OUT/map"
+          bun tools/own-maps/make.ts "$OUT/plan" | tee -a "$GITHUB_STEP_SUMMARY"
+          bun tools/own-maps/world/plan.ts "$OUT/plan/plan.svg"
+          [ -s "$OUT/plan/$MAP.vmf" ] || { echo "::error::The plan has another map name than this file."; exit 1; }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: own-map-plan
+          path: ${{ env.OUT }}/plan/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386 gdb
+      - name: A stock map's own mesh, which also installs the server
+        run: bash tools/plugin-linux.sh nav --map cp_badlands --out "$RUNNER_TEMP/own" --timeout 600
+      - name: Get the compile tools
+        run: |
+          mkdir "$RUNNER_TEMP/compile-tools"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/compile-tools.tar.gz" "$TOOLS_URL"
+          echo "$TOOLS_SHA256  $RUNNER_TEMP/compile-tools.tar.gz" | sha256sum -c - ||
+            { echo "::error::The compile tools are another file than the one we looked at."; exit 1; }
+          tar -xzf "$RUNNER_TEMP/compile-tools.tar.gz" -C "$RUNNER_TEMP/compile-tools"
+          mkdir -p "$SERVER/bin/linux64"
+          for tool in vbsp++ vvis++ vrad++; do
+            install -m 755 "$(find "$RUNNER_TEMP/compile-tools" -type f -name "$tool" -print -quit)" "$SERVER/bin/linux64/$tool"
+          done
+      # No option here raises a limit: TF2 itself would not read such a map.
+      - name: Compile
+        timeout-minutes: 90
+        run: |
+          work="$RUNNER_TEMP/compile"
+          mkdir -p "$work"
+          cp "$OUT/plan/$MAP.vmf" "$work/"
+          cd "$SERVER/bin/linux64"
+          took() {
+            local name=$1 from=$SECONDS
+            shift
+            "$@" 2>&1 | tee "$OUT/map/$name.log"
+            echo "$name | $((SECONDS - from)) seconds" >> "$OUT/map/times.txt"
+          }
+          took vbsp ./vbsp++ -game "$SERVER/tf" "$work/$MAP"
+          took vvis ./vvis++ -fast -game "$SERVER/tf" "$work/$MAP"
+          took vrad ./vrad++ -fast -both -game "$SERVER/tf" "$work/$MAP"
+          [ "$(head -c 4 "$work/$MAP.bsp")" = VBSP ] || { echo "::error::The compile made no map."; exit 1; }
+          cp "$work/$MAP.bsp" "$OUT/map/"
+          # The tools can leave out what is too much, or a leak's far side, and still end well.
+          if grep -inE 'exceeded|too many|leaked|MAX_MAP_|MAX_DISP' "$OUT"/map/v*.log; then
+            echo "::error::The compile tools passed a limit or found a leak. The lines are above."
+            exit 1
+          fi
+      - name: The finished map, held to TF2's limits
+        run: |
+          {
+            echo
+            bun tools/own-maps/bsp.ts "$OUT/map/$MAP.bsp"
+            echo
+            echo '```'
+            echo "$MAP.bsp | $(stat -c %s "$OUT/map/$MAP.bsp") bytes"
+            cat "$OUT/map/times.txt"
+            echo '```'
+          } | tee "$OUT/map/numbers.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          cp "$OUT/map/$MAP.bsp" "$SERVER/tf/maps/"
+          mkdir -p "$SERVER/tf/scripts/population"
+          cp "$OUT/plan/$MAP.pop" "$SERVER/tf/scripts/population/"
+          cp "$OUT/plan/$MAP.pop" "$OUT/map/"
+      # The shorter sight is the one of map-measure.yml: on a big open map TF2
+      # works out what can be seen from where until its watchdog stops it.
+      - name: The nav mesh
+        run: |
+          cfg="$SERVER/tf/cfg/$MAP.cfg"
+          printf '%s\n' 'sv_cheats 1' 'nav_max_view_distance 2000' 'nav_max_view_distance' > "$cfg"
+          made=0
+          bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/new" --timeout 9000 2>&1 |
+            tee "$OUT/map/nav.log" || made=$?
+          rm -f "$cfg"
+          [ "$made" = 0 ] || exit "$made"
+          cp "$RUNNER_TEMP/new/$MAP.nav" "$OUT/map/"
+          cp "$RUNNER_TEMP/new/$MAP.nav" "$SERVER/tf/maps/"
+          {
+            echo
+            echo '```'
+            python3 -I tools/nav_measure.py "$MAP" "$OUT/map/$MAP.bsp" "$OUT/map/$MAP.nav"
+            echo '```'
+          } | tee -a "$OUT/map/numbers.md" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Kept before the wave: the map is the part that took hours.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: own-map
+          path: ${{ env.OUT }}/map/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: One Expedition wave on it
+        id: wave
+        continue-on-error: true
+        timeout-minutes: 50
+        run: |
+          bash tools/plugin-linux.sh test --selftest "$MAP@expedition#1" --timeout 2700 2>&1 |
+            tee "$OUT/map/wave.log"
+      - name: The server's load with up to 32 players
+        id: load
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          bash tools/plugin-linux.sh test --live speed --map "$MAP" 2>&1 |
+            tee "$OUT/map/load.log"
+      - name: How both ended
+        env:
+          LOAD: ${{ steps.load.outcome }}
+          WAVE: ${{ steps.wave.outcome }}
+        run: |
+          {
+            echo
+            echo '```'
+            echo "one wave | $WAVE"
+            echo "server load | $LOAD"
+            tail -n 40 "$OUT/map/load.log"
+            echo '```'
+          } | tee -a "$OUT/map/numbers.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$WAVE" = success ] || echo "::warning::The wave did not end well: wave.log says why."
+          [ "$LOAD" = success ] || echo "::warning::The load was not measured: load.log says why."
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: own-map
+          path: ${{ env.OUT }}/map/
+          overwrite: true
+          retention-days: 14
+          if-no-files-found: error
+
+  # As in map-pictures.yml, which needs a newer Python than the server's Ubuntu
+  # has. Nothing is encrypted: the map is ours.
+  pictures:
+    needs: map
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TF_DIR: ${{ github.workspace }}/node_modules/.cache/tf2/tf
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Get the tools
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6
+          mkdir -p "$RUNNER_TEMP/steamcmd"
+          curl -fsSL --retry 5 https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz |
+            tar -xz -C "$RUNNER_TEMP/steamcmd"
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy==2.3.5 pillow==12.0.0 srctools==2.7.0
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          bun install --frozen-lockfile
+          mkdir -p apps/web/public/assets/maps/{3d,radar,overview} game/tf/maps
+      - name: Get TF2's textures
+        run: |
+          # SteamCMD often stops on its first start after a self-update.
+          for _ in 1 2 3; do
+            "$RUNNER_TEMP/steamcmd/steamcmd.sh" +force_install_dir "$(dirname "$TF_DIR")" +login anonymous \
+              +app_update 232250 +quit | grep -E "Success|ERROR" && [ -d "$TF_DIR/maps" ] && break
+            sleep 10
+          done
+          ls -l "$TF_DIR"/*.vpk "$TF_DIR"/../hl2/*.vpk
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: own-map
+          path: ${{ runner.temp }}/own-map
+      - name: Draw it from above
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          cp "$RUNNER_TEMP/own-map/$MAP.bsp" "$TF_DIR/maps/"
+          cp "$RUNNER_TEMP/own-map/$MAP.nav" game/tf/maps/
+          (cd tools && python -m map3d.convert "$MAP" --tf "$TF_DIR" --bun "" --plain --out ../apps/web/public/assets/maps/3d)
+          cd apps/web
+          bun scripts/map-radar.ts "$MAP"
+          bun scripts/map-overview.ts "$MAP"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
+        with:
+          name: own-map-pictures
+          path: |
+            apps/web/public/assets/maps/radar/${{ env.MAP }}.png
+            apps/web/public/assets/maps/overview/${{ env.MAP }}.webp
+          retention-days: 14
+          if-no-files-found: error
