@@ -209,6 +209,7 @@ void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
     // The merc's MvM scoreboard for this run, or for their session
     // (mvm_stats_store.inc, session_totals.inc).
     AddRenownMvmRunScoreboard(client, run);
+    AddRenownRunCanteens(client, run);
     if (session)
     {
         payload.Set("run", run);

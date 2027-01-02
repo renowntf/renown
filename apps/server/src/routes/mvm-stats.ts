@@ -15,6 +15,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { readCareerCanteens } from "../canteen-stats-store";
 import { type AppEnv, decode, orUnavailable, refuse, route } from "../http";
 import { softly } from "../lib/or-default";
 import { boardMercs, boardView } from "../region-store";
@@ -34,7 +35,8 @@ import { seasonInForce } from "../tunables-store";
 // MvM stats (game-data mvm-stats.ts), all public:
 //   GET /api/renown/stats/player/:steamId   one merc's career and season,
 //                                           and where they stand in the
-//                                           class stats (class-stats.ts)
+//                                           class stats (class-stats.ts),
+//                                           and their canteens by kind
 //   GET /api/renown/stats/board?stat=&scope=career|season&country=&region=
 //   GET /api/renown/stats/community         every merc's totals added up
 // The totals are kept by stat-totals-store.ts from the game servers' syncs.
@@ -145,9 +147,18 @@ export function registerMvmStatsRoutes(app: Hono<AppEnv>): void {
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
 				const field = yield* classStatField(seasonNumber, now);
+				const canteens = yield* database
+					.run((db) => readCareerCanteens(db, steamId))
+					.pipe(
+						softly(
+							"Renown could not read the canteens by kind",
+							() => undefined
+						)
+					);
+				const counted = canteens ? { ...sheet, canteens } : sheet;
 				const answer: ClassStatSheet = field
 					? {
-							...sheet,
+							...counted,
 							classRanks: {
 								career: classStatStandings(field.career, {
 									counts: sheet.career,
@@ -159,7 +170,7 @@ export function registerMvmStatsRoutes(app: Hono<AppEnv>): void {
 								}),
 							},
 						}
-					: sheet;
+					: counted;
 				return c.json(answer, 200, PUBLIC);
 			})
 		)

@@ -1,0 +1,111 @@
+/* Canteens by kind on the run report and on a merc's stats
+ * (components/portal/canteens.tsx). */
+
+.cn-blocks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	gap: 6px;
+}
+
+.cn-block,
+.cn-waves > li {
+	display: grid;
+	gap: 6px;
+	align-content: start;
+	min-width: 0;
+	padding: 8px 10px;
+	background: rgba(42, 39, 37, 0.09);
+	border-radius: var(--rn-r-control);
+}
+
+.cn-block h4,
+.cn-waves h4 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1;
+	overflow-wrap: anywhere;
+}
+
+.cn-line {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+}
+
+.cn-word {
+	flex: 0 0 52px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.cn-line ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cn-line li,
+.cn-most {
+	display: inline-flex;
+	gap: 5px;
+	align-items: center;
+}
+
+.cn-icon {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	object-fit: contain;
+}
+
+.cn-waves {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 10px 0 0;
+	list-style: none;
+}
+
+.cn-wave {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	align-items: center;
+}
+
+/* ---------- A merc's stats, on the dark panel ---------- */
+
+.cn--dark {
+	display: grid;
+	gap: 8px;
+	color: var(--rn-cream);
+}
+
+.cn--dark .mv-group__title,
+.cn-most,
+.cn-note {
+	margin: 0;
+}
+
+.cn-most {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	color: var(--rn-gold);
+}
+
+.cn-note {
+	font-size: 14px;
+}
+
+.cn-note,
+.cn--dark .cn-word {
+	color: var(--rn-muted);
+}

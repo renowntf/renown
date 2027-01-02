@@ -197,13 +197,16 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         // The TF2 items it carried go with the next sync (tf_loadout.inc).
         ForgetRenownTfLoadoutSent(client);
         ForgetRenownClassStatsTaken();
+        ForgetRenownCanteenKindsTaken();
         // Its sack of robot heads must not hold up the next ones
         // (heads_sack.inc).
         HoldRenownRefusedHeadSack(client, response.Status);
         return;
     }
-    // Whether this API takes the class stats (class_stats.inc).
+    // Whether this API takes the class stats (class_stats.inc) and the kinds
+    // of canteens (canteens.inc).
     ReadRenownClassStatsTaken(response);
+    ReadRenownCanteenKindsTaken(response);
     if (client >= 1 && client <= MaxClients)
     {
         // XP from the merc's other servers, before anything below pays XP, so

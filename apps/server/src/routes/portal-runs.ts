@@ -1,10 +1,12 @@
 import {
+	botCanteens,
 	currentServerId,
 	DEFAULT_RUNS,
 	DEFAULT_STATS,
 	isAotSide,
 	parseRunScoreboard,
 	runAfkOf,
+	runCanteensOf,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -73,9 +75,12 @@ function playedWaveStars(row: Document) {
 /** The fields every view of one stored run row shares. */
 function storedRunBasics(row: Document) {
 	const afk = runAfkOf(row.afk);
+	const canteens = runCanteensOf(row.canteens);
 	return {
 		...(afk ? { afk } : {}),
 		...(isAotSide(row.aotSide) ? { aotSide: row.aotSide } : {}),
+		// By kind; a run from before the kinds has only its scoreboard's totals.
+		...(canteens ? { canteens } : {}),
 		// A won Raid or Escort is a win of the merc too, though it cleared no
 		// mission (#948).
 		completed: row.completed === true || Boolean(row.objectiveWin),
@@ -193,8 +198,13 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 						},
 						summaries
 					);
+					const bots = botCanteens(
+						[row, ...mates].map((entry) => entry.canteens)
+					);
 					return c.json(
 						{
+							// The bots' canteens, never in a merc's own numbers.
+							...(bots ? { botCanteens: bots } : {}),
 							// The robot heads each merc banked from this run, or null
 							// when nobody did (match-heads.ts). Not a `debrief`: the
 							// API keeps no XP or loot to fill one.

@@ -2,12 +2,14 @@
 
 import { env } from "@renown/env/web";
 import type {
+	CanteenUse,
 	HeadCountMerc,
 	MatchSquadMerc,
 	PortalSnapshot,
 	RunDebrief,
 } from "@renown/game-data";
 import {
+	parseCanteenUse,
 	parseHeadCount,
 	parseMatchSquad,
 	parseRunDebrief,
@@ -27,6 +29,8 @@ import SteamSignInButton from "@/components/steam-sign-in-button";
 import { XpromoCard } from "@/components/xpromo";
 
 type MatchPayload = {
+	/** The bots' canteens of the run; none from an older API or game server. */
+	botCanteens?: CanteenUse;
 	/** The end screen. Absent from a server older than the debrief. */
 	debrief: RunDebrief | null;
 	/** The robot heads each merc banked from the run, when the report has no
@@ -77,10 +81,16 @@ export default function MatchPage() {
 			}
 			const answer = report.answer as Omit<
 				MatchPayload,
-				"debrief" | "headCount" | "squad"
-			> & { debrief?: unknown; headCount?: unknown; squad?: unknown };
+				"botCanteens" | "debrief" | "headCount" | "squad"
+			> & {
+				botCanteens?: unknown;
+				debrief?: unknown;
+				headCount?: unknown;
+				squad?: unknown;
+			};
 			setPayload({
 				...answer,
+				botCanteens: parseCanteenUse(answer.botCanteens),
 				debrief: parseRunDebrief(answer.debrief),
 				headCount: parseHeadCount(answer.headCount),
 				squad: parseMatchSquad(answer.squad),
@@ -93,7 +103,9 @@ export default function MatchPage() {
 		<SoloFrame kicker="Run report" testId="match-motd">
 			{payload?.debrief ? (
 				<RunDebriefView
+					bots={payload.botCanteens}
 					debrief={payload.debrief}
+					mates={payload.squad}
 					run={payload.run}
 					runId={shownRunId}
 				/>
@@ -112,8 +124,10 @@ export default function MatchPage() {
 						/>
 					) : null}
 					<MatchResultPanel
+						bots={payload.botCanteens}
 						runOverride={payload.run}
 						snapshot={{ defaultStats: payload.stats, recentRuns: [] }}
+						squad={payload.squad}
 						statsOverride={payload.stats}
 					/>
 					{/* The robot heads the squad picked up, at the foot. */}

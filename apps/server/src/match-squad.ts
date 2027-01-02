@@ -1,4 +1,5 @@
 import {
+	canteenTally,
 	type MatchSquadMerc,
 	orderMatchSquad,
 	runAfkOf,
@@ -23,12 +24,14 @@ const SQUAD_ROWS = 32;
 
 export interface SquadRow {
 	afk?: unknown;
+	canteens?: unknown;
 	classId?: unknown;
 	damage?: unknown;
 	displayName?: unknown;
 	healing?: unknown;
 	robots?: unknown;
 	runId?: unknown;
+	scoreboard?: unknown;
 	steamId?: unknown;
 	/** When the merc's sync last wrote the row. */
 	syncedAt?: unknown;
@@ -97,11 +100,13 @@ export function matchSquad(
 		const stored =
 			typeof row.displayName === "string" ? row.displayName.trim() : "";
 		const afk = runAfkOf(row.afk);
+		const canteens = canteenTally(row.scoreboard, row.canteens);
 		squad.push({
 			...(afk ? { afk } : {}),
 			avatarUrl: you
 				? (reader.avatarUrl ?? summary?.image ?? null)
 				: (summary?.image ?? null),
+			...(canteens ? { canteens } : {}),
 			classId: squadClassId(row.classId),
 			damage: tally(row.damage),
 			displayName:

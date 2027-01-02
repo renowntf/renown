@@ -7635,6 +7635,11 @@ b82ddde21d9b75ceb991d952f56da8bce2469b13eb81e2c84502694087c56951  apps/web/publi
 93ea8500dcdb11764ced4ef28c289b191231ac5ee74efd761e441b07100ec908  apps/web/public/assets/tf2/badges/level-25.webp
 afeb51e26500805f6f0af0907c058dad512ce13abde9460e9d76e5eb9adaa348  apps/web/public/assets/tf2/badges/level-50.webp
 28f59d86758b7565e25d439116870ca05a5f00b95e2886a51a59315b02d0ad69  apps/web/public/assets/tf2/badges/level-75.webp
+bef497cc58875e268f040ac6f50c96149ab6009e9b7d92cdeb5ad87e9a26f492  apps/web/public/assets/tf2/canteens/ammo.webp
+c4f47608fc63934306d9a05cfaeac19c6f90f0767c076183ed53ab6c22c5b0fc  apps/web/public/assets/tf2/canteens/building.webp
+374d59b021cd39af443c90a05a737ee59ed6feae0a0ad58c27effa49b1d80df0  apps/web/public/assets/tf2/canteens/crits.webp
+d9d57b2b3b35086d471cf82acca37bab5d3ae1850ff4144366ff7f937097837e  apps/web/public/assets/tf2/canteens/recall.webp
+073cb0df1e6f7217e81b5153f236085fcdb4a6c465b28e3064783be9159b7369  apps/web/public/assets/tf2/canteens/uber.webp
 e5e563a508051e8db55157de3db6e9fb4e72427c1bb823496583b3a771069aa3  apps/web/public/assets/tf2/casual-tier2.png
 8be23512ca85a65e7d9ee8df5171bd16cdb0a2e6900f3979bfa64b64b9300539  apps/web/public/assets/tf2/casual-tier3.png
 8d2fd3348d3606f531c906241276d1f2b5dceb2dac95a9b244539c16bce05649  apps/web/public/assets/tf2/casual-tier4.png

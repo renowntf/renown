@@ -278,6 +278,9 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						achievements: payouts.achievements,
 						barsEarned,
 						birthday,
+						// This API takes a run's canteens by kind (canteens.inc);
+						// an older one refuses a sync that has them.
+						canteenKinds: true,
 						// This API takes the class stats (game-data
 						// class-stat-keys.ts). The plugin sends them only then: an
 						// older API refuses a sync with a stat it does not know.

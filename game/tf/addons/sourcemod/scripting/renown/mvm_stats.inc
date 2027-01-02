@@ -178,7 +178,9 @@ public void Event_RenownMvmStat(Event event, const char[] name, bool dontBroadca
     }
     else if (StrEqual(name, "mvm_medic_powerup_shared"))
     {
-        AddMvmStat(ResolveEventClient(event, "player"), MvmStat_CanteensShared, 1);
+        int client = ResolveEventClient(event, "player");
+        AddMvmStat(client, MvmStat_CanteensShared, 1);
+        NoteRenownCanteenShared(client);
     }
     else if (StrEqual(name, "player_teleported"))
     {
@@ -199,7 +201,10 @@ public void Event_RenownMvmStat(Event event, const char[] name, bool dontBroadca
     }
     else if (StrEqual(name, "player_used_powerup_bottle"))
     {
-        AddMvmStat(ResolveEventClient(event, "player"), MvmStat_CanteensUsed, 1);
+        int client = ResolveEventClient(event, "player");
+        AddMvmStat(client, MvmStat_CanteensUsed, 1);
+        // Which kind it was (canteens.inc).
+        NoteRenownCanteenUsed(client, event.GetInt("type"));
     }
     else if (StrEqual(name, "mvm_scout_marked_for_death"))
     {
@@ -443,3 +448,5 @@ int CountRenownMvmUpgrades(KeyValues kv)
 #include "renown/mvm_stats_store.inc"
 
 #include "renown/bot_shop.inc"
+
+#include "renown/canteens.inc"

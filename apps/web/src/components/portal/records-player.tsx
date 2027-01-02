@@ -45,6 +45,7 @@ import { usePlayerStatSheet } from "../use-mvm-stats";
 import { usePlayerShowcase } from "../use-showcase";
 import { useTimerAnswer } from "../use-timer";
 import { usePlayerWeaponMastery } from "../use-weapon-mastery";
+import { CareerCanteens } from "./canteens";
 import { ClassStats } from "./class-stats";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { CreatorShelf } from "./creator-shelf";
@@ -466,6 +467,11 @@ export function RecordsPlayer({
 				/>
 
 				<ClassStats load={sheet} season={shared.season} />
+				{sheet.status === "ready" && sheet.data.canteens ? (
+					<Board kind="mvmStats" rows={[sheet.data.canteens]}>
+						<CareerCanteens canteens={sheet.data.canteens} />
+					</Board>
+				) : null}
 
 				<PublicLoadout
 					displayName={player.displayName}

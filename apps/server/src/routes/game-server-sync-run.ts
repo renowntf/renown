@@ -59,6 +59,9 @@ function runSessionFields(
 		...(run.classId ? { classId: run.classId } : {}),
 		// Their AFK time (run-afk.ts). A plugin from before it sends none.
 		...(run.afk ? { afk: run.afk } : {}),
+		// Their canteens by kind (canteens.ts). An older plugin sends none, and
+		// the run then has the scoreboard's totals alone.
+		...(run.canteens === undefined ? {} : { canteens: run.canteens }),
 		...(run.damage === undefined ? {} : { damage: run.damage }),
 		...(run.healing === undefined ? {} : { healing: run.healing }),
 		...(run.robots === undefined ? {} : { robots: run.robots }),

@@ -29,6 +29,7 @@ export * from "./board-views";
 export * from "./bot-multiplier";
 export * from "./bot-tiers";
 export * from "./bounty-progress";
+export * from "./canteens";
 export * from "./casual-badges";
 export * from "./casual-levels";
 export * from "./charge-mastery";

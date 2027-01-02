@@ -3,6 +3,8 @@
 // The run report: shown in the in-game browser when a run ends.
 
 import type {
+	CanteenUse,
+	MatchSquadMerc,
 	PlayerStats,
 	PortalSnapshot,
 	RunSession,
@@ -21,6 +23,7 @@ import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { timerMissionId } from "../timer-view";
 import { AotTags } from "./aot-tags";
+import { CanteenPanel } from "./canteens";
 import { runMissionLabel } from "./run-mission-label";
 import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, formatNumber, Stars } from "./shared";
@@ -97,12 +100,18 @@ export function runShareText(
 }
 
 export function MatchResultPanel({
+	bots,
 	runOverride,
 	snapshot,
+	squad,
 	statsOverride,
 }: {
+	/** The bots' canteens of the run. */
+	bots?: CanteenUse;
 	runOverride?: PortalSnapshot["recentRuns"][number];
 	snapshot: Pick<PortalSnapshot, "defaultStats" | "recentRuns">;
+	/** Everyone who played the run, for their canteens. */
+	squad?: readonly MatchSquadMerc[];
 	statsOverride?: PlayerStats;
 }) {
 	const run =
@@ -208,6 +217,7 @@ export function MatchResultPanel({
 			</dl>
 			{/* Your TF2 MvM scoreboard of this run; none on older runs. */}
 			<RunScoreboardPanel scoreboard={run.scoreboard} />
+			<CanteenPanel bots={bots} run={run} squad={squad} />
 			{sharePath ? (
 				<ShareBar
 					className="sh-spot--report"

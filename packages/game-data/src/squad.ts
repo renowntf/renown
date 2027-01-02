@@ -6,6 +6,7 @@
 // This file stands on its own, so the portal and the API can each use it
 // without the rest of the game data.
 
+import { type CanteenTally, parseCanteenTally } from "./canteens";
 import { type RunAfk, runAfkOf } from "./run-afk";
 
 /** The classes a merc can show as. The same list as `TF_CLASS_IDS`. */
@@ -31,6 +32,8 @@ export interface MatchSquadMerc {
 	afk?: RunAfk;
 	/** A Steam avatar, when the API knows it. */
 	avatarUrl: string | null;
+	/** Their canteens in the run (canteens.ts); missing when they used none. */
+	canteens?: CanteenTally;
 	/** The class played when the run was last reported. Null when unknown. */
 	classId: SquadClassId | null;
 	/** Damage dealt in the run. Null from a game server older than the field. */
@@ -79,10 +82,12 @@ function parseMerc(value: unknown): MatchSquadMerc | null {
 		typeof value.displayName === "string" ? value.displayName.trim() : "";
 	const avatar = typeof value.avatarUrl === "string" ? value.avatarUrl : "";
 	const afk = runAfkOf(value.afk);
+	const canteens = parseCanteenTally(value.canteens);
 	return {
 		...(afk ? { afk } : {}),
 		avatarUrl:
 			avatar.length <= 512 && avatar.startsWith("https://") ? avatar : null,
+		...(canteens ? { canteens } : {}),
 		classId: squadClassId(value.classId),
 		damage: tally(value.damage, 2_147_483_647),
 		displayName: name.slice(0, 64) || "Merc",

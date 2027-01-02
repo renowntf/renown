@@ -11,6 +11,7 @@
 // Here and not with the weapon jobs that run it: it reads the counters, which
 // mvm_stats.inc declares after the weapons.
 #include "renown/class_stats_tests.inc"
+#include "renown/canteens_tests.inc"
 #include "renown/session_totals_tests.inc"
 
 void RunRenownMvmStatsTests()
@@ -18,6 +19,7 @@ void RunRenownMvmStatsTests()
     RunRenownTestSuite("mvm stats scoreboard and events", RenownTest_MvmStats);
     RunRenownTestSuite("mvm stat keys match game-data", RenownTest_MvmStatKeyParity);
     RunRenownTestSuite("class stats", RenownTest_ClassStats);
+    RunRenownCanteenTests();
     RunRenownTestSuite("run totals after a reconnect", RenownTest_RunTotalsReconnect);
     RunRenownTestSuite("contracts of the run after a reconnect", RenownTest_RunContractsReconnect);
     RunRenownTestSuite("totals of an expedition session", RenownTest_ExpeditionSessionTotals);

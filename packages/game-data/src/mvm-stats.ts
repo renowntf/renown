@@ -9,6 +9,7 @@
 // Every total is a plain JavaScript number: exact up to 2^53 - 1, far past
 // what 32-bit counters wrap at, and never negative.
 
+import { type CanteenUse, parseCanteenUse } from "./canteens";
 import { CLASS_STAT_KEYS, CLASS_STAT_ROWS } from "./class-stat-keys";
 import type { StatKey } from "./player-stats";
 
@@ -341,6 +342,9 @@ export interface CommunityStatsAnswer {
 
 /** GET /api/renown/stats/player/:steamId: one merc's career and season. */
 export interface PlayerStatSheet {
+	/** Their canteens by kind over every run that counted kinds
+	 * (canteens.ts); missing when there is none. */
+	canteens?: CanteenUse;
 	steamId: string;
 	displayName: string;
 	seasonNumber: number;
@@ -454,7 +458,9 @@ export function parsePlayerStatSheet(value: unknown): PlayerStatSheet | null {
 	if (!(row && typeof row.steamId === "string")) {
 		return null;
 	}
+	const canteens = parseCanteenUse(row.canteens);
 	return {
+		...(canteens ? { canteens } : {}),
 		career: countsOf(row.career),
 		displayName:
 			typeof row.displayName === "string"

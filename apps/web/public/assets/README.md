@@ -59,6 +59,11 @@ god rays (vgui/replay/mainmenu_godray), and pow-*.webp the comic words the
 crates burst with (effects/mvm_pow_*). The bursts themselves are drawn on a
 canvas after the game's particle systems in particles/mvm.pcf (mannup-fx.ts).
 
+tf2/canteens/ holds the backpack icons of TF2's Power Up Canteen, one per kind,
+from the official TF2 Wiki, cut down to 128 px WebP for the run report and the
+stats (components/portal/canteens.tsx): uber, crits, ammo, recall (the
+teleport to base) and building (the building upgrade).
+
 art/field-map.webp is Renown’s own painting of the Badlands seen from above,
 2400×1680, under the field map on the Play screen. The site positions, river
 trace and rail lines in field-map.tsx are laid out on this exact painting, so

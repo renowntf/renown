@@ -9,7 +9,12 @@
 // scoreboard of the run (run-scoreboard.tsx).
 // It plays once by itself; "Show all" skips to the end.
 
-import type { RunDebrief, RunSession } from "@renown/game-data";
+import type {
+	CanteenUse,
+	MatchSquadMerc,
+	RunDebrief,
+	RunSession,
+} from "@renown/game-data";
 import {
 	aotMissionSide,
 	debriefBonusRolls,
@@ -26,6 +31,7 @@ import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
 import { AotTags } from "./aot-tags";
+import { CanteenPanel } from "./canteens";
 import { MapLink } from "./map-link";
 import { runShareText, useRunSharePath } from "./match-result";
 import { usePostMatchLineup } from "./post-match-parts";
@@ -47,11 +53,17 @@ function verdictOf(expedition: boolean, won: boolean): string {
 }
 
 export function RunDebriefView({
+	bots,
 	debrief,
+	mates,
 	run,
 	runId = null,
 }: {
+	/** The bots' canteens of the run. */
+	bots?: CanteenUse;
 	debrief: RunDebrief;
+	/** Everyone who played the run, for their canteens. */
+	mates?: readonly MatchSquadMerc[];
 	run: RunSession;
 	/** The API's run number from the link: the lobby's ready marks show on
 	 * the name plates while this is the player's latest run. */
@@ -216,6 +228,7 @@ export function RunDebriefView({
 				{/* Your TF2 MvM scoreboard of this run, once the loot is all
 				    shown; runs from before it carry none and show nothing. */}
 				{done ? <RunScoreboardPanel scoreboard={run.scoreboard} /> : null}
+				{done ? <CanteenPanel bots={bots} run={run} squad={mates} /> : null}
 			</div>
 		</section>
 	);

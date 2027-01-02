@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { headSackReportSchema } from "./head-sack";
 import { runAfkSchema } from "./run-afk-schema";
+import { runCanteensSchema } from "./run-canteens-schema";
 import { aotSideSchema, playlistIdSchema } from "./schemas";
 import { tfLoadoutReportSchema } from "./tf-loadout-schema";
 
@@ -120,9 +121,9 @@ export const renownSyncPayloadSchema = z
 			.object({
 				// The merc's AFK time (run-afk.ts); only sent when there is some.
 				afk: runAfkSchema.optional(),
-				// The side of an AOT mission (#177). Optional: MvM, or an
-				// older plugin, sends none.
+				// The side of an AOT mission (#177); MvM sends none.
 				aotSide: aotSideSchema.optional(),
+				canteens: runCanteensSchema.optional(),
 				// The merc's part in the run, for the squad on the end screen:
 				// class, damage, healing and robots destroyed. Optional: a
 				// plugin older than these fields sends none.

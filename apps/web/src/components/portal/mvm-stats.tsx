@@ -30,6 +30,7 @@ import {
 } from "../mvm-stats-view";
 import { useBoardOpen } from "../records-gate-store";
 import { useCommunityStats, usePlayerStatSheet } from "../use-mvm-stats";
+import { CareerCanteens } from "./canteens";
 import { AuthStrip, Rule } from "./shared";
 
 import "../../styles/mvm-stats.css";
@@ -151,6 +152,7 @@ function StatSheet({
 				) : null}
 			</div>
 			<StatGroups sections={statSections(sheet[scope])} />
+			{scope === "career" ? <CareerCanteens canteens={sheet.canteens} /> : null}
 		</section>
 	);
 }
