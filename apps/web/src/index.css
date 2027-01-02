@@ -26,6 +26,7 @@
 @import "./styles/base/tokens.css";
 @import "./styles/base/tf2-colours.css";
 @import "./styles/base/reset.css";
+@import "./styles/base/ticks.css";
 @import "./styles/base/scrollbars.css";
 @import "./styles/base/scroll-fade.css";
 @import "./styles/base/frame.css";

@@ -15,9 +15,11 @@
 	padding-bottom: 14px;
 }
 
-/* ---------- Checkboxes, square and dark as in TF2 ---------- */
+/* ---------- Checkboxes ---------- */
 
 .mm-check {
+	/* The box itself is the site's own (base/ticks.css), a little larger. */
+	--rn-tick: 24px;
 	display: flex;
 	gap: 10px;
 	align-items: center;
@@ -26,40 +28,6 @@
 	line-height: 1;
 	text-transform: uppercase;
 	cursor: pointer;
-}
-
-.mm-check input {
-	display: grid;
-	flex: none;
-	place-content: center;
-	width: 24px;
-	height: 24px;
-	margin: 0;
-	appearance: none;
-	cursor: inherit;
-	background: var(--rn-panel-deep, #241f1c);
-	border: 2px solid #f4ead4;
-	/* A tick box, not a radio button: only softly rounded. */
-	border-radius: var(--rn-r-label);
-	box-shadow: 0 0 0 2px var(--rn-ink);
-}
-
-.mm-check input::before {
-	width: 13px;
-	height: 7px;
-	content: "";
-	border-bottom: 3px solid #f4ead4;
-	border-left: 3px solid #f4ead4;
-	transform: translateY(-2px) rotate(-45deg) scale(0);
-}
-
-.mm-check input:checked::before {
-	transform: translateY(-2px) rotate(-45deg) scale(1);
-}
-
-.mm-check input:focus-visible {
-	outline: var(--rn-edge-gold);
-	outline-offset: 3px;
 }
 
 /* Always on in co-op: shown checked and greyed, as TF2 does. */

@@ -67,12 +67,6 @@
 	font-size: 13px;
 }
 
-.bd-file__check input {
-	width: 18px;
-	height: 18px;
-	accent-color: var(--rn-red);
-}
-
 .bd-file__go {
 	display: flex;
 	gap: 8px;

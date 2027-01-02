@@ -83,12 +83,6 @@
 	cursor: pointer;
 }
 
-.enl-check input {
-	width: 20px;
-	height: 20px;
-	accent-color: var(--rn-red);
-}
-
 .enl-email {
 	display: grid;
 	gap: 5px;

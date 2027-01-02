@@ -33,6 +33,7 @@ import { formatWhen } from "../admin/admin-api";
 import { useStaff } from "../admin/admin-staff-context";
 import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { StaffQuestion } from "../admin/staff-sheet";
+import { DateField } from "../date-field";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
 import {
@@ -390,26 +391,22 @@ function Desk({ staffId }: Readonly<{ staffId: string | null }>) {
 						size="sm"
 						value={draft.audience}
 					/>
-					<label>
-						Starts (empty: now)
-						<input
-							onChange={(event) =>
-								set("startsAt", fromZoneInput(event.target.value, zone))
-							}
-							type="datetime-local"
-							value={toZoneInput(draft.startsAt ?? "", zone)}
-						/>
-					</label>
-					<label>
-						Ends (empty: until taken down)
-						<input
-							onChange={(event) =>
-								set("endsAt", fromZoneInput(event.target.value, zone))
-							}
-							type="datetime-local"
-							value={toZoneInput(draft.endsAt ?? "", zone)}
-						/>
-					</label>
+					<DateField
+						key={`startsAt-${editing?.id ?? "new"}`}
+						label="Starts (empty: now)"
+						onChange={(next) => set("startsAt", fromZoneInput(next, zone))}
+						time
+						value={toZoneInput(draft.startsAt ?? "", zone)}
+						zone={zone}
+					/>
+					<DateField
+						key={`endsAt-${editing?.id ?? "new"}`}
+						label="Ends (empty: until taken down)"
+						onChange={(next) => set("endsAt", fromZoneInput(next, zone))}
+						time
+						value={toZoneInput(draft.endsAt ?? "", zone)}
+						zone={zone}
+					/>
 				</div>
 				<p className="na-admin__none" data-testid="announcement-zone">
 					Start and end are in {zoneName(zone)} time.

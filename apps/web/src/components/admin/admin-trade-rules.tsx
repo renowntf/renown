@@ -18,6 +18,7 @@ import { type FormEvent, useState } from "react";
 
 import { useTimeZone } from "@/lib/time-zone/store";
 
+import { TfDropdown } from "../portal/tf-dropdown";
 import { adminWrite, shortWhen } from "./admin-api";
 import { Facts, Row, Rows } from "./admin-rows";
 import { ListLimit } from "./list-limit";
@@ -61,24 +62,17 @@ function BlockedItems({
 }>) {
 	return (
 		<div>
-			<label>
-				Items that do not trade
-				<select
-					className="rn-input"
-					disabled={blocked.length >= TRADE_RULE_LIMITS.blockedItems}
-					onChange={(event) => onBlocked([...blocked, event.target.value])}
-					value=""
-				>
-					<option disabled value="">
-						Add an item
-					</option>
-					{TRADABLE.filter((item) => !blocked.includes(item.id)).map((item) => (
-						<option key={item.id} value={item.id}>
-							{item.name}
-						</option>
-					))}
-				</select>
-			</label>
+			<TfDropdown
+				disabled={blocked.length >= TRADE_RULE_LIMITS.blockedItems}
+				emptyLabel="Add an item"
+				label="Items that do not trade"
+				onChange={(id) => onBlocked([...blocked, id])}
+				options={TRADABLE.filter((item) => !blocked.includes(item.id)).map(
+					(item) => ({ label: item.name, value: item.id })
+				)}
+				size="sm"
+				value={null}
+			/>
 			{TRADABLE.filter((item) => blocked.includes(item.id)).map((item) => (
 				<p className="rn-staff__note" key={item.id}>
 					{item.name}{" "}

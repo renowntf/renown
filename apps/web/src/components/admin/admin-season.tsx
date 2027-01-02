@@ -17,8 +17,9 @@ import {
 	seasonScheduleWith,
 	upcomingSeasons,
 } from "@renown/game-data";
-import { type ChangeEvent, type ComponentProps, useCallback } from "react";
+import { type ComponentProps, useCallback } from "react";
 
+import { DateField } from "../date-field";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import type { AdminCommunityMaps } from "./admin-community-maps";
 
@@ -92,11 +93,6 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 		},
 		[setConfig]
 	);
-	const onFieldChange = useCallback(
-		(event: ChangeEvent<HTMLInputElement>) =>
-			setField(event.target.id, event.target.value),
-		[setField]
-	);
 
 	return (
 		<section className="rn-panel admin-section">
@@ -111,24 +107,19 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					size="sm"
 					value={config.season.mode ?? "manual"}
 				/>
-				<label htmlFor="start-date">
-					{automated ? "First season starts" : "Start date"}
-					<input
-						id="start-date"
-						onChange={onFieldChange}
-						type="date"
-						value={config.season.startDate}
-					/>
-				</label>
-				<label htmlFor="end-date">
-					{automated ? "First season ends" : "End date"}
-					<input
-						id="end-date"
-						onChange={onFieldChange}
-						type="date"
-						value={config.season.endDate ?? ""}
-					/>
-				</label>
+				<DateField
+					id="start-date"
+					label={automated ? "First season starts" : "Start date"}
+					onChange={(next) => setField("start-date", next)}
+					required
+					value={config.season.startDate}
+				/>
+				<DateField
+					id="end-date"
+					label={automated ? "First season ends" : "End date"}
+					onChange={(next) => setField("end-date", next)}
+					value={config.season.endDate ?? ""}
+				/>
 				<TfDropdown
 					label="Pass premium column"
 					onChange={(next) => setField("premium-column", next)}

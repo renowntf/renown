@@ -184,12 +184,6 @@
 	font-size: 16px;
 }
 
-.rn-sec__check input {
-	width: 18px;
-	height: 18px;
-	accent-color: var(--rn-red);
-}
-
 .rn-sec__note {
 	padding: 10px 12px;
 	background: color-mix(in srgb, var(--rn-blu) 14%, #fbf4df);

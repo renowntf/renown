@@ -89,7 +89,9 @@
 	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.18);
 }
 
-.rn-staffsheet .rn-staffsheet__body input:disabled {
+.rn-staffsheet
+	.rn-staffsheet__body
+	input:where(:not([type="checkbox"], [type="radio"])):disabled {
 	color: var(--rn-ink-soft);
 	background: rgba(42, 39, 37, 0.1);
 }

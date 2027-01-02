@@ -45,7 +45,9 @@
 	font-size: 16px;
 }
 
-.rn-admin .admin-staff input:disabled {
+.rn-admin
+	.admin-staff
+	input:where(:not([type="checkbox"], [type="radio"])):disabled {
 	color: var(--rn-muted);
 	background: rgba(255, 255, 255, 0.08);
 }
@@ -80,17 +82,6 @@
 .rn-admin .admin-staff__form label.admin-choice {
 	gap: 10px;
 	padding: 7px 10px 6px;
-}
-
-/* A radio or tick box inside a form: chat/lines.css sizes .ch-form inputs
-   as text fields, which stretched it over its label on phones. */
-.admin-staff__form .admin-choice input {
-	width: 20px;
-	min-height: 0;
-	height: 20px;
-	padding: 0;
-	background: none;
-	box-shadow: none;
 }
 
 .admin-staff__form .admin-choice strong {

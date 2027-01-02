@@ -66,20 +66,6 @@
 	margin-top: -10px;
 }
 
-.rn-enlist__check {
-	display: flex !important;
-	gap: 10px;
-	align-items: center;
-	cursor: pointer;
-}
-
-.rn-enlist__check input {
-	flex: none;
-	width: 20px;
-	height: 20px;
-	accent-color: var(--rn-red);
-}
-
 .rn-enlist__hint {
 	font-size: 12.5px !important;
 }

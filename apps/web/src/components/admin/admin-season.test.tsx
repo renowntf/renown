@@ -61,7 +61,7 @@ describe("The automated season schedule", () => {
 
 	test("the end date of the first season can be set", () => {
 		const field = endField(card("2027-01-15"));
-		expect(field).toContain('value="2027-01-15"');
+		expect(field).toContain('value="15 Jan 2027"');
 		expect(field).not.toContain("disabled");
 		// Without one the field is empty, and the first season is a month.
 		expect(endField(card(null))).toContain('value=""');

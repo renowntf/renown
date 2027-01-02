@@ -36,6 +36,11 @@
 	position: relative;
 }
 
+/* An open calendar or list hangs out of its panel, over the one below. */
+.rn-panel:has(.rn-date-pick, .tf-drop.is-open .tf-drop__list) {
+	z-index: 4;
+}
+
 :is(
 	.rn-paper,
 	.rn-panel,

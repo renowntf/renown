@@ -1,0 +1,67 @@
+/* ---------- Checkboxes and radio buttons ----------
+ * One look for every one of them, in every browser: a dark box with a cream
+ * edge, as in TF2's own settings; round for a radio button. It is there
+ * without a class, so a new screen has it at once. A surface that wants it
+ * larger sets --rn-tick. A switch draws its own track, and the tick of a
+ * board row and the region keys lie unseen over what they draw: their own
+ * rules win over this one. A rule for a form's text fields must leave these
+ * two kinds of input out. */
+
+:where(input[type="checkbox"], input[type="radio"]):not([role="switch"]) {
+	display: grid;
+	flex: none;
+	place-content: center;
+	width: var(--rn-tick, 20px);
+	height: var(--rn-tick, 20px);
+	padding: 0;
+	margin: 0;
+	appearance: none;
+	cursor: inherit;
+	background: var(--rn-panel-deep);
+	border: 2px solid #f4ead4;
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+/* Drawn with borders: a background is gone in Windows' high contrast. */
+:where(input[type="checkbox"]):not([role="switch"])::before {
+	width: calc(var(--rn-tick, 20px) * 0.54);
+	height: calc(var(--rn-tick, 20px) * 0.3);
+	content: "";
+	border-bottom: 3px solid #f4ead4;
+	border-left: 3px solid #f4ead4;
+	transform: translateY(-2px) rotate(-45deg) scale(0);
+}
+
+:where(input[type="checkbox"]):not([role="switch"]):checked::before {
+	transform: translateY(-2px) rotate(-45deg) scale(1);
+}
+
+:where(input[type="radio"]):not([role="switch"]) {
+	border-radius: 50%;
+}
+
+:where(input[type="radio"]):not([role="switch"])::before {
+	content: "";
+	border: calc(var(--rn-tick, 20px) * 0.2) solid #f4ead4;
+	border-radius: 50%;
+	transform: scale(0);
+}
+
+:where(input[type="radio"]):not([role="switch"]):checked::before {
+	transform: scale(1);
+}
+
+:where(input[type="checkbox"], input[type="radio"]):not(
+	[role="switch"]
+):focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 3px;
+}
+
+:where(input[type="checkbox"], input[type="radio"]):not(
+	[role="switch"]
+):disabled {
+	cursor: default;
+	opacity: 0.5;
+}

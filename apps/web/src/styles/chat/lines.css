@@ -302,7 +302,8 @@
 	text-transform: uppercase;
 }
 
-.ch-form input {
+/* Its text fields; a tick keeps the site's look (base/ticks.css). */
+.ch-form input:where(:not([type="checkbox"], [type="radio"])) {
 	width: 100%;
 	min-height: 34px;
 	padding: 6px 9px 5px;

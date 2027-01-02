@@ -39,12 +39,6 @@
 	cursor: pointer;
 }
 
-.admin-trace__kinds input {
-	width: 18px;
-	height: 18px;
-	accent-color: var(--rn-red);
-}
-
 .admin-trace__summary {
 	display: flex;
 	flex-wrap: wrap;

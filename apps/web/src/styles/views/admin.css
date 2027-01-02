@@ -40,7 +40,6 @@
 	text-transform: uppercase;
 }
 
-.rn-admin input[type="date"],
 .rn-admin input[type="number"],
 .rn-admin textarea {
 	width: 100%;
@@ -102,13 +101,6 @@
 .admin-choice:has(input:not(:checked)) {
 	color: #57504a;
 	background: linear-gradient(#bdb39c, #a39a86);
-}
-
-.admin-choice input {
-	flex: none;
-	width: 20px;
-	height: 20px;
-	accent-color: var(--rn-red);
 }
 
 .admin-choice strong {

@@ -1,0 +1,316 @@
+/* ==========================================================================
+ * The date field (components/date-field.tsx): a paper line to type in with a
+ * calendar button at its end, and the calendar under it, in the colours of
+ * the dropdown's list (tf-dropdown.css). On a phone the calendar stands in
+ * the bottom drawer (base/drawer.css). The name over the field takes the look
+ * of the other names of its form.
+ * ========================================================================== */
+
+.rn-date {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+}
+
+.rn-date__box {
+	position: relative;
+	display: flex;
+	min-width: 0;
+	min-height: 40px;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.rn-date__box:has(.rn-date__input:focus-visible) {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.rn-date__box.is-bad {
+	box-shadow: inset 0 0 0 2px var(--rn-red);
+}
+
+/* Twice the class: a form's own rule for its inputs must not draw a second
+ * field inside this one. */
+.rn-date__input.rn-date__input {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+	min-height: 0;
+	padding: 8px 0 8px 10px;
+	font-family: var(--rn-text);
+	font-size: max(14px, var(--rn-field-min));
+	line-height: 1.5;
+	color: inherit;
+	text-transform: none;
+	background: none;
+	border: 0;
+	outline: none;
+	box-shadow: none;
+}
+
+.rn-date__input::placeholder {
+	color: #6f6558;
+	opacity: 1;
+}
+
+.rn-date__button {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 38px;
+	padding: 0;
+	color: var(--rn-ink-soft);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-control);
+}
+
+.rn-date__button:hover,
+.rn-date__button[aria-expanded="true"] {
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.12);
+}
+
+.rn-date__button:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.rn-date__button svg {
+	width: 20px;
+	height: 20px;
+	fill: currentColor;
+}
+
+/* As wide as the field: the note must not make the field wider. */
+.rn-date__note {
+	width: 0;
+	min-width: 100%;
+	margin: 0;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-gold);
+}
+
+@media (pointer: coarse) {
+	.rn-date__box {
+		min-height: 44px;
+	}
+
+	.rn-date__button {
+		width: 44px;
+	}
+}
+
+/* ---------- The calendar's panel on a wide screen ---------- */
+
+.rn-date-pick[data-mode="panel"] {
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	z-index: 30;
+	width: 330px;
+	padding: 10px;
+	color: #e9dfc9;
+	background: #2f2925;
+	border: 2px solid #f4ead4;
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop-6-45);
+}
+
+.rn-date__box.is-end > .rn-date-pick[data-mode="panel"] {
+	right: 0;
+	left: auto;
+}
+
+.rn-date__box.is-up > .rn-date-pick[data-mode="panel"] {
+	top: auto;
+	bottom: calc(100% + 4px);
+}
+
+/* ---------- In the phone's drawer ---------- */
+
+.rn-date-pick[data-mode="drawer"] [data-slot="credenza-body"] {
+	padding: 0 12px 10px;
+}
+
+.rn-date-pick[data-mode="drawer"] .rn-date-pick__foot {
+	padding: 10px 14px 12px;
+	margin: 0;
+}
+
+.rn-date-pick .rn-date-pick__title {
+	padding: 0 16px 4px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+/* ---------- The days ---------- */
+
+.rn-cal .rdp-months {
+	position: relative;
+}
+
+/* The two arrows stand on the line of the month's name. */
+.rn-cal .rdp-nav {
+	position: absolute;
+	inset: 0 0 auto;
+	display: flex;
+	justify-content: space-between;
+	pointer-events: none;
+}
+
+.rn-cal :is(.rdp-button_previous, .rdp-button_next) {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 36px;
+	padding: 0;
+	color: inherit;
+	pointer-events: auto;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.rn-cal .rdp-chevron {
+	width: 18px;
+	height: 18px;
+	fill: currentColor;
+}
+
+.rn-cal .rdp-month_caption {
+	display: grid;
+	place-items: center;
+	height: 36px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.rn-cal .rdp-month_grid {
+	width: 100%;
+	table-layout: fixed;
+	border-spacing: 0;
+	border-collapse: collapse;
+}
+
+.rn-cal .rdp-weekday {
+	height: 22px;
+	padding: 0;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.rn-cal .rdp-day {
+	padding: 1px;
+	text-align: center;
+}
+
+.rn-cal .rdp-day_button {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 34px;
+	padding: 2px 0 0;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: inherit;
+	cursor: pointer;
+	background: none;
+	border: 2px solid transparent;
+	border-radius: var(--rn-r-label);
+}
+
+.rn-date-pick[data-mode="drawer"] .rn-cal .rdp-day_button {
+	height: 38px;
+}
+
+.rn-cal .rdp-outside {
+	color: #a0957f;
+}
+
+.rn-cal .rdp-today .rdp-day_button {
+	border-color: var(--rn-muted);
+}
+
+@media (hover: hover) {
+	.rn-cal :is(.rdp-button_previous, .rdp-button_next, .rdp-day_button):hover {
+		color: #2a2725;
+		background: #e9dfc9;
+	}
+}
+
+.rn-cal .rdp-selected .rdp-day_button {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
+	border-color: #f4ead4;
+}
+
+.rn-cal
+	:is(.rdp-button_previous, .rdp-button_next, .rdp-day_button):focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 1px;
+}
+
+/* ---------- Under the days: the time, Clear, Done ---------- */
+
+.rn-date-pick__foot {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: flex-end;
+	margin-top: 10px;
+}
+
+.rn-date-pick .rn-date-pick__time {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	margin-right: auto;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: inherit;
+	text-transform: uppercase;
+}
+
+.rn-date-pick .rn-date-pick__time input {
+	width: 72px;
+	min-height: 36px;
+	padding: 4px 8px;
+	font-family: var(--rn-text);
+	font-size: max(14px, var(--rn-field-min));
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	border: 0;
+	border-radius: var(--rn-r-label);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
+}
+
+.rn-date-pick .rn-date-pick__time input:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
+.rn-date-pick .rn-date-pick__time input[aria-invalid] {
+	box-shadow: inset 0 0 0 2px var(--rn-red);
+}

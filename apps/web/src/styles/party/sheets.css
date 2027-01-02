@@ -49,7 +49,6 @@ body .pt-sheet__body:focus-visible {
 	padding: 20px 22px 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	accent-color: var(--rn-red);
 	color-scheme: light;
 }
 

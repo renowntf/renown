@@ -7,11 +7,13 @@
 //
 // Only the pages whose routes the mock has show data (dev-mock-applications.ts
 // Applications, dev-mock-creators.ts Creators, dev-mock-notifications.ts
-// Announcements).
+// Announcements), and Season, which reads the built-in configuration. Nothing
+// saves it.
 
 import {
 	type AdminOverview,
 	areasOf,
+	DEFAULT_ADMIN_CONFIG,
 	type StaffMe,
 	staffRoleOf,
 } from "../packages/game-data/src/index";
@@ -29,11 +31,16 @@ export function handleMockStaff(
 ): MockAnswer | null {
 	const { pathname } = new URL(request.url);
 	const overview = pathname === "/api/renown/admin/overview";
-	if (!(overview || pathname === "/api/renown/admin/me")) {
+	const config =
+		request.method === "GET" && pathname === "/api/renown/admin/config";
+	if (!(config || overview || pathname === "/api/renown/admin/me")) {
 		return null;
 	}
 	if (!(signedIn && mockStaffRole)) {
 		return refuse("Not staff", 403);
+	}
+	if (config) {
+		return ok({ ...DEFAULT_ADMIN_CONFIG, version: null });
 	}
 	if (overview) {
 		return ok({
